@@ -6,5 +6,5 @@
 }
 
 body {
-  @apply font-courier-prime text-xs;
+  @apply font-courier-prime text-xs text-zinc-900;
 }

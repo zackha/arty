@@ -31,32 +31,22 @@ async function onSubmit() {
 </script>
 
 <template>
-  <main>
-    <h1>Login</h1>
+  <form @submit.prevent="onSubmit" class="flex flex-col gap-3">
+    <input v-model="email" type="email" required maxlength="255" autocomplete="email" placeholder="Email" class="border px-3 py-2 outline-none" />
 
-    <form @submit.prevent="onSubmit">
-      <label>
-        <span>Email</span>
-        <input v-model="email" type="email" required maxlength="255" autocomplete="email" />
-      </label>
+    <input v-model="password" type="password" required minlength="8" maxlength="200" autocomplete="current-password" placeholder="Şifre" class="border px-3 py-2 outline-none" />
 
-      <label>
-        <span>Şifre</span>
-        <input v-model="password" type="password" required minlength="8" maxlength="200" autocomplete="current-password" />
-      </label>
+    <button type="submit" :disabled="pending" class="border border-zinc-900 px-3 py-2 text-left disabled:opacity-50">
+      {{ pending ? "Giriş yapılıyor…" : "Giriş yap" }}
+    </button>
 
-      <button type="submit" :disabled="pending">
-        {{ pending ? "Giriş yapılıyor…" : "Giriş yap" }}
-      </button>
-
-      <p v-if="errorMsg">
-        {{ errorMsg }}
-      </p>
-    </form>
-
-    <p>
-      Hesabın yok mu?
-      <NuxtLink to="/register">Register</NuxtLink>
+    <p v-if="errorMsg" class="text-red-600">
+      {{ errorMsg }}
     </p>
-  </main>
+  </form>
+
+  <p class="mt-4">
+    Hesabın yok mu?
+    <NuxtLink to="/register" class="underline">Register</NuxtLink>
+  </p>
 </template>

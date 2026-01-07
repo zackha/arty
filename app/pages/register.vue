@@ -33,37 +33,24 @@ async function onSubmit() {
 </script>
 
 <template>
-  <main>
-    <h1>Register</h1>
+  <form @submit.prevent="onSubmit" class="flex flex-col gap-3">
+    <input v-model="name" required maxlength="100" autocomplete="name" placeholder="Organizasyon adı" class="border px-3 py-2 outline-none" />
 
-    <form @submit.prevent="onSubmit">
-      <label>
-        <span>İsim</span>
-        <input v-model="name" required maxlength="100" autocomplete="name" />
-      </label>
+    <input v-model="email" type="email" required maxlength="255" autocomplete="email" placeholder="Email" class="border px-3 py-2 outline-none" />
 
-      <label>
-        <span>Email</span>
-        <input v-model="email" type="email" required maxlength="255" autocomplete="email" />
-      </label>
+    <input v-model="password" type="password" required minlength="8" maxlength="200" autocomplete="new-password" placeholder="Şifre" class="border px-3 py-2 outline-none" />
 
-      <label>
-        <span>Şifre</span>
-        <input v-model="password" type="password" required minlength="8" maxlength="200" autocomplete="new-password" />
-      </label>
+    <button type="submit" :disabled="pending" class="border border-zinc-900 px-3 py-2 text-left disabled:opacity-50">
+      {{ pending ? "Oluşturuluyor…" : "Hesap oluştur" }}
+    </button>
 
-      <button type="submit" :disabled="pending">
-        {{ pending ? "Oluşturuluyor…" : "Hesap oluştur" }}
-      </button>
-
-      <p v-if="errorMsg">
-        {{ errorMsg }}
-      </p>
-    </form>
-
-    <p>
-      Zaten hesabın var mı?
-      <NuxtLink to="/login">Login</NuxtLink>
+    <p v-if="errorMsg" class="text-red-600">
+      {{ errorMsg }}
     </p>
-  </main>
+  </form>
+
+  <p class="mt-4">
+    Zaten hesabın var mı?
+    <NuxtLink to="/login" class="underline">Login</NuxtLink>
+  </p>
 </template>

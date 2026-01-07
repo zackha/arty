@@ -11,22 +11,19 @@ async function logout() {
 </script>
 
 <template>
-  <main>
-    <h1>Profile</h1>
+  <section class="space-y-3">
+    <p v-if="pending">Yükleniyor…</p>
 
-    <section>
-      <p v-if="pending">Yükleniyor…</p>
-      <p v-else-if="error" style="color: #ff6b6b">Kullanıcı bilgisi alınamadı.</p>
+    <p v-else-if="error" class="text-red-600">Kullanıcı bilgisi alınamadı.</p>
 
-      <div v-else>
-        <div><b>ID:</b> {{ data?.user }}</div>
+    <div v-else class="space-y-3">
+      <pre class="border p-2">{{ data }}</pre>
 
-        <div>
-          <button @click="refresh()">Yenile</button>
+      <div class="flex gap-3">
+        <button @click="refresh()" class="border border-zinc-900 px-3 py-1">Yenile</button>
 
-          <button @click="logout">Logout</button>
-        </div>
+        <button @click="logout" class="border border-zinc-900 px-3 py-1">Logout</button>
       </div>
-    </section>
-  </main>
+    </div>
+  </section>
 </template>

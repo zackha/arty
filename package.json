@@ -1,7 +1,6 @@
 {
-  "name": "nuxt-app",
-  "type": "module",
-  "private": true,
+  "name": "raysdesk",
+  "version": "1.0.0-alpha.1",
   "scripts": {
     "build": "nuxt build",
     "dev": "nuxt dev",

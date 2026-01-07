@@ -3,5 +3,7 @@ const session = useUserSession();
 </script>
 
 <template>
-  <pre class="font-courier-prime">{{ session }}</pre>
+  <div>
+    <pre class="font-courier-prime">{{ session }}</pre>
+  </div>
 </template>

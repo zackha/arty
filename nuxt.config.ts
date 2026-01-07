@@ -26,4 +26,8 @@ export default defineNuxtConfig({
       version: pkg.version,
     },
   },
+
+  app: {
+    pageTransition: { name: "page", mode: "out-in" },
+  },
 });

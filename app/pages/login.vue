@@ -32,11 +32,11 @@ async function onSubmit() {
 
 <template>
   <form @submit.prevent="onSubmit" class="flex flex-col gap-3">
-    <input v-model="email" type="email" required maxlength="255" autocomplete="email" placeholder="Email" class="border px-3 py-2 outline-none" />
+    <input v-model="email" type="email" required maxlength="255" autocomplete="email" placeholder="Email" class="border border-black/20 px-3 py-2" />
 
-    <input v-model="password" type="password" required minlength="8" maxlength="200" autocomplete="current-password" placeholder="Şifre" class="border px-3 py-2 outline-none" />
+    <input v-model="password" type="password" required minlength="8" maxlength="200" autocomplete="current-password" placeholder="Şifre" class="border border-black/20 px-3 py-2" />
 
-    <button type="submit" :disabled="pending" class="border border-zinc-900 px-3 py-2 text-left disabled:opacity-50">
+    <button type="submit" :disabled="pending" class="cursor-pointer bg-red-600 hover:bg-red-500 text-white p-3 font-semibold disabled:opacity-50">
       {{ pending ? "Giriş yapılıyor…" : "Giriş yap" }}
     </button>
 
@@ -47,6 +47,6 @@ async function onSubmit() {
 
   <p class="mt-4">
     Hesabın yok mu?
-    <NuxtLink to="/register" class="underline">Register</NuxtLink>
+    <NuxtLink to="/register" class="underline">Kayıt ol</NuxtLink>
   </p>
 </template>

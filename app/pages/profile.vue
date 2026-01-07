@@ -17,12 +17,12 @@ async function logout() {
     <p v-else-if="error" class="text-red-600">Kullanıcı bilgisi alınamadı.</p>
 
     <div v-else class="space-y-3">
-      <pre class="border p-2">{{ data }}</pre>
+      <pre class="font-courier-prime">{{ data }}</pre>
 
       <div class="flex gap-3">
-        <button @click="refresh()" class="border border-zinc-900 px-3 py-1">Yenile</button>
+        <button @click="refresh()" class="cursor-pointer bg-red-600 hover:bg-red-500 text-white p-0.5 px-1">Yenile</button>
 
-        <button @click="logout" class="border border-zinc-900 px-3 py-1">Logout</button>
+        <button @click="logout" class="cursor-pointer bg-red-600 hover:bg-red-500 text-white p-0.5 px-1">Çıkış yap</button>
       </div>
     </div>
   </section>

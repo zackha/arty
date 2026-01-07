@@ -6,15 +6,6 @@ export default defineNuxtConfig({
 
   devtools: { enabled: true },
 
-  hub: {
-    db: {
-      dialect: "postgresql",
-      casing: "snake_case",
-    },
-  },
-
-  modules: ["@nuxthub/core", "nuxt-auth-utils"],
-
   vite: {
     plugins: [tailwindcss()],
   },

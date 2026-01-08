@@ -1,4 +1,3 @@
-import tailwindcss from "@tailwindcss/vite";
 import pkg from "./package.json";
 
 export default defineNuxtConfig({
@@ -6,9 +5,7 @@ export default defineNuxtConfig({
 
   devtools: { enabled: true },
 
-  vite: {
-    plugins: [tailwindcss()],
-  },
+  modules: ["@nuxt/ui"],
 
   css: ["~/assets/css/main.css"],
 
@@ -20,5 +17,9 @@ export default defineNuxtConfig({
 
   app: {
     pageTransition: { name: "page", mode: "out-in" },
+  },
+
+  ui: {
+    colorMode: false,
   },
 });

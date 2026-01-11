@@ -5,7 +5,7 @@ export default defineNuxtConfig({
 
   devtools: { enabled: true },
 
-  modules: ["@nuxt/ui"],
+  modules: ["@nuxt/ui", "@nuxtjs/supabase"],
 
   css: ["~/assets/css/main.css"],
 
@@ -21,5 +21,9 @@ export default defineNuxtConfig({
 
   ui: {
     colorMode: false,
+  },
+
+  supabase: {
+    redirect: false,
   },
 });

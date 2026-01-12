@@ -1,40 +1,58 @@
 <script setup lang="ts">
-const supabase = useSupabaseClient();
-const user = useSupabaseUser();
-const { data } = await useFetch("/api/me");
-const signOut = () => supabase.auth.signOut();
+const { data: me } = await useFetch("/api/me");
+
+const text = ref("");
+const assignee = ref("");
+const priority = ref("");
+const items = ref<any[]>([]);
+
+const create = () => {
+  if (!text.value.trim()) return;
+  if (!assignee.value) return;
+  if (!priority.value) return;
+  items.value.unshift({
+    text: text.value,
+    assignee: assignee.value,
+    priority: priority.value,
+  });
+  text.value = "";
+  assignee.value = "";
+  priority.value = "";
+};
 </script>
 
 <template>
-  <main class="flex flex-col items-center space-y-3">
-    <div v-if="user" class="w-full border border-dotted">
-      <header class="flex items-center justify-between border-b border-dotted bg-gray-200 p-2">
-        <NuxtLink to="/" class="font-bold italic tracking-[3px]">raysdesk...</NuxtLink>
-        <button class="cursor-pointer px-1 py-0.5 hover:bg-red-600 hover:text-white">{{ data?.first_name }} {{ data?.last_name }}</button>
-      </header>
+  <div class="flex flex-col space-y-3">
+    <div>Merhaba {{ me?.first_name }}</div>
 
-      <div class="flex">
-        <nav class="flex flex-col justify-between border-r border-dotted bg-gray-200 p-2">
-          <div />
-          <button class="cursor-pointer px-1 py-0.5 hover:bg-red-600 hover:text-white">
-            {{ data?.organization?.name }}
-          </button>
-        </nav>
+    <div class="border border-dotted p-2">
+      <textarea v-model="text" placeholder="Talep oluştur" class="w-full resize-none bg-transparent outline-none" @keydown.enter.exact.prevent="create" />
 
-        <section class="flex flex-col space-y-3 p-4">
-          <pre class="font-courier-prime">{{ data }}</pre>
-          <button class="cursor-pointer bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" @click="signOut">Çıkış</button>
-        </section>
+      <div class="flex gap-4">
+        <select v-model="assignee" class="bg-black/10 outline-none">
+          <option value="" disabled>Assignee seç</option>
+          <option value="Recep Ay">Recep Ay</option>
+          <option value="Can Aydın">Can Aydın</option>
+          <option value="Mehmet Aydın">Mehmet Aydın</option>
+          <option value="Selin Arslan">Selin Arslan</option>
+        </select>
+
+        <select v-model="priority" class="bg-black/10 outline-none">
+          <option value="" disabled>Priority seç</option>
+          <option value="Low">Low</option>
+          <option value="Medium">Medium</option>
+          <option value="High">High</option>
+        </select>
+
+        <button @click="create" class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500 ml-8">Gönder</button>
       </div>
     </div>
 
-    <section v-else class="flex flex-col items-center justify-center text-center">
-      <h1 class="text-2xl mb-2.5">raysdesk</h1>
-      <p class="mb-2 text-black/50">simple and fast ticket managment system.</p>
-      <div class="flex gap-2 items-center">
-        <NuxtLink to="/login" class="cursor-pointer bg-red-600 px-1 py-0.5 text-white hover:bg-red-500"> Giriş Yap </NuxtLink>
-        <NuxtLink to="/register" class="cursor-pointer bg-red-600 px-1 py-0.5 text-white hover:bg-red-500"> Kayıt Ol </NuxtLink>
+    <div class="space-y-2">
+      <div v-for="(i, idx) in items" :key="idx">
+        <span class="">[{{ i.assignee }} · {{ i.priority }}]</span>
+        {{ i.text }}
       </div>
-    </section>
-  </main>
+    </div>
+  </div>
 </template>

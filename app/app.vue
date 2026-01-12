@@ -1,8 +1,8 @@
 <template>
   <UApp>
-    <NuxtLayout>
+    <div class="mx-auto max-w-xl px-4 my-6">
       <NuxtPage />
-    </NuxtLayout>
+    </div>
   </UApp>
 </template>
 

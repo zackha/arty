@@ -12,15 +12,11 @@ const submit = async () => {
 
 <template>
   <div class="flex flex-col space-y-3">
-    <div class="grid grid-cols-2 gap-3">
-      <input v-model="form.firstName" placeholder="Ad" class="border border-black/20 px-3 py-2" />
-      <input v-model="form.lastName" placeholder="Soyad" class="border border-black/20 px-3 py-2" />
-    </div>
-
-    <input v-model="form.companyName" placeholder="Organizasyon adı" class="border border-black/20 px-3 py-2" />
-    <input v-model="form.email" type="email" placeholder="Email" class="border border-black/20 px-3 py-2" />
-
-    <button class="cursor-pointer bg-red-600 hover:bg-red-500 text-white p-3 font-semibold" @click="submit">Hesap oluştur</button>
+    <input v-model="form.firstName" placeholder="Ad" class="border border-black/20 px-3 py-2 outline-none" />
+    <input v-model="form.lastName" placeholder="Soyad" class="border border-black/20 px-3 py-2 outline-none" />
+    <input v-model="form.companyName" placeholder="Organizasyon adı" class="border border-black/20 px-3 py-2 outline-none" />
+    <input v-model="form.email" type="email" placeholder="Email" class="border border-black/20 px-3 py-2 outline-none" />
+    <button type="submit" class="cursor-pointer bg-red-600 hover:bg-red-500 text-white p-3 font-semibold" @click="submit">Hesap oluştur</button>
     <p>
       Zaten hesabın var mı?
       <NuxtLink to="/login" class="underline">Giriş yap</NuxtLink>

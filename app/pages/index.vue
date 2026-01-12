@@ -1,4 +1,5 @@
 <script setup lang="ts">
+const user = useSupabaseUser();
 const { data: me } = await useFetch("/api/me");
 
 const title = ref("");
@@ -25,7 +26,15 @@ const create = () => {
 </script>
 
 <template>
-  <div class="flex flex-col space-y-3">
+  <div v-if="!user" class="flex flex-col items-center">
+    <p class="mb-2 text-black/50">basit ve sade bir talep yönetim sistemi.</p>
+    <div class="flex items-center gap-2">
+      <NuxtLink to="/login" class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500"> Giriş Yap </NuxtLink>
+      <NuxtLink to="/register" class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500"> Kayıt Ol </NuxtLink>
+    </div>
+  </div>
+
+  <div v-else class="flex flex-col space-y-3">
     <div>Merhaba {{ me?.first_name }}</div>
 
     <div class="border border-dotted">
@@ -58,7 +67,7 @@ const create = () => {
     <div class="space-y-2">
       <div v-for="(i, idx) in items" :key="idx">
         <span class="">[{{ i.assignee }} · {{ i.priority }}]</span>
-        {{ i.text }}
+        {{ i.title }}
       </div>
     </div>
   </div>

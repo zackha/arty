@@ -5,6 +5,7 @@ const { data: me } = await useFetch("/api/me");
 
 const signOut = async () => {
   await supabase.auth.signOut();
+  await navigateTo("/");
 };
 </script>
 

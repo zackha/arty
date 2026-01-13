@@ -16,7 +16,7 @@ const signOut = async () => {
 </script>
 
 <template>
-  <section>
+  <section class="p-3">
     <div v-if="!data" class="space-y-2">
       <div class="h-4 w-48 animate-pulse rounded bg-zinc-200" />
       <div class="h-4 w-64 animate-pulse rounded bg-zinc-200" />

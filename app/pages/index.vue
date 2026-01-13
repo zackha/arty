@@ -30,7 +30,7 @@ const create = () => {
 
 <template>
   <div v-if="!user" class="flex flex-col items-center">
-    <p class="mb-2 text-black/50">basit ve sade bir talep yönetim sistemi.</p>
+    <p class="mb-3 text-black/50">basit ve sade bir talep yönetim sistemi.</p>
     <div class="flex items-center gap-2">
       <NuxtLink to="/login" class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500"> Giriş Yap </NuxtLink>
       <NuxtLink to="/register" class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500"> Kayıt Ol </NuxtLink>
@@ -39,11 +39,11 @@ const create = () => {
 
   <div v-else class="flex flex-col">
     <div>
-      <input v-model="title" placeholder="Başlık" class="p-2 w-full bg-transparent outline-none" />
-      <textarea v-model="text" placeholder="Açıklama yazın..." class="p-2 pt-0 w-full resize-none bg-transparent outline-none" />
+      <input v-model="title" placeholder="Başlık" class="p-3 w-full bg-transparent outline-none" />
+      <textarea v-model="text" placeholder="Açıklama yazın..." class="p-3 pt-0 w-full resize-none bg-transparent outline-none" />
 
       <div class="flex flex-col">
-        <div class="gap-2 flex justify-end p-2">
+        <div class="gap-2 flex justify-end p-3">
           <select v-model="assignee" class="bg-black/10 outline-none">
             <option value="" disabled>Assignee seç</option>
             <option value="Recep Ay">Recep Ay</option>
@@ -59,13 +59,13 @@ const create = () => {
             <option value="High">High</option>
           </select>
         </div>
-        <div class="flex justify-between border-t border-dotted border-black/30 p-2 items-center">
+        <div class="flex justify-between border-t border-dotted border-black/30 p-3 items-center">
           <span class="underline">attach</span> <button @click="create" class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500 ml-8">Gönder</button>
         </div>
       </div>
     </div>
 
-    <div v-if="items.length" class="space-y-2 p-2">
+    <div v-if="items.length" class="space-y-3 p-3">
       <div v-for="(i, idx) in items" :key="idx">
         <span class="font-bold">[{{ i.assignee }} · {{ i.priority }}]</span>
         {{ i.title }}

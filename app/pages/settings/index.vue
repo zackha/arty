@@ -19,9 +19,12 @@ useSeoMeta({
 
     <div v-else class="p-3 space-y-5">
       <!-- Organization -->
-      <div class="flex flex-col justify-center items-center space-y-2">
-        <img src="https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRNtNUGfe7Jedmv4LHQz-QtZ2_-LlAk-Iuj8Q&s" alt="" class="h-12 w-12 rounded-full" />
-        <span>{{ data.organization.name }}</span>
+      <div class="flex flex-col justify-center items-center space-y-2 relative">
+        <img :src="data.organization.logo_path" alt="" class="h-12 w-12 rounded-full" />
+        <div class="flex items-center space-x-3">
+          <span>{{ data.organization.name }}</span>
+        </div>
+        <NuxtLink class="absolute top-1 right-7" to="/settings/update"><UIcon name="i-dinkie-icons-pencil" /></NuxtLink>
       </div>
 
       <!-- Users -->
@@ -32,13 +35,19 @@ useSeoMeta({
 
         <div class="flex flex-col space-y-2 bg-black/5 p-3 rounded-lg">
           <NuxtLink to="/settings/users" class="group flex cursor-pointer items-center space-x-2">
-            <div class="flex h-4 w-4 items-center justify-center rounded-full bg-black/10 text-black/50" aria-hidden="true"><span class="mt-0.5">+</span></div>
+            <div class="flex size-7 text-2xl items-center justify-center rounded-full bg-[#e1e1e1] text-[#a3a3a3]" aria-hidden="true"><span class="mt-0.5">+</span></div>
             <div class="group-hover:underline">Kullanıcı ekle</div>
           </NuxtLink>
 
-          <div v-for="user in data.users" :key="user.auth_user_id" class="flex items-center space-x-2">
-            <img src="https://upload.wikimedia.org/wikipedia/commons/7/7c/Profile_avatar_placeholder_large.png" alt="" class="h-4 w-4 shrink-0 rounded-full" />
-            <div>{{ user.first_name }} {{ user.last_name }}</div>
+          <div v-for="user in data.users" :key="user.auth_user_id" class="flex space-x-2">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/7/7c/Profile_avatar_placeholder_large.png" alt="" class="size-7 shrink-0 rounded-full" />
+            <div class="flex space-x-7">
+              <div class="flex flex-col">
+                <span>{{ user.first_name }} {{ user.last_name }}</span>
+                <span class="text-[9px] text-black/60">{{ user.email }}</span>
+              </div>
+              <span v-if="user.role === `manager`" class="text-[9px] text-black/60">admin</span>
+            </div>
           </div>
         </div>
       </div>

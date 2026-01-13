@@ -1,25 +1,25 @@
 <script setup lang="ts">
-const { data: me } = await useFetch("/api/me");
+const { data } = useLazyFetch("/api/me", {
+  default: () => null,
+});
 </script>
 
 <template>
-  <section class="w-full border border-dotted">
-    <header class="flex items-center justify-between border-b border-dotted bg-gray-200 p-2">
-      <NuxtLink to="/" class="font-bold italic tracking-[3px]">raysdesk...</NuxtLink>
-      <NuxtLink to="/profile" class="px-1 py-0.5 hover:bg-red-600 hover:text-white">
-        {{ [me.first_name, me.last_name].filter(Boolean).join(" ") }}
-      </NuxtLink>
-    </header>
+  <div class="flex border border-dotted border-black/30">
+    <!-- Sidebar -->
+    <AppSidebar :organization="data.organization" />
 
-    <div class="flex h-72">
-      <nav class="flex flex-col justify-between border-r border-dotted bg-gray-200 p-2">
-        <div></div>
-        <NuxtLink to="/settings" class="px-1 py-0.5 hover:bg-red-600 hover:text-white">{{ me.organization?.name }}</NuxtLink>
-      </nav>
+    <!-- Main -->
+    <main class="flex min-w-0 flex-1 flex-col">
+      <!-- Header -->
+      <AppHeader :user="data" />
 
-      <div class="flex items-center justify-center mx-auto max-w-xl">
-        <slot />
-      </div>
-    </div>
-  </section>
+      <!-- Page -->
+      <section class="flex-1">
+        <div class="mx-auto w-full max-w-3xl">
+          <slot />
+        </div>
+      </section>
+    </main>
+  </div>
 </template>

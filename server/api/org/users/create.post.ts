@@ -25,22 +25,15 @@ export default defineEventHandler(async (event) => {
   const { data: me, error: meErr } = await supa.from("users").select("org_id, role").eq("auth_user_id", uid).single();
 
   if (meErr) throw createError({ statusCode: 400, statusMessage: meErr.message });
-  if (me.role !== "manager") {
-    throw createError({ statusCode: 403, statusMessage: "Only managers can add users" });
-  }
-
-  // 2) public.users içinde email var mı?
-  const { data: existing, error: existingErr } = await admin.from("users").select("auth_user_id").eq("email", body.email).maybeSingle();
-
-  if (existingErr) throw createError({ statusCode: 400, statusMessage: existingErr.message });
-  if (existing) {
-    throw createError({ statusCode: 409, statusMessage: "Bu email zaten sistemde kayıtlı" });
-  }
 
   // 3) Auth user oluştur (auth_user_id almak için)
   const { data: created, error: createErr } = await admin.auth.admin.createUser({
     email: body.email,
     email_confirm: true,
+    user_metadata: {
+      first_name: body.firstName,
+      last_name: body.lastName,
+    },
   });
 
   if (createErr || !created?.user?.id) {

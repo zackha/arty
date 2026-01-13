@@ -1,6 +1,9 @@
 <script setup lang="ts">
 const user = useSupabaseUser();
-const { data: me } = await useFetch("/api/me");
+
+useSeoMeta({
+  title: "Raysdesk...",
+});
 
 const title = ref("");
 const text = ref("");
@@ -34,10 +37,8 @@ const create = () => {
     </div>
   </div>
 
-  <div v-else class="flex flex-col space-y-3">
-    <div>Merhaba {{ me?.first_name }}</div>
-
-    <div class="border border-dotted">
+  <div v-else class="flex flex-col">
+    <div>
       <input v-model="title" placeholder="Başlık" class="p-2 w-full bg-transparent outline-none" />
       <textarea v-model="text" placeholder="Açıklama yazın..." class="p-2 pt-0 w-full resize-none bg-transparent outline-none" />
 
@@ -58,15 +59,15 @@ const create = () => {
             <option value="High">High</option>
           </select>
         </div>
-        <div class="flex justify-between border-t border-dotted p-2 items-center">
+        <div class="flex justify-between border-t border-dotted border-black/30 p-2 items-center">
           <span class="underline">attach</span> <button @click="create" class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500 ml-8">Gönder</button>
         </div>
       </div>
     </div>
 
-    <div class="space-y-2">
+    <div v-if="items.length" class="space-y-2 p-2">
       <div v-for="(i, idx) in items" :key="idx">
-        <span class="">[{{ i.assignee }} · {{ i.priority }}]</span>
+        <span class="font-bold">[{{ i.assignee }} · {{ i.priority }}]</span>
         {{ i.title }}
       </div>
     </div>

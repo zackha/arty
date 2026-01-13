@@ -7,5 +7,5 @@
 }
 
 body {
-  @apply font-courier-prime text-xs text-zinc-900;
+  @apply font-courier-prime text-xs text-zinc-900 bg-black/5;
 }

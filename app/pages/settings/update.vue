@@ -27,7 +27,7 @@ useSeoMeta({
 
 <template>
   <div class="flex justify-center p-3">
-    <div class="flex w-full max-w-sm flex-col space-y-2">
+    <div class="flex flex-col space-y-2">
       <input v-model="name" placeholder="Organizasyon adı" class="border border-black/20 px-3 py-1 outline-none" />
       <input v-model="logoPath" placeholder="Logo path (opsiyonel)" class="border border-black/20 px-3 py-1 outline-none" />
       <button type="button" class="bg-red-600 px-2 py-1 text-white hover:bg-red-500" @click="save">Kaydet</button>

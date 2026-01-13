@@ -33,7 +33,7 @@ useSeoMeta({
           <div>{{ data.users.length }} kullanıcı</div>
         </div>
 
-        <div class="flex flex-col space-y-2 bg-black/5 p-3 rounded-lg">
+        <div class="flex flex-col space-y-3 bg-black/5 p-3 rounded-lg">
           <NuxtLink to="/settings/users" class="group flex cursor-pointer items-center space-x-2">
             <div class="flex size-7 text-2xl items-center justify-center rounded-full bg-[#e1e1e1] text-[#a3a3a3]" aria-hidden="true"><span class="mt-0.5">+</span></div>
             <div class="group-hover:underline">Kullanıcı ekle</div>

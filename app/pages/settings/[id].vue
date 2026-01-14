@@ -16,6 +16,10 @@ watchEffect(() => {
   role.value = u.role;
 });
 
+useSeoMeta({
+  title: computed(() => `${firstName.value} ${lastName.value}`.trim() || ""),
+});
+
 const save = () =>
   $fetch("/api/org/users/update", {
     method: "PATCH",

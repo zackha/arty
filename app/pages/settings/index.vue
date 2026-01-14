@@ -33,22 +33,22 @@ useSeoMeta({
           <div>{{ data.users.length }} kullanıcı</div>
         </div>
 
-        <div class="flex flex-col space-y-3 bg-black/5 p-3 rounded-lg">
-          <NuxtLink to="/settings/users" class="group flex cursor-pointer items-center space-x-2">
+        <div class="flex flex-col bg-black/5">
+          <NuxtLink to="/settings/users" class="flex cursor-pointer items-center p-3 hover:bg-black/5 space-x-2">
             <div class="flex size-7 text-2xl items-center justify-center rounded-full bg-[#e1e1e1] text-[#a3a3a3]" aria-hidden="true"><span class="mt-0.5">+</span></div>
-            <div class="group-hover:underline">Kullanıcı ekle</div>
+            <div class="">Kullanıcı ekle</div>
           </NuxtLink>
 
-          <div v-for="user in data.users" :key="user.auth_user_id" class="flex space-x-2">
-            <img src="https://upload.wikimedia.org/wikipedia/commons/7/7c/Profile_avatar_placeholder_large.png" alt="" class="size-7 shrink-0 rounded-full" />
-            <div class="flex space-x-7">
+          <NuxtLink :to="`/settings/${user.auth_user_id}`" v-for="user in data.users" :key="user.auth_user_id" class="flex space-x-7 p-3 hover:bg-black/5 justify-between">
+            <div class="flex space-x-2">
+              <img src="https://upload.wikimedia.org/wikipedia/commons/7/7c/Profile_avatar_placeholder_large.png" alt="" class="size-7 shrink-0 rounded-full" />
               <div class="flex flex-col">
                 <span>{{ user.first_name }} {{ user.last_name }}</span>
                 <span class="text-[9px] text-black/60">{{ user.email }}</span>
               </div>
-              <span v-if="user.role === `manager`" class="text-[9px] text-black/60">admin</span>
             </div>
-          </div>
+            <span v-if="user.role === `manager`" class="text-[9px] text-black/60">admin</span>
+          </NuxtLink>
         </div>
       </div>
     </div>

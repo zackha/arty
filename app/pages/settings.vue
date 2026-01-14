@@ -26,7 +26,7 @@ const openUser = (id: string) => {
     <div v-else class="p-3 space-y-5">
       <!-- Organization -->
       <div class="flex flex-col justify-center items-center space-y-2 relative">
-        <img :src="data.organization.logo_path" alt="" class="h-12 w-12 rounded-full" />
+        <UAvatar :src="data.organization.logo_path" :alt="data.organization.name" size="3xl" />
         <div class="flex items-center space-x-3">
           <span class="text-center">{{ data.organization.name }}</span>
         </div>

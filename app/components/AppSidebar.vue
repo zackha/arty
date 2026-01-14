@@ -8,9 +8,9 @@ defineProps<{ data?: { first_name?: string; last_name?: string; avatar_path?: st
       <NuxtLink
         to="/settings"
         active-class="bg-zinc-800/10 border-black/5"
-        class="flex border border-dotted border-black/0 items-center gap-2 px-2 py-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded"
+        class="flex border border-dotted border-black/0 items-center gap-2 p-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded"
       >
-        <img :src="data?.organization?.logo_path" alt="Logo" class="inline-block size-5 rounded-full" />
+        <UAvatar :src="data?.organization?.logo_path" :alt="data?.organization?.name" size="2xs" />
         <span class="mt-0.5">{{ data?.organization?.name }}</span>
       </NuxtLink>
 
@@ -18,7 +18,7 @@ defineProps<{ data?: { first_name?: string; last_name?: string; avatar_path?: st
         <NuxtLink
           to="/"
           active-class="bg-zinc-800/10 border-black/5"
-          class="flex border border-dotted border-black/0 items-center gap-2 px-2 py-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded"
+          class="flex border border-dotted border-black/0 items-center gap-2 p-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded"
         >
           <UIcon name="i-dinkie-icons-pencil" class="size-3" />
           <span class="mt-0.5">Yeni talep</span>
@@ -27,7 +27,7 @@ defineProps<{ data?: { first_name?: string; last_name?: string; avatar_path?: st
         <NuxtLink
           to="/"
           active-class="bg-zinc-800/10 border-black/5"
-          class="flex border border-dotted border-black/0 items-center gap-2 px-2 py-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded"
+          class="flex border border-dotted border-black/0 items-center gap-2 p-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded"
         >
           <UIcon name="i-dinkie-icons-speech-balloon-empty" class="size-3" />
           <span class="mt-0.5">Mesajlar</span>
@@ -38,7 +38,7 @@ defineProps<{ data?: { first_name?: string; last_name?: string; avatar_path?: st
     <NuxtLink
       to="/profile"
       active-class="bg-zinc-800/10 border-black/5"
-      class="flex border border-dotted border-black/0 items-center gap-2 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded px-2 py-1.5"
+      class="flex border border-dotted border-black/0 items-center gap-2 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded p-1.5"
     >
       <UAvatar :src="data?.avatar_path" :alt="[data?.first_name, data?.last_name].filter(Boolean).join(' ')" size="2xs" />
       <span class="mt-0.5">{{ [data?.first_name, data?.last_name].filter(Boolean).join(" ") }}</span>

@@ -9,6 +9,14 @@ useSeoMeta({
 
 const orgUpdateOpen = ref(false);
 const userCreateOpen = ref(false);
+
+const userEditOpen = ref(false);
+const userEditId = ref<string | null>(null);
+
+const openUser = (id: string) => {
+  userEditId.value = id;
+  userEditOpen.value = true;
+};
 </script>
 
 <template>
@@ -44,11 +52,12 @@ const userCreateOpen = ref(false);
           </button>
           <UserCreateModal v-model:open="userCreateOpen" @created="refresh()" />
 
-          <NuxtLink
-            :to="`/settings/${user.auth_user_id}`"
+          <button
             v-for="user in data.users"
             :key="user.auth_user_id"
-            class="flex space-x-7 p-3 rounded-lg hover:bg-black/5 justify-between"
+            type="button"
+            class="flex space-x-7 p-3 rounded-lg hover:bg-black/5 justify-between w-full text-left cursor-pointer"
+            @click="openUser(user.auth_user_id)"
           >
             <div class="flex space-x-2">
               <img src="https://upload.wikimedia.org/wikipedia/commons/7/7c/Profile_avatar_placeholder_large.png" alt="" class="size-7 shrink-0 rounded-full" />
@@ -57,8 +66,10 @@ const userCreateOpen = ref(false);
                 <span class="text-[9px] text-black/60">{{ user.email }}</span>
               </div>
             </div>
-            <span v-if="user.role === `manager`" class="text-[9px] text-black/60">admin</span>
-          </NuxtLink>
+
+            <span v-if="user.role === 'manager'" class="text-[9px] text-black/60">admin</span>
+          </button>
+          <UserUpdateModal v-model:open="userEditOpen" :user-id="userEditId" :users="data?.users" @saved="refresh()" />
         </div>
       </div>
     </div>

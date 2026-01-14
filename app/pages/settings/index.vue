@@ -1,11 +1,13 @@
 <script setup lang="ts">
-const { data } = useLazyFetch("/api/org/overview", {
+const { data, refresh } = useLazyFetch("/api/org/overview", {
   default: () => null,
 });
 
 useSeoMeta({
   title: computed(() => (data.value ? data.value.organization.name : "")),
 });
+
+const open = ref(false);
 </script>
 
 <template>
@@ -24,7 +26,8 @@ useSeoMeta({
         <div class="flex items-center space-x-3">
           <span>{{ data.organization.name }}</span>
         </div>
-        <NuxtLink class="absolute top-1 right-7" to="/settings/update"><UIcon name="i-dinkie-icons-pencil" /></NuxtLink>
+        <button class="absolute top-1 right-7 cursor-pointer" @click="open = true"><UIcon name="i-dinkie-icons-pencil" /></button>
+        <OrgUpdateModal v-model:open="open" :organization="data.organization" @saved="refresh()" />
       </div>
 
       <!-- Users -->
@@ -33,13 +36,18 @@ useSeoMeta({
           <div>{{ data.users.length }} kullanıcı</div>
         </div>
 
-        <div class="flex flex-col bg-black/5">
-          <NuxtLink to="/settings/users" class="flex cursor-pointer items-center p-3 hover:bg-black/5 space-x-2">
+        <div class="flex flex-col bg-black/5 p-2 rounded-xl">
+          <NuxtLink to="/settings/users" class="flex cursor-pointer items-center p-3 rounded-lg hover:bg-black/5 space-x-2">
             <div class="flex size-7 text-2xl items-center justify-center rounded-full bg-[#e1e1e1] text-[#a3a3a3]" aria-hidden="true"><span class="mt-0.5">+</span></div>
             <div class="">Kullanıcı ekle</div>
           </NuxtLink>
 
-          <NuxtLink :to="`/settings/${user.auth_user_id}`" v-for="user in data.users" :key="user.auth_user_id" class="flex space-x-7 p-3 hover:bg-black/5 justify-between">
+          <NuxtLink
+            :to="`/settings/${user.auth_user_id}`"
+            v-for="user in data.users"
+            :key="user.auth_user_id"
+            class="flex space-x-7 p-3 rounded-lg hover:bg-black/5 justify-between"
+          >
             <div class="flex space-x-2">
               <img src="https://upload.wikimedia.org/wikipedia/commons/7/7c/Profile_avatar_placeholder_large.png" alt="" class="size-7 shrink-0 rounded-full" />
               <div class="flex flex-col">

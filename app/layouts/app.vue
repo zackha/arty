@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { data } = await useFetch("/api/me");
+const { data } = useLazyFetch("/api/me");
 </script>
 
 <template>

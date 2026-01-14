@@ -18,7 +18,7 @@ watchEffect(() => {
 });
 
 const save = async () => {
-  await $fetch("/api/org/update", { method: "PATCH", body: { ...form } });
+  await $fetch("/api/org", { method: "PATCH", body: { ...form } });
   emit("update:open", false);
   emit("saved");
 };

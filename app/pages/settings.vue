@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { data, refresh } = useLazyFetch("/api/org/overview", {
+const { data, refresh } = useLazyFetch("/api/org", {
   default: () => null,
 });
 

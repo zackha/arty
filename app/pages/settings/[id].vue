@@ -10,7 +10,6 @@ const role = ref("");
 watchEffect(() => {
   const u = data.value?.users.find((u: any) => u.auth_user_id === id);
   if (!u) return;
-
   firstName.value = u.first_name;
   lastName.value = u.last_name;
   role.value = u.role;
@@ -23,7 +22,12 @@ useSeoMeta({
 const save = () =>
   $fetch("/api/org/users/update", {
     method: "PATCH",
-    body: { authUserId: id, firstName, lastName, role },
+    body: {
+      authUserId: id,
+      firstName: firstName.value,
+      lastName: lastName.value,
+      role: role.value,
+    },
   });
 </script>
 

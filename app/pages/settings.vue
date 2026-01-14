@@ -21,12 +21,7 @@ const openUser = (id: string) => {
 
 <template>
   <section class="flex items-center justify-center">
-    <div v-if="!data" class="space-y-2 p-3">
-      <div class="h-4 w-48 animate-pulse rounded bg-zinc-200" />
-      <div class="h-4 w-64 animate-pulse rounded bg-zinc-200" />
-      <div class="h-4 w-56 animate-pulse rounded bg-zinc-200" />
-      <div class="mt-4 h-8 w-24 animate-pulse rounded bg-zinc-200" />
-    </div>
+    <div v-if="!data" class="space-y-2 p-3 h-80">Yükleniyor...</div>
 
     <div v-else class="p-3 space-y-5">
       <!-- Organization -->

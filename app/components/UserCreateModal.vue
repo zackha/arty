@@ -37,8 +37,8 @@ const create = async () => {
     </template>
 
     <template #footer>
-      <div class="flex justify-end gap-2">
-        <button class="px-2 py-1 underline" @click="emit('update:open', false)">Vazgeç</button>
+      <div class="flex justify-between w-full">
+        <button class="px-2 py-1 hover:underline cursor-pointer" @click="emit('update:open', false)">Vazgeç</button>
         <button class="bg-red-600 px-2 py-1 text-white hover:bg-red-500 disabled:opacity-50" :disabled="!canSubmit" @click="create">Kullanıcı Ekle</button>
       </div>
     </template>

@@ -10,23 +10,20 @@ const emit = defineEmits<{
   (e: "saved"): void;
 }>();
 
-const firstName = ref("");
-const lastName = ref("");
-const role = ref("");
+const form = reactive({ firstName: "", lastName: "", role: "", avatarPath: "", description: "" });
 
 watchEffect(() => {
   const u = props.open ? props.users?.find((u) => u.auth_user_id === props.userId) : null;
   if (!u) return;
-  firstName.value = u.first_name;
-  lastName.value = u.last_name;
-  role.value = u.role;
+  form.firstName = u.first_name;
+  form.lastName = u.last_name;
+  form.role = u.role;
+  form.avatarPath = u.avatar_path || "";
+  form.description = u.description || "";
 });
 
 const save = async () => {
-  await $fetch("/api/org/users/update", {
-    method: "PATCH",
-    body: { authUserId: props.userId, firstName: firstName.value, lastName: lastName.value, role: role.value },
-  });
+  await $fetch("/api/org/users/update", { method: "PATCH", body: { authUserId: props.userId, ...form } });
   emit("update:open", false);
   emit("saved");
 };
@@ -36,12 +33,14 @@ const save = async () => {
   <UModal :open="open" @update:open="emit('update:open', $event)" title="Kullanıcıyı düzenle" description="Ad, soyad ve rol bilgisini güncelle.">
     <template #body>
       <div class="space-y-2">
-        <input v-model="firstName" placeholder="Ad" class="w-full border border-black/20 px-3 py-1 outline-none" />
-        <input v-model="lastName" placeholder="Soyad" class="w-full border border-black/20 px-3 py-1 outline-none" />
-        <select v-model="role" class="w-full border border-black/20 px-3 py-1 outline-none">
+        <input v-model="form.firstName" placeholder="Ad" class="w-full border border-black/20 px-3 py-1 outline-none" />
+        <input v-model="form.lastName" placeholder="Soyad" class="w-full border border-black/20 px-3 py-1 outline-none" />
+        <select v-model="form.role" class="w-full border border-black/20 px-3 py-1 outline-none">
           <option value="staff">staff</option>
           <option value="manager">manager</option>
         </select>
+        <input v-model="form.avatarPath" placeholder="Avatar URL'si" class="w-full border border-black/20 px-3 py-1 outline-none" />
+        <input v-model="form.description" placeholder="Açıklama" class="w-full border border-black/20 px-3 py-1 outline-none" />
       </div>
     </template>
 

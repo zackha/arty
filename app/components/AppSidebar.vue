@@ -1,29 +1,47 @@
 <script setup lang="ts">
-defineProps<{ data?: { first_name?: string; last_name?: string; organization?: { name?: string } } }>();
+defineProps<{ data?: { first_name?: string; last_name?: string; avatar_path?: string; description?: string; organization?: { name?: string; logo_path?: string } } }>();
 </script>
 
 <template>
   <aside class="shrink-0 p-3 flex flex-col justify-between">
     <div class="flex flex-col gap-3">
-      <NuxtLink to="/settings" class="px-1 py-0.5 hover:bg-red-600 hover:text-white">
-        {{ data?.organization?.name }}
+      <NuxtLink
+        to="/settings"
+        active-class="bg-zinc-800/10 border-black/5"
+        class="flex border border-dotted border-black/0 items-center gap-2 px-2 py-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded"
+      >
+        <img :src="data?.organization?.logo_path" alt="Logo" class="inline-block size-5 rounded-full" />
+        <span class="mt-0.5">{{ data?.organization?.name }}</span>
       </NuxtLink>
 
-      <div class="space-y-3">
-        <NuxtLink to="/" class="flex items-center gap-2 px-1 py-0.5 hover:bg-red-600 hover:text-white">
+      <div class="space-y-1">
+        <NuxtLink
+          to="/"
+          active-class="bg-zinc-800/10 border-black/5"
+          class="flex border border-dotted border-black/0 items-center gap-2 px-2 py-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded"
+        >
           <UIcon name="i-dinkie-icons-pencil" class="size-3" />
           <span class="mt-0.5">Yeni talep</span>
         </NuxtLink>
 
-        <NuxtLink to="/" class="flex items-center gap-2 px-1 py-0.5 hover:bg-red-600 hover:text-white">
+        <NuxtLink
+          to="/"
+          active-class="bg-zinc-800/10 border-black/5"
+          class="flex border border-dotted border-black/0 items-center gap-2 px-2 py-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded"
+        >
           <UIcon name="i-dinkie-icons-speech-balloon-empty" class="size-3" />
           <span class="mt-0.5">Mesajlar</span>
         </NuxtLink>
       </div>
     </div>
 
-    <NuxtLink to="/profile" class="px-1 py-0.5 hover:bg-red-600 hover:text-white">
-      {{ [data?.first_name, data?.last_name].filter(Boolean).join(" ") }}
+    <NuxtLink
+      to="/profile"
+      active-class="bg-zinc-800/10 border-black/5"
+      class="flex border border-dotted border-black/0 items-center gap-2 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded px-2 py-1.5"
+    >
+      <UAvatar :src="data?.avatar_path" :alt="[data?.first_name, data?.last_name].filter(Boolean).join(' ')" size="2xs" />
+      <span class="mt-0.5">{{ [data?.first_name, data?.last_name].filter(Boolean).join(" ") }}</span>
     </NuxtLink>
   </aside>
 </template>

@@ -6,6 +6,8 @@ const Body = z.object({
   firstName: z.string().trim().min(1).max(100),
   lastName: z.string().trim().min(1).max(100),
   role: z.enum(["manager", "staff"]),
+  avatarPath: z.string().trim().max(500).optional(),
+  description: z.string().trim().max(500).optional(),
 });
 
 export default defineEventHandler(async (event) => {
@@ -19,21 +21,19 @@ export default defineEventHandler(async (event) => {
   const supa = await serverSupabaseClient(event);
   const admin = serverSupabaseServiceRole(event);
 
-  const { data: me, error: meErr } = await supa.from("users").select("org_id, role").eq("auth_user_id", uid).single();
+  const { data: me } = await supa.from("users").select("org_id, role").eq("auth_user_id", uid).single();
 
-  if (meErr) throw createError({ statusCode: 400, statusMessage: meErr.message });
-
-  const { error: updErr } = await admin
+  await admin
     .from("users")
     .update({
       first_name: body.firstName,
       last_name: body.lastName,
       role: body.role,
+      avatar_path: body.avatarPath ?? null,
+      description: body.description ?? null,
     })
     .eq("auth_user_id", body.authUserId)
     .eq("org_id", me.org_id);
-
-  if (updErr) throw createError({ statusCode: 400, statusMessage: updErr.message });
 
   return { ok: true };
 });

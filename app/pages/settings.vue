@@ -55,10 +55,11 @@ const openUser = (id: string) => {
             @click="openUser(user.auth_user_id)"
           >
             <div class="flex space-x-2">
-              <img src="https://upload.wikimedia.org/wikipedia/commons/7/7c/Profile_avatar_placeholder_large.png" alt="" class="size-7 shrink-0 rounded-full" />
+              <UAvatar :src="user.avatar_path" :alt="[user.first_name, user.last_name].filter(Boolean).join(' ')" size="sm" />
+
               <div class="flex flex-col">
                 <span>{{ user.first_name }} {{ user.last_name }}</span>
-                <span class="text-[9px] text-black/60">{{ user.email }}</span>
+                <span class="text-[9px] text-black/60">{{ user.description }}</span>
               </div>
             </div>
 

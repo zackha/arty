@@ -17,9 +17,7 @@ export default defineEventHandler(async (event) => {
   const supa = await serverSupabaseClient(event);
   const admin = serverSupabaseServiceRole(event);
 
-  const { data: me, error: meErr } = await supa.from("users").select("org_id, role").eq("auth_user_id", uid).single();
-
-  if (meErr) throw createError({ statusCode: 400, statusMessage: meErr.message });
+  const { data: me } = await supa.from("users").select("org_id, role").eq("auth_user_id", uid).single();
 
   await admin
     .from("organizations")

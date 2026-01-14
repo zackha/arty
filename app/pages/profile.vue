@@ -20,9 +20,12 @@ const signOut = async () => {
     <div v-if="!data" class="flex items-center justify-center">Yükleniyor...</div>
 
     <div v-else class="relative flex flex-col items-center space-y-2">
-      <img src="https://upload.wikimedia.org/wikipedia/commons/7/7c/Profile_avatar_placeholder_large.png" alt="" class="h-12 w-12 rounded-full" />
+      <UAvatar :src="data.avatar_path" :alt="[data.first_name, data.last_name].filter(Boolean).join(' ')" size="3xl" />
 
       <span class="text-center">{{ data.first_name }} {{ data.last_name }}</span>
+      <span>{{ data.email }}</span>
+      <span>{{ data.role }}</span>
+      <span>{{ data.description }}</span>
 
       <button class="absolute top-1 right-1 cursor-pointer" @click="open = true" aria-label="Edit profile">
         <UIcon name="i-dinkie-icons-pencil" />

@@ -9,20 +9,16 @@ const emit = defineEmits<{
   (e: "saved"): void;
 }>();
 
-const name = ref("");
-const logoPath = ref("");
+const form = reactive({ name: "", logoPath: "" });
 
 watchEffect(() => {
   if (!props.open) return;
-  name.value = props.organization?.name || "";
-  logoPath.value = props.organization?.logo_path || "";
+  form.name = props.organization?.name || "";
+  form.logoPath = props.organization?.logo_path || "";
 });
 
 const save = async () => {
-  await $fetch("/api/org/update", {
-    method: "PATCH",
-    body: { name: name.value, logoPath: logoPath.value || null },
-  });
+  await $fetch("/api/org/update", { method: "PATCH", body: { ...form } });
   emit("update:open", false);
   emit("saved");
 };
@@ -32,8 +28,8 @@ const save = async () => {
   <UModal :open="open" @update:open="emit('update:open', $event)" title="Organizasyonu güncelle" description="Organizasyon adını ve logo yolunu güncelle.">
     <template #body>
       <div class="space-y-2">
-        <input v-model="name" placeholder="Organizasyon adı" class="w-full border border-black/20 px-3 py-1 outline-none" />
-        <input v-model="logoPath" placeholder="Logo path (opsiyonel)" class="w-full border border-black/20 px-3 py-1 outline-none" />
+        <input v-model="form.name" placeholder="Organizasyon adı" class="w-full border border-black/20 px-3 py-1 outline-none" />
+        <input v-model="form.logoPath" placeholder="Logo path (opsiyonel)" class="w-full border border-black/20 px-3 py-1 outline-none" />
       </div>
     </template>
 

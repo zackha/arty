@@ -21,14 +21,14 @@ const openUser = (id: string) => {
 
 <template>
   <section class="flex items-center justify-center">
-    <div v-if="!data" class="space-y-2 p-3 h-80">Yükleniyor...</div>
+    <div v-if="!data" class="space-y-2 p-3 h-80 items-center justify-center flex">Yükleniyor...</div>
 
     <div v-else class="p-3 space-y-5">
       <!-- Organization -->
       <div class="flex flex-col justify-center items-center space-y-2 relative">
         <img :src="data.organization.logo_path" alt="" class="h-12 w-12 rounded-full" />
         <div class="flex items-center space-x-3">
-          <span>{{ data.organization.name }}</span>
+          <span class="text-center">{{ data.organization.name }}</span>
         </div>
         <button class="absolute top-1 right-7 cursor-pointer" @click="orgUpdateOpen = true"><UIcon name="i-dinkie-icons-pencil" /></button>
         <OrgUpdateModal v-model:open="orgUpdateOpen" :organization="data.organization" @saved="refresh()" />

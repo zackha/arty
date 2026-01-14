@@ -23,7 +23,7 @@ defineProps<{ data?: { first_name?: string; last_name?: string; avatar_path?: st
           <UIcon name="i-dinkie-icons-pencil" class="size-3" />
           <span class="mt-0.5">Yeni talep</span>
         </NuxtLink>
-
+        <!-- 
         <NuxtLink
           to="/"
           active-class="bg-zinc-800/10 border-black/5"
@@ -31,7 +31,7 @@ defineProps<{ data?: { first_name?: string; last_name?: string; avatar_path?: st
         >
           <UIcon name="i-dinkie-icons-speech-balloon-empty" class="size-3" />
           <span class="mt-0.5">Mesajlar</span>
-        </NuxtLink>
+        </NuxtLink> -->
       </div>
     </div>
 

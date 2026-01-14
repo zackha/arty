@@ -7,7 +7,8 @@ useSeoMeta({
   title: computed(() => (data.value ? data.value.organization.name : "")),
 });
 
-const open = ref(false);
+const orgUpdateOpen = ref(false);
+const userCreateOpen = ref(false);
 </script>
 
 <template>
@@ -26,8 +27,8 @@ const open = ref(false);
         <div class="flex items-center space-x-3">
           <span>{{ data.organization.name }}</span>
         </div>
-        <button class="absolute top-1 right-7 cursor-pointer" @click="open = true"><UIcon name="i-dinkie-icons-pencil" /></button>
-        <OrgUpdateModal v-model:open="open" :organization="data.organization" @saved="refresh()" />
+        <button class="absolute top-1 right-7 cursor-pointer" @click="orgUpdateOpen = true"><UIcon name="i-dinkie-icons-pencil" /></button>
+        <OrgUpdateModal v-model:open="orgUpdateOpen" :organization="data.organization" @saved="refresh()" />
       </div>
 
       <!-- Users -->
@@ -37,10 +38,11 @@ const open = ref(false);
         </div>
 
         <div class="flex flex-col bg-black/5 p-2 rounded-xl">
-          <NuxtLink to="/settings/users" class="flex cursor-pointer items-center p-3 rounded-lg hover:bg-black/5 space-x-2">
+          <button @click="userCreateOpen = true" class="flex cursor-pointer items-center p-3 rounded-lg hover:bg-black/5 space-x-2">
             <div class="flex size-7 text-2xl items-center justify-center rounded-full bg-[#e1e1e1] text-[#a3a3a3]" aria-hidden="true"><span class="mt-0.5">+</span></div>
             <div class="">Kullanıcı ekle</div>
-          </NuxtLink>
+          </button>
+          <UserCreateModal v-model:open="userCreateOpen" @created="refresh()" />
 
           <NuxtLink
             :to="`/settings/${user.auth_user_id}`"

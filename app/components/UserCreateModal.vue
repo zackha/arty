@@ -1,0 +1,46 @@
+<script setup lang="ts">
+const supabase = useSupabaseClient();
+
+const props = defineProps<{ open: boolean }>();
+const emit = defineEmits<{
+  (e: "update:open", v: boolean): void;
+  (e: "created"): void;
+}>();
+
+const form = reactive({ firstName: "", lastName: "", email: "" });
+const reset = () => Object.assign(form, { firstName: "", lastName: "", email: "" });
+
+const canSubmit = computed(() => form.firstName && form.lastName && form.email);
+
+const create = async () => {
+  await $fetch("/api/org/users/create", { method: "POST", body: { ...form } });
+
+  await supabase.auth.signInWithOtp({
+    email: form.email,
+    options: { emailRedirectTo: `${location.origin}/confirm` },
+  });
+
+  reset();
+  emit("update:open", false);
+  emit("created");
+};
+</script>
+
+<template>
+  <UModal :open="open" @update:open="emit('update:open', $event)" title="Kullanıcı ekle" description="Ad, soyad ve e-posta ile kullanıcı oluştur.">
+    <template #body>
+      <div class="space-y-2">
+        <input v-model="form.firstName" placeholder="Ad" class="w-full border border-black/20 px-3 py-1 outline-none" />
+        <input v-model="form.lastName" placeholder="Soyad" class="w-full border border-black/20 px-3 py-1 outline-none" />
+        <input v-model="form.email" type="email" placeholder="Email" class="w-full border border-black/20 px-3 py-1 outline-none" />
+      </div>
+    </template>
+
+    <template #footer>
+      <div class="flex justify-end gap-2">
+        <button class="px-2 py-1 underline" @click="emit('update:open', false)">Vazgeç</button>
+        <button class="bg-red-600 px-2 py-1 text-white hover:bg-red-500 disabled:opacity-50" :disabled="!canSubmit" @click="create">Kullanıcı Ekle</button>
+      </div>
+    </template>
+  </UModal>
+</template>

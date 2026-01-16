@@ -1,3 +1,4 @@
+<!-- app/components/AppSidebar.vue -->
 <script setup lang="ts">
 defineProps<{ data?: { first_name?: string; last_name?: string; avatar_path?: string; description?: string; organization?: { name?: string; logo_path?: string } } }>();
 </script>

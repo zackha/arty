@@ -1,3 +1,4 @@
+<!-- app/pages/register.vue -->
 <script setup lang="ts">
 const form = reactive({ firstName: "", lastName: "", companyName: "", email: "" });
 

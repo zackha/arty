@@ -1,3 +1,4 @@
+<!-- app/components/AppFooter.vue -->
 <script setup lang="ts">
 const config = useRuntimeConfig();
 </script>

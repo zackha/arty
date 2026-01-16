@@ -1,3 +1,4 @@
+<!-- app/pages/settings.vue -->
 <script setup lang="ts">
 const { data, refresh } = useLazyFetch("/api/org", {
   default: () => null,

@@ -1,3 +1,4 @@
+<!-- app/pages/confirm.vue -->
 <script setup lang="ts">
 const user = useSupabaseUser();
 

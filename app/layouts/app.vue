@@ -1,3 +1,4 @@
+<!-- app/layouts/app.vue -->
 <script setup lang="ts">
 const { data } = useLazyFetch("/api/me");
 </script>

@@ -1,3 +1,4 @@
+// server/api/me/index.get.ts
 import { serverSupabaseClient, serverSupabaseUser } from "#supabase/server";
 
 export default defineEventHandler(async (event) => {

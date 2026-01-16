@@ -1,3 +1,4 @@
+<!-- app/pages/profile.vue -->
 <script setup lang="ts">
 const supabase = useSupabaseClient();
 

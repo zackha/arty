@@ -1,3 +1,4 @@
+// server/api/me/index.patch.ts
 import { z } from "zod";
 import { serverSupabaseClient, serverSupabaseUser } from "#supabase/server";
 

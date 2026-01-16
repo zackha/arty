@@ -1,3 +1,4 @@
+// server/api/auth/register.post.ts
 import { z } from "zod";
 import { serverSupabaseServiceRole } from "#supabase/server";
 

@@ -1,4 +1,4 @@
-// server/api/auth/register.post.ts
+import { createError, readBody } from "h3";
 import { z } from "zod";
 import { serverSupabaseServiceRole } from "#supabase/server";
 
@@ -14,52 +14,58 @@ export default defineEventHandler(async (event) => {
   if (!parsed.success) {
     throw createError({ statusCode: 400, statusMessage: "Invalid request body" });
   }
-  const body = parsed.data;
 
   const admin = serverSupabaseServiceRole(event);
+  const { firstName, lastName, companyName, email } = parsed.data;
 
-  // Email zaten kayıtlı mı?
-  const { data: existing, error: existingErr } = await admin.from("users").select("auth_user_id").eq("email", body.email).maybeSingle();
+  const { data: existing, error: existingError } = await admin
+    .from("users")
+    .select("auth_user_id")
+    .eq("email", email)
+    .maybeSingle();
 
-  if (existingErr) throw createError({ statusCode: 400, statusMessage: existingErr.message });
+  if (existingError) {
+    throw createError({ statusCode: 400, statusMessage: existingError.message });
+  }
+
   if (existing) {
     throw createError({ statusCode: 409, statusMessage: "Bu email ile zaten kayıt var. Giriş yapmayı deneyin." });
   }
 
-  // 1) org
-  const { data: org, error: orgErr } = await admin.from("organizations").insert({ name: body.companyName }).select("id").single();
+  const { data: organization, error: orgError } = await admin
+    .from("organizations")
+    .insert({ name: companyName })
+    .select("id")
+    .single();
 
-  if (orgErr || !org?.id) {
-    throw createError({ statusCode: 400, statusMessage: orgErr?.message ?? "Org create failed" });
+  if (orgError || !organization?.id) {
+    throw createError({ statusCode: 400, statusMessage: orgError?.message ?? "Org create failed" });
   }
 
-  // 2) auth user oluştur (mail göndermez, sadece id üretir)
-  const { data: created, error: createErr } = await admin.auth.admin.createUser({
-    email: body.email,
-    user_metadata: { first_name: body.firstName, last_name: body.lastName },
+  const { data: created, error: authCreateError } = await admin.auth.admin.createUser({
+    email,
+    user_metadata: { first_name: firstName, last_name: lastName },
   });
 
-  if (createErr || !created?.user?.id) {
-    await admin.from("organizations").delete().eq("id", org.id);
-    throw createError({ statusCode: 400, statusMessage: createErr?.message ?? "Auth user create failed" });
+  if (authCreateError || !created?.user?.id) {
+    await admin.from("organizations").delete().eq("id", organization.id);
+    throw createError({ statusCode: 400, statusMessage: authCreateError?.message ?? "Auth user create failed" });
   }
 
   const authUserId = created.user.id;
-
-  // 3) public.users
-  const { error: userErr } = await admin.from("users").insert({
+  const { error: userError } = await admin.from("users").insert({
     auth_user_id: authUserId,
-    org_id: org.id,
-    first_name: body.firstName,
-    last_name: body.lastName,
-    email: body.email,
+    org_id: organization.id,
+    first_name: firstName,
+    last_name: lastName,
+    email,
     role: "manager",
   });
 
-  if (userErr) {
+  if (userError) {
     await admin.auth.admin.deleteUser(authUserId);
-    await admin.from("organizations").delete().eq("id", org.id);
-    throw createError({ statusCode: 400, statusMessage: userErr.message });
+    await admin.from("organizations").delete().eq("id", organization.id);
+    throw createError({ statusCode: 400, statusMessage: userError.message });
   }
 
   return { ok: true };

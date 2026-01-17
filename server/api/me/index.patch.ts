@@ -1,6 +1,7 @@
 import { createError, readBody } from "h3";
 import { z } from "zod";
 import { serverSupabaseClient, serverSupabaseUser } from "#supabase/server";
+import { getUserId } from "~/server/utils/get-user-id";
 
 const Body = z.object({
   firstName: z.string().trim().min(1).max(100),
@@ -8,8 +9,6 @@ const Body = z.object({
   avatarPath: z.string().trim().max(500).optional(),
   description: z.string().trim().max(500).optional(),
 });
-
-const getUserId = (claims: unknown) => (claims as { sub?: string; id?: string } | null)?.sub ?? (claims as { id?: string } | null)?.id;
 
 export default defineEventHandler(async (event) => {
   const uid = getUserId(await serverSupabaseUser(event));

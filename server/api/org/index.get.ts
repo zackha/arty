@@ -1,7 +1,6 @@
 import { createError } from "h3";
 import { serverSupabaseClient, serverSupabaseServiceRole, serverSupabaseUser } from "#supabase/server";
-
-const getUserId = (claims: unknown) => (claims as { sub?: string; id?: string } | null)?.sub ?? (claims as { id?: string } | null)?.id;
+import { getUserId } from "~/server/utils/get-user-id";
 
 export default defineEventHandler(async (event) => {
   const supa = await serverSupabaseClient(event);

@@ -24,7 +24,14 @@ export default defineEventHandler(async (event) => {
   const supa = await serverSupabaseClient(event);
   const admin = serverSupabaseServiceRole(event);
 
-  const { data: me } = await supa.from("users").select("org_id, role").eq("auth_user_id", uid).single();
+  const { data: me, error: meErr } = await supa.from("users").select("org_id, role").eq("auth_user_id", uid).single();
+
+  if (meErr || !me) {
+    throw createError({
+      statusCode: 403,
+      statusMessage: "User not found or not authorized",
+    });
+  }
 
   const { data: created, error: createErr } = await admin.auth.admin.createUser({
     email: body.email,

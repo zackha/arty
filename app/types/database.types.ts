@@ -38,7 +38,9 @@ export type Database = {
       users: {
         Row: {
           auth_user_id: string
+          avatar_path: string | null
           created_at: string
+          description: string | null
           email: string
           first_name: string
           last_name: string
@@ -47,7 +49,9 @@ export type Database = {
         }
         Insert: {
           auth_user_id: string
+          avatar_path?: string | null
           created_at?: string
+          description?: string | null
           email: string
           first_name: string
           last_name: string
@@ -56,7 +60,9 @@ export type Database = {
         }
         Update: {
           auth_user_id?: string
+          avatar_path?: string | null
           created_at?: string
+          description?: string | null
           email?: string
           first_name?: string
           last_name?: string

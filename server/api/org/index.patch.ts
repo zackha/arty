@@ -18,7 +18,11 @@ export default defineEventHandler(async (event) => {
   const supa = await serverSupabaseClient(event);
   const admin = serverSupabaseServiceRole(event);
 
-  const { data: me } = await supa.from("users").select("org_id, role").eq("auth_user_id", uid).single();
+  const { data: me, error: meError } = await supa.from("users").select("org_id, role").eq("auth_user_id", uid).single();
+
+  if (meError || !me) {
+    throw createError({ statusCode: 404, statusMessage: "User record not found" });
+  }
 
   await admin
     .from("organizations")

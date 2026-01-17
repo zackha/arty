@@ -1,4 +1,5 @@
 // server/api/org/index.get.ts
+import { createError } from "h3";
 import { serverSupabaseServiceRole, serverSupabaseUser, serverSupabaseClient } from "#supabase/server";
 
 export default defineEventHandler(async (event) => {
@@ -6,8 +7,14 @@ export default defineEventHandler(async (event) => {
   const claims = await serverSupabaseUser(event);
 
   const uid = (claims as any)?.sub || (claims as any)?.id;
+  if (!uid) {
+    throw createError({ statusCode: 401, statusMessage: "Unauthorized" });
+  }
 
   const { data: me } = await supa.from("users").select("org_id").eq("auth_user_id", uid).single();
+  if (!me?.org_id) {
+    throw createError({ statusCode: 404, statusMessage: "User organization not found" });
+  }
 
   const admin = serverSupabaseServiceRole(event);
 

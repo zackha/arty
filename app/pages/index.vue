@@ -69,7 +69,7 @@ const create = () => {
       <div v-else class="space-y-2">
         <div class="font-semibold ml-3">Talepler</div>
         <div class="flex flex-col space-y-3">
-          <NuxtLink :to="`/tickets/${t.id}`" v-for="t in tickets" :key="t.id" class="border hover:bg-black/5 p-3 border-dotted border-black/30 rounded flex space-x-3">
+          <NuxtLink :to="`/ticket/${t.id}`" v-for="t in tickets" :key="t.id" class="border hover:bg-black/5 p-3 border-dotted border-black/30 rounded flex space-x-3">
             <div>{{ t.status === "closed" ? "🟣" : "🟢" }}</div>
             <div class="flex flex-col space-y-1">
               <div class="flex space-x-2 items-center flex-wrap">

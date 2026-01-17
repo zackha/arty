@@ -1,34 +1,22 @@
-import { createError } from "h3";
-import { serverSupabaseClient, serverSupabaseUser } from "#supabase/server";
-import { getUserId } from "~~/server/utils/get-user-id";
+import { serverSupabaseClient } from "#supabase/server";
+import { bad, mustUid } from "~~/server/utils/app";
 
 export default defineEventHandler(async (event) => {
+  const id = await mustUid(event);
   const supa = await serverSupabaseClient(event);
-  const uid = getUserId(await serverSupabaseUser(event));
 
-  if (!uid) {
-    throw createError({ statusCode: 401, statusMessage: "Unauthorized" });
-  }
-
-  const { data: me, error: meError } = await supa
+  const { data: me, error: meErr } = await supa
     .from("users")
     .select("auth_user_id, first_name, last_name, email, role, org_id, avatar_path, description")
-    .eq("auth_user_id", uid)
+    .eq("auth_user_id", id)
     .maybeSingle();
 
-  if (meError) {
-    throw createError({ statusCode: 400, statusMessage: meError.message });
-  }
+  if (meErr) throw bad(400, meErr.message);
+  if (!me) throw bad(404, "User not found");
 
-  if (!me) {
-    throw createError({ statusCode: 404, statusMessage: "User not found" });
-  }
+  const { data: organization, error: orgErr } = await supa.from("organizations").select("id, name, logo_path, created_at").eq("id", me.org_id).maybeSingle();
 
-  const { data: organization, error: orgError } = await supa.from("organizations").select("id, name, logo_path, created_at").eq("id", me.org_id).maybeSingle();
-
-  if (orgError) {
-    throw createError({ statusCode: 400, statusMessage: orgError.message });
-  }
+  if (orgErr) throw bad(400, orgErr.message);
 
   return { ...me, organization };
 });

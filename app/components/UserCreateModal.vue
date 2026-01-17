@@ -15,12 +15,6 @@ const canSubmit = computed(() => form.firstName && form.lastName && form.email);
 
 const create = async () => {
   await $fetch("/api/org/users", { method: "POST", body: { ...form } });
-
-  await supabase.auth.signInWithOtp({
-    email: form.email,
-    options: { emailRedirectTo: `${location.origin}/confirm` },
-  });
-
   reset();
   emit("update:open", false);
   emit("created");

@@ -1,0 +1,52 @@
+import { admin, bad, body, mustUid, meLite } from "~~/server/utils/app";
+import { CreateTicketSchema } from "~~/server/utils/schemas";
+
+export default defineEventHandler(async (event) => {
+  const me = await meLite(event);
+  const uid = await mustUid(event);
+  const b = await body(event, CreateTicketSchema);
+  const a = admin(event);
+
+  // assignee aynı org’da mı?
+  const { data: assignee, error: assErr } = await a.from("users").select("auth_user_id").eq("org_id", me.org_id).eq("auth_user_id", b.assignedTo).maybeSingle();
+
+  if (assErr) throw bad(400, assErr.message);
+  if (!assignee) throw bad(400, "Assigned user not in your organization");
+
+  const now = new Date().toISOString();
+
+  const { data: ticket, error: tErr } = await a
+    .from("tickets")
+    .insert({
+      org_id: me.org_id,
+      created_by: uid,
+      assigned_to: b.assignedTo,
+      title: b.title,
+      description: b.description ?? null,
+      attachment_path: b.attachmentPath ?? null,
+      priority: b.priority ?? "medium",
+      status: "open",
+      created_at: now,
+      updated_at: now,
+    })
+    .select("id, title, priority, status, assigned_to")
+    .single();
+
+  if (tErr) throw bad(400, tErr.message);
+  if (!ticket?.id) throw bad(400, "Ticket create failed");
+
+  await a.from("ticket_events").insert({
+    org_id: me.org_id,
+    ticket_id: ticket.id,
+    actor_id: uid,
+    type: "created",
+    payload: {
+      title: ticket.title,
+      priority: ticket.priority,
+      assignee: ticket.assigned_to,
+      statusTo: ticket.status,
+    },
+  });
+
+  return { ok: true, id: ticket.id };
+});

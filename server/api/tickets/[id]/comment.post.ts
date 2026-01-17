@@ -1,0 +1,44 @@
+import { admin, bad, body, mustUid, meLite } from "~~/server/utils/app";
+import { CreateTicketCommentSchema } from "~~/server/utils/schemas";
+
+export default defineEventHandler(async (event) => {
+  const me = await meLite(event);
+  const uid = await mustUid(event);
+  const b = await body(event, CreateTicketCommentSchema);
+  const a = admin(event);
+
+  const id = event.context.params?.id as string;
+
+  const { data: ticket, error: tErr } = await a.from("tickets").select("id, created_by, assigned_to").eq("org_id", me.org_id).eq("id", id).maybeSingle();
+
+  if (tErr) throw bad(400, tErr.message);
+  if (!ticket) throw bad(404, "Ticket not found");
+
+  const isMember = ticket.created_by === uid || ticket.assigned_to === uid;
+  if (!isMember) throw bad(403, "Forbidden");
+
+  const { data: c, error: cErr } = await a
+    .from("ticket_comments")
+    .insert({
+      org_id: me.org_id,
+      ticket_id: id,
+      author_id: uid,
+      body: b.body,
+    })
+    .select("id")
+    .single();
+
+  if (cErr) throw bad(400, cErr.message);
+
+  await a.from("ticket_events").insert({
+    org_id: me.org_id,
+    ticket_id: id,
+    actor_id: uid,
+    type: "comment",
+    payload: { commentId: c?.id, message: b.body },
+  });
+
+  await a.from("tickets").update({ updated_at: new Date().toISOString() }).eq("org_id", me.org_id).eq("id", id);
+
+  return { ok: true };
+});

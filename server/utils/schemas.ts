@@ -40,3 +40,26 @@ export const UpdateOrgUserSchema = z.object({
   avatarPath: z.string().trim().max(500).optional(),
   description: z.string().trim().max(500).optional(),
 });
+
+/* ---------- Tickets ---------- */
+export const CreateTicketSchema = z.object({
+  title: z.string().trim().min(1).max(200),
+  description: z.string().trim().max(5000).optional(),
+  attachmentPath: z.string().trim().max(1000).optional(),
+  priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
+  assignedTo: z.string().uuid(),
+});
+
+export const UpdateTicketSchema = z.object({
+  title: z.string().trim().min(1).max(200).optional(),
+  description: z.string().trim().max(5000).optional(),
+  attachmentPath: z.string().trim().max(1000).optional(),
+  priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
+  assignedTo: z.string().uuid().optional(),
+  status: z.enum(["open", "in_progress", "resolved", "closed"]).optional(),
+  note: z.string().trim().max(1000).optional(), // assignee değişirken "Görevi devral" gibi not
+});
+
+export const CreateTicketCommentSchema = z.object({
+  body: z.string().trim().min(1).max(5000),
+});

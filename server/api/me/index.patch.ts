@@ -1,7 +1,7 @@
 import { createError, readBody } from "h3";
 import { z } from "zod";
 import { serverSupabaseClient, serverSupabaseUser } from "#supabase/server";
-import { getUserId } from "~/server/utils/get-user-id";
+import { getUserId } from "~~/server/utils/get-user-id";
 
 const Body = z.object({
   firstName: z.string().trim().min(1).max(100),

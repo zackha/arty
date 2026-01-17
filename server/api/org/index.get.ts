@@ -1,6 +1,6 @@
 import { createError } from "h3";
 import { serverSupabaseClient, serverSupabaseServiceRole, serverSupabaseUser } from "#supabase/server";
-import { getUserId } from "~/server/utils/get-user-id";
+import { getUserId } from "~~/server/utils/get-user-id";
 
 export default defineEventHandler(async (event) => {
   const supa = await serverSupabaseClient(event);
@@ -10,11 +10,7 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 401, statusMessage: "Unauthorized" });
   }
 
-  const { data: me, error: meError } = await supa
-    .from("users")
-    .select("org_id")
-    .eq("auth_user_id", uid)
-    .maybeSingle();
+  const { data: me, error: meError } = await supa.from("users").select("org_id").eq("auth_user_id", uid).maybeSingle();
 
   if (meError) {
     throw createError({ statusCode: 400, statusMessage: meError.message });
@@ -26,11 +22,7 @@ export default defineEventHandler(async (event) => {
 
   const admin = serverSupabaseServiceRole(event);
 
-  const { data: organization, error: orgError } = await admin
-    .from("organizations")
-    .select("id, name, logo_path, created_at")
-    .eq("id", me.org_id)
-    .maybeSingle();
+  const { data: organization, error: orgError } = await admin.from("organizations").select("id, name, logo_path, created_at").eq("id", me.org_id).maybeSingle();
 
   if (orgError) {
     throw createError({ statusCode: 400, statusMessage: orgError.message });

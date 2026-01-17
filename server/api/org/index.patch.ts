@@ -1,7 +1,7 @@
 import { createError, readBody } from "h3";
 import { z } from "zod";
 import { serverSupabaseClient, serverSupabaseServiceRole, serverSupabaseUser } from "#supabase/server";
-import { getUserId } from "~/server/utils/get-user-id";
+import { getUserId } from "~~/server/utils/get-user-id";
 
 const Body = z.object({
   name: z.string().trim().min(1).max(200),
@@ -22,11 +22,7 @@ export default defineEventHandler(async (event) => {
   const supa = await serverSupabaseClient(event);
   const admin = serverSupabaseServiceRole(event);
 
-  const { data: me, error: meError } = await supa
-    .from("users")
-    .select("org_id")
-    .eq("auth_user_id", uid)
-    .maybeSingle();
+  const { data: me, error: meError } = await supa.from("users").select("org_id").eq("auth_user_id", uid).maybeSingle();
 
   if (meError) {
     throw createError({ statusCode: 400, statusMessage: meError.message });

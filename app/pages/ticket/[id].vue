@@ -18,31 +18,11 @@ const reassignNote = ref("");
 
 watch(ticket, (t) => (assignee.value = t?.assigned_to ?? ""), { immediate: true });
 
-const P: Record<string, string> = { low: "Low", medium: "Medium", high: "High", urgent: "Urgent" };
-const S: Record<string, string> = { open: "Open", in_progress: "In Progress", resolved: "Resolved", closed: "Closed" };
+const P: Record<string, string> = { low: "Düşük", medium: "Normal", high: "Yüksek", urgent: "Acil" };
+const S: Record<string, string> = { open: "Açık", in_progress: "İşlemde", resolved: "Çözüldü", closed: "Kapalı" };
 
 const labelPriority = (v: string) => P[v] ?? v;
 const labelStatus = (v: string) => S[v] ?? v;
-
-const timelineText = (i: any) => {
-  const d = i?.data ?? {};
-  switch (i?.type) {
-    case "comment":
-      return d.message || "(comment)";
-    case "created":
-      return "Ticket created";
-    case "priority_changed":
-      return `Priority: ${labelPriority(d.from)} → ${labelPriority(d.to)}`;
-    case "status_changed":
-      return `Status: ${labelStatus(d.from)} → ${labelStatus(d.to)}`;
-    case "assignee_changed":
-      return "Assignee changed";
-    case "updated":
-      return "Updated";
-    default:
-      return i?.type;
-  }
-};
 
 const patch = async (body: any) => {
   await $fetch(url.value, { method: "PATCH", body });
@@ -69,7 +49,7 @@ const setAssignee = () => patch({ assignedTo: assignee.value, note: reassignNote
           <div>{{ ticket.status === "closed" ? "🟣" : "🟢" }}</div>
           <span class="font-bold text-sm">{{ ticket.title }}</span>
         </div>
-        <div class="flex flex-col space-y-3">
+        <div>
           <!-- Timeline -->
           <div class="flex space-x-3">
             <UAvatar :src="ticket.created_by_user?.avatar_path" size="xs" class="mt-1" />
@@ -82,7 +62,8 @@ const setAssignee = () => patch({ assignedTo: assignee.value, note: reassignNote
             </div>
           </div>
           <div v-for="item in ticket.timeline" :key="item.id">
-            <!-- Comment Items -->
+            <div v-if="item.id !== ticket.timeline?.[ticket.timeline.length]?.id" class="w-px h-4 border-r border-black/30 border-dotted pl-16"></div>
+            <!-- Comment  -->
             <div v-if="item.type === `comment`" class="flex space-x-3">
               <UAvatar :src="ticket.user_map?.[item.actor_id]?.avatar_path" size="xs" class="mt-1" />
               <div class="border flex-1 border-dotted border-black/30 rounded">
@@ -93,11 +74,29 @@ const setAssignee = () => patch({ assignedTo: assignee.value, note: reassignNote
                 <div class="whitespace-pre-wrap p-3">{{ item.data.message }}</div>
               </div>
             </div>
-            <!-- Timeline Items -->
-            <div v-else-if="item.type === `status_changed`" class="bg-black/5 ml-9 p-3 rounded">
+            <!-- Timeline  -->
+            <div
+              v-if="item.type === `status_changed`"
+              class="ml-9 p-3 rounded border border-dotted"
+              :class="item.data?.to === 'closed' ? 'bg-purple-600/10 border-purple-600/30' : item.data?.to === 'open' ? 'bg-green-600/10 border-green-600/30' : 'bg-black/5'"
+            >
               <span class="font-bold"> {{ ticket.user_map?.[item.actor_id]?.first_name }} {{ ticket.user_map?.[item.actor_id]?.last_name }} </span>
               talep durumunu
               <strong>{{ labelStatus(item.data.to) }}</strong>
+              olarak güncelledi.
+              <NuxtTime locale="tr-TR" class="text-black/40" :datetime="item.created_at" relative />
+            </div>
+            <!-- Assignee -->
+            <div v-if="item.type === `assignee_changed`" class="ml-9 p-3 rounded border border-dotted border-black/30">
+              <span class="font-bold"> {{ ticket.user_map?.[item.actor_id]?.first_name }} {{ ticket.user_map?.[item.actor_id]?.last_name }} </span>
+              talep takipçisini <strong>{{ ticket.user_map?.[item.data.to]?.first_name }} {{ ticket.user_map?.[item.data.to]?.last_name }}</strong> olarak güncelledi.
+              <NuxtTime locale="tr-TR" class="text-black/40" :datetime="item.created_at" relative />
+            </div>
+            <!-- Priority -->
+            <div v-if="item.type === `priority_changed`" class="ml-9 p-3 rounded border border-dotted border-black/30">
+              <span class="font-bold"> {{ ticket.user_map?.[item.actor_id]?.first_name }} {{ ticket.user_map?.[item.actor_id]?.last_name }} </span>
+              talep önceliğini
+              <strong>{{ labelPriority(item.data.to) }}</strong>
               olarak güncelledi.
               <NuxtTime locale="tr-TR" class="text-black/40" :datetime="item.created_at" relative />
             </div>
@@ -106,17 +105,24 @@ const setAssignee = () => patch({ assignedTo: assignee.value, note: reassignNote
         <!-- Add Comment -->
         <div class="flex space-x-3">
           <UAvatar :src="me.avatar_path" size="xs" class="mt-1" />
-          <div class="flex-1 flex flex-col space-y-2 py-2">
+          <div class="flex-1 flex flex-col space-y-2 pt-2">
             <div class="">Yorum ekle</div>
             <textarea v-model="comment" rows="3" class="outline-none border p-2" />
             <div class="space-x-2 flex justify-end">
-              <select v-model="assignee" class="bg-black/10 outline-none">
+              <select v-model="assignee" class="bg-black/10 outline-none" @change="setAssignee">
                 <option v-for="u in orgUsers" :key="u.auth_user_id" :value="u.auth_user_id">{{ u.first_name }} {{ u.last_name }}</option>
               </select>
 
               <select :value="ticket.status" @change="setStatus(($event.target as HTMLSelectElement).value)" class="bg-black/10 outline-none">
-                <option value="open">Open</option>
-                <option value="closed">Closed</option>
+                <option value="open">Açık</option>
+                <option value="closed">Kapalı</option>
+              </select>
+
+              <select :value="ticket.priority" @change="setPriority(($event.target as HTMLSelectElement).value)" class="bg-black/10 outline-none">
+                <option value="low">Düşük</option>
+                <option value="medium">Normal</option>
+                <option value="high">Yüksek</option>
+                <option value="urgent">Acil</option>
               </select>
               <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" @click="addComment">Send</button>
             </div>

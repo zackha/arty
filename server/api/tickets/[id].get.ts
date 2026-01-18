@@ -62,13 +62,15 @@ export default defineEventHandler(async (event) => {
       created_by_user: userMap[ticket.created_by] ?? null,
       assigned_to_user: userMap[ticket.assigned_to] ?? null,
       user_map: userMap,
-      timeline: (events ?? []).map((x) => ({
-        id: x.id,
-        type: x.type,
-        actor_id: x.actor_id,
-        created_at: x.created_at,
-        data: x.payload ?? {},
-      })),
+      timeline: (events ?? [])
+        .filter((x) => x.type !== "created")
+        .map((x) => ({
+          id: x.id,
+          type: x.type,
+          actor_id: x.actor_id,
+          created_at: x.created_at,
+          data: x.payload ?? {},
+        })),
     },
   };
 });

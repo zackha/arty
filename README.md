@@ -1,1 +1,3 @@
-raysdesk
+supabase gen types typescript \
+ --project-id xfkrdceircebpvdjeghn \
+ --schema public > app/types/database.types.ts

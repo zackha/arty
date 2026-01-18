@@ -1,30 +1,20 @@
-// server/api/org/index.get.ts
-import { createError } from "h3";
-import { serverSupabaseServiceRole, serverSupabaseUser, serverSupabaseClient } from "#supabase/server";
+import { admin, bad, meLite } from "~~/server/utils/app";
 
 export default defineEventHandler(async (event) => {
-  const supa = await serverSupabaseClient(event);
-  const claims = await serverSupabaseUser(event);
+  const me = await meLite(event);
+  const a = admin(event);
 
-  const uid = (claims as any)?.sub || (claims as any)?.id;
-  if (!uid) {
-    throw createError({ statusCode: 401, statusMessage: "Unauthorized" });
-  }
+  const { data: organization, error: orgErr } = await a.from("organizations").select("id, name, logo_path, created_at").eq("id", me.org_id).maybeSingle();
 
-  const { data: me } = await supa.from("users").select("org_id").eq("auth_user_id", uid).single();
-  if (!me?.org_id) {
-    throw createError({ statusCode: 404, statusMessage: "User organization not found" });
-  }
+  if (orgErr) throw bad(400, orgErr.message);
 
-  const admin = serverSupabaseServiceRole(event);
-
-  const { data: org } = await admin.from("organizations").select("id, name, logo_path, created_at").eq("id", me.org_id).single();
-
-  const { data: users } = await admin
+  const { data: users, error: usersErr } = await a
     .from("users")
     .select("auth_user_id, first_name, last_name, email, role, created_at, avatar_path, description")
     .eq("org_id", me.org_id)
     .order("created_at", { ascending: true });
 
-  return { organization: org, users: users ?? [] };
+  if (usersErr) throw bad(400, usersErr.message);
+
+  return { organization, users: users ?? [] };
 });

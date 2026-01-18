@@ -1,29 +1,22 @@
-// server/api/me/index.patch.ts
-import { z } from "zod";
-import { serverSupabaseClient, serverSupabaseUser } from "#supabase/server";
-
-const Body = z.object({
-  firstName: z.string().trim().min(1).max(100),
-  lastName: z.string().trim().min(1).max(100),
-  avatarPath: z.string().trim().max(500).optional(),
-  description: z.string().trim().max(500).optional(),
-});
+import { serverSupabaseClient } from "#supabase/server";
+import { bad, body, mustUid } from "~~/server/utils/app";
+import { UpdateMeSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {
+  const id = await mustUid(event);
+  const b = await body(event, UpdateMeSchema);
   const supa = await serverSupabaseClient(event);
-  const claims = await serverSupabaseUser(event);
 
-  const uid = (claims as any)?.sub || (claims as any)?.id;
-
-  const parsed = Body.safeParse(await readBody(event));
-  if (!parsed.success) throw createError({ statusCode: 400, statusMessage: "Invalid body" });
-
-  const { firstName, lastName, avatarPath, description } = parsed.data;
-
-  await supa
+  const { error } = await supa
     .from("users")
-    .update({ first_name: firstName, last_name: lastName, avatar_path: avatarPath ?? null, description: description ?? null })
-    .eq("auth_user_id", uid);
+    .update({
+      first_name: b.firstName,
+      last_name: b.lastName,
+      avatar_path: b.avatarPath ?? null,
+      description: b.description ?? null,
+    })
+    .eq("auth_user_id", id);
 
+  if (error) throw bad(400, error.message);
   return { ok: true };
 });

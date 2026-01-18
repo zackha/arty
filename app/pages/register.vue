@@ -2,12 +2,8 @@
 <script setup lang="ts">
 const form = reactive({ firstName: "", lastName: "", companyName: "", email: "" });
 
-const submit = async () => {
-  await $fetch("/api/auth/register", { method: "POST", body: { ...form } });
-  await useSupabaseClient().auth.signInWithOtp({
-    email: form.email.trim(),
-    options: { emailRedirectTo: `${location.origin}/confirm` },
-  });
+const submit = () => {
+  $fetch("/api/auth/register", { method: "POST", body: { ...form } });
 };
 </script>
 

@@ -4,7 +4,10 @@ const email = ref("");
 const send = () =>
   useSupabaseClient().auth.signInWithOtp({
     email: email.value.trim(),
-    options: { emailRedirectTo: `${useRequestURL().origin}/confirm` },
+    options: {
+      shouldCreateUser: false,
+      emailRedirectTo: `${useRequestURL().origin}/confirm`,
+    },
   });
 </script>
 

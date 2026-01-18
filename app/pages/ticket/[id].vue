@@ -1,82 +1,66 @@
 <script setup lang="ts">
 const route = useRoute();
 const id = computed(() => String(route.params.id));
+const url = computed(() => `/api/tickets/${id.value}`);
 
-type TicketTimelineItem = {
-  id: string;
-  created_at: string;
-  type: string;
-  actor_id: string | null;
-  data?: Record<string, any> | null;
-};
-
-type Ticket = {
-  title: string;
-  description?: string | null;
-  attachment_path?: string | null;
-  created_at: string;
-  updated_at: string;
-  priority: "low" | "medium" | "high" | "urgent" | string;
-  status: "open" | "in_progress" | "resolved" | "closed" | string;
-  assigned_to?: string | null;
-  timeline: TicketTimelineItem[];
-};
-
-type TicketResponse = { ticket: Ticket | null };
-
-const { data, refresh } = useLazyFetch<TicketResponse>(() => `/api/tickets/${id.value}`);
+const { data, refresh } = useLazyFetch<{ ticket: any }>(() => url.value);
 const ticket = computed(() => data.value?.ticket ?? null);
 
-const comment = ref("");
-
-const { data: orgData } = useLazyFetch("/api/org");
+const { data: orgData } = useLazyFetch<any>("/api/org");
 const orgUsers = computed(() => orgData.value?.users ?? []);
 
-const labelPriority = (p: string) => (({ low: "Low", medium: "Medium", high: "High", urgent: "Urgent" }) as any)[p] ?? p;
-
-const labelStatus = (s: string) => (({ open: "Open", in_progress: "In Progress", resolved: "Resolved", closed: "Closed" }) as any)[s] ?? s;
-
-const timelineText = (item: any) => {
-  const d = item.data || {};
-  if (item.type === "comment") return d.message || "(comment)";
-  if (item.type === "created") return `Ticket created`;
-  if (item.type === "priority_changed") return `Priority: ${labelPriority(d.from)} → ${labelPriority(d.to)}`;
-  if (item.type === "assignee_changed") return `Assignee changed`;
-  if (item.type === "status_changed") return `Status: ${labelStatus(d.from)} → ${labelStatus(d.to)}`;
-  if (item.type === "updated") return `Updated`;
-  return item.type;
-};
-
-const addComment = () => {
-  $fetch(`/api/tickets/${id.value}/comment`, {
-    method: "POST",
-    body: { body: comment.value },
-  });
-};
-
-const setStatus = (status: "open" | "in_progress" | "resolved" | "closed") => {
-  $fetch(`/api/tickets/${id.value}`, { method: "PATCH", body: { status } });
-};
-
-const setPriority = (priority: "low" | "medium" | "high" | "urgent") => {
-  $fetch(`/api/tickets/${id.value}`, { method: "PATCH", body: { priority } });
-};
-
+const comment = ref("");
 const assignee = ref("");
 const reassignNote = ref("");
 
-const setAssignee = () => {
-  $fetch(`/api/tickets/${id.value}`, {
-    method: "PATCH",
-    body: { assignedTo: assignee.value, note: reassignNote.value || undefined },
-  });
+watch(ticket, (t) => (assignee.value = t?.assigned_to ?? ""), { immediate: true });
+
+const P: Record<string, string> = { low: "Low", medium: "Medium", high: "High", urgent: "Urgent" };
+const S: Record<string, string> = { open: "Open", in_progress: "In Progress", resolved: "Resolved", closed: "Closed" };
+
+const labelPriority = (v: string) => P[v] ?? v;
+const labelStatus = (v: string) => S[v] ?? v;
+
+const timelineText = (i: any) => {
+  const d = i?.data ?? {};
+  switch (i?.type) {
+    case "comment":
+      return d.message || "(comment)";
+    case "created":
+      return "Ticket created";
+    case "priority_changed":
+      return `Priority: ${labelPriority(d.from)} → ${labelPriority(d.to)}`;
+    case "status_changed":
+      return `Status: ${labelStatus(d.from)} → ${labelStatus(d.to)}`;
+    case "assignee_changed":
+      return "Assignee changed";
+    case "updated":
+      return "Updated";
+    default:
+      return i?.type;
+  }
 };
+
+const patch = async (body: any) => {
+  await $fetch(url.value, { method: "PATCH", body });
+  await refresh();
+};
+
+const addComment = async () => {
+  await $fetch(`${url.value}/comment`, { method: "POST", body: { body: comment.value } });
+  comment.value = "";
+  await refresh();
+};
+
+const setStatus = (status: string) => patch({ status });
+const setPriority = (priority: string) => patch({ priority });
+const setAssignee = () => patch({ assignedTo: assignee.value, note: reassignNote.value || undefined });
 </script>
 
 <template>
-  <div>
+  <main>
     <div v-if="!ticket">Yükleniyor...</div>
-    <main v-else class="p-4 max-w-3xl mx-auto space-y-4">
+    <div v-else class="p-4 max-w-3xl mx-auto space-y-4">
       <header class="flex items-center justify-between">
         <div class="space-y-1">
           <h1 class="font-semibold">Ticket</h1>
@@ -89,9 +73,7 @@ const setAssignee = () => {
         </div>
       </header>
 
-      <div v-if="!ticket" class="">Loading…</div>
-
-      <template v-else>
+      <div>
         <section class="border border-black p-4 space-y-2">
           <div class="font-medium wrap-break-word">{{ ticket.title }}</div>
 
@@ -167,7 +149,7 @@ const setAssignee = () => {
           <textarea v-model="comment" rows="3" maxlength="5000" class="w-full border border-black p-2" />
           <button class="px-3 py-2 border border-black" @click="addComment">Send</button>
         </section>
-      </template>
-    </main>
-  </div>
+      </div>
+    </div>
+  </main>
 </template>

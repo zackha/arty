@@ -46,6 +46,12 @@ export default defineEventHandler(async (event) => {
 
   const idList = Array.from(ids).filter(Boolean);
 
+  const { data: comments, error: cErr } = await a.from("ticket_comments").select("id, updated_at").eq("org_id", me.org_id).eq("ticket_id", id);
+
+  if (cErr) throw bad(400, cErr.message);
+
+  const commentsMeta = Object.fromEntries((comments ?? []).map((c) => [c.id, { updated_at: c.updated_at }]));
+
   const { data: users, error: uErr } = await a
     .from("users")
     .select("auth_user_id, first_name, last_name, email, role, avatar_path")
@@ -62,6 +68,7 @@ export default defineEventHandler(async (event) => {
       created_by_user: userMap[ticket.created_by] ?? null,
       assigned_to_user: userMap[ticket.assigned_to] ?? null,
       user_map: userMap,
+      comments_meta: commentsMeta,
       timeline: (events ?? [])
         .filter((x) => x.type !== "created")
         .map((x) => ({

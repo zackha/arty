@@ -43,6 +43,7 @@ export type Database = {
           id: string
           org_id: string
           ticket_id: string
+          updated_at: string | null
         }
         Insert: {
           author_id: string
@@ -51,6 +52,7 @@ export type Database = {
           id?: string
           org_id: string
           ticket_id: string
+          updated_at?: string | null
         }
         Update: {
           author_id?: string
@@ -59,6 +61,7 @@ export type Database = {
           id?: string
           org_id?: string
           ticket_id?: string
+          updated_at?: string | null
         }
         Relationships: [
           {

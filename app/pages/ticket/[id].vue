@@ -37,6 +37,34 @@ const setPriority = (priority: string) => patch({ priority });
 const setAssignee = (assignedTo: string) => patch({ assignedTo });
 const PRIORITY_COLORS: Record<string, BadgeProps["color"]> = { low: "neutral", medium: "info", high: "warning", urgent: "error" };
 const badgeColor = (p?: string): BadgeProps["color"] => PRIORITY_COLORS[(p ?? "").toLowerCase()] ?? "neutral";
+
+const editingId = ref<string | null>(null);
+const editingBody = ref("");
+
+const startEdit = (commentId: string, current: string) => {
+  editingId.value = commentId;
+  editingBody.value = current ?? "";
+};
+
+const cancelEdit = () => {
+  editingId.value = null;
+  editingBody.value = "";
+};
+
+const saveEdit = async (commentId: string) => {
+  await $fetch(`${url.value}/comment/${commentId}`, {
+    method: "PATCH",
+    body: { body: editingBody.value },
+  });
+  cancelEdit();
+  await refresh();
+};
+
+const deleteComment = async (id: string) => {
+  if (!confirm("Yorumu silmek istiyor musun?")) return;
+  await $fetch(`${url.value}/comment/${id}`, { method: "DELETE" });
+  await refresh();
+};
 </script>
 
 <template>
@@ -68,14 +96,36 @@ const badgeColor = (p?: string): BadgeProps["color"] => PRIORITY_COLORS[(p ?? ""
             <!-- Comment  -->
             <div v-if="item.type === `comment`" class="flex space-x-3">
               <UAvatar :src="ticket.user_map?.[item.actor_id]?.avatar_path" size="xs" class="mt-1" />
+
               <div class="border flex-1 border-dotted border-black/30 rounded">
-                <div class="bg-black/5 px-3 py-2 border-b border-black/30 border-dotted">
-                  {{ ticket.user_map?.[item.actor_id]?.first_name }} {{ ticket.user_map?.[item.actor_id]?.last_name }}
-                  <span class="text-black/40"><NuxtTime locale="tr-TR" :datetime="item.created_at" relative /></span>
+                <div class="bg-black/5 px-3 py-2 border-b border-black/30 border-dotted flex items-center justify-between gap-2">
+                  <div>
+                    {{ ticket.user_map?.[item.actor_id]?.first_name }} {{ ticket.user_map?.[item.actor_id]?.last_name }}
+                    <span class="text-black/40"><NuxtTime locale="tr-TR" :datetime="item.created_at" relative /></span>
+                  </div>
+
+                  <div class="flex items-center gap-2">
+                    <button class="text-xs underline" @click="startEdit(item.data.commentId, item.data.message)">Düzenle</button>
+                    <button class="text-xs underline" @click="deleteComment(item.data.commentId)">Sil</button>
+                  </div>
                 </div>
-                <div class="whitespace-pre-wrap p-3">{{ item.data.message }}</div>
+
+                <div v-if="editingId === item.data.commentId" class="p-3 space-y-2">
+                  <textarea v-model="editingBody" rows="3" class="outline-none border p-2 w-full" />
+                  <div class="flex justify-end gap-2">
+                    <button class="text-xs underline" @click="cancelEdit">İptal</button>
+                    <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" @click="saveEdit(item.data.commentId)">Kaydet</button>
+                  </div>
+                </div>
+
+                <div v-else class="whitespace-pre-wrap p-3">
+                  {{ item.data.message }}
+
+                  <div v-if="ticket.comments_meta?.[item.data.commentId]?.updated_at" class="text-xs text-black/40 mt-1">(düzenlendi)</div>
+                </div>
               </div>
             </div>
+
             <!-- Timeline  -->
             <div
               v-if="item.type === `status_changed`"
@@ -101,6 +151,12 @@ const badgeColor = (p?: string): BadgeProps["color"] => PRIORITY_COLORS[(p ?? ""
               <strong>{{ labelPriority(item.data.to) }}</strong>
               olarak güncelledi.
               <NuxtTime locale="tr-TR" class="text-black/40" :datetime="item.created_at" relative />
+            </div>
+            <!-- Comment Updated -->
+            <div v-if="item.type === `comment_updated`" class="ml-9 p-3 rounded border border-dotted border-black/30">
+              <span class="font-bold"> {{ ticket.user_map?.[item.actor_id]?.first_name }} {{ ticket.user_map?.[item.actor_id]?.last_name }} </span>
+              yorumu güncelledi.
+              <NuxtTime locale="tr-TR" class="text-black/40" :datetime="item.data.updatedAt" relative />
             </div>
           </div>
         </div>

@@ -70,7 +70,7 @@ export default defineEventHandler(async (event) => {
       user_map: userMap,
       comments_meta: commentsMeta,
       timeline: (events ?? [])
-        .filter((x) => x.type !== "created")
+        .filter((x) => x.type !== "created" && x.type !== "updated")
         .map((x) => ({
           id: x.id,
           type: x.type,

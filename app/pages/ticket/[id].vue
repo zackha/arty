@@ -65,6 +65,57 @@ const deleteComment = async (id: string) => {
   await $fetch(`${url.value}/comment/${id}`, { method: "DELETE" });
   await refresh();
 };
+
+const editTitle = ref("");
+const editDescription = ref("");
+
+const isEditingTitle = ref(false);
+const isEditingDescription = ref(false);
+
+watchEffect(() => {
+  if (!ticket.value) return;
+  // ticket değişince formları senkronla
+  editTitle.value = ticket.value.title ?? "";
+  editDescription.value = ticket.value.description ?? "";
+});
+
+const startEditTitle = () => {
+  if (!ticket.value) return;
+  editTitle.value = ticket.value.title ?? "";
+  isEditingTitle.value = true;
+};
+
+const cancelEditTitle = () => {
+  isEditingTitle.value = false;
+  editTitle.value = ticket.value?.title ?? "";
+};
+
+const saveTitle = async () => {
+  await patch({ title: editTitle.value });
+  isEditingTitle.value = false;
+};
+
+const startEditDescription = () => {
+  if (!ticket.value) return;
+  editDescription.value = ticket.value.description ?? "";
+  isEditingDescription.value = true;
+};
+
+const cancelEditDescription = () => {
+  isEditingDescription.value = false;
+  editDescription.value = ticket.value?.description ?? "";
+};
+
+const saveDescription = async () => {
+  await patch({ description: editDescription.value });
+  isEditingDescription.value = false;
+};
+
+const deleteTicket = async () => {
+  if (!confirm("Talebi silmek istiyor musun?")) return;
+  await $fetch(url.value, { method: "DELETE" });
+  await navigateTo("/");
+};
 </script>
 
 <template>
@@ -74,11 +125,28 @@ const deleteComment = async (id: string) => {
       <div v-else class="p-3 space-y-6">
         <div class="flex items-center space-x-3">
           <div>{{ ticket.status === "closed" ? "🟣" : "🟢" }}</div>
-          <span class="font-bold text-sm">{{ ticket.title }}</span>
+
+          <div class="flex items-center gap-2 flex-1">
+            <template v-if="isEditingTitle">
+              <input v-model="editTitle" class="font-bold text-sm bg-transparent outline-none border-b border-dotted border-black/30 flex-1" />
+              <button class="text-xs underline" @click="saveTitle">Kaydet</button>
+              <button class="text-xs underline" @click="cancelEditTitle">İptal</button>
+            </template>
+
+            <template v-else>
+              <span class="font-bold text-sm">{{ ticket.title }}</span>
+              <button class="text-xs underline" @click="startEditTitle">Düzenle</button>
+            </template>
+          </div>
+
           <UBadge class="font-bold rounded-full" :color="badgeColor(ticket.priority)" variant="subtle" size="sm">
             {{ labelPriority(ticket.priority) }}
           </UBadge>
+
+          <!-- Sil butonu burada kalabilir -->
+          <button class="text-xs underline" @click="deleteTicket">Sil</button>
         </div>
+
         <div>
           <!-- Timeline -->
           <div class="flex space-x-3">
@@ -88,7 +156,23 @@ const deleteComment = async (id: string) => {
                 {{ ticket.created_by_user?.first_name }} {{ ticket.created_by_user?.last_name }}
                 <span class="text-black/40"><NuxtTime locale="tr-TR" :datetime="ticket.created_at" relative /></span>
               </div>
-              <div class="whitespace-pre-wrap p-3">{{ ticket.description }}</div>
+              <div class="p-3 space-y-2">
+                <div class="flex justify-end">
+                  <button v-if="!isEditingDescription" class="text-xs underline" @click="startEditDescription">Düzenle</button>
+                </div>
+
+                <template v-if="isEditingDescription">
+                  <textarea v-model="editDescription" rows="5" class="w-full outline-none border p-2 bg-transparent" />
+                  <div class="flex justify-end gap-2">
+                    <button class="text-xs underline" @click="cancelEditDescription">İptal</button>
+                    <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" @click="saveDescription">Kaydet</button>
+                  </div>
+                </template>
+
+                <template v-else>
+                  <div class="whitespace-pre-wrap">{{ ticket.description }}</div>
+                </template>
+              </div>
             </div>
           </div>
           <div v-for="(item, i) in ticket.timeline" :key="item.id">

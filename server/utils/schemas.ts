@@ -57,7 +57,6 @@ export const UpdateTicketSchema = z.object({
   priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
   assignedTo: z.string().uuid().optional(),
   status: z.enum(["open", "in_progress", "resolved", "closed"]).optional(),
-  note: z.string().trim().max(1000).optional(), // assignee değişirken "Görevi devral" gibi not
 });
 
 export const CreateTicketCommentSchema = z.object({

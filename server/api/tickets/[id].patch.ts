@@ -56,7 +56,7 @@ export default defineEventHandler(async (event) => {
   if (b.assignedTo !== undefined && b.assignedTo !== old.assigned_to) {
     events.push({
       type: "assignee_changed",
-      payload: { from: old.assigned_to, to: b.assignedTo, note: b.note ?? null },
+      payload: { from: old.assigned_to, to: b.assignedTo },
     });
   }
 

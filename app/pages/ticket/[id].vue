@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { BadgeProps } from "@nuxt/ui";
 const route = useRoute();
 const id = computed(() => String(route.params.id));
 const url = computed(() => `/api/tickets/${id.value}`);
@@ -34,6 +35,8 @@ const addComment = async () => {
 const setStatus = (status: string) => patch({ status });
 const setPriority = (priority: string) => patch({ priority });
 const setAssignee = (assignedTo: string) => patch({ assignedTo });
+const PRIORITY_COLORS: Record<string, BadgeProps["color"]> = { low: "neutral", medium: "info", high: "warning", urgent: "error" };
+const badgeColor = (p?: string): BadgeProps["color"] => PRIORITY_COLORS[(p ?? "").toLowerCase()] ?? "neutral";
 </script>
 
 <template>
@@ -44,6 +47,9 @@ const setAssignee = (assignedTo: string) => patch({ assignedTo });
         <div class="flex items-center space-x-3">
           <div>{{ ticket.status === "closed" ? "🟣" : "🟢" }}</div>
           <span class="font-bold text-sm">{{ ticket.title }}</span>
+          <UBadge class="font-bold rounded-full" :color="badgeColor(ticket.priority)" variant="subtle" size="sm">
+            {{ labelPriority(ticket.priority) }}
+          </UBadge>
         </div>
         <div>
           <!-- Timeline -->
@@ -58,7 +64,7 @@ const setAssignee = (assignedTo: string) => patch({ assignedTo });
             </div>
           </div>
           <div v-for="(item, i) in ticket.timeline" :key="item.id">
-            <div v-if="i !== ticket.timeline.length - 1" class="w-px h-4 border-r border-black/30 border-dotted pl-16"></div>
+            <div v-if="i !== ticket.timeline.length" class="w-px h-4 border-r border-black/30 border-dotted pl-16"></div>
             <!-- Comment  -->
             <div v-if="item.type === `comment`" class="flex space-x-3">
               <UAvatar :src="ticket.user_map?.[item.actor_id]?.avatar_path" size="xs" class="mt-1" />

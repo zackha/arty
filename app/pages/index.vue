@@ -63,7 +63,7 @@ const create = () => {
 
     <Transition name="page" mode="out-in">
       <div v-if="!data">Yükleniyor...</div>
-      <div v-else-if="!tickets.length" class="flex flex-col items-center justify-center space-y-3 text-black/50 h-40 border border-dotted border-black/30 rounded">
+      <div v-else-if="!tickets.length" class="flex flex-col items-center justify-center space-y-3 text-black/50 h-40">
         <UIcon name="i-dinkie-icons-pencil" class="size-6" /><span>Henüz talep yok</span>
       </div>
       <div v-else class="space-y-2">

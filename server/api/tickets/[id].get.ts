@@ -28,9 +28,40 @@ export default defineEventHandler(async (event) => {
 
   if (eErr) throw bad(400, eErr.message);
 
+  // --- collect all user ids we might need for UI (created_by, assigned_to, actor_id, payload.from/to/assignee)
+  const ids = new Set<string>();
+  ids.add(ticket.created_by);
+  ids.add(ticket.assigned_to);
+
+  for (const ev of events ?? []) {
+    if (ev.actor_id) ids.add(ev.actor_id);
+
+    const p: any = ev.payload || {};
+    // common payload user fields
+    if (typeof p.assignee === "string") ids.add(p.assignee);
+    if (typeof p.from === "string" && p.from.length >= 30) ids.add(p.from);
+    if (typeof p.to === "string" && p.to.length >= 30) ids.add(p.to);
+    if (typeof p.actor_id === "string") ids.add(p.actor_id);
+  }
+
+  const idList = Array.from(ids).filter(Boolean);
+
+  const { data: users, error: uErr } = await a
+    .from("users")
+    .select("auth_user_id, first_name, last_name, email, role, avatar_path")
+    .eq("org_id", me.org_id)
+    .in("auth_user_id", idList);
+
+  if (uErr) throw bad(400, uErr.message);
+
+  const userMap = Object.fromEntries((users ?? []).map((u) => [u.auth_user_id, u]));
+
   return {
     ticket: {
       ...ticket,
+      created_by_user: userMap[ticket.created_by] ?? null,
+      assigned_to_user: userMap[ticket.assigned_to] ?? null,
+      user_map: userMap,
       timeline: (events ?? []).map((x) => ({
         id: x.id,
         type: x.type,

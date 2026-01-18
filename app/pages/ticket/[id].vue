@@ -9,6 +9,9 @@ const ticket = computed(() => data.value?.ticket ?? null);
 const { data: orgData } = useLazyFetch<any>("/api/org");
 const orgUsers = computed(() => orgData.value?.users ?? []);
 
+const { data: meData } = useLazyFetch("/api/me", { default: () => null });
+const me = computed(() => meData.value);
+
 const comment = ref("");
 const assignee = ref("");
 const reassignNote = ref("");
@@ -59,12 +62,74 @@ const setAssignee = () => patch({ assignedTo: assignee.value, note: reassignNote
 
 <template>
   <main>
-    <div v-if="!ticket">Yükleniyor...</div>
-    <div v-else class="p-4 max-w-3xl mx-auto space-y-4">
+    <Transition name="page" mode="out-in">
+      <div v-if="!ticket">Yükleniyor...</div>
+      <div v-else class="p-3 space-y-6">
+        <div class="flex items-center space-x-3">
+          <div>{{ ticket.status === "closed" ? "🟣" : "🟢" }}</div>
+          <span class="font-bold text-sm">{{ ticket.title }}</span>
+        </div>
+        <div class="flex flex-col space-y-3">
+          <!-- Timeline -->
+          <div class="flex space-x-3">
+            <UAvatar :src="ticket.created_by_user?.avatar_path" size="xs" class="mt-1" />
+            <div class="border flex-1 border-dotted border-black/30 rounded">
+              <div class="bg-black/5 px-3 py-2 border-b border-black/30 border-dotted">
+                {{ ticket.created_by_user?.first_name }} {{ ticket.created_by_user?.last_name }}
+                <span class="text-black/40"><NuxtTime locale="tr-TR" :datetime="ticket.created_at" relative /></span>
+              </div>
+              <div class="whitespace-pre-wrap p-3">{{ ticket.description }}</div>
+            </div>
+          </div>
+          <div v-for="item in ticket.timeline" :key="item.id">
+            <!-- Comment Items -->
+            <div v-if="item.type === `comment`" class="flex space-x-3">
+              <UAvatar :src="ticket.user_map?.[item.actor_id]?.avatar_path" size="xs" class="mt-1" />
+              <div class="border flex-1 border-dotted border-black/30 rounded">
+                <div class="bg-black/5 px-3 py-2 border-b border-black/30 border-dotted">
+                  {{ ticket.user_map?.[item.actor_id]?.first_name }} {{ ticket.user_map?.[item.actor_id]?.last_name }}
+                  <span class="text-black/40"><NuxtTime locale="tr-TR" :datetime="item.created_at" relative /></span>
+                </div>
+                <div class="whitespace-pre-wrap p-3">{{ item.data.message }}</div>
+              </div>
+            </div>
+            <!-- Timeline Items -->
+            <div v-else-if="item.type === `status_changed`" class="bg-black/5 ml-9 p-3 rounded">
+              <span class="font-bold"> {{ ticket.user_map?.[item.actor_id]?.first_name }} {{ ticket.user_map?.[item.actor_id]?.last_name }} </span>
+              talep durumunu
+              <strong>{{ labelStatus(item.data.to) }}</strong>
+              olarak güncelledi.
+              <NuxtTime locale="tr-TR" class="text-black/40" :datetime="item.created_at" relative />
+            </div>
+          </div>
+        </div>
+        <!-- Add Comment -->
+        <div class="flex space-x-3">
+          <UAvatar :src="me.avatar_path" size="xs" class="mt-1" />
+          <div class="flex-1 flex flex-col space-y-2 py-2">
+            <div class="">Yorum ekle</div>
+            <textarea v-model="comment" rows="3" class="outline-none border p-2" />
+            <div class="space-x-2 flex justify-end">
+              <select v-model="assignee" class="bg-black/10 outline-none">
+                <option v-for="u in orgUsers" :key="u.auth_user_id" :value="u.auth_user_id">{{ u.first_name }} {{ u.last_name }}</option>
+              </select>
+
+              <select :value="ticket.status" @change="setStatus(($event.target as HTMLSelectElement).value)" class="bg-black/10 outline-none">
+                <option value="open">Open</option>
+                <option value="closed">Closed</option>
+              </select>
+              <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" @click="addComment">Send</button>
+            </div>
+          </div>
+        </div>
+        <!--
       <header class="flex items-center justify-between">
         <div class="space-y-1">
-          <h1 class="font-semibold">Ticket</h1>
           <div v-if="ticket" class="text-xs opacity-80">Priority: {{ labelPriority(ticket.priority) }} • Status: {{ labelStatus(ticket.status) }}</div>
+          <div class="text-xs opacity-80">
+            From: {{ ticket.created_by_user?.first_name }} {{ ticket.created_by_user?.last_name }} • To: {{ ticket.assigned_to_user?.first_name }}
+            {{ ticket.assigned_to_user?.last_name }}
+          </div>
         </div>
 
         <div class="flex gap-2">
@@ -88,7 +153,6 @@ const setAssignee = () => patch({ assignedTo: assignee.value, note: reassignNote
           <div class="text-xs opacity-80">Created: {{ new Date(ticket.created_at).toLocaleString() }} • Updated: {{ new Date(ticket.updated_at).toLocaleString() }}</div>
         </section>
 
-        <!-- Quick actions -->
         <section class="border border-black p-4 space-y-3">
           <div class="font-medium">Actions</div>
 
@@ -96,20 +160,28 @@ const setAssignee = () => patch({ assignedTo: assignee.value, note: reassignNote
             <div class="space-y-1">
               <label class="text-xs">Status</label>
               <div class="flex flex-wrap gap-2">
-                <button class="px-3 py-2 border border-black" @click="setStatus('open')">Open</button>
-                <button class="px-3 py-2 border border-black" @click="setStatus('in_progress')">In Progress</button>
-                <button class="px-3 py-2 border border-black" @click="setStatus('resolved')">Resolved</button>
-                <button class="px-3 py-2 border border-black" @click="setStatus('closed')">Closed</button>
+                <select
+                  class="px-3 py-2 border border-black bg-white"
+                  :value="ticket.status"
+                  @change="setStatus(($event.target as HTMLSelectElement).value)"
+                >
+                  <option value="open">Open</option>
+                  <option value="in_progress">In Progress</option>
+                  <option value="resolved">Resolved</option>
+                  <option value="closed">Closed</option>
+                </select>
               </div>
             </div>
 
             <div class="space-y-1">
               <label class="text-xs">Priority</label>
               <div class="flex flex-wrap gap-2">
-                <button class="px-3 py-2 border border-black" @click="setPriority('low')">Low</button>
-                <button class="px-3 py-2 border border-black" @click="setPriority('medium')">Medium</button>
-                <button class="px-3 py-2 border border-black" @click="setPriority('high')">High</button>
-                <button class="px-3 py-2 border border-black" @click="setPriority('urgent')">Urgent</button>
+                <select :value="ticket.priority" @change="setPriority(($event.target as HTMLSelectElement).value)" class="bg-black/10 outline-none">
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                  <option value="urgent">Urgent</option>
+                </select>
               </div>
             </div>
           </div>
@@ -126,13 +198,15 @@ const setAssignee = () => patch({ assignedTo: assignee.value, note: reassignNote
           </div>
         </section>
 
-        <!-- Timeline -->
         <section class="border border-black p-4 space-y-3">
           <div class="font-medium">Timeline</div>
 
           <ul class="space-y-3">
             <li v-for="item in ticket.timeline" :key="item.id" class="border border-black p-3">
-              <div class="text-xs opacity-80">{{ new Date(item.created_at).toLocaleString() }} • {{ item.type }} • {{ item.actor_id }}</div>
+              <div class="text-xs opacity-80">
+                {{ new Date(item.created_at).toLocaleString() }} • {{ item.type }} • {{ ticket.user_map?.[item.actor_id]?.first_name }}
+                {{ ticket.user_map?.[item.actor_id]?.last_name }}
+              </div>
 
               <div class="mt-1 whitespace-pre-wrap">
                 {{ timelineText(item) }}
@@ -143,13 +217,13 @@ const setAssignee = () => patch({ assignedTo: assignee.value, note: reassignNote
           </ul>
         </section>
 
-        <!-- Add comment -->
         <section class="border border-black p-4 space-y-2">
           <div class="font-medium">Add Comment</div>
           <textarea v-model="comment" rows="3" maxlength="5000" class="w-full border border-black p-2" />
           <button class="px-3 py-2 border border-black" @click="addComment">Send</button>
         </section>
+      </div>-->
       </div>
-    </div>
+    </Transition>
   </main>
 </template>

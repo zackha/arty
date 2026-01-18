@@ -79,8 +79,8 @@ const create = () => {
                 </UBadge>
               </div>
               <div class="text-black/50 flex space-x-1">
-                <span>{{ t.created_by_user.first_name }} {{ t.created_by_user.last_name }} opened on</span>
-                <NuxtTime :datetime="t.created_at" relative />
+                <span>{{ t.created_by_user.first_name }} {{ t.created_by_user.last_name }} -</span>
+                <NuxtTime locale="tr-TR" :datetime="t.created_at" relative />
               </div>
             </div>
           </NuxtLink>

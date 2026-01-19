@@ -1,81 +1,73 @@
 // server/utils/ai.ts
 import { bad } from "~~/server/utils/app";
 
-const clean = (s: string) =>
+const MAX = 90;
+
+const norm = (s: string) =>
   s
     .replace(/\s+/g, " ")
     .replace(/^["'“”‘’]+|["'“”‘’]+$/g, "")
     .trim()
-    .slice(0, 90);
+    .slice(0, MAX);
 
-const stripGreetings = (s: string) => s.replace(/^(merhaba|selam|hi|hello|dear|sayın)\b[^,\n:]{0,40}[,:\n]*/i, "");
+const stripGreeting = (s: string) => s.replace(/^(merhaba|selam|hi|hello|dear|sayın)\b[^,\n:]{0,40}[,:\n]*/i, "").trim();
 
-const looksExtracted = (title: string, desc: string) => desc.toLowerCase().startsWith(title.toLowerCase().slice(0, 30));
+const isExtracted = (title: string, desc: string) => desc.toLowerCase().startsWith(title.toLowerCase().slice(0, 30));
 
-const fallbackTitle = (desc: string) =>
-  clean(
+const fallback = (desc: string) =>
+  norm(
     desc
       .replace(/^(merhaba|selam|hi|hello).*?\n/i, "")
       .split(/[.!?\n]/)[0]
+      .trim()
       .split(/\s+/)
-      .slice(0, 6)
+      .slice(0, 8)
       .join(" "),
   );
 
-/**
- * ✅ SAFE response reader
- */
-const readResponseText = (r: any): string => {
-  if (typeof r?.output_text === "string" && r.output_text.trim()) {
-    return r.output_text;
-  }
+const readText = (r: any) => {
+  const ot = r?.output_text;
+  if (typeof ot === "string" && ot.trim()) return ot;
 
   const content = r?.output?.[0]?.content;
-  if (Array.isArray(content)) {
-    const text = content.find((c: any) => c.type === "output_text")?.text;
-    if (typeof text === "string") return text;
-  }
+  if (!Array.isArray(content)) return "";
 
-  return "";
+  const item = content.find((c: any) => c?.type === "output_text" && typeof c?.text === "string");
+  return item?.text ?? "";
 };
 
 export async function makeTicketTitle(description: string) {
   const { openaiApiKey, openaiModel } = useRuntimeConfig();
   if (!openaiApiKey) throw bad(500, "OPENAI_API_KEY is missing");
 
-  const r: any = await $fetch("https://api.openai.com/v1/responses", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${openaiApiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: {
-      model: openaiModel,
-      temperature: 0.2,
-      max_output_tokens: 60,
-      instructions: `
-You generate professional task titles.
+  const controller = new AbortController();
+  const t = setTimeout(() => controller.abort(), 5000);
 
-Rules:
-- Understand the WORK to be done.
-- Ignore greetings, names, and polite language.
-- Do NOT copy or shorten sentences from the text.
-- Create a NEW title that describes the task.
-- Use noun or verb+noun form.
-- Max 8 words.
-- Same language as the input.
-- Output ONLY the title.
-      `.trim(),
-      input: description,
-    },
-  });
+  try {
+    const r: any = await $fetch("https://api.openai.com/v1/responses", {
+      method: "POST",
+      signal: controller.signal,
+      headers: {
+        Authorization: `Bearer ${openaiApiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: {
+        model: openaiModel,
+        temperature: 0.2,
+        max_output_tokens: 60,
+        instructions:
+          "Create a professional task title. Detect language and write in the SAME language. Ignore greetings/names. Do NOT copy or shorten sentences. Output ONLY the title, one line, max 8 words, no quotes.",
+        input: description,
+      },
+    });
 
-  let title = clean(readResponseText(r));
-  title = stripGreetings(title);
-
-  if (!title || looksExtracted(title, description)) {
-    return fallbackTitle(description);
+    let title = stripGreeting(norm(readText(r)));
+    if (!title || isExtracted(title, description)) title = fallback(description);
+    return title || "Yeni Talep";
+  } catch {
+    // AI fail/timeout -> deterministic fallback
+    return fallback(description) || "Yeni Talep";
+  } finally {
+    clearTimeout(t);
   }
-
-  return title;
 }

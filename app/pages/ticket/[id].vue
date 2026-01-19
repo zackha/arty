@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { BadgeProps } from "@nuxt/ui";
+const supabase = useSupabaseClient();
 const route = useRoute();
 const id = computed(() => String(route.params.id));
 const url = computed(() => `/api/tickets/${id.value}`);
@@ -116,6 +117,11 @@ const deleteTicket = async () => {
   await $fetch(url.value, { method: "DELETE" });
   await navigateTo("/");
 };
+
+const avatarUrl = (p?: string | null) => {
+  if (!p) return "";
+  return supabase.storage.from("user-avatars").getPublicUrl(p).data.publicUrl;
+};
 </script>
 
 <template>
@@ -150,7 +156,7 @@ const deleteTicket = async () => {
         <div>
           <!-- Comment -->
           <div class="flex space-x-3">
-            <UAvatar :src="ticket.created_by_user?.avatar_path" size="xs" class="mt-1" />
+            <UAvatar :src="avatarUrl(ticket.created_by_user?.avatar_path)" size="xs" class="mt-1" />
             <div class="border flex-1 border-dotted border-black/30 rounded">
               <div class="bg-black/5 px-3 py-2 border-b border-black/30 border-dotted flex items-center justify-between gap-2">
                 <div class="space-x-2">
@@ -178,7 +184,7 @@ const deleteTicket = async () => {
             <div v-if="i !== ticket.timeline.length" class="w-px h-4 border-r border-black/30 border-dotted pl-16"></div>
             <!-- Timeline  -->
             <div v-if="item.type === `comment`" class="flex space-x-3">
-              <UAvatar :src="ticket.user_map?.[item.actor_id]?.avatar_path" size="xs" class="mt-1" />
+              <UAvatar :src="avatarUrl(ticket.user_map?.[item.actor_id]?.avatar_path)" size="xs" class="mt-1" />
 
               <div class="border flex-1 border-dotted border-black/30 rounded">
                 <div class="bg-black/5 px-3 py-2 border-b border-black/30 border-dotted flex items-center justify-between gap-2">
@@ -245,7 +251,7 @@ const deleteTicket = async () => {
         </div>
         <!-- Add Comment -->
         <div class="flex space-x-3">
-          <UAvatar :src="me?.avatar_path" size="xs" class="mt-1" />
+          <UAvatar :src="avatarUrl(me?.avatar_path)" size="xs" class="mt-1" />
           <div class="flex-1 flex flex-col space-y-2 pt-2">
             <div class="">Yorum ekle</div>
             <textarea v-model="comment" rows="3" class="outline-none border p-2" />

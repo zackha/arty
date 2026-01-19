@@ -119,7 +119,7 @@ const deleteTicket = async () => {
 </script>
 
 <template>
-  <main>
+  <section>
     <Transition name="page" mode="out-in">
       <div v-if="!ticket">Yükleniyor...</div>
       <div v-else class="p-3 space-y-6">
@@ -273,5 +273,5 @@ const deleteTicket = async () => {
         </div>
       </div>
     </Transition>
-  </main>
+  </section>
 </template>

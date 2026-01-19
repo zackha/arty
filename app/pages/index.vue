@@ -27,15 +27,15 @@ const create = () => {
 </script>
 
 <template>
-  <div v-if="!user" class="flex flex-col items-center">
+  <section v-if="!user" class="flex flex-col items-center">
     <p class="mb-3 text-black/50">basit ve sade bir talep yönetim sistemi.</p>
     <div class="flex items-center gap-2">
       <NuxtLink to="/login" class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500"> Giriş Yap </NuxtLink>
       <NuxtLink to="/register" class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500"> Kayıt Ol </NuxtLink>
     </div>
-  </div>
+  </section>
 
-  <div v-else class="flex flex-col p-3 mx-auto space-y-8">
+  <section v-else class="flex flex-col p-3 mx-auto space-y-8">
     <div class="border rounded border-dotted border-black/30">
       <textarea v-model="form.description" placeholder="Açıklama yazın..." class="p-3 w-full resize-none bg-transparent outline-none" />
 
@@ -86,5 +86,5 @@ const create = () => {
         </div>
       </div>
     </Transition>
-  </div>
+  </section>
 </template>

@@ -1,9 +1,12 @@
 <!-- app/components/UserUpdateModal.vue -->
 <script setup lang="ts">
+const supabase = useSupabaseClient();
+
 const props = defineProps<{
   open: boolean;
   userId: string | null;
   users: any[] | null;
+  orgId?: string;
 }>();
 
 const emit = defineEmits<{
@@ -23,7 +26,42 @@ watchEffect(() => {
   form.description = u.description || "";
 });
 
+const avatarUrl = computed(() => {
+  if (!form.avatarPath) return "";
+  return supabase.storage.from("user-avatars").getPublicUrl(form.avatarPath).data.publicUrl;
+});
+
+const uploadUserAvatar = async (file: File) => {
+  const orgId = props.orgId;
+  const uid = props.userId;
+  if (!orgId) throw new Error("Missing org id");
+  if (!uid) throw new Error("Missing user id");
+
+  const ext = file.name.split(".").pop()?.toLowerCase() || "png";
+  const path = `${orgId}/${uid}/avatar.${ext}`;
+
+  const { error } = await supabase.storage.from("user-avatars").upload(path, file, {
+    upsert: true,
+    contentType: file.type,
+  });
+
+  if (error) throw error;
+
+  form.avatarPath = path;
+};
+
+const deleteUserAvatar = async () => {
+  if (!form.avatarPath) return;
+
+  const { error } = await supabase.storage.from("user-avatars").remove([form.avatarPath]);
+  if (error) throw error;
+
+  form.avatarPath = "";
+};
+
 const save = async () => {
+  if (!props.userId) return;
+
   await $fetch(`/api/org/users/${props.userId}`, {
     method: "PATCH",
     body: { ...form },
@@ -35,16 +73,35 @@ const save = async () => {
 </script>
 
 <template>
-  <UModal :open="open" @update:open="emit('update:open', $event)" title="Kullanıcıyı düzenle" description="Ad, soyad ve rol bilgisini güncelle.">
+  <UModal :open="open" @update:open="emit('update:open', $event)" title="Kullanıcıyı düzenle" description="Ad, soyad, rol ve avatarını güncelle.">
     <template #body>
       <div class="space-y-2">
         <input v-model="form.firstName" placeholder="Ad" class="w-full border border-black/20 px-3 py-1 outline-none" />
         <input v-model="form.lastName" placeholder="Soyad" class="w-full border border-black/20 px-3 py-1 outline-none" />
+
         <select v-model="form.role" class="w-full border border-black/20 px-3 py-1 outline-none">
           <option value="staff">staff</option>
           <option value="manager">manager</option>
         </select>
-        <input v-model="form.avatarPath" placeholder="Avatar URL'si" class="w-full border border-black/20 px-3 py-1 outline-none" />
+
+        <div class="flex items-center justify-between gap-2">
+          <input
+            type="file"
+            accept="image/*"
+            class="w-full border border-black/20 px-3 py-1 outline-none"
+            @change="
+              (e) => {
+                const f = (e.target as HTMLInputElement).files?.[0];
+                if (f) uploadUserAvatar(f);
+                (e.target as HTMLInputElement).value = '';
+              }
+            "
+          />
+          <button v-if="form.avatarPath" class="px-2 py-1 hover:underline cursor-pointer" @click="deleteUserAvatar">Sil</button>
+        </div>
+
+        <img v-if="avatarUrl" :src="avatarUrl" alt="Avatar" class="h-10 w-10 object-cover border border-black/10" />
+
         <input v-model="form.description" placeholder="Açıklama" class="w-full border border-black/20 px-3 py-1 outline-none" />
       </div>
     </template>

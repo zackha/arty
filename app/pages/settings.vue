@@ -1,5 +1,7 @@
 <!-- app/pages/settings.vue -->
 <script setup lang="ts">
+const supabase = useSupabaseClient();
+
 const { data, refresh } = useLazyFetch("/api/org", {
   default: () => null,
 });
@@ -18,6 +20,17 @@ const openUser = (id: string) => {
   userEditId.value = id;
   userEditOpen.value = true;
 };
+
+const orgLogoUrl = computed(() => {
+  const p = data.value?.organization?.logo_path;
+  if (!p) return "";
+  return supabase.storage.from("org-logos").getPublicUrl(p).data.publicUrl;
+});
+
+const userAvatarUrl = (avatarPath?: string | null) => {
+  if (!avatarPath) return "";
+  return supabase.storage.from("user-avatars").getPublicUrl(avatarPath).data.publicUrl;
+};
 </script>
 
 <template>
@@ -28,11 +41,13 @@ const openUser = (id: string) => {
       <div v-else class="p-3 space-y-5">
         <!-- Organization -->
         <div class="flex flex-col justify-center items-center space-y-2 relative">
-          <UAvatar :src="data.organization.logo_path" :alt="data.organization.name" size="3xl" />
+          <UAvatar :src="orgLogoUrl" :alt="data.organization.name" size="3xl" />
           <div class="flex items-center space-x-3">
             <span class="text-center">{{ data.organization.name }}</span>
           </div>
-          <button class="absolute top-1 right-7 cursor-pointer" @click="orgUpdateOpen = true"><UIcon name="i-dinkie-icons-pencil" /></button>
+          <button class="absolute top-1 right-7 cursor-pointer" @click="orgUpdateOpen = true">
+            <UIcon name="i-dinkie-icons-pencil" />
+          </button>
           <OrgUpdateModal v-model:open="orgUpdateOpen" :organization="data.organization" @saved="refresh()" />
         </div>
 
@@ -57,7 +72,7 @@ const openUser = (id: string) => {
               @click="openUser(user.auth_user_id)"
             >
               <div class="flex space-x-2">
-                <UAvatar :src="user.avatar_path" :alt="[user.first_name, user.last_name].filter(Boolean).join(' ')" size="sm" />
+                <UAvatar :src="userAvatarUrl(user.avatar_path)" :alt="[user.first_name, user.last_name].filter(Boolean).join(' ')" size="sm" />
 
                 <div class="flex flex-col">
                   <span>{{ user.first_name }} {{ user.last_name }}</span>
@@ -67,7 +82,7 @@ const openUser = (id: string) => {
 
               <span v-if="user.role === 'manager'" class="text-[9px] text-black/60">admin</span>
             </button>
-            <UserUpdateModal v-model:open="userEditOpen" :user-id="userEditId" :users="data?.users" @saved="refresh()" />
+            <UserUpdateModal v-model:open="userEditOpen" :user-id="userEditId" :users="data?.users" :org-id="data?.organization?.id" @saved="refresh()" />
           </div>
         </div>
       </div>

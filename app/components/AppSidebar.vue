@@ -1,6 +1,28 @@
 <!-- app/components/AppSidebar.vue -->
 <script setup lang="ts">
-defineProps<{ data?: { first_name?: string; last_name?: string; avatar_path?: string; description?: string; organization?: { name?: string; logo_path?: string } } }>();
+const supabase = useSupabaseClient();
+
+const props = defineProps<{
+  data?: {
+    first_name?: string;
+    last_name?: string;
+    avatar_path?: string;
+    description?: string;
+    organization?: { name?: string; logo_path?: string };
+  };
+}>();
+
+const orgLogoUrl = computed(() => {
+  const p = props.data?.organization?.logo_path;
+  if (!p) return "";
+  return supabase.storage.from("org-logos").getPublicUrl(p).data.publicUrl;
+});
+
+const myAvatarUrl = computed(() => {
+  const p = props.data?.avatar_path;
+  if (!p) return "";
+  return supabase.storage.from("user-avatars").getPublicUrl(p).data.publicUrl;
+});
 </script>
 
 <template>
@@ -11,7 +33,7 @@ defineProps<{ data?: { first_name?: string; last_name?: string; avatar_path?: st
         active-class="bg-zinc-800/10 border-black/5"
         class="flex border border-dotted border-black/0 items-center gap-2 p-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded"
       >
-        <UAvatar :src="data?.organization?.logo_path" :alt="data?.organization?.name" size="2xs" />
+        <UAvatar :src="orgLogoUrl" :alt="data?.organization?.name" size="2xs" />
         <span class="mt-0.5">{{ data?.organization?.name }}</span>
       </NuxtLink>
 
@@ -24,15 +46,14 @@ defineProps<{ data?: { first_name?: string; last_name?: string; avatar_path?: st
           <UIcon name="i-dinkie-icons-pencil" class="size-3" />
           <span class="mt-0.5">Yeni talep</span>
         </NuxtLink>
-        <!-- 
         <NuxtLink
-          to="/"
+          to="/messages"
           active-class="bg-zinc-800/10 border-black/5"
           class="flex border border-dotted border-black/0 items-center gap-2 p-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded"
         >
           <UIcon name="i-dinkie-icons-speech-balloon-empty" class="size-3" />
           <span class="mt-0.5">Mesajlar</span>
-        </NuxtLink> -->
+        </NuxtLink>
       </div>
     </div>
 
@@ -41,7 +62,7 @@ defineProps<{ data?: { first_name?: string; last_name?: string; avatar_path?: st
       active-class="bg-zinc-800/10 border-black/5"
       class="flex border border-dotted border-black/0 items-center gap-2 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded p-1.5"
     >
-      <UAvatar :src="data?.avatar_path" :alt="[data?.first_name, data?.last_name].filter(Boolean).join(' ')" size="2xs" />
+      <UAvatar :src="myAvatarUrl" :alt="[data?.first_name, data?.last_name].filter(Boolean).join(' ')" size="2xs" />
       <span class="mt-0.5">{{ [data?.first_name, data?.last_name].filter(Boolean).join(" ") }}</span>
     </NuxtLink>
   </aside>

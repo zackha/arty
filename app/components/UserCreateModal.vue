@@ -1,15 +1,13 @@
 <!-- app/components/UserCreateModal.vue -->
 <script setup lang="ts">
-const supabase = useSupabaseClient();
-
 const props = defineProps<{ open: boolean }>();
 const emit = defineEmits<{
   (e: "update:open", v: boolean): void;
   (e: "created"): void;
 }>();
 
-const form = reactive({ firstName: "", lastName: "", email: "", avatarPath: "", description: "", role: "staff" });
-const reset = () => Object.assign(form, { firstName: "", lastName: "", email: "", avatarPath: "", description: "", role: "staff" });
+const form = reactive({ firstName: "", lastName: "", email: "", description: "", role: "staff" });
+const reset = () => Object.assign(form, { firstName: "", lastName: "", email: "", description: "", role: "staff" });
 
 const canSubmit = computed(() => form.firstName && form.lastName && form.email);
 
@@ -28,7 +26,6 @@ const create = async () => {
         <input v-model="form.firstName" placeholder="Ad" class="w-full border border-black/20 px-3 py-1 outline-none" />
         <input v-model="form.lastName" placeholder="Soyad" class="w-full border border-black/20 px-3 py-1 outline-none" />
         <input v-model="form.email" type="email" placeholder="Email" class="w-full border border-black/20 px-3 py-1 outline-none" />
-        <input v-model="form.avatarPath" placeholder="Avatar URL'si" class="w-full border border-black/20 px-3 py-1 outline-none" />
         <input v-model="form.description" placeholder="Açıklama" class="w-full border border-black/20 px-3 py-1 outline-none" />
         <select v-model="form.role" class="w-full border border-black/20 px-3 py-1 outline-none">
           <option value="staff">staff</option>

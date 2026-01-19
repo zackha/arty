@@ -1,13 +1,10 @@
-<!-- app/pages/messages.vue -->
 <script setup lang="ts">
 useSeoMeta({ title: "Mesajlar" });
-
-type Msg = { id: string; by: "me" | "other"; text: string; at: string };
 
 const me = "SEFA";
 const peer = "RAYSDESK";
 
-const messages = ref<Msg[]>([
+const messages = ref<{ id: string; by: "me" | "other"; text: string; at: string }[]>([
   { id: "1", by: "other", text: "ping", at: "09:12" },
   { id: "2", by: "me", text: "pong", at: "09:12" },
   { id: "3", by: "other", text: "yarın deploy var mı?", at: "09:13" },
@@ -16,36 +13,26 @@ const messages = ref<Msg[]>([
 
 const input = ref("");
 
+const nowHHMM = () => {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+};
+
 const send = () => {
   const text = input.value.trim();
   if (!text) return;
 
-  const now = new Date();
-  const at = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  const at = nowHHMM();
+  const push = (by: "me" | "other", text: string) => messages.value.push({ id: crypto.randomUUID(), by, text, at });
 
-  messages.value.push({
-    id: crypto.randomUUID(),
-    by: "me",
-    text,
-    at,
-  });
-
+  push("me", text);
   input.value = "";
-
-  // dummy auto-reply
-  setTimeout(() => {
-    messages.value.push({
-      id: crypto.randomUUID(),
-      by: "other",
-      text: "ok (dummy)",
-      at,
-    });
-  }, 400);
+  setTimeout(() => push("other", "ok (dummy)"), 400);
 };
 </script>
 
 <template>
-  <section class="">
+  <section>
     <div class="overflow-auto px-3 py-3 space-y-2">
       <div v-for="m in messages" :key="m.id" class="text-[12px] leading-5">
         <div class="flex items-start gap-2">

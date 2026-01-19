@@ -14,8 +14,8 @@ const labelPriority = (p?: string) => PRIORITY_LABELS[(p ?? "").toLowerCase()] ?
 const PRIORITY_COLORS: Record<string, BadgeProps["color"]> = { low: "neutral", medium: "info", high: "warning", urgent: "error" };
 const badgeColor = (p?: string): BadgeProps["color"] => PRIORITY_COLORS[(p ?? "").toLowerCase()] ?? "neutral";
 
-const form = reactive({ title: "", description: "", attachmentPath: "", priority: "", assignedTo: "" });
-const reset = () => Object.assign(form, { title: "", description: "", attachmentPath: "", priority: "", assignedTo: "" });
+const form = reactive({ description: "", attachmentPath: "", priority: "", assignedTo: "" });
+const reset = () => Object.assign(form, { description: "", attachmentPath: "", priority: "", assignedTo: "" });
 const { data: orgData } = useLazyFetch("/api/org");
 const users = computed(() => orgData.value?.users ?? []);
 const create = () => {
@@ -37,8 +37,7 @@ const create = () => {
 
   <div v-else class="flex flex-col p-3 mx-auto space-y-8">
     <div class="border rounded border-dotted border-black/30">
-      <input v-model="form.title" placeholder="Başlık" class="p-3 w-full bg-transparent outline-none" />
-      <textarea v-model="form.description" placeholder="Açıklama yazın..." class="p-3 pt-0 w-full resize-none bg-transparent outline-none" />
+      <textarea v-model="form.description" placeholder="Açıklama yazın..." class="p-3 w-full resize-none bg-transparent outline-none" />
 
       <div class="flex flex-col">
         <div class="gap-2 flex justify-end p-3">

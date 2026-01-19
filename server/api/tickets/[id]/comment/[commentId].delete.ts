@@ -1,8 +1,7 @@
-import { admin, bad, mustUid, meLite } from "~~/server/utils/app";
+import { admin, bad, meLite } from "~~/server/utils/app";
 
 export default defineEventHandler(async (event) => {
   const me = await meLite(event);
-  const uid = await mustUid(event);
   const a = admin(event);
 
   const ticketId = event.context.params?.id as string;
@@ -15,8 +14,8 @@ export default defineEventHandler(async (event) => {
   if (!ticket) throw bad(404, "Ticket not found");
 
   // 2) Üye mi? (created_by veya assigned_to)
-  const isMember = ticket.created_by === uid || ticket.assigned_to === uid;
-  if (!isMember) throw bad(403, "Forbidden");
+  // const isMember = ticket.created_by === uid || ticket.assigned_to === uid;
+  // if (!isMember) throw bad(403, "Forbidden");
 
   // 3) Comment var mı + bu ticket'a mı ait?
   const { data: c, error: cErr } = await a.from("ticket_comments").select("id").eq("org_id", me.org_id).eq("ticket_id", ticketId).eq("id", commentId).maybeSingle();

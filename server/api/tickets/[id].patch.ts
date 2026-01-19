@@ -19,8 +19,8 @@ export default defineEventHandler(async (event) => {
   if (tErr) throw bad(400, tErr.message);
   if (!old) throw bad(404, "Ticket not found");
 
-  const isMember = old.created_by === uid || old.assigned_to === uid;
-  if (!isMember) throw bad(403, "Forbidden");
+  // const isMember = old.created_by === uid || old.assigned_to === uid;
+  // if (!isMember) throw bad(403, "Forbidden");
 
   // assignedTo değişiyorsa: aynı org’da mı?
   if (b.assignedTo) {

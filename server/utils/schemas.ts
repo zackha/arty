@@ -43,8 +43,7 @@ export const UpdateOrgUserSchema = z.object({
 
 /* ---------- Tickets ---------- */
 export const CreateTicketSchema = z.object({
-  title: z.string().trim().min(1).max(200),
-  description: z.string().trim().max(5000).optional(),
+  description: z.string().trim().min(1).max(5000),
   attachmentPath: z.string().trim().max(1000).optional(),
   priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
   assignedTo: z.string().uuid(),

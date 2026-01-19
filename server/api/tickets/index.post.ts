@@ -1,5 +1,6 @@
 import { admin, bad, body, mustUid, meLite } from "~~/server/utils/app";
 import { CreateTicketSchema } from "~~/server/utils/schemas";
+import { makeTicketTitle } from "~~/server/utils/ai";
 
 export default defineEventHandler(async (event) => {
   const me = await meLite(event);
@@ -7,12 +8,12 @@ export default defineEventHandler(async (event) => {
   const b = await body(event, CreateTicketSchema);
   const a = admin(event);
 
-  // assignee aynı org’da mı?
   const { data: assignee, error: assErr } = await a.from("users").select("auth_user_id").eq("org_id", me.org_id).eq("auth_user_id", b.assignedTo).maybeSingle();
 
   if (assErr) throw bad(400, assErr.message);
   if (!assignee) throw bad(400, "Assigned user not in your organization");
 
+  const title = await makeTicketTitle(b.description);
   const now = new Date().toISOString();
 
   const { data: ticket, error: tErr } = await a
@@ -21,8 +22,8 @@ export default defineEventHandler(async (event) => {
       org_id: me.org_id,
       created_by: uid,
       assigned_to: b.assignedTo,
-      title: b.title,
-      description: b.description ?? null,
+      title,
+      description: b.description,
       attachment_path: b.attachmentPath ?? null,
       priority: b.priority ?? "medium",
       status: "open",

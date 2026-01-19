@@ -14,8 +14,8 @@ export default defineEventHandler(async (event) => {
   if (tErr) throw bad(400, tErr.message);
   if (!ticket) throw bad(404, "Ticket not found");
 
-  const isMember = ticket.created_by === uid || ticket.assigned_to === uid;
-  if (!isMember) throw bad(403, "Forbidden");
+  // const isMember = ticket.created_by === uid || ticket.assigned_to === uid;
+  // if (!isMember) throw bad(403, "Forbidden");
 
   const { data: c, error: cErr } = await a
     .from("ticket_comments")

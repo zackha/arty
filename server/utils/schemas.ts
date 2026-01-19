@@ -33,7 +33,6 @@ export const CreateOrgUserSchema = z.object({
 });
 
 export const UpdateOrgUserSchema = z.object({
-  authUserId: z.string().uuid(),
   firstName: z.string().trim().min(1).max(100),
   lastName: z.string().trim().min(1).max(100),
   role: z.enum(["manager", "staff"]),

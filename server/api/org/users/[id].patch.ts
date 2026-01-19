@@ -3,6 +3,10 @@ import { UpdateOrgUserSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {
   const me = await mustManager(event);
+
+  const id = event.context.params?.id;
+  if (!id) throw bad(400, "Missing user id");
+
   const b = await body(event, UpdateOrgUserSchema);
   const a = admin(event);
 
@@ -16,8 +20,9 @@ export default defineEventHandler(async (event) => {
       description: b.description ?? null,
     })
     .eq("org_id", me.org_id)
-    .eq("auth_user_id", b.authUserId);
+    .eq("auth_user_id", id);
 
   if (error) throw bad(400, error.message);
+
   return { ok: true };
 });

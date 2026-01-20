@@ -149,8 +149,6 @@ const startChatWithUser = async (u: User) => {
         <button type="button" class="border border-black/10 bg-transparent px-2.5 py-1.5" @click="showNewChat = true">+</button>
       </div>
 
-      <div class="border-b border-black/10 p-2">DIRECT MESSAGES</div>
-
       <div class="max-h-[72vh] overflow-auto">
         <button
           v-for="d in filteredDMs"

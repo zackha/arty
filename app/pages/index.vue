@@ -35,7 +35,7 @@ const create = () => {
     </div>
   </section>
 
-  <section v-else class="flex flex-col p-3 mx-auto space-y-8">
+  <section v-else class="flex flex-col p-3 mx-auto space-y-8 w-96">
     <div class="border rounded border-dotted border-black/30">
       <textarea v-model="form.description" placeholder="Açıklama yazın..." class="p-3 w-full resize-none bg-transparent outline-none" />
 

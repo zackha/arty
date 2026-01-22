@@ -19,6 +19,15 @@ export default defineEventHandler(async (event) => {
   //const isMember = ticket.created_by === uid || ticket.assigned_to === uid;
   //if (!isMember) throw bad(403, "Forbidden");
 
+  const { data: attachments, error: aErr } = await a
+    .from("ticket_attachments")
+    .select("id, path, file_name, content_type, size_bytes, created_at, uploader_id")
+    .eq("org_id", me.org_id)
+    .eq("ticket_id", id)
+    .order("created_at", { ascending: true });
+
+  if (aErr) throw bad(400, aErr.message);
+
   const { data: events, error: eErr } = await a
     .from("ticket_events")
     .select("id, type, actor_id, payload, created_at")
@@ -61,6 +70,30 @@ export default defineEventHandler(async (event) => {
 
   const userMap = Object.fromEntries((users ?? []).map((u) => [u.auth_user_id, u]));
 
+  const commentIds = (comments ?? []).map((c) => c.id);
+
+  let commentAttachmentsMap: Record<string, any[]> = {};
+
+  if (commentIds.length) {
+    const { data: ca, error: caErr } = await a
+      .from("comment_attachments")
+      .select("id, comment_id, path, file_name, content_type, size_bytes, created_at, uploader_id")
+      .eq("org_id", me.org_id)
+      .in("comment_id", commentIds)
+      .order("created_at", { ascending: true });
+
+    if (caErr) throw bad(400, caErr.message);
+
+    commentAttachmentsMap = (ca ?? []).reduce(
+      (acc, x: any) => {
+        const key = String(x.comment_id);
+        (acc[key] ??= []).push(x);
+        return acc;
+      },
+      {} as Record<string, any[]>,
+    );
+  }
+
   return {
     ticket: {
       ...ticket,
@@ -68,6 +101,8 @@ export default defineEventHandler(async (event) => {
       assigned_to_user: userMap[ticket.assigned_to] ?? null,
       user_map: userMap,
       comments_meta: commentsMeta,
+      attachments: attachments ?? [],
+      comment_attachments: commentAttachmentsMap,
       timeline: (events ?? [])
         .filter((x) => x.type !== "created" && x.type !== "updated")
         .map((x) => ({

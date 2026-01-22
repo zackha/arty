@@ -4,3 +4,6 @@ supabase gen types typescript \
 
 mesajlaşma
 departman ve yetkiler\*
+talep sorumlusu
+talep takipçileri
+talep ek dosya ekleme

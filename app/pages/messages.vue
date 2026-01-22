@@ -143,7 +143,7 @@ const startChatWithUser = async (u: User) => {
 <template>
   <section class="flex rounded-[7px] overflow-auto">
     <!-- left -->
-    <aside class="relative w-90 max-w-[45%]">
+    <aside class="relative max-w-2/6">
       <div class="flex gap-2 border-b border-black/10 p-2">
         <input v-model="query" placeholder="dm ara..." class="flex-1 w-full border border-black/10 bg-transparent px-2 py-1.5" />
         <button type="button" class="border border-black/10 bg-transparent px-2.5 py-1.5" @click="showNewChat = true">+</button>

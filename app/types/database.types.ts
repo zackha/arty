@@ -14,6 +14,57 @@ export type Database = {
   }
   public: {
     Tables: {
+      comment_attachments: {
+        Row: {
+          comment_id: string
+          content_type: string | null
+          created_at: string
+          file_name: string | null
+          id: string
+          org_id: string
+          path: string
+          size_bytes: number | null
+          uploader_id: string
+        }
+        Insert: {
+          comment_id: string
+          content_type?: string | null
+          created_at?: string
+          file_name?: string | null
+          id?: string
+          org_id: string
+          path: string
+          size_bytes?: number | null
+          uploader_id: string
+        }
+        Update: {
+          comment_id?: string
+          content_type?: string | null
+          created_at?: string
+          file_name?: string | null
+          id?: string
+          org_id?: string
+          path?: string
+          size_bytes?: number | null
+          uploader_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comment_attachments_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "ticket_comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "comment_attachments_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       organizations: {
         Row: {
           created_at: string
@@ -34,6 +85,57 @@ export type Database = {
           name?: string
         }
         Relationships: []
+      }
+      ticket_attachments: {
+        Row: {
+          content_type: string | null
+          created_at: string
+          file_name: string | null
+          id: string
+          org_id: string
+          path: string
+          size_bytes: number | null
+          ticket_id: string
+          uploader_id: string
+        }
+        Insert: {
+          content_type?: string | null
+          created_at?: string
+          file_name?: string | null
+          id?: string
+          org_id: string
+          path: string
+          size_bytes?: number | null
+          ticket_id: string
+          uploader_id: string
+        }
+        Update: {
+          content_type?: string | null
+          created_at?: string
+          file_name?: string | null
+          id?: string
+          org_id?: string
+          path?: string
+          size_bytes?: number | null
+          ticket_id?: string
+          uploader_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_attachments_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ticket_attachments_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       ticket_comments: {
         Row: {

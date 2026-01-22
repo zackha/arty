@@ -40,5 +40,5 @@ export default defineEventHandler(async (event) => {
 
   await a.from("tickets").update({ updated_at: new Date().toISOString() }).eq("org_id", me.org_id).eq("id", id);
 
-  return { ok: true };
+  return { ok: true, id: c?.id };
 });

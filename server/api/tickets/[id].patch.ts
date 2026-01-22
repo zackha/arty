@@ -1,4 +1,4 @@
-import { admin, bad, body, mustUid, meLite } from "~~/server/utils/app";
+import { admin, bad, body, meLite, mustUid, nowIso, param } from "~~/server/utils/app";
 import { UpdateTicketSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {
@@ -7,7 +7,7 @@ export default defineEventHandler(async (event) => {
   const b = await body(event, UpdateTicketSchema);
   const a = admin(event);
 
-  const id = event.context.params?.id as string;
+  const id = param(event, "id");
 
   const { data: old, error: tErr } = await a
     .from("tickets")
@@ -19,10 +19,6 @@ export default defineEventHandler(async (event) => {
   if (tErr) throw bad(400, tErr.message);
   if (!old) throw bad(404, "Ticket not found");
 
-  // const isMember = old.created_by === uid || old.assigned_to === uid;
-  // if (!isMember) throw bad(403, "Forbidden");
-
-  // assignedTo değişiyorsa: aynı org’da mı?
   if (b.assignedTo) {
     const { data: assignee, error: assErr } = await a.from("users").select("auth_user_id").eq("org_id", me.org_id).eq("auth_user_id", b.assignedTo).maybeSingle();
 
@@ -30,7 +26,7 @@ export default defineEventHandler(async (event) => {
     if (!assignee) throw bad(400, "Assigned user not in your organization");
   }
 
-  const patch: any = { updated_at: new Date().toISOString() };
+  const patch: any = { updated_at: nowIso() };
 
   if (b.title !== undefined) patch.title = b.title;
   if (b.description !== undefined) patch.description = b.description ?? null;
@@ -42,7 +38,6 @@ export default defineEventHandler(async (event) => {
   const { error: upErr } = await a.from("tickets").update(patch).eq("org_id", me.org_id).eq("id", id);
   if (upErr) throw bad(400, upErr.message);
 
-  // events (sadece değişenlere yaz)
   const events: any[] = [];
 
   if (b.priority !== undefined && b.priority !== old.priority) {

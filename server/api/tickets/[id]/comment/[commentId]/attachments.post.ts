@@ -1,4 +1,4 @@
-import { admin, bad, body, mustUid, meLite } from "~~/server/utils/app";
+import { admin, bad, body, meLite, mustUid, param } from "~~/server/utils/app";
 import { z } from "zod";
 
 const AddCommentAttachmentsSchema = z.object({
@@ -19,13 +19,11 @@ export default defineEventHandler(async (event) => {
   const uid = await mustUid(event);
   const a = admin(event);
 
-  const ticketId = event.context.params?.id as string;
-  const commentId = event.context.params?.commentId as string;
-  if (!ticketId || !commentId) throw bad(400, "Missing id");
+  const ticketId = param(event, "id");
+  const commentId = param(event, "commentId");
 
   const b = await body(event, AddCommentAttachmentsSchema);
 
-  // comment var mı + bu ticket'a mı ait?
   const { data: c, error: cErr } = await a.from("ticket_comments").select("id, ticket_id").eq("org_id", me.org_id).eq("id", commentId).maybeSingle();
 
   if (cErr) throw bad(400, cErr.message);

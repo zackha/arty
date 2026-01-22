@@ -1,4 +1,4 @@
-import { admin, bad, body, mustUid, meLite } from "~~/server/utils/app";
+import { admin, bad, body, meLite, mustUid, nowIso } from "~~/server/utils/app";
 import { CreateTicketSchema } from "~~/server/utils/schemas";
 import { makeTicketTitle } from "~~/server/utils/ai";
 
@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
   if (!assignee) throw bad(400, "Assigned user not in your organization");
 
   const title = await makeTicketTitle(b.description);
-  const now = new Date().toISOString();
+  const now = nowIso();
 
   const { data: ticket, error: tErr } = await a
     .from("tickets")

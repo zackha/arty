@@ -1,11 +1,10 @@
-import { admin, bad, body, mustManager } from "~~/server/utils/app";
+import { admin, bad, body, mustManager, param } from "~~/server/utils/app";
 import { UpdateOrgUserSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {
   const me = await mustManager(event);
 
-  const id = event.context.params?.id;
-  if (!id) throw bad(400, "Missing user id");
+  const id = param(event, "id");
 
   const b = await body(event, UpdateOrgUserSchema);
   const a = admin(event);

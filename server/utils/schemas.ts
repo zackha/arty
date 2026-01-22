@@ -45,6 +45,7 @@ export const CreateTicketSchema = z.object({
   description: z.string().trim().min(1).max(5000),
   priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
   assignedTo: z.string().uuid(),
+  attachmentPath: z.string().trim().max(500).optional(),
 });
 
 export const UpdateTicketSchema = z.object({
@@ -53,6 +54,7 @@ export const UpdateTicketSchema = z.object({
   priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
   assignedTo: z.string().uuid().optional(),
   status: z.enum(["open", "in_progress", "resolved", "closed"]).optional(),
+  attachmentPath: z.string().trim().max(500).optional(),
 });
 
 export const CreateTicketCommentSchema = z.object({

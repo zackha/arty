@@ -1,10 +1,10 @@
-import { admin, bad, meLite } from "~~/server/utils/app";
+import { admin, bad, meLite, param } from "~~/server/utils/app";
 
 export default defineEventHandler(async (event) => {
   const me = await meLite(event);
   const a = admin(event);
 
-  const id = event.context.params?.id as string;
+  const id = param(event, "id");
 
   const { data: ticket, error: tErr } = await a
     .from("tickets")
@@ -15,9 +15,6 @@ export default defineEventHandler(async (event) => {
 
   if (tErr) throw bad(400, tErr.message);
   if (!ticket) throw bad(404, "Ticket not found");
-
-  //const isMember = ticket.created_by === uid || ticket.assigned_to === uid;
-  //if (!isMember) throw bad(403, "Forbidden");
 
   const { data: attachments, error: aErr } = await a
     .from("ticket_attachments")

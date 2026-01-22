@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
 
   const { data: old, error: tErr } = await a
     .from("tickets")
-    .select("id, title, description, attachment_path, priority, status, created_by, assigned_to")
+    .select("id, title, description, priority, status, created_by, assigned_to")
     .eq("org_id", me.org_id)
     .eq("id", id)
     .maybeSingle();
@@ -34,7 +34,6 @@ export default defineEventHandler(async (event) => {
 
   if (b.title !== undefined) patch.title = b.title;
   if (b.description !== undefined) patch.description = b.description ?? null;
-  if (b.attachmentPath !== undefined) patch.attachment_path = b.attachmentPath ?? null;
   if (b.priority !== undefined) patch.priority = b.priority;
   if (b.status !== undefined) patch.status = b.status;
   if (b.assignedTo !== undefined) patch.assigned_to = b.assignedTo;
@@ -64,8 +63,6 @@ export default defineEventHandler(async (event) => {
   if (b.title !== undefined && b.title !== old.title) updatedFields.title = { from: old.title, to: b.title };
   if (b.description !== undefined && (b.description ?? null) !== (old.description ?? null))
     updatedFields.description = { from: old.description ?? null, to: b.description ?? null };
-  if (b.attachmentPath !== undefined && (b.attachmentPath ?? null) !== (old.attachment_path ?? null))
-    updatedFields.attachmentPath = { from: old.attachment_path ?? null, to: b.attachmentPath ?? null };
 
   if (Object.keys(updatedFields).length) {
     events.push({ type: "updated", payload: updatedFields });

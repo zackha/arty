@@ -24,7 +24,6 @@ export default defineEventHandler(async (event) => {
       assigned_to: b.assignedTo,
       title,
       description: b.description,
-      attachment_path: b.attachmentPath ?? null,
       priority: b.priority ?? "medium",
       status: "open",
       created_at: now,

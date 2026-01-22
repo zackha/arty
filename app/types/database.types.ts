@@ -128,7 +128,6 @@ export type Database = {
       tickets: {
         Row: {
           assigned_to: string
-          attachment_path: string | null
           created_at: string
           created_by: string
           description: string | null
@@ -141,7 +140,6 @@ export type Database = {
         }
         Insert: {
           assigned_to: string
-          attachment_path?: string | null
           created_at?: string
           created_by: string
           description?: string | null
@@ -154,7 +152,6 @@ export type Database = {
         }
         Update: {
           assigned_to?: string
-          attachment_path?: string | null
           created_at?: string
           created_by?: string
           description?: string | null

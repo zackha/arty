@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
 
   const { data: ticket, error: tErr } = await a
     .from("tickets")
-    .select("id, title, description, attachment_path, priority, status, created_at, updated_at, created_by, assigned_to")
+    .select("id, title, description, priority, status, created_at, updated_at, created_by, assigned_to")
     .eq("org_id", me.org_id)
     .eq("id", id)
     .maybeSingle();

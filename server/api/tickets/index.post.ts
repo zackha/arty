@@ -35,6 +35,24 @@ export default defineEventHandler(async (event) => {
   if (tErr) throw bad(400, tErr.message);
   if (!ticket?.id) throw bad(400, "Ticket create failed");
 
+  // ... ticket insert sonrası: if (!ticket?.id) throw ...
+
+  // attachments (optional)
+  if (b.attachments?.length) {
+    const rows = b.attachments.map((f) => ({
+      org_id: me.org_id,
+      ticket_id: ticket.id,
+      uploader_id: uid,
+      path: f.path,
+      name: f.name,
+      size: f.size,
+      mime: f.mime ?? null,
+    }));
+
+    const { error: attErr } = await a.from("ticket_attachments").insert(rows);
+    if (attErr) throw bad(400, attErr.message);
+  }
+
   await a.from("ticket_events").insert({
     org_id: me.org_id,
     ticket_id: ticket.id,

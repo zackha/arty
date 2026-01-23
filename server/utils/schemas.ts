@@ -41,17 +41,23 @@ export const UpdateOrgUserSchema = z.object({
 });
 
 /* ---------- Tickets ---------- */
+const AttachmentSchema = z.object({
+  path: z.string().min(1),
+  name: z.string().min(1),
+  size: z.number().int().positive().max(1048576), // 1MB
+  mime: z.string().optional(),
+});
+
 export const CreateTicketSchema = z.object({
-  description: z.string().trim().min(1).max(5000),
-  attachmentPath: z.string().trim().max(1000).optional(),
-  priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
   assignedTo: z.string().uuid(),
+  description: z.string().min(1),
+  priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
+  attachments: z.array(AttachmentSchema).optional(),
 });
 
 export const UpdateTicketSchema = z.object({
   title: z.string().trim().min(1).max(200).optional(),
   description: z.string().trim().max(5000).optional(),
-  attachmentPath: z.string().trim().max(1000).optional(),
   priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
   assignedTo: z.string().uuid().optional(),
   status: z.enum(["open", "in_progress", "resolved", "closed"]).optional(),

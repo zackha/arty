@@ -118,6 +118,90 @@ const avatarUrl = (p?: string | null) => {
   if (!p) return "";
   return supabase.storage.from("user-avatars").getPublicUrl(p).data.publicUrl;
 };
+
+type NewAttachment = { path: string; name: string; size: number; mime?: string };
+
+const newFiles = ref<File[]>([]);
+const uploading = ref(false);
+
+const onNewFiles = (e: Event) => {
+  const input = e.target as HTMLInputElement;
+  const picked = Array.from(input.files ?? []);
+
+  // aynı dosyayı tekrar seçerse diye basit dedupe (name+size)
+  const key = (f: File) => `${f.name}::${f.size}`;
+  const existing = new Set(newFiles.value.map(key));
+
+  for (const f of picked) {
+    if (!existing.has(key(f))) newFiles.value.push(f);
+  }
+
+  // aynı dosyayı tekrar seçebilmek için
+  input.value = "";
+};
+
+const removeSelectedFile = (idx: number) => {
+  newFiles.value.splice(idx, 1);
+};
+
+const clearSelected = () => {
+  newFiles.value = [];
+};
+
+const downloadUrl = (path: string) => supabase.storage.from("ticket-attachments").getPublicUrl(path).data.publicUrl;
+
+const uploadNewFiles = async (): Promise<NewAttachment[]> => {
+  if (!newFiles.value.length) return [];
+
+  // 1MB limit
+  for (const f of newFiles.value) {
+    if (f.size > 1048576) throw new Error(`1MB üstü dosya: ${f.name}`);
+  }
+
+  const out: NewAttachment[] = [];
+
+  for (const f of newFiles.value) {
+    const safeName = f.name.replace(/[^\w.\-() ]+/g, "_");
+    const path = `tickets/${id.value}/${Date.now()}-${crypto.randomUUID()}-${safeName}`;
+
+    const { error } = await supabase.storage.from("ticket-attachments").upload(path, f, {
+      upsert: false,
+      contentType: f.type || undefined,
+    });
+
+    if (error) throw new Error(error.message);
+
+    out.push({ path, name: f.name, size: f.size, mime: f.type || undefined });
+  }
+
+  return out;
+};
+
+const addAttachments = async () => {
+  if (uploading.value) return;
+  uploading.value = true;
+
+  try {
+    const attachments = await uploadNewFiles();
+    if (!attachments.length) return;
+
+    await $fetch(`${url.value}/attachments`, {
+      method: "POST",
+      body: { attachments },
+    });
+
+    clearSelected();
+    await refresh();
+  } finally {
+    uploading.value = false;
+  }
+};
+
+const removeAttachment = async (attachmentId: string) => {
+  if (!confirm("Dosyayı silmek istiyor musun?")) return;
+  await $fetch(`${url.value}/attachments/${attachmentId}`, { method: "DELETE" });
+  await refresh();
+};
 </script>
 
 <template>
@@ -131,13 +215,13 @@ const avatarUrl = (p?: string | null) => {
 
             <div class="flex items-center gap-2 flex-1">
               <template v-if="isEditingTitle">
-                <input v-model="editTitle" class="font-bold text-sm bg-transparent outline-none border-b border-dotted border-black/30 flex-1" />
+                <input v-model="editTitle" class="font-bold bg-transparent outline-none border-b border-dotted border-black/30 flex-1" />
                 <button class="text-xs underline" @click="saveTitle">Kaydet</button>
                 <button class="text-xs underline" @click="cancelEditTitle">İptal</button>
               </template>
 
               <template v-else>
-                <span class="font-bold text-sm">{{ ticket.title }}</span>
+                <span class="font-bold">{{ ticket.title }}</span>
                 <button class="text-xs underline" @click="startEditTitle">Düzenle</button>
               </template>
             </div>
@@ -293,6 +377,50 @@ const avatarUrl = (p?: string | null) => {
 
             <div class="text-black/50">Etiketler</div>
             <div>fiyat, rakip, analiz, strateji</div>
+          </div>
+          <div class="border border-dotted border-black/30 rounded p-3 space-y-3">
+            <div class="flex items-center justify-between">
+              <div class="font-semibold">Ekler</div>
+
+              <label class="underline cursor-pointer">
+                Dosya seç
+                <input type="file" multiple class="hidden" @change="onNewFiles" />
+              </label>
+            </div>
+
+            <!-- Seçilen dosyalar (henüz yüklenmedi) -->
+            <div v-if="newFiles.length" class="space-y-2">
+              <div class="text-black/60">Seçilenler</div>
+
+              <div v-for="(f, i) in newFiles" :key="`${f.name}-${f.size}-${i}`" class="flex items-center justify-between gap-2">
+                <div class="flex-1">
+                  {{ f.name }} ({{ Math.ceil(f.size / 1024) }} KB)
+                  <span v-if="f.size > 1048576" class="text-red-600"> - 1MB üstü</span>
+                </div>
+
+                <button class="text-xs underline" @click="removeSelectedFile(i)">Kaldır</button>
+              </div>
+
+              <div class="flex items-center justify-end gap-3 pt-1">
+                <button class="text-xs underline" @click="clearSelected">Temizle</button>
+                <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" :disabled="uploading || newFiles.some((f) => f.size > 1048576)" @click="addAttachments">
+                  {{ uploading ? "Yükleniyor..." : "Yükle" }}
+                </button>
+              </div>
+            </div>
+
+            <!-- Yüklenmiş dosyalar -->
+            <div v-if="ticket?.attachments?.length" class="space-y-2">
+              <div class="text-black/60">Yüklenenler</div>
+
+              <div v-for="f in ticket.attachments" :key="f.id" class="flex items-center justify-between gap-2">
+                <a class="underline flex-1" :href="downloadUrl(f.path)" target="_blank" rel="noreferrer"> {{ f.name }} ({{ Math.ceil(f.size / 1024) }} KB) </a>
+
+                <button class="text-xs underline" @click="removeAttachment(f.id)">Sil</button>
+              </div>
+            </div>
+
+            <div v-if="!newFiles.length && !ticket?.attachments?.length" class="text-black/50">Ek yok</div>
           </div>
         </div>
       </div>

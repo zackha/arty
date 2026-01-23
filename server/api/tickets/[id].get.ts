@@ -22,6 +22,7 @@ export default defineEventHandler(async (event) => {
   const { data: events, error: eErr } = await a
     .from("ticket_events")
     .select("id, type, actor_id, payload, created_at")
+    .eq("org_id", me.org_id)
     .eq("ticket_id", id)
     .order("created_at", { ascending: true });
 
@@ -61,6 +62,15 @@ export default defineEventHandler(async (event) => {
 
   const userMap = Object.fromEntries((users ?? []).map((u) => [u.auth_user_id, u]));
 
+  const { data: attachments, error: attErr } = await a
+    .from("ticket_attachments")
+    .select("id, path, name, size, mime, created_at, uploader_id")
+    .eq("org_id", me.org_id)
+    .eq("ticket_id", id)
+    .order("created_at", { ascending: true });
+
+  if (attErr) throw bad(400, attErr.message);
+
   return {
     ticket: {
       ...ticket,
@@ -68,6 +78,7 @@ export default defineEventHandler(async (event) => {
       assigned_to_user: userMap[ticket.assigned_to] ?? null,
       user_map: userMap,
       comments_meta: commentsMeta,
+      attachments: attachments ?? [],
       timeline: (events ?? [])
         .filter((x) => x.type !== "created" && x.type !== "updated")
         .map((x) => ({

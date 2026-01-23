@@ -1,28 +1,75 @@
-<!-- app/pages/index.vue -->
 <script setup lang="ts">
-import type { BadgeProps } from "@nuxt/ui";
 const user = useSupabaseUser();
+const supabase = useSupabaseClient();
 
-useSeoMeta({
-  title: "Raysdesk...",
-});
+useSeoMeta({ title: "Raysdesk..." });
 
 const { data, refresh } = useLazyFetch("/api/tickets");
 const tickets = computed(() => data.value?.tickets ?? []);
-const PRIORITY_LABELS: Record<string, string> = { low: "Düşük", medium: "Normal", high: "Yüksek", urgent: "Acil" };
-const labelPriority = (p?: string) => PRIORITY_LABELS[(p ?? "").toLowerCase()] ?? p ?? "";
-const PRIORITY_COLORS: Record<string, BadgeProps["color"]> = { low: "neutral", medium: "info", high: "warning", urgent: "error" };
-const badgeColor = (p?: string): BadgeProps["color"] => PRIORITY_COLORS[(p ?? "").toLowerCase()] ?? "neutral";
 
-const form = reactive({ description: "", attachmentPath: "", priority: "", assignedTo: "" });
-const reset = () => Object.assign(form, { description: "", attachmentPath: "", priority: "", assignedTo: "" });
 const { data: orgData } = useLazyFetch("/api/org");
 const users = computed(() => orgData.value?.users ?? []);
-const create = () => {
-  $fetch("/api/tickets", { method: "POST", body: { ...form } }).then(() => {
-    refresh();
-    reset();
+
+const form = reactive({
+  description: "",
+  priority: "",
+  assignedTo: "",
+});
+
+type NewAttachment = { path: string; name: string; size: number; mime?: string };
+const files = ref<File[]>([]);
+
+const onFiles = (e: Event) => {
+  const input = e.target as HTMLInputElement;
+  files.value = Array.from(input.files ?? []);
+};
+
+const reset = () => {
+  Object.assign(form, { description: "", priority: "", assignedTo: "" });
+  files.value = [];
+};
+
+const uploadFiles = async (): Promise<NewAttachment[]> => {
+  if (!files.value.length) return [];
+
+  for (const f of files.value) {
+    if (f.size > 1048576) throw new Error(`1MB üstü dosya: ${f.name}`);
+  }
+
+  const out: NewAttachment[] = [];
+
+  for (const f of files.value) {
+    const safeName = f.name.replace(/[^\w.\-() ]+/g, "_");
+    const path = `tickets/tmp/${crypto.randomUUID()}-${safeName}`;
+
+    const { error } = await supabase.storage.from("ticket-attachments").upload(path, f, {
+      upsert: false,
+      contentType: f.type || undefined,
+    });
+
+    if (error) throw new Error(error.message);
+
+    out.push({ path, name: f.name, size: f.size, mime: f.type || undefined });
+  }
+
+  return out;
+};
+
+const create = async () => {
+  const attachments = await uploadFiles();
+
+  await $fetch("/api/tickets", {
+    method: "POST",
+    body: {
+      description: form.description,
+      priority: form.priority || undefined,
+      assignedTo: form.assignedTo,
+      attachments,
+    },
   });
+
+  await refresh();
+  reset();
 };
 </script>
 
@@ -54,8 +101,18 @@ const create = () => {
             <option value="urgent">Acil</option>
           </select>
         </div>
+
         <div class="flex justify-between border-t border-dotted border-black/30 p-3 items-center">
-          <span class="underline">attach</span> <button @click="create" class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500 ml-8">Gönder</button>
+          <label class="underline cursor-pointer">
+            attach
+            <input type="file" multiple class="hidden" @change="onFiles" />
+          </label>
+
+          <button @click="create" class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500 ml-8">Gönder</button>
+        </div>
+
+        <div v-if="files.length" class="px-3 pb-3 text-black/60">
+          <div v-for="f in files" :key="f.name">{{ f.name }} ({{ Math.ceil(f.size / 1024) }} KB)</div>
         </div>
       </div>
     </div>
@@ -72,10 +129,7 @@ const create = () => {
             <div>{{ t.status === "closed" ? "🟣" : "🟢" }}</div>
             <div class="flex flex-col space-y-1">
               <div class="flex space-x-2 items-center flex-wrap">
-                <span class="">{{ t.title }}</span>
-                <UBadge class="font-bold rounded-full" :color="badgeColor(t.priority)" variant="subtle" size="xs">
-                  {{ labelPriority(t.priority) }}
-                </UBadge>
+                <span>{{ t.title }}</span>
               </div>
               <div class="text-black/50 flex space-x-1">
                 <span>{{ t.created_by_user.first_name }} {{ t.created_by_user.last_name }} -</span>

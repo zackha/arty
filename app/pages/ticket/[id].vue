@@ -263,34 +263,9 @@ const clearCommentSelection = () => {
   commentFiles.value = [];
 };
 
-const uploadCommentFiles = async (): Promise<NewAttachment[]> => {
-  if (!commentFiles.value.length) return [];
-
-  for (const f of commentFiles.value) {
-    if (f.size > 1048576) throw new Error(`1MB üstü dosya: ${f.name}`);
-  }
-
-  const out: NewAttachment[] = [];
-
-  for (const f of commentFiles.value) {
-    const safeName = f.name.replace(/[^\w.\-() ]+/g, "_");
-    const path = `tickets/${id.value}/comments/${Date.now()}-${crypto.randomUUID()}-${safeName}`;
-
-    const { error } = await supabase.storage.from("ticket-attachments").upload(path, f, {
-      upsert: false,
-      contentType: f.type || undefined,
-    });
-    if (error) throw new Error(error.message);
-
-    out.push({ path, name: f.name, size: f.size, mime: f.type || undefined });
-  }
-
-  return out;
-};
-
-const deleteCommentAttachment = async (attachmentId: string) => {
+const deleteCommentAttachment = async (attachmentId: string, commentId: string) => {
   if (!confirm("Dosyayı silmek istiyor musun?")) return;
-  await $fetch(`${url.value}/comment-attachments/${attachmentId}`, { method: "DELETE" });
+  await $fetch(`${url.value}/comment/${commentId}/${attachmentId}`, { method: "DELETE" });
   await refresh();
 };
 </script>
@@ -382,7 +357,7 @@ const deleteCommentAttachment = async (attachmentId: string) => {
                     <div v-if="ticket.comment_attachments?.[item.data.commentId]?.length" class="mt-3 space-y-2">
                       <div v-for="f in ticket.comment_attachments[item.data.commentId]" :key="f.id" class="flex items-center justify-between gap-2">
                         <a class="underline flex-1" :href="downloadUrl(f.path)" target="_blank" rel="noreferrer"> {{ f.name }} ({{ Math.ceil(f.size / 1024) }} KB) </a>
-                        <button class="text-xs underline" @click="deleteCommentAttachment(f.id)">Sil</button>
+                        <button class="text-xs underline" @click="deleteCommentAttachment(f.id, item.data.commentId)">Sil</button>
                       </div>
                     </div>
 

@@ -29,6 +29,24 @@ export default defineEventHandler(async (event) => {
     .single();
 
   if (cErr) throw bad(400, cErr.message);
+  if (!c?.id) throw bad(400, "Comment create failed");
+
+  // ✅ comment attachments (optional)
+  if (b.attachments?.length) {
+    const rows = b.attachments.map((f) => ({
+      org_id: me.org_id,
+      ticket_id: id,
+      comment_id: c.id,
+      uploader_id: uid,
+      path: f.path,
+      name: f.name,
+      size: f.size,
+      mime: f.mime ?? null,
+    }));
+
+    const { error: caErr } = await a.from("ticket_comment_attachments").insert(rows);
+    if (caErr) throw bad(400, caErr.message);
+  }
 
   await a.from("ticket_events").insert({
     org_id: me.org_id,
@@ -40,5 +58,5 @@ export default defineEventHandler(async (event) => {
 
   await a.from("tickets").update({ updated_at: new Date().toISOString() }).eq("org_id", me.org_id).eq("id", id);
 
-  return { ok: true };
+  return { ok: true, commentId: c.id };
 });

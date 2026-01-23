@@ -86,6 +86,67 @@ export type Database = {
           },
         ]
       }
+      ticket_comment_attachments: {
+        Row: {
+          comment_id: string
+          created_at: string
+          id: string
+          mime: string | null
+          name: string
+          org_id: string
+          path: string
+          size: number
+          ticket_id: string
+          uploader_id: string
+        }
+        Insert: {
+          comment_id: string
+          created_at?: string
+          id?: string
+          mime?: string | null
+          name: string
+          org_id: string
+          path: string
+          size: number
+          ticket_id: string
+          uploader_id: string
+        }
+        Update: {
+          comment_id?: string
+          created_at?: string
+          id?: string
+          mime?: string | null
+          name?: string
+          org_id?: string
+          path?: string
+          size?: number
+          ticket_id?: string
+          uploader_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_comment_attachments_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "ticket_comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ticket_comment_attachments_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ticket_comment_attachments_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       ticket_comments: {
         Row: {
           author_id: string

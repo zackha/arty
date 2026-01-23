@@ -71,6 +71,28 @@ export default defineEventHandler(async (event) => {
 
   if (attErr) throw bad(400, attErr.message);
 
+  const { data: commentAtts, error: caErr } = await a
+    .from("ticket_comment_attachments")
+    .select("id, comment_id, path, name, size, mime, created_at, uploader_id")
+    .eq("org_id", me.org_id)
+    .eq("ticket_id", id)
+    .order("created_at", { ascending: true });
+
+  if (caErr) throw bad(400, caErr.message);
+
+  const commentAttachments = Object.create(null) as Record<string, any[]>;
+  for (const f of commentAtts ?? []) {
+    (commentAttachments[f.comment_id] ||= []).push({
+      id: f.id,
+      path: f.path,
+      name: f.name,
+      size: f.size,
+      mime: f.mime,
+      created_at: f.created_at,
+      uploader_id: f.uploader_id,
+    });
+  }
+
   return {
     ticket: {
       ...ticket,
@@ -79,6 +101,7 @@ export default defineEventHandler(async (event) => {
       user_map: userMap,
       comments_meta: commentsMeta,
       attachments: attachments ?? [],
+      comment_attachments: commentAttachments,
       timeline: (events ?? [])
         .filter((x) => x.type !== "created" && x.type !== "updated")
         .map((x) => ({

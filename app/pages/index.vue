@@ -29,44 +29,38 @@ const reset = () => {
   files.value = [];
 };
 
-const uploadFiles = async (): Promise<NewAttachment[]> => {
-  if (!files.value.length) return [];
-
-  for (const f of files.value) {
-    if (f.size > 1048576) throw new Error(`1MB üstü dosya: ${f.name}`);
-  }
-
-  const out: NewAttachment[] = [];
-
-  for (const f of files.value) {
-    const safeName = f.name.replace(/[^\w.\-() ]+/g, "_");
-    const path = `tickets/tmp/${crypto.randomUUID()}-${safeName}`;
-
-    const { error } = await supabase.storage.from("ticket-attachments").upload(path, f, {
-      upsert: false,
-      contentType: f.type || undefined,
-    });
-
-    if (error) throw new Error(error.message);
-
-    out.push({ path, name: f.name, size: f.size, mime: f.type || undefined });
-  }
-
-  return out;
-};
-
 const create = async () => {
-  const attachments = await uploadFiles();
-
-  await $fetch("/api/tickets", {
+  // 1) önce ticket oluştur (attachments göndermiyoruz)
+  const res = await $fetch<{ ok: boolean; id: string }>("/api/tickets", {
     method: "POST",
     body: {
       description: form.description,
       priority: form.priority || undefined,
       assignedTo: form.assignedTo,
-      attachments,
+      attachments: [], // ya da hiç gönderme
     },
   });
+
+  // 2) dosyaları ticket id ile yükle
+  const uploaded: NewAttachment[] = [];
+  for (const f of files.value) {
+    if (f.size > 1048576) throw new Error(`1MB üstü dosya: ${f.name}`);
+    const safeName = f.name.replace(/[^\w.\-() ]+/g, "_");
+    const path = `tickets/${res.id}/${crypto.randomUUID()}-${safeName}`;
+
+    const { error } = await supabase.storage.from("ticket-attachments").upload(path, f, {
+      upsert: false,
+      contentType: f.type || undefined,
+    });
+    if (error) throw new Error(error.message);
+
+    uploaded.push({ path, name: f.name, size: f.size, mime: f.type || undefined });
+  }
+
+  // 3) DB’ye bağla
+  if (uploaded.length) {
+    await $fetch(`/api/tickets/${res.id}/attachments`, { method: "POST", body: { attachments: uploaded } });
+  }
 
   await refresh();
   reset();

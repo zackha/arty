@@ -27,9 +27,46 @@ const patch = async (body: any) => {
 };
 
 const addComment = async () => {
-  await $fetch(`${url.value}/comment`, { method: "POST", body: { body: comment.value } });
-  comment.value = "";
-  await refresh();
+  if (commentUploading.value) return;
+  commentUploading.value = true;
+
+  try {
+    // 1) önce comment oluştur
+    const res = await $fetch<{ ok: boolean; commentId: string }>(`${url.value}/comment`, {
+      method: "POST",
+      body: { body: comment.value, attachments: [] }, // attachments artık burada değil
+    });
+
+    // 2) commentId ile upload
+    const uploaded: NewAttachment[] = [];
+    for (const f of commentFiles.value) {
+      if (f.size > 1048576) throw new Error(`1MB üstü dosya: ${f.name}`);
+      const safeName = f.name.replace(/[^\w.\-() ]+/g, "_");
+      const path = `tickets/${id.value}/comments/${res.commentId}/${crypto.randomUUID()}-${safeName}`;
+
+      const { error } = await supabase.storage.from("ticket-attachments").upload(path, f, {
+        upsert: false,
+        contentType: f.type || undefined,
+      });
+      if (error) throw new Error(error.message);
+
+      uploaded.push({ path, name: f.name, size: f.size, mime: f.type || undefined });
+    }
+
+    // 3) DB’ye bağla
+    if (uploaded.length) {
+      await $fetch(`${url.value}/comment/${res.commentId}/attachments`, {
+        method: "POST",
+        body: { attachments: uploaded },
+      });
+    }
+
+    comment.value = "";
+    clearCommentSelection();
+    await refresh();
+  } finally {
+    commentUploading.value = false;
+  }
 };
 
 const setStatus = (status: string) => patch({ status });
@@ -162,7 +199,7 @@ const uploadNewFiles = async (): Promise<NewAttachment[]> => {
 
   for (const f of newFiles.value) {
     const safeName = f.name.replace(/[^\w.\-() ]+/g, "_");
-    const path = `tickets/${id.value}/${Date.now()}-${crypto.randomUUID()}-${safeName}`;
+    const path = `tickets/${id.value}/${crypto.randomUUID()}-${safeName}`;
 
     const { error } = await supabase.storage.from("ticket-attachments").upload(path, f, {
       upsert: false,
@@ -200,6 +237,60 @@ const addAttachments = async () => {
 const removeAttachment = async (attachmentId: string) => {
   if (!confirm("Dosyayı silmek istiyor musun?")) return;
   await $fetch(`${url.value}/attachments/${attachmentId}`, { method: "DELETE" });
+  await refresh();
+};
+
+const commentFiles = ref<File[]>([]);
+const commentUploading = ref(false);
+
+const onCommentFiles = (e: Event) => {
+  const input = e.target as HTMLInputElement;
+  const picked = Array.from(input.files ?? []);
+
+  // basit dedupe (name+size)
+  const key = (f: File) => `${f.name}::${f.size}`;
+  const existing = new Set(commentFiles.value.map(key));
+  for (const f of picked) if (!existing.has(key(f))) commentFiles.value.push(f);
+
+  input.value = "";
+};
+
+const removeSelectedCommentFile = (idx: number) => {
+  commentFiles.value.splice(idx, 1);
+};
+
+const clearCommentSelection = () => {
+  commentFiles.value = [];
+};
+
+const uploadCommentFiles = async (): Promise<NewAttachment[]> => {
+  if (!commentFiles.value.length) return [];
+
+  for (const f of commentFiles.value) {
+    if (f.size > 1048576) throw new Error(`1MB üstü dosya: ${f.name}`);
+  }
+
+  const out: NewAttachment[] = [];
+
+  for (const f of commentFiles.value) {
+    const safeName = f.name.replace(/[^\w.\-() ]+/g, "_");
+    const path = `tickets/${id.value}/comments/${Date.now()}-${crypto.randomUUID()}-${safeName}`;
+
+    const { error } = await supabase.storage.from("ticket-attachments").upload(path, f, {
+      upsert: false,
+      contentType: f.type || undefined,
+    });
+    if (error) throw new Error(error.message);
+
+    out.push({ path, name: f.name, size: f.size, mime: f.type || undefined });
+  }
+
+  return out;
+};
+
+const deleteCommentAttachment = async (attachmentId: string) => {
+  if (!confirm("Dosyayı silmek istiyor musun?")) return;
+  await $fetch(`${url.value}/comment-attachments/${attachmentId}`, { method: "DELETE" });
   await refresh();
 };
 </script>
@@ -287,6 +378,14 @@ const removeAttachment = async (attachmentId: string) => {
                   <div v-else class="whitespace-pre-wrap p-3">
                     {{ item.data.message }}
 
+                    <!-- yorum dosyaları -->
+                    <div v-if="ticket.comment_attachments?.[item.data.commentId]?.length" class="mt-3 space-y-2">
+                      <div v-for="f in ticket.comment_attachments[item.data.commentId]" :key="f.id" class="flex items-center justify-between gap-2">
+                        <a class="underline flex-1" :href="downloadUrl(f.path)" target="_blank" rel="noreferrer"> {{ f.name }} ({{ Math.ceil(f.size / 1024) }} KB) </a>
+                        <button class="text-xs underline" @click="deleteCommentAttachment(f.id)">Sil</button>
+                      </div>
+                    </div>
+
                     <div v-if="ticket.comments_meta?.[item.data.commentId]?.updated_at" class="text-xs text-black/40 mt-1">(düzenlendi)</div>
                   </div>
                 </div>
@@ -331,8 +430,28 @@ const removeAttachment = async (attachmentId: string) => {
             <UAvatar :src="avatarUrl(me?.avatar_path)" size="xs" class="mt-1" />
             <div class="flex-1 flex flex-col space-y-2 pt-2">
               <div class="">Yorum ekle</div>
+
               <textarea v-model="comment" rows="3" class="outline-none border p-2" />
-              <div class="space-x-2 flex justify-end">
+
+              <!-- Seçilen yorum dosyaları -->
+              <div v-if="commentFiles.length" class="text-black/60 space-y-2">
+                <div class="text-black/50">Seçilen dosyalar</div>
+
+                <div v-for="(f, i) in commentFiles" :key="`${f.name}-${f.size}-${i}`" class="flex items-center justify-between gap-2">
+                  <div class="flex-1">
+                    {{ f.name }} ({{ Math.ceil(f.size / 1024) }} KB)
+                    <span v-if="f.size > 1048576" class="text-red-600"> - 1MB üstü</span>
+                  </div>
+                  <button class="text-xs underline" @click="removeSelectedCommentFile(i)">Kaldır</button>
+                </div>
+              </div>
+
+              <div class="space-x-2 flex justify-end items-center">
+                <label class="text-xs underline cursor-pointer">
+                  Dosya seç
+                  <input type="file" multiple class="hidden" @change="onCommentFiles" />
+                </label>
+
                 <select :value="ticket.assigned_to" @change="setAssignee(($event.target as HTMLSelectElement).value)" class="bg-black/10 outline-none">
                   <option v-for="u in orgUsers" :key="u.auth_user_id" :value="u.auth_user_id">{{ u.first_name }} {{ u.last_name }}</option>
                 </select>
@@ -350,7 +469,10 @@ const removeAttachment = async (attachmentId: string) => {
                   <option value="high">Yüksek</option>
                   <option value="urgent">Acil</option>
                 </select>
-                <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" @click="addComment">Send</button>
+
+                <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" :disabled="commentUploading || commentFiles.some((f) => f.size > 1048576)" @click="addComment">
+                  {{ commentUploading ? "Yükleniyor..." : "Send" }}
+                </button>
               </div>
             </div>
           </div>

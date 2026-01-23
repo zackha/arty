@@ -271,7 +271,7 @@ const deleteCommentAttachment = async (attachmentId: string, commentId: string) 
 </script>
 
 <template>
-  <section>
+  <section class="h-full flex">
     <Transition name="page" mode="out-in">
       <div v-if="!ticket">Yükleniyor...</div>
       <div v-else class="flex gap-3">

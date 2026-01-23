@@ -23,7 +23,7 @@ const signOut = async () => {
 </script>
 
 <template>
-  <section class="p-3 flex flex-col justify-center h-80 max-w-32 mx-auto">
+  <section class="flex items-center justify-center h-full">
     <Transition name="page" mode="out-in">
       <div v-if="!data" class="flex items-center justify-center">Yükleniyor...</div>
 

@@ -6,10 +6,10 @@ const layoutName = computed(() => (user.value ? "app" : "auth"));
 
 <template>
   <UApp>
-    <UContainer>
+    <UMain>
       <NuxtLayout :name="layoutName">
         <NuxtPage />
       </NuxtLayout>
-    </UContainer>
+    </UMain>
   </UApp>
 </template>

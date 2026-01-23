@@ -4,7 +4,7 @@ const { data } = useLazyFetch("/api/me");
 </script>
 
 <template>
-  <div class="flex bg-black/5 border border-black/20 border-dotted rounded-xl">
+  <div class="flex bg-black/5 h-screen">
     <!-- Sidebar -->
     <AppSidebar :data="data" />
 

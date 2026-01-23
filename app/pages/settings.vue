@@ -34,7 +34,7 @@ const userAvatarUrl = (avatarPath?: string | null) => {
 </script>
 
 <template>
-  <section class="flex items-center justify-center">
+  <section class="flex items-center justify-center h-full">
     <Transition name="page" mode="out-in">
       <div v-if="!data" class="space-y-2 p-3 h-80 items-center justify-center flex">Yükleniyor...</div>
 

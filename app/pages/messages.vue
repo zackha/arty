@@ -141,7 +141,7 @@ const startChatWithUser = async (u: User) => {
 </script>
 
 <template>
-  <section class="flex rounded-[7px] overflow-auto">
+  <section class="flex h-full">
     <!-- left -->
     <aside class="relative max-w-2/6">
       <div class="flex gap-2 border-b border-black/10 p-2">

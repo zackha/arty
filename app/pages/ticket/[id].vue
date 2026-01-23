@@ -274,7 +274,7 @@ const deleteCommentAttachment = async (attachmentId: string, commentId: string) 
   <section class="h-full flex">
     <Transition name="page" mode="out-in">
       <div v-if="!ticket">Yükleniyor...</div>
-      <div v-else class="flex gap-3">
+      <div v-else class="flex gap-3 max-w-4xl mx-auto">
         <div class="w-3/5 p-3 space-y-6">
           <div class="flex items-center space-x-3">
             <div>{{ ticket.status === "closed" ? "🟣" : "🟢" }}</div>
@@ -452,7 +452,7 @@ const deleteCommentAttachment = async (attachmentId: string, commentId: string) 
             </div>
           </div>
         </div>
-        <div class="w-2/5 border-l border-black/10 flex flex-col p-3 space-y-3">
+        <div class="w-2/5 flex flex-col p-3 space-y-3">
           <div class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
             <div class="text-black/50">Durum</div>
             <div>{{ labelStatus(ticket.status) }}</div>

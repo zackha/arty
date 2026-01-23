@@ -3,7 +3,7 @@ import pkg from "./package.json";
 export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
 
-  devtools: { enabled: true },
+  devtools: { enabled: false },
 
   modules: ["@nuxt/ui", "@nuxtjs/supabase"],
 
@@ -23,9 +23,5 @@ export default defineNuxtConfig({
 
   ui: {
     colorMode: false,
-  },
-
-  supabase: {
-    redirect: false,
   },
 });

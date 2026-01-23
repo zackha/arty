@@ -282,18 +282,18 @@ const deleteCommentAttachment = async (attachmentId: string, commentId: string) 
             <div class="flex items-center gap-2 flex-1">
               <template v-if="isEditingTitle">
                 <input v-model="editTitle" class="font-bold bg-transparent outline-none border-b border-dotted border-black/30 flex-1" />
-                <button class="text-xs underline" @click="saveTitle">Kaydet</button>
-                <button class="text-xs underline" @click="cancelEditTitle">İptal</button>
+                <button class="underline" @click="saveTitle">Kaydet</button>
+                <button class="underline" @click="cancelEditTitle">İptal</button>
               </template>
 
               <template v-else>
                 <span class="font-bold">{{ ticket.title }}</span>
-                <button class="text-xs underline" @click="startEditTitle">Düzenle</button>
+                <button class="underline" @click="startEditTitle">Düzenle</button>
               </template>
             </div>
 
             <!-- Sil butonu burada kalabilir -->
-            <button class="text-xs underline" @click="deleteTicket">Sil</button>
+            <button class="underline" @click="deleteTicket">Sil</button>
           </div>
 
           <div>
@@ -306,13 +306,13 @@ const deleteCommentAttachment = async (attachmentId: string, commentId: string) 
                     <span>{{ ticket.created_by_user?.first_name }} {{ ticket.created_by_user?.last_name }}</span>
                     <span class="text-black/40"><NuxtTime locale="tr-TR" :datetime="ticket.created_at" relative /></span>
                   </div>
-                  <button v-if="!isEditingDescription" class="text-xs underline items-end" @click="startEditDescription">Düzenle</button>
+                  <button v-if="!isEditingDescription" class="underline items-end" @click="startEditDescription">Düzenle</button>
                 </div>
                 <div class="p-3 space-y-2">
                   <template v-if="isEditingDescription">
                     <textarea v-model="editDescription" rows="5" class="w-full outline-none border p-2 bg-transparent" />
                     <div class="flex justify-end gap-2">
-                      <button class="text-xs underline" @click="cancelEditDescription">İptal</button>
+                      <button class="underline" @click="cancelEditDescription">İptal</button>
                       <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" @click="saveDescription">Kaydet</button>
                     </div>
                   </template>
@@ -337,15 +337,15 @@ const deleteCommentAttachment = async (attachmentId: string, commentId: string) 
                     </div>
 
                     <div class="flex items-center gap-2">
-                      <button class="text-xs underline" @click="startEdit(item.data.commentId, item.data.message)">Düzenle</button>
-                      <button class="text-xs underline" @click="deleteComment(item.data.commentId)">Sil</button>
+                      <button class="underline" @click="startEdit(item.data.commentId, item.data.message)">Düzenle</button>
+                      <button class="underline" @click="deleteComment(item.data.commentId)">Sil</button>
                     </div>
                   </div>
 
                   <div v-if="editingId === item.data.commentId" class="p-3 space-y-2">
                     <textarea v-model="editingBody" rows="3" class="outline-none border p-2 w-full" />
                     <div class="flex justify-end gap-2">
-                      <button class="text-xs underline" @click="cancelEdit">İptal</button>
+                      <button class="underline" @click="cancelEdit">İptal</button>
                       <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" @click="saveEdit(item.data.commentId)">Kaydet</button>
                     </div>
                   </div>
@@ -357,11 +357,11 @@ const deleteCommentAttachment = async (attachmentId: string, commentId: string) 
                     <div v-if="ticket.comment_attachments?.[item.data.commentId]?.length" class="mt-3 space-y-2">
                       <div v-for="f in ticket.comment_attachments[item.data.commentId]" :key="f.id" class="flex items-center justify-between gap-2">
                         <a class="underline flex-1" :href="downloadUrl(f.path)" target="_blank" rel="noreferrer"> {{ f.name }} ({{ Math.ceil(f.size / 1024) }} KB) </a>
-                        <button class="text-xs underline" @click="deleteCommentAttachment(f.id, item.data.commentId)">Sil</button>
+                        <button class="underline" @click="deleteCommentAttachment(f.id, item.data.commentId)">Sil</button>
                       </div>
                     </div>
 
-                    <div v-if="ticket.comments_meta?.[item.data.commentId]?.updated_at" class="text-xs text-black/40 mt-1">(düzenlendi)</div>
+                    <div v-if="ticket.comments_meta?.[item.data.commentId]?.updated_at" class="text-black/40 mt-1">(düzenlendi)</div>
                   </div>
                 </div>
               </div>
@@ -417,12 +417,12 @@ const deleteCommentAttachment = async (attachmentId: string, commentId: string) 
                     {{ f.name }} ({{ Math.ceil(f.size / 1024) }} KB)
                     <span v-if="f.size > 1048576" class="text-red-600"> - 1MB üstü</span>
                   </div>
-                  <button class="text-xs underline" @click="removeSelectedCommentFile(i)">Kaldır</button>
+                  <button class="underline" @click="removeSelectedCommentFile(i)">Kaldır</button>
                 </div>
               </div>
 
               <div class="space-x-2 flex justify-end items-center">
-                <label class="text-xs underline cursor-pointer">
+                <label class="underline cursor-pointer">
                   Dosya seç
                   <input type="file" multiple class="hidden" @change="onCommentFiles" />
                 </label>
@@ -495,11 +495,11 @@ const deleteCommentAttachment = async (attachmentId: string, commentId: string) 
                   <span v-if="f.size > 1048576" class="text-red-600"> - 1MB üstü</span>
                 </div>
 
-                <button class="text-xs underline" @click="removeSelectedFile(i)">Kaldır</button>
+                <button class="underline" @click="removeSelectedFile(i)">Kaldır</button>
               </div>
 
               <div class="flex items-center justify-end gap-3 pt-1">
-                <button class="text-xs underline" @click="clearSelected">Temizle</button>
+                <button class="underline" @click="clearSelected">Temizle</button>
                 <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" :disabled="uploading || newFiles.some((f) => f.size > 1048576)" @click="addAttachments">
                   {{ uploading ? "Yükleniyor..." : "Yükle" }}
                 </button>
@@ -513,12 +513,22 @@ const deleteCommentAttachment = async (attachmentId: string, commentId: string) 
               <div v-for="f in ticket.attachments" :key="f.id" class="flex items-center justify-between gap-2">
                 <a class="underline flex-1" :href="downloadUrl(f.path)" target="_blank" rel="noreferrer"> {{ f.name }} ({{ Math.ceil(f.size / 1024) }} KB) </a>
 
-                <button class="text-xs underline" @click="removeAttachment(f.id)">Sil</button>
+                <button class="underline" @click="removeAttachment(f.id)">Sil</button>
               </div>
             </div>
 
             <div v-if="!newFiles.length && !ticket?.attachments?.length" class="text-black/50">Ek yok</div>
           </div>
+          <UAvatarGroup v-if="ticket?.ticket_seen_by?.length">
+            <UTooltip v-for="x in ticket.ticket_seen_by" :key="x.user.auth_user_id">
+              <template #content>
+                <strong>{{ x.user.first_name }} {{ x.user.last_name }}</strong>
+                - son görüntülenme:
+                <NuxtTime locale="tr-TR" :datetime="x.seen_at" relative />
+              </template>
+              <UAvatar :src="avatarUrl(x.user.avatar_path)" :alt="`${x.user.first_name} ${x.user.last_name}`" size="xs" />
+            </UTooltip>
+          </UAvatarGroup>
         </div>
       </div>
     </Transition>

@@ -11,9 +11,7 @@ const { data } = useLazyFetch("/api/me");
     <!-- Main -->
     <main class="flex min-w-0 flex-1 flex-col">
       <section class="flex-1 ml-0 m-3 border border-black/10 shadow-xs rounded-lg bg-[#f2f2f2]">
-        <div class="mx-auto w-full max-w-3xl">
-          <slot />
-        </div>
+        <slot />
       </section>
     </main>
   </div>

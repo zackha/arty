@@ -1,8 +1,11 @@
-import { admin, bad, meLite } from "~~/server/utils/app";
+import { admin, bad, meLite, mustUid } from "~~/server/utils/app";
 
 export default defineEventHandler(async (event) => {
   const me = await meLite(event);
   const a = admin(event);
+
+  const uid = await mustUid(event);
+  const now = new Date().toISOString();
 
   const id = event.context.params?.id as string;
 
@@ -93,6 +96,31 @@ export default defineEventHandler(async (event) => {
     });
   }
 
+  if (uid !== ticket.created_by) {
+    await a.from("ticket_seen").upsert({ ticket_id: id, user_id: uid, seen_at: now }, { onConflict: "ticket_id,user_id" });
+  }
+
+  const { data: ts, error: tsErr } = await a.from("ticket_seen").select("user_id, seen_at").eq("ticket_id", id).order("seen_at", { ascending: true });
+
+  if (tsErr) throw bad(400, tsErr.message);
+
+  const readerIds = Array.from(new Set((ts ?? []).map((x) => x.user_id)));
+
+  const { data: readerUsers, error: ruErr } = await a
+    .from("users")
+    .select("auth_user_id, first_name, last_name, avatar_path")
+    .eq("org_id", me.org_id)
+    .in("auth_user_id", readerIds);
+
+  if (ruErr) throw bad(400, ruErr.message);
+
+  const readerMap = Object.fromEntries((readerUsers ?? []).map((u) => [u.auth_user_id, u]));
+
+  const ticket_seen_by = (ts ?? [])
+    .filter((r) => r.user_id !== ticket.created_by)
+    .map((r) => ({ user: readerMap[r.user_id], seen_at: r.seen_at }))
+    .filter((x) => x.user);
+
   return {
     ticket: {
       ...ticket,
@@ -102,6 +130,7 @@ export default defineEventHandler(async (event) => {
       comments_meta: commentsMeta,
       attachments: attachments ?? [],
       comment_attachments: commentAttachments,
+      ticket_seen_by,
       timeline: (events ?? [])
         .filter((x) => x.type !== "created" && x.type !== "updated")
         .map((x) => ({

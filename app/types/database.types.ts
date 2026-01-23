@@ -237,6 +237,32 @@ export type Database = {
           },
         ]
       }
+      ticket_seen: {
+        Row: {
+          seen_at: string
+          ticket_id: string
+          user_id: string
+        }
+        Insert: {
+          seen_at?: string
+          ticket_id: string
+          user_id: string
+        }
+        Update: {
+          seen_at?: string
+          ticket_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ticket_seen_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tickets: {
         Row: {
           assigned_to: string

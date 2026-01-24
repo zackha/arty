@@ -36,7 +36,7 @@ const signOut = async () => {
         <span>{{ data.description }}</span>
 
         <button class="absolute top-1 right-1 cursor-pointer" @click="open = true" aria-label="Edit profile">
-          <UIcon name="i-dinkie-icons-pencil" />
+          <UIcon name="i-akar-icons-edit" />
         </button>
 
         <ProfileUpdateModal v-model:open="open" :me="data" @saved="refresh()" />

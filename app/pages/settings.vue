@@ -46,7 +46,7 @@ const userAvatarUrl = (avatarPath?: string | null) => {
             <span class="text-center">{{ data.organization.name }}</span>
           </div>
           <button class="absolute top-1 right-7 cursor-pointer" @click="orgUpdateOpen = true">
-            <UIcon name="i-dinkie-icons-pencil" />
+            <UIcon name="i-akar-icons-edit" />
           </button>
           <OrgUpdateModal v-model:open="orgUpdateOpen" :organization="data.organization" @saved="refresh()" />
         </div>

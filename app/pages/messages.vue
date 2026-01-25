@@ -509,6 +509,92 @@ onBeforeUnmount(async () => {
   await unsubscribeActive();
   await unsubscribeList();
 });
+
+// --- Group settings (Nuxt UI Modal) ---
+const groupOpen = ref(false);
+const groupTitle = ref("");
+const groupBusy = ref(false);
+
+watch(
+  () => activeThread.value?.id,
+  () => {
+    // thread değişince input'u sync et
+    groupTitle.value = (activeThread.value?.title || activeThread.value?.display_title || "").trim();
+  },
+  { immediate: true },
+);
+
+const openGroup = () => {
+  if (activeThread.value?.type !== "group") return;
+  groupTitle.value = (activeThread.value.title || activeThread.value.display_title || "").trim();
+  groupOpen.value = true;
+};
+
+const renameGroup = async () => {
+  const t = activeThread.value;
+  const title = groupTitle.value.trim();
+  if (!t || t.type !== "group" || !title) return;
+
+  groupBusy.value = true;
+  try {
+    const updated = await $fetch<{ id: string; title: string; type: string }>(`/api/chat/threads/${t.id}`, {
+      method: "PATCH",
+      body: { title },
+    });
+
+    // local patch (display_title server'da title yoksa üretilebilir, ama title yeter)
+    const x = threads.value.find((a) => a.id === updated.id);
+    if (x) x.title = updated.title;
+
+    groupOpen.value = false;
+    await fetchThreads();
+  } finally {
+    groupBusy.value = false;
+  }
+};
+
+const leaveGroup = async () => {
+  const t = activeThread.value;
+  if (!t || t.type !== "group") return;
+
+  groupBusy.value = true;
+  try {
+    await $fetch(`/api/chat/threads/${t.id}/leave`, { method: "POST" });
+
+    // local remove
+    threads.value = threads.value.filter((x) => x.id !== t.id);
+    groupOpen.value = false;
+
+    if (activeId.value === t.id) {
+      activeId.value = "";
+      messages.value = [];
+      participants.value = [];
+    }
+  } finally {
+    groupBusy.value = false;
+  }
+};
+
+const deleteGroup = async () => {
+  const t = activeThread.value;
+  if (!t || t.type !== "group") return;
+
+  groupBusy.value = true;
+  try {
+    await $fetch(`/api/chat/threads/${t.id}`, { method: "DELETE" });
+
+    threads.value = threads.value.filter((x) => x.id !== t.id);
+    groupOpen.value = false;
+
+    if (activeId.value === t.id) {
+      activeId.value = "";
+      messages.value = [];
+      participants.value = [];
+    }
+  } finally {
+    groupBusy.value = false;
+  }
+};
 </script>
 
 <template>
@@ -632,6 +718,8 @@ onBeforeUnmount(async () => {
             </template>
           </div>
         </div>
+
+        <UButton v-if="activeThread?.type === 'group'" icon="i-lucide-settings" color="neutral" variant="subtle" size="sm" @click="openGroup" />
 
         <Transition name="fade">
           <div v-if="messagesLoading" class="shrink-0 text-xs text-gray-500">Yükleniyor…</div>
@@ -780,6 +868,51 @@ onBeforeUnmount(async () => {
           </div>
         </div>
       </Transition>
+      <UModal v-model:open="groupOpen" :title="activeThread?.title || 'Grup Ayarları'">
+        <template #body>
+          <div class="space-y-4">
+            <!-- Grup adı -->
+            <div>
+              <div class="text-xs text-gray-500 mb-1">Grup adı</div>
+              <UInput v-model="groupTitle" placeholder="Örn: Frontend Ekibi" />
+            </div>
+
+            <!-- Üyeler -->
+            <div>
+              <div class="text-xs text-gray-500 mb-2">Üyeler ({{ participants.length }})</div>
+
+              <div class="border border-black/10 rounded divide-y divide-black/5 max-h-56 overflow-auto">
+                <TransitionGroup name="list" tag="div">
+                  <div v-for="u in participants" :key="u.auth_user_id" class="flex items-center justify-between px-2 py-2 text-sm">
+                    <div class="min-w-0">
+                      <div class="truncate font-medium">
+                        {{ u.first_name }} {{ u.last_name }}
+                        <span v-if="u.auth_user_id === me?.auth_user_id" class="text-xs text-gray-400"> (sen) </span>
+                      </div>
+                      <div class="truncate text-xs text-gray-500">
+                        {{ u.email }}
+                      </div>
+                    </div>
+
+                    <!-- gelecekte: kick / role vs için boş alan -->
+                  </div>
+                </TransitionGroup>
+              </div>
+            </div>
+          </div>
+        </template>
+
+        <template #footer>
+          <div class="flex items-center justify-between gap-2 w-full">
+            <div class="flex gap-2">
+              <UButton label="Kaydet" color="neutral" variant="solid" :loading="groupBusy" :disabled="!groupTitle.trim()" @click="renameGroup" />
+              <UButton label="Çık" color="neutral" variant="subtle" :loading="groupBusy" @click="leaveGroup" />
+            </div>
+
+            <UButton label="Grubu Sil" color="error" variant="subtle" :loading="groupBusy" @click="deleteGroup" />
+          </div>
+        </template>
+      </UModal>
     </main>
   </section>
 </template>

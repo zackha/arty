@@ -149,6 +149,51 @@ const fetchMessages = async (threadId: string) => {
   await markRead(threadId);
 };
 
+// --- Day separators (WhatsApp-like) ---
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+const dayKey = (iso: string) => {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; // YYYY-MM-DD
+};
+
+const dayLabel = (iso: string) => {
+  const d = new Date(iso);
+  const now = new Date();
+
+  const a = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const b = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const diffDays = Math.round((a - b) / 86400000);
+
+  if (diffDays === 0) return "Bugün";
+  if (diffDays === -1) return "Dün";
+
+  return d.toLocaleDateString("tr-TR", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+    weekday: "long",
+  });
+};
+
+type TimelineItem = { kind: "day"; key: string; label: string } | { kind: "msg"; key: string; msg: Msg };
+
+const timeline = computed<TimelineItem[]>(() => {
+  const out: TimelineItem[] = [];
+  let lastDay = "";
+
+  for (const m of messages.value) {
+    const k = dayKey(m.created_at);
+    if (k !== lastDay) {
+      lastDay = k;
+      out.push({ kind: "day", key: `day:${k}`, label: dayLabel(m.created_at) });
+    }
+    out.push({ kind: "msg", key: `msg:${m.id}`, msg: m });
+  }
+
+  return out;
+});
+
 // -------------------- Participants / Header helpers --------------------
 const participants = ref<Participant[]>([]);
 
@@ -757,33 +802,43 @@ onBeforeUnmount(async () => {
         </Transition>
 
         <TransitionGroup name="msg" tag="div" class="space-y-2">
-          <div v-for="m in messages" :key="m.id" class="flex" :class="m.author_id === me?.auth_user_id ? 'justify-end' : 'justify-start'">
-            <div class="max-w-[78%] rounded-2xl border border-black/10 px-3 py-2" :class="m.author_id === me?.auth_user_id ? 'bg-black/5' : ''">
-              <div class="whitespace-pre-wrap wrap-break-word leading-relaxed">
-                {{ m.body }}
-              </div>
-
-              <div class="mt-1 flex items-center justify-end gap-2 text-[10px]">
-                <span>
-                  {{ new Date(m.created_at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) }}
-                  <Transition name="fade">
-                    <span v-if="m.pending" class="text-gray-400"> · gönderiliyor…</span>
-                  </Transition>
-                </span>
-
-                <Transition name="fade">
-                  <button
-                    v-if="m.author_id === me?.auth_user_id && !m.pending"
-                    type="button"
-                    class="text-[10px] text-gray-400 hover:text-gray-700 transition"
-                    @click="deleteMessage(m.id)"
-                  >
-                    sil
-                  </button>
-                </Transition>
+          <template v-for="it in timeline" :key="it.key">
+            <!-- Day separator -->
+            <div v-if="it.kind === 'day'" class="flex justify-center py-2">
+              <div class="text-[11px] px-3 py-1 rounded-full border border-black/10 bg-black/5 text-gray-600">
+                {{ it.label }}
               </div>
             </div>
-          </div>
+
+            <!-- Message -->
+            <div v-else class="flex" :class="it.msg.author_id === me?.auth_user_id ? 'justify-end' : 'justify-start'">
+              <div class="max-w-[78%] rounded-2xl border border-black/10 px-3 py-2" :class="it.msg.author_id === me?.auth_user_id ? 'bg-black/5' : 'bg-white'">
+                <div class="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed">
+                  {{ it.msg.body }}
+                </div>
+
+                <div class="mt-1 flex items-center justify-end gap-2 text-[10px] text-gray-500">
+                  <span>
+                    {{ new Date(it.msg.created_at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) }}
+                    <Transition name="fade">
+                      <span v-if="it.msg.pending" class="text-gray-400"> · gönderiliyor…</span>
+                    </Transition>
+                  </span>
+
+                  <Transition name="fade">
+                    <button
+                      v-if="it.msg.author_id === me?.auth_user_id && !it.msg.pending"
+                      type="button"
+                      class="text-[10px] text-gray-400 hover:text-gray-700 transition"
+                      @click="deleteMessage(it.msg.id)"
+                    >
+                      sil
+                    </button>
+                  </Transition>
+                </div>
+              </div>
+            </div>
+          </template>
         </TransitionGroup>
       </div>
 

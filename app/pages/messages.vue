@@ -7,7 +7,7 @@ type Thread = {
   id: string;
   type: ThreadType;
   title: string | null;
-  display_title?: string;
+  display_title?: string | null;
   last_message_at: string | null;
   last_message_body?: string;
   created_at: string;
@@ -101,7 +101,26 @@ const fetchThreads = async () => {
   threadsLoading.value = true;
   try {
     const data = await $fetch<Thread[]>("/api/chat/threads");
-    threads.value = Array.isArray(data) ? data : [];
+    const incoming = Array.isArray(data) ? data : [];
+    const prevById = new Map(threads.value.map((t) => [t.id, t] as const));
+    threads.value = incoming.map((t) => {
+      const prev = prevById.get(t.id);
+      const merged =
+        !t.last_message_at && prev?.last_message_at
+          ? {
+              ...t,
+              last_message_at: prev.last_message_at,
+              last_message_body: prev.last_message_body,
+              unread: prev.unread,
+            }
+          : t;
+
+      if (prev && prev.unread === 0 && prev.last_message_at && merged.last_message_at === prev.last_message_at) {
+        return { ...merged, unread: 0 };
+      }
+
+      return merged;
+    });
     await hydrateThreadParticipants(threads.value);
   } finally {
     threadsLoading.value = false;
@@ -119,9 +138,26 @@ const refreshThreadsSoon = () => {
 };
 
 // Local fast patch for list, WhatsApp-like behavior (move to top, unread)
-const touchThread = (threadId: string, body: string, at: string) => {
+type ThreadMeta = { type: ThreadType; title?: string | null; display_title?: string | null };
+
+const touchThread = (threadId: string, body: string, at: string, meta?: ThreadMeta, isOutgoing = false) => {
   const idx = threads.value.findIndex((t) => t.id === threadId);
-  if (idx === -1) return refreshThreadsSoon();
+  if (idx === -1) {
+    if (!meta) return refreshThreadsSoon();
+    const unread = isOutgoing || activeId.value === threadId ? 0 : 1;
+    const t: Thread = {
+      id: threadId,
+      type: meta.type,
+      title: meta.title ?? null,
+      display_title: meta.display_title ?? null,
+      last_message_at: at,
+      last_message_body: body,
+      created_at: at,
+      unread,
+    };
+    threads.value = [t, ...threads.value];
+    return;
+  }
 
   const t = threads.value[idx];
   if (!t) return refreshThreadsSoon();
@@ -129,7 +165,7 @@ const touchThread = (threadId: string, body: string, at: string) => {
   t.last_message_at = at;
   t.last_message_body = body;
 
-  if (activeId.value === threadId) t.unread = 0;
+  if (isOutgoing || activeId.value === threadId) t.unread = 0;
   else t.unread = (t.unread || 0) + 1;
 
   threads.value = [t, ...threads.value.filter((x) => x.id !== threadId)];
@@ -137,11 +173,18 @@ const touchThread = (threadId: string, body: string, at: string) => {
 
 const filteredThreads = computed(() => {
   const needle = q.value.trim().toLowerCase();
-  if (!needle) return threads.value;
-  return threads.value.filter((t) => {
-    const title = (t.display_title || t.title || "").toLowerCase();
-    const preview = (t.last_message_body || "").toLowerCase();
-    return `${title} ${preview} ${t.type}`.includes(needle);
+  const list = needle
+    ? threads.value.filter((t) => {
+        const title = (t.display_title || t.title || "").toLowerCase();
+        const preview = (t.last_message_body || "").toLowerCase();
+        return `${title} ${preview} ${t.type}`.includes(needle);
+      })
+    : threads.value.slice();
+
+  return list.sort((a, b) => {
+    const at = a.last_message_at ? new Date(a.last_message_at).getTime() : 0;
+    const bt = b.last_message_at ? new Date(b.last_message_at).getTime() : 0;
+    return bt - at;
   });
 });
 
@@ -318,8 +361,6 @@ const ensureThread = async () => {
   });
 
   draft.value = null;
-  await fetchThreads();
-
   activeId.value = res.id;
   await fetchParticipants(res.id);
 
@@ -333,6 +374,7 @@ const send = async () => {
 
   input.value = "";
 
+  const draftMeta = draft.value;
   const threadId = await ensureThread();
 
   const optimistic: Msg = {
@@ -345,7 +387,7 @@ const send = async () => {
 
   messages.value.push(optimistic);
   await scrollToBottom();
-  touchThread(threadId, optimistic.body, optimistic.created_at);
+  touchThread(threadId, optimistic.body, optimistic.created_at, draftMeta ? { type: draftMeta.type, title: draftMeta.type === "group" ? draftMeta.title : null } : undefined, true);
 
   try {
     const real = await $fetch<Msg>(`/api/chat/threads/${threadId}/messages`, {
@@ -398,6 +440,7 @@ const deleteThread = async (threadId: string) => {
 
   if (activeId.value === threadId) {
     activeId.value = "";
+    draft.value = null;
     resetRightPane();
   }
 
@@ -524,7 +567,8 @@ const subscribeThreadList = () => {
       const row = payload.new as any;
       if (!row?.thread_id) return;
 
-      touchThread(row.thread_id, row.body, row.created_at);
+      const outgoing = row.author_id === meId.value;
+      touchThread(row.thread_id, row.body, row.created_at, undefined, outgoing);
 
       if (row.thread_id === activeId.value) await markRead(row.thread_id);
     })
@@ -554,7 +598,7 @@ const subscribeActiveThread = (threadId: string) => {
         await scrollToBottom();
       }
 
-      touchThread(threadId, msg.body, msg.created_at);
+      touchThread(threadId, msg.body, msg.created_at, undefined, msg.author_id === meId.value);
       await markRead(threadId);
     })
 
@@ -730,7 +774,10 @@ onBeforeUnmount(async () => {
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-2">
                   <div class="truncate font-medium">{{ t.display_title || t.title || (t.type === "dm" ? "DM" : "Grup") }}</div>
-                  <div class="shrink-0 text-[11px] transition-transform duration-200 group-hover:-translate-x-6" :class="(t.unread || 0) > 0 ? 'text-green-600' : 'text-gray-500'">
+                  <div
+                    class="shrink-0 text-[11px] transition-transform duration-200"
+                    :class="[(t.unread || 0) > 0 ? 'text-green-600' : 'text-gray-500', t.type === 'dm' ? 'group-hover:-translate-x-6' : '']"
+                  >
                     {{ t.last_message_at ? new Date(t.last_message_at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "" }}
                   </div>
                 </div>
@@ -738,7 +785,7 @@ onBeforeUnmount(async () => {
                 <div class="mt-0.5 flex items-center justify-between gap-2">
                   <div class="truncate">{{ t.last_message_body || (t.type === "dm" ? "DM" : "Grup") }}</div>
                   <Transition name="scale">
-                    <UKbd v-if="(t.unread || 0) > 0" class="rounded-full" variant="solid" color="success">{{ t.unread }}</UKbd>
+                    <UKbd v-if="(t.unread || 0) > 0" class="rounded-full" variant="solid" color="success" size="sm">{{ t.unread }}</UKbd>
                   </Transition>
                 </div>
               </div>

@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
 
   const { data, error } = await supa
     .from("users")
-    .select("auth_user_id, first_name, last_name, email, role, avatar_path")
+    .select("auth_user_id, first_name, last_name, email, role, created_at, avatar_path, description")
     .eq("org_id", me.org_id)
     .order("first_name", { ascending: true });
 

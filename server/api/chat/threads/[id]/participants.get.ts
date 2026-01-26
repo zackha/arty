@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
   if (!ids.length) return [];
 
   // 2) public.users tablosundan profil bilgileri
-  const { data: users, error: uErr } = await supa.from("users").select("auth_user_id, first_name, last_name, email, avatar_path").in("auth_user_id", ids);
+  const { data: users, error: uErr } = await supa.from("users").select("auth_user_id, first_name, last_name, description, avatar_path").in("auth_user_id", ids);
 
   if (uErr) throw bad(400, uErr.message);
 

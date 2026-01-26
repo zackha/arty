@@ -305,6 +305,15 @@ const send = async () => {
   }
 };
 
+const onComposerKeydown = async (e: KeyboardEvent) => {
+  if (e.isComposing) return;
+  if (e.key !== "Enter") return;
+  if (e.shiftKey) return;
+  e.preventDefault();
+  if ((!activeId.value && !draft.value) || !input.value.trim()) return;
+  await send();
+};
+
 // -------------------- Delete message / thread --------------------
 const deleteMessage = async (id: string) => {
   const m = messages.value.find((x) => x.id === id);
@@ -661,10 +670,6 @@ onBeforeUnmount(async () => {
 
       <!-- List -->
       <div class="flex-1 min-h-0 overflow-auto">
-        <Transition name="fade">
-          <div v-if="threadsLoading" class="p-3">Yükleniyor…</div>
-        </Transition>
-
         <TransitionGroup name="list" tag="div">
           <button
             v-for="t in filteredThreads"
@@ -773,10 +778,6 @@ onBeforeUnmount(async () => {
                 <Transition name="fade">
                   <span v-if="onlineText" class="ml-1"> · {{ onlineText }}</span>
                 </Transition>
-
-                <Transition name="fade">
-                  <span v-if="typingText" class="ml-1"> · {{ typingText }}</span>
-                </Transition>
               </template>
             </div>
           </div>
@@ -787,7 +788,7 @@ onBeforeUnmount(async () => {
             <div v-if="messagesLoading" class="">Yükleniyor…</div>
           </Transition>
 
-          <UButton v-if="activeThread?.type === 'group'" icon="i-lucide-settings" color="neutral" variant="subtle" size="sm" @click="openGroup" />
+          <UButton v-if="activeThread?.type === 'group'" icon="i-akar-icons-settings-horizontal" color="neutral" variant="link" size="sm" @click="openGroup" />
         </div>
       </div>
 
@@ -801,153 +802,127 @@ onBeforeUnmount(async () => {
           <div v-if="(activeId || draft) && !messagesLoading && messages.length === 0" class="">Henüz mesaj yok. İlk mesajı yaz.</div>
         </Transition>
 
-        <TransitionGroup name="msg" tag="div" class="space-y-2">
+        <div class="space-y-2">
           <template v-for="it in timeline" :key="it.key">
             <!-- Day separator -->
             <div v-if="it.kind === 'day'" class="flex justify-center py-2">
-              <div class="text-[11px] px-3 py-1 rounded-full border border-black/10 bg-black/5 text-gray-600">
+              <div class="text-[11px] px-3 py-1 rounded-full bg-white shadow text-black/70">
                 {{ it.label }}
               </div>
             </div>
 
             <!-- Message -->
             <div v-else class="flex" :class="it.msg.author_id === me?.auth_user_id ? 'justify-end' : 'justify-start'">
-              <div class="max-w-[78%] rounded-2xl border border-black/10 px-3 py-2" :class="it.msg.author_id === me?.auth_user_id ? 'bg-black/5' : 'bg-white'">
-                <div class="whitespace-pre-wrap wrap-break-word text-sm leading-relaxed">
+              <div class="group relative max-w-[78%] rounded-lg px-3 py-2" :class="it.msg.author_id === me?.auth_user_id ? 'bg-green-300' : 'bg-white shadow'">
+                <div class="whitespace-pre-wrap wrap-break-word leading-relaxed">
                   {{ it.msg.body }}
                 </div>
 
                 <div class="mt-1 flex items-center justify-end gap-2 text-[10px] text-gray-500">
-                  <span>
-                    {{ new Date(it.msg.created_at).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) }}
-                    <Transition name="fade">
-                      <span v-if="it.msg.pending" class="text-gray-400"> · gönderiliyor…</span>
-                    </Transition>
-                  </span>
-
-                  <Transition name="fade">
-                    <button
-                      v-if="it.msg.author_id === me?.auth_user_id && !it.msg.pending"
-                      type="button"
-                      class="text-[10px] text-gray-400 hover:text-gray-700 transition"
-                      @click="deleteMessage(it.msg.id)"
-                    >
-                      sil
-                    </button>
-                  </Transition>
-                </div>
-              </div>
-            </div>
-          </template>
-        </TransitionGroup>
-      </div>
-
-      <!-- Composer (WhatsApp-like) -->
-      <form class="border-t border-black/10 px-2 py-2" @submit.prevent="send">
-        <div class="flex items-end gap-2">
-          <div class="flex-1 rounded-2xl border border-black/10 px-3 py-2 transition focus-within:border-black/20">
-            <textarea
-              v-model="input"
-              rows="1"
-              :placeholder="draft ? 'İlk mesajı yaz…' : activeId ? 'Mesaj yaz…' : 'Önce sohbet seç…'"
-              class="w-full resize-none bg-transparent leading-relaxed outline-none"
-              :disabled="!activeId && !draft"
-            />
-          </div>
-
-          <button
-            type="submit"
-            class="rounded-2xl border border-black/10 bg-black/5 px-4 py-2 hover:bg-black/10 transition disabled:opacity-50"
-            :disabled="(!activeId && !draft) || !input.trim()"
-          >
-            Gönder
-          </button>
-        </div>
-
-        <Transition name="fade">
-          <div v-if="draft" class="mt-1 px-1 text-[10px]">Bu sohbet karşı tarafta, ilk mesajı gönderince görünür.</div>
-        </Transition>
-      </form>
-
-      <!-- NEW CHAT overlay (WhatsApp-like) -->
-      <Transition name="overlay">
-        <div v-if="showNewChat" class="fixed inset-0 bg-black/25 p-3 flex items-start justify-center">
-          <div class="w-full max-w-xl rounded-2xl border border-black/10 overflow-hidden">
-            <div class="flex items-center justify-between border-b border-black/10 p-3">
-              <div class="font-medium">Yeni sohbet</div>
-              <button type="button" class="rounded-lg p-2 hover:bg-black/5 transition" @click="showNewChat = false" aria-label="Kapat">✕</button>
-            </div>
-
-            <div class="p-3 space-y-3">
-              <div class="flex gap-2">
-                <select v-model="newType" class="w-32 rounded-lg border border-black/10 px-3 py-2 outline-none">
-                  <option value="dm">DM</option>
-                  <option value="group">Grup</option>
-                </select>
-
-                <Transition name="fade">
-                  <input
-                    v-if="newType === 'group'"
-                    v-model="newTitle"
-                    placeholder="Grup adı (opsiyonel)"
-                    class="flex-1 rounded-lg border border-black/10 px-3 py-2 outline-none transition focus:border-black/20"
-                  />
-                </Transition>
-              </div>
-
-              <input v-model="newChatQuery" placeholder="Kullanıcı ara…" class="w-full rounded-lg border border-black/10 px-3 py-2 outline-none transition focus:border-black/20" />
-
-              <div class="rounded-2xl border border-black/10 max-h-[55vh] overflow-auto">
-                <Transition name="fade">
-                  <div v-if="orgUsersLoading" class="p-3">Yükleniyor…</div>
-                </Transition>
-
-                <TransitionGroup name="list" tag="div">
-                  <button
-                    v-for="u in filteredOrgUsers"
-                    :key="u.auth_user_id"
-                    type="button"
-                    class="w-full border-b border-black/10 p-3 text-left hover:bg-black/5 transition"
-                    :class="selectedIds.includes(u.auth_user_id) ? 'bg-black/5' : 'bg-transparent'"
-                    @click="toggleUser(u.auth_user_id)"
-                  >
-                    <div class="flex items-center gap-3">
-                      <div class="h-9 w-9 rounded-full border border-black/10 bg-black/5 shrink-0" />
-                      <div class="min-w-0 flex-1">
-                        <div class="truncate font-medium">{{ (u.first_name + " " + u.last_name).trim() }}</div>
-                        <div class="truncate">{{ u.email }}</div>
-                      </div>
-                    </div>
-                  </button>
-                </TransitionGroup>
-
-                <Transition name="fade">
-                  <div v-if="!orgUsersLoading && filteredOrgUsers.length === 0" class="p-3">Kullanıcı yok</div>
-                </Transition>
-              </div>
-
-              <div class="flex items-center justify-between">
-                <div class="">
-                  Seçilen: {{ selectedIds.length }}
-                  <span v-if="newType === 'dm'">(DM: 1)</span>
-                  <span v-else>(Grup: 2+)</span>
+                  <NuxtTime :datetime="it.msg.created_at" relative locale="tr" />
                 </div>
 
                 <button
+                  v-if="it.msg.author_id === me?.auth_user_id"
                   type="button"
-                  class="rounded-2xl border border-black/10 bg-black/5 px-4 py-2 hover:bg-black/10 transition disabled:opacity-50"
-                  :disabled="newType === 'dm' ? selectedIds.length !== 1 : selectedIds.length < 2"
-                  @click="createDraft"
+                  class="absolute right-2 top-2 flex size-5 rounded bg-black/30 items-center justify-center transition opacity-0 group-hover:opacity-100"
+                  @click="deleteMessage(it.msg.id)"
                 >
-                  Devam
+                  <UIcon name="i-akar-icons-trash-can" class="size-2.5 text-white" />
                 </button>
               </div>
+            </div>
+          </template>
+        </div>
+      </div>
+      <Transition name="fade">
+        <span v-if="typingText" class="mx-3 my-2">{{ typingText }}</span>
+      </Transition>
 
-              <button type="button" class="w-full rounded-2xl border border-black/10 px-4 py-2 hover:bg-black/5 transition" @click="showNewChat = false">Vazgeç</button>
+      <!-- Composer (WhatsApp-like) -->
+      <form @submit.prevent="send" class="flex items-end gap-2 p-3">
+        <UTextarea
+          v-model="input"
+          autoresize
+          :rows="1"
+          :placeholder="draft ? 'İlk mesajı yaz…' : activeId ? 'Mesaj yaz…' : 'Önce sohbet seç…'"
+          class="w-full"
+          :disabled="!activeId && !draft"
+          @keydown="onComposerKeydown"
+        />
+
+        <button
+          type="submit"
+          class="rounded-full flex items-center justify-center bg-green-300 w-8 h-8 hover:bg-green-400 transition disabled:opacity-20"
+          :disabled="(!activeId && !draft) || !input.trim()"
+        >
+          <UIcon name="i-akar-icons-send" class="size-3 ml-0.5 text-black" />
+        </button>
+      </form>
+
+      <!-- NEW CHAT (Nuxt UI Modal) -->
+      <UModal v-model:open="showNewChat" title="Yeni sohbet">
+        <template #body>
+          <div class="space-y-3">
+            <div class="flex gap-2">
+              <select v-model="newType" class="w-32 rounded-lg border border-black/10 px-3 py-2 outline-none">
+                <option value="dm">DM</option>
+                <option value="group">Grup</option>
+              </select>
+
+              <Transition name="fade">
+                <UInput v-if="newType === 'group'" v-model="newTitle" placeholder="Grup adı (opsiyonel)" class="flex-1" />
+              </Transition>
+            </div>
+
+            <UInput v-model="newChatQuery" placeholder="Kullanıcı ara…" />
+
+            <div class="rounded-2xl border border-black/10 max-h-[55vh] overflow-auto">
+              <Transition name="fade">
+                <div v-if="orgUsersLoading" class="p-3">Yükleniyor…</div>
+              </Transition>
+
+              <TransitionGroup name="list" tag="div">
+                <button
+                  v-for="u in filteredOrgUsers"
+                  :key="u.auth_user_id"
+                  type="button"
+                  class="w-full border-b border-black/10 p-3 text-left hover:bg-black/5 transition"
+                  :class="selectedIds.includes(u.auth_user_id) ? 'bg-black/5' : 'bg-transparent'"
+                  @click="toggleUser(u.auth_user_id)"
+                >
+                  <div class="flex items-center gap-3">
+                    <div class="h-9 w-9 rounded-full border border-black/10 bg-black/5 shrink-0" />
+                    <div class="min-w-0 flex-1">
+                      <div class="truncate font-medium">{{ (u.first_name + " " + u.last_name).trim() }}</div>
+                      <div class="truncate">{{ u.email }}</div>
+                    </div>
+                  </div>
+                </button>
+              </TransitionGroup>
+
+              <Transition name="fade">
+                <div v-if="!orgUsersLoading && filteredOrgUsers.length === 0" class="p-3">Kullanıcı yok</div>
+              </Transition>
             </div>
           </div>
-        </div>
-      </Transition>
+        </template>
+
+        <template #footer>
+          <div class="flex items-center justify-between gap-2 w-full">
+            <div>
+              Seçilen: {{ selectedIds.length }}
+              <span v-if="newType === 'dm'">(DM: 1)</span>
+              <span v-else>(Grup: 2+)</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <UButton label="Devam" color="neutral" variant="solid" :disabled="newType === 'dm' ? selectedIds.length !== 1 : selectedIds.length < 2" @click="createDraft" />
+              <UButton label="Vazgeç" color="neutral" variant="subtle" @click="showNewChat = false" />
+            </div>
+          </div>
+        </template>
+      </UModal>
 
       <!-- GROUP SETTINGS (Nuxt UI Modal) -->
       <UModal v-model:open="groupOpen" :title="activeThread?.title || 'Grup Ayarları'">

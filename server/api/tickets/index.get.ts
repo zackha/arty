@@ -1,15 +1,23 @@
-import { admin, bad, meLite } from "~~/server/utils/app";
+import { getQuery } from "h3";
+import { admin, bad, meLite, mustUid } from "~~/server/utils/app";
 
 export default defineEventHandler(async (event) => {
   const me = await meLite(event);
+  const meId = await mustUid(event);
   const a = admin(event);
 
-  const { data: tickets, error } = await a
+  const { scope } = getQuery(event) as { scope?: "incoming" | "mine" };
+
+  let q = a
     .from("tickets")
     .select("id, title, priority, status, created_at, updated_at, created_by, assigned_to")
     .eq("org_id", me.org_id)
-    //.or(`assigned_to.eq.${uid},created_by.eq.${uid}`)
     .order("updated_at", { ascending: false });
+
+  if (scope === "incoming") q = q.neq("created_by", meId);
+  if (scope === "mine") q = q.eq("created_by", meId);
+
+  const { data: tickets, error } = await q;
 
   if (error) throw bad(400, error.message);
 

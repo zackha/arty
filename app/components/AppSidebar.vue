@@ -23,6 +23,9 @@ const myAvatarUrl = computed(() => {
   if (!p) return "";
   return supabase.storage.from("user-avatars").getPublicUrl(p).data.publicUrl;
 });
+
+const ticketCreateOpen = useState<boolean>("ticket-create-open", () => false);
+const openTicketModal = () => (ticketCreateOpen.value = true);
 </script>
 
 <template>
@@ -31,33 +34,33 @@ const myAvatarUrl = computed(() => {
       <NuxtLink
         to="/settings"
         active-class="bg-zinc-800/10 border-black/5"
-        class="flex border border-dotted border-black/0 items-center gap-2 p-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded"
+        class="flex border border-dotted border-black/0 items-center gap-2 p-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded-lg transition"
       >
         <UAvatar :src="orgLogoUrl" :alt="data?.organization?.name" size="2xs" />
         <span class="mt-0.5">{{ data?.organization?.name }}</span>
       </NuxtLink>
 
       <div class="space-y-1">
-        <NuxtLink
-          to="/"
-          active-class="bg-zinc-800/10 border-black/5"
-          class="flex border border-dotted border-black/0 items-center gap-2 p-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded"
+        <button
+          type="button"
+          class="flex cursor-pointer mb-3 shadow w-full bg-white items-center gap-2 p-1.5 hover:bg-red-600 hover:text-white rounded-lg transition text-left"
+          @click="openTicketModal"
         >
           <UIcon name="i-akar-icons-circle-plus" class="size-3" />
           <span class="mt-0.5">Yeni Talep</span>
-        </NuxtLink>
+        </button>
         <NuxtLink
           to="/"
           active-class="bg-zinc-800/10 border-black/5"
-          class="flex border border-dotted border-black/0 items-center gap-2 p-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded"
+          class="flex border border-dotted border-black/0 items-center gap-2 p-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded-lg transition"
         >
           <UIcon name="i-akar-icons-inbox" class="size-3" />
           <span class="mt-0.5">Gelen Talepler</span>
         </NuxtLink>
         <NuxtLink
-          to="/"
+          to="/my-tickets"
           active-class="bg-zinc-800/10 border-black/5"
-          class="flex border border-dotted border-black/0 items-center gap-2 p-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded"
+          class="flex border border-dotted border-black/0 items-center gap-2 p-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded-lg transition"
         >
           <UIcon name="i-akar-icons-paper-airplane" class="size-3" />
           <span class="mt-0.5">Taleplerim</span>
@@ -65,7 +68,7 @@ const myAvatarUrl = computed(() => {
         <NuxtLink
           to="/messages"
           active-class="bg-zinc-800/10 border-black/5"
-          class="flex border border-dotted border-black/0 items-center gap-2 p-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded"
+          class="flex border border-dotted border-black/0 items-center gap-2 p-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded-lg transition"
         >
           <UIcon name="i-akar-icons-chat-dots" class="size-3" />
           <span class="mt-0.5">Mesajlar</span>
@@ -76,7 +79,7 @@ const myAvatarUrl = computed(() => {
     <NuxtLink
       to="/profile"
       active-class="bg-zinc-800/10 border-black/5"
-      class="flex border border-dotted border-black/0 items-center gap-2 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded p-1.5"
+      class="flex border border-dotted border-black/0 items-center gap-2 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded-lg transition p-1.5"
     >
       <UAvatar :src="myAvatarUrl" :alt="[data?.first_name, data?.last_name].filter(Boolean).join(' ')" size="2xs" />
       <span class="mt-0.5">{{ [data?.first_name, data?.last_name].filter(Boolean).join(" ") }}</span>

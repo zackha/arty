@@ -415,12 +415,12 @@ const descriptionUpdated = computed(() => {
                   :src="avatarUrl(ticket.created_by_user?.avatar_path)"
                   :alt="`${ticket.created_by_user?.first_name} ${ticket.created_by_user?.last_name}`"
                   size="xs"
-                  class="mt-1 border border-black/20"
+                  class="mt-1 border border-black/10"
                 />
-                <div class="flex-1 bg-white rounded-lg border border-black/20 overflow-auto">
-                  <header class="bg-black/5 px-3 py-2 flex border-b border-black/15 items-center justify-between gap-2">
+                <div class="flex-1 border border-black/15 bg-zinc-50/40 rounded-lg overflow-auto">
+                  <header class="bg-black/5 px-3 py-2 flex border-b border-black/10 items-center justify-between gap-2">
                     <p class="space-x-2">
-                      <span>{{ ticket.created_by_user?.first_name }} {{ ticket.created_by_user?.last_name }}</span>
+                      <span class="font-semibold">{{ ticket.created_by_user?.first_name }} {{ ticket.created_by_user?.last_name }}</span>
                       <span class="text-black/40">
                         <NuxtTime locale="tr-TR" :datetime="ticket.created_at" relative />
                         <span v-if="descriptionUpdated?.from"> • </span>
@@ -453,15 +453,15 @@ const descriptionUpdated = computed(() => {
                 </div>
               </article>
               <div v-for="(item, i) in ticket.timeline.filter((x: any) => !['comment_updated', 'updated', 'created'].includes(x.type))" :key="item.id">
-                <div v-if="i !== ticket.timeline.length" class="w-px h-4.5 border-r border-black/15 pl-16"></div>
+                <div v-if="i !== ticket.timeline.length" class="w-px h-5 border-r border-black/15 pl-16"></div>
                 <!-- Timeline  -->
                 <article v-if="item.type === `comment`" class="flex space-x-3">
-                  <UAvatar :src="avatarUrl(ticket.user_map?.[item.actor_id]?.avatar_path)" size="xs" class="mt-1 border border-black/20" />
+                  <UAvatar :src="avatarUrl(ticket.user_map?.[item.actor_id]?.avatar_path)" size="xs" class="mt-1 border border-black/10" />
 
-                  <div class="flex-1 bg-white rounded-lg border border-black/20 overflow-auto">
-                    <header class="bg-black/5 px-3 py-2 flex border-b border-black/15 items-center justify-between gap-2">
+                  <div class="flex-1 rounded-lg bg-zinc-50/40 border border-black/15 overflow-auto">
+                    <header class="bg-black/5 px-3 py-2 flex border-b border-black/10 items-center justify-between gap-2">
                       <p class="space-x-2">
-                        <span>{{ ticket.user_map?.[item.actor_id]?.first_name }} {{ ticket.user_map?.[item.actor_id]?.last_name }}</span>
+                        <span class="font-semibold">{{ ticket.user_map?.[item.actor_id]?.first_name }} {{ ticket.user_map?.[item.actor_id]?.last_name }}</span>
                         <span class="text-black/40">
                           <span><NuxtTime locale="tr-TR" :datetime="item.created_at" relative /></span>
                           <span v-if="commentUpdatedMap?.[item.data.commentId]?.from"> • </span>
@@ -538,7 +538,7 @@ const descriptionUpdated = computed(() => {
                     />
                   </div>
                   <span class="font-bold"> {{ ticket.user_map?.[item.actor_id]?.first_name }} </span> durumu
-                  <UTooltip>
+                  <UTooltip :delay-duration="0">
                     <template #content>
                       <NuxtTime locale="tr-TR" :datetime="item.created_at" relative />
                     </template>
@@ -550,13 +550,13 @@ const descriptionUpdated = computed(() => {
                 <div v-if="item.type === `assignee_changed`" class="ml-13.5 inline-flex py-0.5 text-[11px] items-center gap-1.5">
                   <div class="size-5 bg-black/15 rounded-full flex items-center justify-center"><UIcon name="i-akar-icons-person" class="size-3 text-black/50" /></div>
                   <span class="font-bold"> {{ ticket.user_map?.[item.actor_id]?.first_name }} </span> sorumluyu
-                  <UTooltip>
+                  <UTooltip :delay-duration="0">
                     <template #content>
                       <NuxtTime locale="tr-TR" :datetime="item.created_at" relative />
                     </template>
                     <span class="font-semibold underline cursor-pointer">{{ ticket.user_map?.[item.data.to]?.first_name }} {{ ticket.user_map?.[item.data.to]?.last_name }}</span>
                   </UTooltip>
-                  olarak güncelledi.
+                  olarak güncelledi
                 </div>
                 <!-- Priority -->
                 <div v-if="item.type === `priority_changed`" class="ml-13.5 inline-flex py-0.5 text-[11px] items-center gap-1.5">
@@ -574,7 +574,7 @@ const descriptionUpdated = computed(() => {
                             : 'text-slate-700 bg-slate-200 border-slate-500'
                     "
                   >
-                    <UTooltip>
+                    <UTooltip :delay-duration="0">
                       <template #content>
                         <NuxtTime locale="tr-TR" :datetime="item.created_at" relative />
                       </template>
@@ -642,9 +642,6 @@ const descriptionUpdated = computed(() => {
               <h2 class="font-semibold">Departman</h2>
               <dd>Finans</dd>
 
-              <h2 class="font-semibold">Öncelik</h2>
-              <dd>{{ labelPriority(ticket.priority) }}</dd>
-
               <h2 class="font-semibold">Etiketler</h2>
               <dd>fiyat, rakip, analiz, strateji</dd>
             </dl>
@@ -695,14 +692,21 @@ const descriptionUpdated = computed(() => {
             <section class="flex flex-col py-3 border-t border-black/10">
               <h2 class="font-semibold mb-2">Katılımcılar</h2>
               <UAvatarGroup v-if="ticket?.ticket_seen_by?.length">
-                <UTooltip v-for="x in ticket.ticket_seen_by" :key="x.user.auth_user_id">
+                <UPopover mode="hover" v-for="x in ticket.ticket_seen_by" :key="x.user.auth_user_id">
                   <template #content>
-                    <strong>{{ x.user.first_name }} {{ x.user.last_name }}</strong>
-                    - son görüntülenme:
-                    <NuxtTime locale="tr-TR" :datetime="x.seen_at" relative />
+                    <div class="px-3 py-2.5 text-[11px] flex items-center gap-2">
+                      <UAvatar :src="avatarUrl(x.user.avatar_path)" :alt="`${x.user.first_name} ${x.user.last_name}`" size="sm" class="border border-black/5" />
+                      <div class="flex-1">
+                        <p class="font-medium text-black/90 leading-tight">{{ x.user.first_name }} {{ x.user.last_name }}</p>
+                        <div class="flex items-center gap-1.5 text-[10px] text-black/45">
+                          <span class="inline-block size-2 rounded-full bg-emerald-500/70" />
+                          <NuxtTime locale="tr-TR" :datetime="x.seen_at" relative class="mt-0.5" />
+                        </div>
+                      </div>
+                    </div>
                   </template>
-                  <UAvatar :src="avatarUrl(x.user.avatar_path)" :alt="`${x.user.first_name} ${x.user.last_name}`" size="xs" />
-                </UTooltip>
+                  <UAvatar :src="avatarUrl(x.user.avatar_path)" :alt="`${x.user.first_name} ${x.user.last_name}`" size="xs" class="cursor-pointer" />
+                </UPopover>
               </UAvatarGroup>
             </section>
             <section class="flex flex-col py-3 border-t border-black/10">

@@ -49,12 +49,6 @@ export default defineEventHandler(async (event) => {
 
   const idList = Array.from(ids).filter(Boolean);
 
-  const { data: comments, error: cErr } = await a.from("ticket_comments").select("id, updated_at").eq("org_id", me.org_id).eq("ticket_id", id);
-
-  if (cErr) throw bad(400, cErr.message);
-
-  const commentsMeta = Object.fromEntries((comments ?? []).map((c) => [c.id, { updated_at: c.updated_at }]));
-
   const { data: users, error: uErr } = await a
     .from("users")
     .select("auth_user_id, first_name, last_name, email, role, avatar_path")
@@ -127,19 +121,16 @@ export default defineEventHandler(async (event) => {
       created_by_user: userMap[ticket.created_by] ?? null,
       assigned_to_user: userMap[ticket.assigned_to] ?? null,
       user_map: userMap,
-      comments_meta: commentsMeta,
       attachments: attachments ?? [],
       comment_attachments: commentAttachments,
       ticket_seen_by,
-      timeline: (events ?? [])
-        .filter((x) => x.type !== "created" && x.type !== "updated")
-        .map((x) => ({
-          id: x.id,
-          type: x.type,
-          actor_id: x.actor_id,
-          created_at: x.created_at,
-          data: x.payload ?? {},
-        })),
+      timeline: (events ?? []).map((x) => ({
+        id: x.id,
+        type: x.type,
+        actor_id: x.actor_id,
+        created_at: x.created_at,
+        data: x.payload ?? {},
+      })),
     },
   };
 });

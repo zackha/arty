@@ -312,6 +312,26 @@ const commentUpdatedMap = computed(() => {
 
   return map;
 });
+
+const descriptionUpdated = computed(() => {
+  const evs = ticket.value?.timeline ?? [];
+  let last: { from?: string | null; to?: string | null; updatedAt?: string; actorId?: string | null } | null = null;
+
+  for (const ev of evs) {
+    if (ev.type !== "updated") continue;
+    const d = ev.data?.description;
+    if (!d) continue;
+
+    last = {
+      from: d.from ?? null,
+      to: d.to ?? null,
+      updatedAt: ev.created_at ?? "",
+      actorId: ev.actor_id ?? null,
+    };
+  }
+
+  return last;
+});
 </script>
 
 <template>
@@ -401,7 +421,19 @@ const commentUpdatedMap = computed(() => {
                   <header class="bg-black/5 px-3 py-2 flex border-b border-black/15 items-center justify-between gap-2">
                     <p class="space-x-2">
                       <span>{{ ticket.created_by_user?.first_name }} {{ ticket.created_by_user?.last_name }}</span>
-                      <span class="text-black/40"><NuxtTime locale="tr-TR" :datetime="ticket.created_at" relative /></span>
+                      <span class="text-black/40">
+                        <NuxtTime locale="tr-TR" :datetime="ticket.created_at" relative />
+                        <span v-if="descriptionUpdated?.from"> • </span>
+                        <UPopover mode="hover" v-if="descriptionUpdated?.from">
+                          <template #content>
+                            <div class="space-y-1 p-3 w-64 text-[11px]">
+                              <p class="whitespace-pre-wrap">{{ descriptionUpdated?.from }}</p>
+                              <NuxtTime v-if="descriptionUpdated?.updatedAt" locale="tr-TR" class="text-black/40" :datetime="descriptionUpdated?.updatedAt" relative />
+                            </div>
+                          </template>
+                          <span class="underline cursor-pointer">düzenlendi</span>
+                        </UPopover>
+                      </span>
                     </p>
                     <button v-if="!isEditingDescription" class="underline items-end" @click="startEditDescription">Düzenle</button>
                   </header>
@@ -420,7 +452,7 @@ const commentUpdatedMap = computed(() => {
                   </div>
                 </div>
               </article>
-              <div v-for="(item, i) in ticket.timeline" :key="item.id">
+              <div v-for="(item, i) in ticket.timeline.filter((x: any) => !['comment_updated', 'updated', 'created'].includes(x.type))" :key="item.id">
                 <div v-if="i !== ticket.timeline.length" class="w-px h-4.5 border-r border-black/15 pl-16"></div>
                 <!-- Timeline  -->
                 <article v-if="item.type === `comment`" class="flex space-x-3">
@@ -431,10 +463,11 @@ const commentUpdatedMap = computed(() => {
                       <p class="space-x-2">
                         <span>{{ ticket.user_map?.[item.actor_id]?.first_name }} {{ ticket.user_map?.[item.actor_id]?.last_name }}</span>
                         <span class="text-black/40">
-                          <span><NuxtTime locale="tr-TR" :datetime="item.created_at" relative /></span> •
+                          <span><NuxtTime locale="tr-TR" :datetime="item.created_at" relative /></span>
+                          <span v-if="commentUpdatedMap?.[item.data.commentId]?.from"> • </span>
                           <UPopover mode="hover" v-if="commentUpdatedMap?.[item.data.commentId]?.from">
                             <template #content>
-                              <div class="space-y-1 p-3">
+                              <div class="space-y-1 p-3 text-[11px]">
                                 <p class="whitespace-pre-wrap">{{ commentUpdatedMap?.[item.data.commentId]?.from }}</p>
                                 <NuxtTime
                                   v-if="commentUpdatedMap?.[item.data.commentId]?.updatedAt"
@@ -550,12 +583,6 @@ const commentUpdatedMap = computed(() => {
                   </p>
                   olarak güncelledi
                 </div>
-                <!-- Comment Updated -->
-                <p v-if="item.type === `comment_updated`" class="ml-9 p-3 rounded border border-dotted border-black/30">
-                  <span class="font-bold"> {{ ticket.user_map?.[item.actor_id]?.first_name }} {{ ticket.user_map?.[item.actor_id]?.last_name }} </span>
-                  yorumu güncelledi.
-                  <NuxtTime locale="tr-TR" class="text-black/40" :datetime="item.data.updatedAt || item.created_at" relative />
-                </p>
               </div>
             </section>
             <!-- Add Comment -->

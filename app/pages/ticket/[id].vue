@@ -17,7 +17,7 @@ const me = computed(() => meData.value);
 const comment = ref("");
 
 const P: Record<string, string> = { low: "Düşük", medium: "Normal", high: "Yüksek", urgent: "Acil" };
-const S: Record<string, string> = { open: "Açık", in_progress: "İşlemde", resolved: "Çözüldü", closed: "Kapalı" };
+const S: Record<string, string> = { open: "Açık", in_progress: "İşleniyor", resolved: "Tamamlandı", closed: "Kapandı" };
 
 const labelPriority = (v: string) => P[v] ?? v;
 const labelStatus = (v: string) => S[v] ?? v;
@@ -312,7 +312,7 @@ const deleteCommentAttachment = async (attachmentId: string, commentId: string) 
                 saveTitleNow();
               "
             />
-            <div class="flex px-3">
+            <div class="flex px-3 gap-2">
               <p
                 class="inline-flex text-white items-center gap-1.5 px-1.5 py-1 rounded-full border"
                 :class="
@@ -338,6 +338,20 @@ const deleteCommentAttachment = async (attachmentId: string, commentId: string) 
                   class="size-2.5 rounded-full"
                 />
                 <span class="tracking-wide font-semibold top-px relative text-[11px]">{{ labelStatus(ticket.status) }}</span>
+              </p>
+              <p
+                class="inline-flex items-center px-2 pl-2.5 py-1 rounded-full border"
+                :class="
+                  ticket.priority === 'urgent'
+                    ? ' border-red-500 bg-red-200 text-red-500'
+                    : ticket.priority === 'high'
+                      ? ' border-orange-500 bg-orange-200 text-orange-500'
+                      : ticket.priority === 'medium'
+                        ? ' border-blue-500 bg-blue-200 text-blue-500'
+                        : ' border-slate-500 bg-slate-200 text-slate-500'
+                "
+              >
+                <span class="tracking-wide font-semibold top-px relative text-[11px]">{{ labelPriority(ticket.priority) }}</span>
               </p>
             </div>
           </div>
@@ -485,18 +499,12 @@ const deleteCommentAttachment = async (attachmentId: string, commentId: string) 
                     <option v-for="u in orgUsers" :key="u.auth_user_id" :value="u.auth_user_id">{{ u.first_name }} {{ u.last_name }}</option>
                   </select>
 
-                  <select :value="ticket.status" @change="setStatus(($event.target as HTMLSelectElement).value)" class="bg-black/10 outline-none">
-                    <option value="open">Açık</option>
-                    <option value="in_progress">İşlemde</option>
-                    <option value="resolved">Çözüldü</option>
-                    <option value="closed">Kapalı</option>
+                  <select :value="ticket.status" class="bg-black/10 outline-none" @change="setStatus(($event.target as HTMLSelectElement).value)">
+                    <option v-for="[value] in Object.entries(S)" :key="value" :value="value">{{ labelStatus(value) }}</option>
                   </select>
 
-                  <select :value="ticket.priority" @change="setPriority(($event.target as HTMLSelectElement).value)" class="bg-black/10 outline-none">
-                    <option value="low">Düşük</option>
-                    <option value="medium">Normal</option>
-                    <option value="high">Yüksek</option>
-                    <option value="urgent">Acil</option>
+                  <select :value="ticket.priority" class="bg-black/10 outline-none" @change="setPriority(($event.target as HTMLSelectElement).value)">
+                    <option v-for="[value] in Object.entries(P)" :key="value" :value="value">{{ labelPriority(value) }}</option>
                   </select>
 
                   <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" :disabled="commentUploading || commentFiles.some((f) => f.size > 1048576)" @click="addComment">

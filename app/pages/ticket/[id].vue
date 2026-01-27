@@ -452,11 +452,17 @@ const descriptionUpdated = computed(() => {
                   </div>
                 </div>
               </article>
+              <!-- Timeline  -->
               <div v-for="(item, i) in ticket.timeline.filter((x: any) => !['comment_updated', 'updated', 'created'].includes(x.type))" :key="item.id">
                 <div v-if="i !== ticket.timeline.length" class="w-px h-5 border-r border-black/15 pl-16"></div>
-                <!-- Timeline  -->
+                <!-- Comment -->
                 <article v-if="item.type === `comment`" class="flex space-x-3">
-                  <UAvatar :src="avatarUrl(ticket.user_map?.[item.actor_id]?.avatar_path)" size="xs" class="mt-1 border border-black/10" />
+                  <UAvatar
+                    :src="avatarUrl(ticket.user_map?.[item.actor_id]?.avatar_path)"
+                    :alt="`${ticket.user_map?.[item.actor_id]?.first_name} ${ticket.user_map?.[item.actor_id]?.last_name}`"
+                    size="xs"
+                    class="mt-1 border border-black/10"
+                  />
 
                   <div class="flex-1 rounded-lg bg-zinc-50/40 border border-black/15 overflow-auto">
                     <header class="bg-black/5 px-3 py-2 flex border-b border-black/10 items-center justify-between gap-2">
@@ -510,7 +516,7 @@ const descriptionUpdated = computed(() => {
                     </div>
                   </div>
                 </article>
-                <!-- Timeline  -->
+                <!-- Status -->
                 <div v-if="item.type === `status_changed`" class="ml-13.5 inline-flex py-0.5 text-[11px] items-center gap-1.5">
                   <div
                     class="size-5 rounded-full flex items-center justify-center"

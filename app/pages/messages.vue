@@ -835,7 +835,7 @@ onBeforeUnmount(async () => {
               <UAvatarGroup v-if="t.type === 'group'" size="sm" class="shrink-0">
                 <UAvatar v-for="u in groupAvatarsOfThread(t.id)" :key="u.auth_user_id" :src="avatarUrl(u.avatar_path)" :alt="(u.first_name + ' ' + u.last_name).trim()" />
               </UAvatarGroup>
-              <UAvatar v-else :src="avatarUrl(dmAvatarPathOfThread(t.id))" size="sm" class="shrink-0" />
+              <UAvatar v-else :src="avatarUrl(dmAvatarPathOfThread(t.id))" :alt="fullName(dmOtherOfThread(t.id)) || 'DM'" size="sm" class="shrink-0" />
 
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-2">

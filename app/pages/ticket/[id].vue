@@ -286,73 +286,82 @@ const deleteCommentAttachment = async (attachmentId: string, commentId: string) 
 </script>
 
 <template>
-  <section class="flex overflow-auto">
+  <section class="overflow-auto">
     <Transition name="page" mode="out-in">
-      <div v-if="!ticket" class="flex gap-3 max-w-4xl mx-auto">Yükleniyor...</div>
-      <div v-else class="space-y-5 max-w-4xl mx-auto">
+      <p v-if="!ticket" class="flex gap-3 max-w-4xl mx-auto">Yükleniyor...</p>
+      <div v-else class="space-y-5 max-w-4xl mx-auto py-6">
         <!-- Header -->
-        <div class="flex space-x-3">
-          <div class="bg-black/5 my-1 inline-flex transition items-center hover:bg-black/10 justify-center rounded-full size-6 cursor-pointer" @click="goBack">
+        <header class="flex space-x-3">
+          <button
+            type="button"
+            class="bg-black/5 border border-black/10 my-1 inline-flex transition items-center hover:bg-black/10 justify-center rounded-full size-6 cursor-pointer"
+            @click="goBack"
+          >
             <UIcon name="i-akar-icons-arrow-left" class="size-3.5 text-black" />
-          </div>
-          <div class="flex-1">
-            <div class="flex gap-2">
-              <UInput
-                v-model="editTitle"
-                variant="none"
-                size="lg"
-                class="bg-transparent outline-none flex-1 font-semibold tracking-tight"
-                @update:model-value="queueTitleSave"
-                @focus="isTitleFocused = true"
-                @blur="
-                  isTitleFocused = false;
-                  saveTitleNow();
-                "
-              />
-            </div>
-            <div
-              class="inline-flex items-center gap-2 px-3.5 text-black/60"
-              :class="
-                ticket.status === 'closed'
-                  ? 'text-purple-700'
-                  : ticket.status === 'resolved'
-                    ? 'text-emerald-700'
-                    : ticket.status === 'in_progress'
-                      ? 'text-amber-700'
-                      : 'text-emerald-700'
+          </button>
+          <div class="flex-1 flex flex-col">
+            <UInput
+              v-model="editTitle"
+              variant="none"
+              size="lg"
+              class="bg-transparent outline-none flex-1 font-semibold tracking-tight"
+              @update:model-value="queueTitleSave"
+              @focus="isTitleFocused = true"
+              @blur="
+                isTitleFocused = false;
+                saveTitleNow();
               "
-            >
-              <span
-                class="size-1.5 rounded-full"
+            />
+            <div class="flex px-3">
+              <p
+                class="inline-flex text-white items-center gap-1.5 px-1.5 py-1 rounded-full border"
                 :class="
                   ticket.status === 'closed'
-                    ? 'bg-purple-600'
+                    ? ' border-purple-700 bg-purple-600'
                     : ticket.status === 'resolved'
-                      ? 'bg-emerald-600'
+                      ? ' border-emerald-700 bg-emerald-600'
                       : ticket.status === 'in_progress'
-                        ? 'bg-amber-600'
-                        : 'bg-emerald-600'
+                        ? ' border-amber-700 bg-amber-600'
+                        : ' border-green-700 bg-green-600'
                 "
-              ></span>
-              <span class="uppercase tracking-wide">{{ labelStatus(ticket.status) }}</span>
+              >
+                <UIcon
+                  :name="
+                    ticket.status === 'closed'
+                      ? 'i-akar-icons-circle-check-fill'
+                      : ticket.status === 'in_progress'
+                        ? 'i-akar-icons-circle-alert-fill'
+                        : ticket.status === 'resolved'
+                          ? 'i-akar-icons-circle-fill'
+                          : 'i-akar-icons-radio-fill'
+                  "
+                  class="size-2.5 rounded-full"
+                />
+                <span class="tracking-wide font-semibold top-px relative text-[11px]">{{ labelStatus(ticket.status) }}</span>
+              </p>
             </div>
           </div>
-        </div>
+        </header>
         <!-- Content -->
         <div class="flex space-x-9">
-          <div class="w-3/5 space-y-6">
-            <div>
+          <main class="w-3/5 space-y-6">
+            <section>
               <!-- Comment -->
-              <div class="flex space-x-3">
-                <UAvatar :src="avatarUrl(ticket.created_by_user?.avatar_path)" size="xs" class="mt-1" />
-                <div class="flex-1 bg-white rounded-lg shadow overflow-auto">
-                  <div class="bg-black/5 px-3 py-2 flex border-b border-black/10 items-center justify-between gap-2">
-                    <div class="space-x-2">
+              <article class="flex space-x-3">
+                <UAvatar
+                  :src="avatarUrl(ticket.created_by_user?.avatar_path)"
+                  :alt="`${ticket.created_by_user?.first_name} ${ticket.created_by_user?.last_name}`"
+                  size="xs"
+                  class="mt-1"
+                />
+                <div class="flex-1 bg-white rounded-lg border border-black/20 overflow-auto">
+                  <header class="bg-black/5 px-3 py-2 flex border-b border-black/15 items-center justify-between gap-2">
+                    <p class="space-x-2">
                       <span>{{ ticket.created_by_user?.first_name }} {{ ticket.created_by_user?.last_name }}</span>
                       <span class="text-black/40"><NuxtTime locale="tr-TR" :datetime="ticket.created_at" relative /></span>
-                    </div>
+                    </p>
                     <button v-if="!isEditingDescription" class="underline items-end" @click="startEditDescription">Düzenle</button>
-                  </div>
+                  </header>
                   <div class="p-3 space-y-2">
                     <template v-if="isEditingDescription">
                       <textarea v-model="editDescription" rows="5" class="w-full outline-none border p-2 bg-transparent" />
@@ -363,29 +372,29 @@ const deleteCommentAttachment = async (attachmentId: string, commentId: string) 
                     </template>
 
                     <template v-else>
-                      <div class="whitespace-pre-wrap">{{ ticket.description }}</div>
+                      <p class="whitespace-pre-wrap">{{ ticket.description }}</p>
                     </template>
                   </div>
                 </div>
-              </div>
+              </article>
               <div v-for="(item, i) in ticket.timeline" :key="item.id">
                 <div v-if="i !== ticket.timeline.length" class="w-px h-4 border-r border-black/30 border-dotted pl-16"></div>
                 <!-- Timeline  -->
-                <div v-if="item.type === `comment`" class="flex space-x-3">
+                <article v-if="item.type === `comment`" class="flex space-x-3">
                   <UAvatar :src="avatarUrl(ticket.user_map?.[item.actor_id]?.avatar_path)" size="xs" class="mt-1" />
 
                   <div class="border flex-1 border-dotted border-black/30 rounded">
-                    <div class="bg-black/5 px-3 py-2 border-b border-black/30 border-dotted flex items-center justify-between gap-2">
-                      <div class="space-x-2">
+                    <header class="bg-black/5 px-3 py-2 border-b border-black/30 border-dotted flex items-center justify-between gap-2">
+                      <p class="space-x-2">
                         <span>{{ ticket.user_map?.[item.actor_id]?.first_name }} {{ ticket.user_map?.[item.actor_id]?.last_name }}</span>
                         <span class="text-black/40"><NuxtTime locale="tr-TR" :datetime="item.created_at" relative /></span>
-                      </div>
+                      </p>
 
                       <div class="flex items-center gap-2">
                         <button class="underline" @click="startEdit(item.data.commentId, item.data.message)">Düzenle</button>
                         <button class="underline" @click="deleteComment(item.data.commentId)">Sil</button>
                       </div>
-                    </div>
+                    </header>
 
                     <div v-if="editingId === item.data.commentId" class="p-3 space-y-2">
                       <textarea v-model="editingBody" rows="3" class="outline-none border p-2 w-full" />
@@ -406,13 +415,13 @@ const deleteCommentAttachment = async (attachmentId: string, commentId: string) 
                         </div>
                       </div>
 
-                      <div v-if="ticket.comments_meta?.[item.data.commentId]?.updated_at" class="text-black/40 mt-1">(düzenlendi)</div>
+                      <p v-if="ticket.comments_meta?.[item.data.commentId]?.updated_at" class="text-black/40 mt-1">(düzenlendi)</p>
                     </div>
                   </div>
-                </div>
+                </article>
 
                 <!-- Timeline  -->
-                <div
+                <p
                   v-if="item.type === `status_changed`"
                   class="ml-9 p-3 rounded border border-dotted"
                   :class="item.data?.to === 'closed' ? 'bg-purple-600/10 border-purple-600/30' : item.data?.to === 'open' ? 'bg-green-600/10 border-green-600/30' : 'bg-black/5'"
@@ -422,46 +431,46 @@ const deleteCommentAttachment = async (attachmentId: string, commentId: string) 
                   <strong>{{ labelStatus(item.data.to) }}</strong>
                   olarak güncelledi.
                   <NuxtTime locale="tr-TR" class="text-black/40" :datetime="item.created_at" relative />
-                </div>
+                </p>
                 <!-- Assignee -->
-                <div v-if="item.type === `assignee_changed`" class="ml-9 p-3 rounded border border-dotted border-black/30">
+                <p v-if="item.type === `assignee_changed`" class="ml-9 p-3 rounded border border-dotted border-black/30">
                   <span class="font-bold"> {{ ticket.user_map?.[item.actor_id]?.first_name }} {{ ticket.user_map?.[item.actor_id]?.last_name }} </span>
                   talep takipçisini <strong>{{ ticket.user_map?.[item.data.to]?.first_name }} {{ ticket.user_map?.[item.data.to]?.last_name }}</strong> olarak güncelledi.
                   <NuxtTime locale="tr-TR" class="text-black/40" :datetime="item.created_at" relative />
-                </div>
+                </p>
                 <!-- Priority -->
-                <div v-if="item.type === `priority_changed`" class="ml-9 p-3 rounded border border-dotted border-black/30">
+                <p v-if="item.type === `priority_changed`" class="ml-9 p-3 rounded border border-dotted border-black/30">
                   <span class="font-bold"> {{ ticket.user_map?.[item.actor_id]?.first_name }} {{ ticket.user_map?.[item.actor_id]?.last_name }} </span>
                   talep önceliğini
                   <strong>{{ labelPriority(item.data.to) }}</strong>
                   olarak güncelledi.
                   <NuxtTime locale="tr-TR" class="text-black/40" :datetime="item.created_at" relative />
-                </div>
+                </p>
                 <!-- Comment Updated -->
-                <div v-if="item.type === `comment_updated`" class="ml-9 p-3 rounded border border-dotted border-black/30">
+                <p v-if="item.type === `comment_updated`" class="ml-9 p-3 rounded border border-dotted border-black/30">
                   <span class="font-bold"> {{ ticket.user_map?.[item.actor_id]?.first_name }} {{ ticket.user_map?.[item.actor_id]?.last_name }} </span>
                   yorumu güncelledi.
                   <NuxtTime locale="tr-TR" class="text-black/40" :datetime="item.data.updatedAt" relative />
-                </div>
+                </p>
               </div>
-            </div>
+            </section>
             <!-- Add Comment -->
-            <div class="flex space-x-3">
-              <UAvatar :src="avatarUrl(me?.avatar_path)" size="xs" class="mt-1" />
+            <section class="flex space-x-3">
+              <UAvatar :src="avatarUrl(me?.avatar_path)" :alt="`${me?.first_name} ${me?.last_name}`" size="xs" class="mt-1" />
               <div class="flex-1 flex flex-col space-y-2 pt-2">
-                <div class="">Yorum ekle</div>
+                <p>Yorum ekle</p>
 
                 <textarea v-model="comment" rows="3" class="outline-none border p-2" />
 
                 <!-- Seçilen yorum dosyaları -->
                 <div v-if="commentFiles.length" class="text-black/60 space-y-2">
-                  <div class="text-black/50">Seçilen dosyalar</div>
+                  <p class="text-black/50">Seçilen dosyalar</p>
 
                   <div v-for="(f, i) in commentFiles" :key="`${f.name}-${f.size}-${i}`" class="flex items-center justify-between gap-2">
-                    <div class="flex-1">
+                    <p class="flex-1">
                       {{ f.name }} ({{ Math.ceil(f.size / 1024) }} KB)
                       <span v-if="f.size > 1048576" class="text-red-600"> - 1MB üstü</span>
-                    </div>
+                    </p>
                     <button class="underline" @click="removeSelectedCommentFile(i)">Kaldır</button>
                   </div>
                 </div>
@@ -495,50 +504,44 @@ const deleteCommentAttachment = async (attachmentId: string, commentId: string) 
                   </button>
                 </div>
               </div>
-            </div>
-          </div>
-          <div class="w-2/5 flex flex-col space-y-3 sticky -top-4 self-start">
-            <div class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-              <div class="text-black/50">Durum</div>
-              <div>{{ labelStatus(ticket.status) }}</div>
+            </section>
+          </main>
+          <aside class="w-2/5 flex flex-col sticky top-6 self-start">
+            <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 pb-3">
+              <h2 class="font-semibold">Talebi Açan</h2>
+              <dd>{{ ticket.created_by_user.first_name }} {{ ticket.created_by_user.last_name }}</dd>
 
-              <div class="text-black/50">Departman</div>
-              <div>Finans</div>
+              <h2 class="font-semibold">Sorumlu</h2>
+              <dd>{{ ticket.assigned_to_user.first_name }} {{ ticket.assigned_to_user.last_name }}</dd>
 
-              <div class="text-black/50">Açan</div>
-              <div>{{ ticket.created_by_user.first_name }} {{ ticket.created_by_user.last_name }}</div>
+              <h2 class="font-semibold">Departman</h2>
+              <dd>Finans</dd>
 
-              <div class="text-black/50">Sorumlu</div>
-              <div>{{ ticket.assigned_to_user.first_name }} {{ ticket.assigned_to_user.last_name }}</div>
+              <h2 class="font-semibold">Öncelik</h2>
+              <dd>{{ labelPriority(ticket.priority) }}</dd>
 
-              <div class="text-black/50">Öncelik</div>
-              <div>{{ labelPriority(ticket.priority) }}</div>
-
-              <div class="text-black/50">Takipçiler</div>
-              <div>Recep Ay, Sefa Bulak</div>
-
-              <div class="text-black/50">Etiketler</div>
-              <div>fiyat, rakip, analiz, strateji</div>
-            </div>
-            <div class="border border-dotted border-black/30 rounded p-3 space-y-3">
-              <div class="flex items-center justify-between">
-                <div class="font-semibold">Ekler</div>
+              <h2 class="font-semibold">Etiketler</h2>
+              <dd>fiyat, rakip, analiz, strateji</dd>
+            </dl>
+            <section class="flex flex-col py-3 border-t border-black/10">
+              <header class="flex items-center justify-between">
+                <h2 class="font-semibold">Ekler</h2>
 
                 <label class="underline cursor-pointer">
                   Dosya seç
                   <input type="file" multiple class="hidden" @change="onNewFiles" />
                 </label>
-              </div>
+              </header>
 
               <!-- Seçilen dosyalar (henüz yüklenmedi) -->
               <div v-if="newFiles.length" class="space-y-2">
-                <div class="text-black/60">Seçilenler</div>
+                <p class="text-black/60">Seçilenler</p>
 
                 <div v-for="(f, i) in newFiles" :key="`${f.name}-${f.size}-${i}`" class="flex items-center justify-between gap-2">
-                  <div class="flex-1">
+                  <p class="flex-1">
                     {{ f.name }} ({{ Math.ceil(f.size / 1024) }} KB)
                     <span v-if="f.size > 1048576" class="text-red-600"> - 1MB üstü</span>
-                  </div>
+                  </p>
 
                   <button class="underline" @click="removeSelectedFile(i)">Kaldır</button>
                 </div>
@@ -553,7 +556,7 @@ const deleteCommentAttachment = async (attachmentId: string, commentId: string) 
 
               <!-- Yüklenmiş dosyalar -->
               <div v-if="ticket?.attachments?.length" class="space-y-2">
-                <div class="text-black/60">Yüklenenler</div>
+                <p class="text-black/60">Yüklenenler</p>
 
                 <div v-for="f in ticket.attachments" :key="f.id" class="flex items-center justify-between gap-2">
                   <a class="underline flex-1" :href="downloadUrl(f.path)" target="_blank" rel="noreferrer"> {{ f.name }} ({{ Math.ceil(f.size / 1024) }} KB) </a>
@@ -562,26 +565,28 @@ const deleteCommentAttachment = async (attachmentId: string, commentId: string) 
                 </div>
               </div>
 
-              <div v-if="!newFiles.length && !ticket?.attachments?.length" class="text-black/50">Ek yok</div>
-            </div>
-
-            <UAvatarGroup v-if="ticket?.ticket_seen_by?.length">
-              <UTooltip v-for="x in ticket.ticket_seen_by" :key="x.user.auth_user_id">
-                <template #content>
-                  <strong>{{ x.user.first_name }} {{ x.user.last_name }}</strong>
-                  - son görüntülenme:
-                  <NuxtTime locale="tr-TR" :datetime="x.seen_at" relative />
-                </template>
-                <UAvatar :src="avatarUrl(x.user.avatar_path)" :alt="`${x.user.first_name} ${x.user.last_name}`" size="xs" />
-              </UTooltip>
-            </UAvatarGroup>
-            <div class="border-t border-black/10 py-3">
-              <div class="inline-flex text-red-600 hover:underline cursor-pointer space-x-2" @click="deleteTicket">
+              <p v-if="!newFiles.length && !ticket?.attachments?.length" class="text-black/50">Ek yok</p>
+            </section>
+            <section class="flex flex-col py-3 border-t border-black/10">
+              <h2 class="font-semibold mb-2">Katılımcılar</h2>
+              <UAvatarGroup v-if="ticket?.ticket_seen_by?.length">
+                <UTooltip v-for="x in ticket.ticket_seen_by" :key="x.user.auth_user_id">
+                  <template #content>
+                    <strong>{{ x.user.first_name }} {{ x.user.last_name }}</strong>
+                    - son görüntülenme:
+                    <NuxtTime locale="tr-TR" :datetime="x.seen_at" relative />
+                  </template>
+                  <UAvatar :src="avatarUrl(x.user.avatar_path)" :alt="`${x.user.first_name} ${x.user.last_name}`" size="xs" />
+                </UTooltip>
+              </UAvatarGroup>
+            </section>
+            <section class="flex flex-col py-3 border-t border-black/10">
+              <button class="inline-flex text-red-600 hover:underline cursor-pointer space-x-2" @click="deleteTicket">
                 <UIcon name="i-akar-icons-trash-can" class="size-3 text-red-600" />
                 <span>Talebi Sil</span>
-              </div>
-            </div>
-          </div>
+              </button>
+            </section>
+          </aside>
         </div>
       </div>
     </Transition>

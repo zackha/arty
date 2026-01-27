@@ -511,10 +511,11 @@ const deleteThread = async (threadId: string) => {
 
 // -------------------- New chat (draft) --------------------
 const showNewChat = ref(false);
-const newType = ref<ThreadType>("dm");
+const newType = computed<ThreadType>(() => (selectedIds.value.length > 1 ? "group" : "dm"));
 const newTitle = ref("");
 const newChatQuery = ref("");
 const selectedIds = ref<string[]>([]);
+const newStep = ref<1 | 2>(1);
 
 const orgUsers = ref<OrgUser[]>([]);
 
@@ -528,10 +529,17 @@ watch(
   async (open) => {
     if (!open) return;
     await fetchOrgUsers();
-    newType.value = "dm";
     newTitle.value = "";
     newChatQuery.value = "";
     selectedIds.value = [];
+    newStep.value = 1;
+  },
+);
+
+watch(
+  () => selectedIds.value.length,
+  (len) => {
+    if (newStep.value === 2 && len < 2) newStep.value = 1;
   },
 );
 
@@ -540,7 +548,7 @@ const toggleUser = (id: string) => {
     selectedIds.value = selectedIds.value.filter((x) => x !== id);
     return;
   }
-  selectedIds.value = newType.value === "dm" ? [id] : [...selectedIds.value, id];
+  selectedIds.value = [...selectedIds.value, id];
 };
 
 const filteredOrgUsers = computed(() => {
@@ -560,9 +568,10 @@ const createDraft = () => {
       avatar_path: u.avatar_path,
     }));
 
+  const type = newType.value;
   draft.value = {
-    type: newType.value,
-    title: newTitle.value.trim(),
+    type,
+    title: type === "group" ? newTitle.value.trim() : "",
     participantIds: [...selectedIds.value],
     users,
   };
@@ -570,6 +579,14 @@ const createDraft = () => {
   showNewChat.value = false;
   activeId.value = "";
   resetRightPane();
+};
+
+const continueNewChat = () => {
+  if (newType.value === "group") {
+    newStep.value = 2;
+    return;
+  }
+  createDraft();
 };
 
 // -------------------- Realtime (Supabase) --------------------
@@ -950,64 +967,76 @@ onBeforeUnmount(async () => {
         </form>
       </template>
       <!-- NEW CHAT (Nuxt UI Modal) -->
-      <UModal v-model:open="showNewChat" title="Yeni sohbet">
+      <UModal v-model:open="showNewChat">
         <template #body>
           <div class="space-y-3">
-            <div class="flex gap-2">
-              <select v-model="newType" class="w-32 rounded-lg border border-black/10 px-3 py-2 outline-none">
-                <option value="dm">DM</option>
-                <option value="group">Grup</option>
-              </select>
-
-              <Transition name="fade">
-                <UInput v-if="newType === 'group'" v-model="newTitle" placeholder="Grup adı (opsiyonel)" class="flex-1" />
-              </Transition>
+            <div class="flex items-center justify-between">
+              <div class="text-xs text-black/40">{{ newStep }}/2</div>
             </div>
 
-            <UInput v-model="newChatQuery" placeholder="Kullanıcı ara…" />
+            <Transition name="step" mode="out-in">
+              <div v-if="newStep === 1" key="step-1">
+                <UInput v-model="newChatQuery" placeholder="Kullanıcı ara…" icon="i-akar-icons-search" />
 
-            <div class="rounded-2xl border border-black/10 max-h-[55vh] overflow-auto">
-              <Transition name="fade">
-                <div v-if="filteredOrgUsers.length === 0" class="p-3">Yükleniyor…</div>
-              </Transition>
+                <div class="rounded-xl border border-black/10 max-h-[55vh] overflow-auto">
+                  <Transition name="fade">
+                    <div v-if="filteredOrgUsers.length === 0" class="p-3 text-black/60">Yükleniyor…</div>
+                  </Transition>
 
-              <TransitionGroup name="list" tag="div">
-                <button
-                  v-for="u in filteredOrgUsers"
-                  :key="u.auth_user_id"
-                  type="button"
-                  class="w-full p-3 text-left hover:bg-black/5 transition border-b border-black/10 last:border-0"
-                  :class="selectedIds.includes(u.auth_user_id) ? 'bg-black/5' : 'bg-transparent'"
-                  @click="toggleUser(u.auth_user_id)"
-                >
-                  <div class="flex items-center gap-3">
-                    <UAvatar :src="avatarUrl(u.avatar_path)" :alt="(u.first_name + ' ' + u.last_name).trim()" size="sm" class="shrink-0" />
-                    <div class="min-w-0 flex-1">
-                      <div class="truncate font-medium">{{ (u.first_name + " " + u.last_name).trim() }}</div>
-                      <div class="truncate">{{ u.description }}</div>
-                    </div>
-                  </div>
-                </button>
-              </TransitionGroup>
+                  <TransitionGroup name="list" tag="div">
+                    <button
+                      v-for="u in filteredOrgUsers"
+                      :key="u.auth_user_id"
+                      type="button"
+                      class="w-full p-3 text-left transition border-b border-black/10 last:border-0"
+                      :class="selectedIds.includes(u.auth_user_id) ? 'bg-black/5' : 'hover:bg-black/5'"
+                      @click="toggleUser(u.auth_user_id)"
+                    >
+                      <div class="flex items-center gap-3">
+                        <UAvatar :src="avatarUrl(u.avatar_path)" :alt="(u.first_name + ' ' + u.last_name).trim()" size="sm" class="shrink-0" />
+                        <div class="min-w-0 flex-1">
+                          <div class="truncate font-medium">{{ (u.first_name + " " + u.last_name).trim() }}</div>
+                          <div class="truncate text-black/60">{{ u.description }}</div>
+                        </div>
+                        <div
+                          class="ml-2 size-5 rounded-full border border-black/20 flex items-center justify-center"
+                          :class="selectedIds.includes(u.auth_user_id) ? 'bg-black text-white' : 'bg-transparent text-transparent'"
+                        >
+                          <UIcon name="i-akar-icons-check" class="size-3" />
+                        </div>
+                      </div>
+                    </button>
+                  </TransitionGroup>
 
-              <Transition name="fade">
-                <div v-if="filteredOrgUsers.length === 0" class="p-3">Kullanıcı yok</div>
-              </Transition>
-            </div>
+                  <Transition name="fade">
+                    <div v-if="filteredOrgUsers.length === 0" class="p-3 text-black/60">Kullanıcı yok</div>
+                  </Transition>
+                </div>
+              </div>
+
+              <div v-else key="step-2" class="space-y-2">
+                <div class="text-sm text-black/60">Grup adı</div>
+                <UInput v-model="newTitle" placeholder="Grup adı (opsiyonel)" />
+                <div class="text-xs text-black/50">Üyeler: {{ selectedIds.length }}</div>
+              </div>
+            </Transition>
           </div>
         </template>
 
         <template #footer>
-          <div class="flex items-center justify-between gap-2 w-full">
-            <div>
-              Seçilen: {{ selectedIds.length }}
-              <span v-if="newType === 'dm'">(DM: 1)</span>
-              <span v-else>(Grup: 2+)</span>
-            </div>
+          <div class="flex items-center justify-between w-full">
+            <UButton v-if="newStep === 2" label="Geri" color="neutral" variant="subtle" @click="newStep = 1" />
 
             <div class="flex items-center gap-2">
-              <UButton label="Devam" color="neutral" variant="solid" :disabled="newType === 'dm' ? selectedIds.length !== 1 : selectedIds.length < 2" @click="createDraft" />
-              <UButton label="Vazgeç" color="neutral" variant="subtle" @click="showNewChat = false" />
+              <UButton
+                v-if="newStep === 1"
+                :label="newType === 'dm' ? 'DM Başlat' : 'Devam'"
+                color="neutral"
+                variant="solid"
+                :disabled="newType === 'dm' ? selectedIds.length !== 1 : selectedIds.length < 2"
+                @click="continueNewChat"
+              />
+              <UButton v-else label="Grubu Oluştur" color="neutral" variant="solid" :disabled="selectedIds.length < 2" @click="createDraft" />
             </div>
           </div>
         </template>
@@ -1081,6 +1110,19 @@ onBeforeUnmount(async () => {
 .scale-leave-to {
   transform: scale(0.96);
   opacity: 0;
+}
+
+/* Step transition */
+.step-enter-active,
+.step-leave-active {
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+.step-enter-from,
+.step-leave-to {
+  opacity: 0;
+  transform: translateY(6px);
 }
 
 /* Lists */

@@ -17,9 +17,7 @@ const onTicketCreated = () => {
     <!-- Main -->
     <main class="flex min-w-0 flex-1 flex-col">
       <TicketCreateModal :open="ticketCreateOpen" @update:open="ticketCreateOpen = $event" @created="onTicketCreated" />
-      <section class="flex-1 ml-0 m-3 border border-black/10 shadow-xs rounded-2xl bg-[#f2f2f2]">
-        <slot />
-      </section>
+      <slot />
     </main>
   </div>
 </template>

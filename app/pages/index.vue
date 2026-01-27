@@ -16,16 +16,19 @@ const tickets = computed(() => data.value?.tickets ?? []);
     </div>
   </section>
 
-  <section v-else class="flex flex-col p-3 mx-auto space-y-8 w-96">
+  <section v-else class="mx-auto flex items-center justify-center h-screen">
     <Transition name="page" mode="out-in">
       <div v-if="!data">Yükleniyor...</div>
       <div v-else-if="!tickets.length" class="flex flex-col items-center justify-center space-y-3 text-black/50 h-40">
         <UIcon name="i-akar-icons-edit" class="size-6" /><span>Henüz talep yok</span>
       </div>
-      <div v-else class="space-y-2">
-        <div class="font-semibold ml-3">Gelen Talepler</div>
+      <div v-else class="space-y-5">
+        <div class="flex items-center justify-center">
+          <UIcon name="i-akar-icons-inbox" class="size-3.5" />
+          <div class="ml-3 text-sm mt-0.5">Gelen Talepler</div>
+        </div>
         <div class="flex flex-col space-y-3">
-          <NuxtLink :to="`/ticket/${t.id}`" v-for="t in tickets" :key="t.id" class="border hover:bg-black/5 p-3 border-dotted border-black/30 rounded flex space-x-3">
+          <NuxtLink :to="`/ticket/${t.id}`" v-for="t in tickets" :key="t.id" class="hover:bg-zinc-100 p-3 rounded-xl bg-white shadow transition flex space-x-3">
             <div>{{ t.status === "closed" ? "🟣" : "🟢" }}</div>
             <div class="flex flex-col space-y-1">
               <div class="flex space-x-2 items-center flex-wrap">

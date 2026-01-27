@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const supabase = useSupabaseClient();
+const router = useRouter();
 const route = useRoute();
 const id = computed(() => String(route.params.id));
 const url = computed(() => `/api/tickets/${id.value}`);
@@ -20,6 +21,15 @@ const S: Record<string, string> = { open: "Açık", in_progress: "İşlemde", re
 
 const labelPriority = (v: string) => P[v] ?? v;
 const labelStatus = (v: string) => S[v] ?? v;
+
+const goBack = () => {
+  if (window.history.length > 1) {
+    router.back();
+    return;
+  }
+
+  navigateTo("/");
+};
 
 const patch = async (body: any) => {
   await $fetch(url.value, { method: "PATCH", body });
@@ -104,29 +114,34 @@ const deleteComment = async (id: string) => {
 const editTitle = ref("");
 const editDescription = ref("");
 
-const isEditingTitle = ref(false);
 const isEditingDescription = ref(false);
+const isTitleFocused = ref(false);
 
 watchEffect(() => {
   if (!ticket.value) return;
-  editTitle.value = ticket.value.title ?? "";
+  if (!isTitleFocused.value) editTitle.value = ticket.value.title ?? "";
   editDescription.value = ticket.value.description ?? "";
 });
 
-const startEditTitle = () => {
+let titleSaveTimer: ReturnType<typeof setTimeout> | null = null;
+
+const saveTitleNow = async () => {
   if (!ticket.value) return;
-  editTitle.value = ticket.value.title ?? "";
-  isEditingTitle.value = true;
+  const value = editTitle.value.trim();
+  if (!value) {
+    editTitle.value = ticket.value.title ?? "";
+    return;
+  }
+  if (value === (ticket.value.title ?? "")) return;
+
+  await $fetch(url.value, { method: "PATCH", body: { title: value } });
+  if (data.value?.ticket) data.value.ticket.title = value;
 };
 
-const cancelEditTitle = () => {
-  isEditingTitle.value = false;
-  editTitle.value = ticket.value?.title ?? "";
-};
-
-const saveTitle = async () => {
-  await patch({ title: editTitle.value });
-  isEditingTitle.value = false;
+const queueTitleSave = () => {
+  if (!ticket.value) return;
+  if (titleSaveTimer) clearTimeout(titleSaveTimer);
+  titleSaveTimer = setTimeout(saveTitleNow, 250);
 };
 
 const startEditDescription = () => {
@@ -271,37 +286,36 @@ const deleteCommentAttachment = async (attachmentId: string, commentId: string) 
 </script>
 
 <template>
-  <section class="h-full flex">
+  <section class="flex overflow-auto p-6">
     <Transition name="page" mode="out-in">
-      <div v-if="!ticket">Yükleniyor...</div>
+      <div v-if="!ticket" class="flex gap-3 max-w-4xl mx-auto">Yükleniyor...</div>
       <div v-else class="flex gap-3 max-w-4xl mx-auto">
         <div class="w-3/5 p-3 space-y-6">
-          <div class="flex items-center space-x-3">
+          <div class="flex items-center justify-center gap-3">
+            <UIcon @click="goBack" name="i-akar-icons-arrow-left" class="size-3.5 cursor-pointer text-black/60 hover:text-black" />
             <div>{{ ticket.status === "closed" ? "🟣" : "🟢" }}</div>
 
-            <div class="flex items-center gap-2 flex-1">
-              <template v-if="isEditingTitle">
-                <input v-model="editTitle" class="font-bold bg-transparent outline-none border-b border-dotted border-black/30 flex-1" />
-                <button class="underline" @click="saveTitle">Kaydet</button>
-                <button class="underline" @click="cancelEditTitle">İptal</button>
-              </template>
-
-              <template v-else>
-                <span class="font-bold">{{ ticket.title }}</span>
-                <button class="underline" @click="startEditTitle">Düzenle</button>
-              </template>
+            <div class="flex items-center gap-3 flex-1">
+              <UInput
+                v-model="editTitle"
+                variant="none"
+                size="lg"
+                class="bg-transparent outline-none flex-1 font-semibold tracking-tight"
+                @update:model-value="queueTitleSave"
+                @focus="isTitleFocused = true"
+                @blur="isTitleFocused = false; saveTitleNow()"
+              />
             </div>
 
-            <!-- Sil butonu burada kalabilir -->
-            <button class="underline" @click="deleteTicket">Sil</button>
+            <button class="text-black/40 hover:text-black" @click="deleteTicket">Sil</button>
           </div>
 
           <div>
             <!-- Comment -->
             <div class="flex space-x-3">
               <UAvatar :src="avatarUrl(ticket.created_by_user?.avatar_path)" size="xs" class="mt-1" />
-              <div class="border flex-1 border-dotted border-black/30 rounded">
-                <div class="bg-black/5 px-3 py-2 border-b border-black/30 border-dotted flex items-center justify-between gap-2">
+              <div class="flex-1 bg-white rounded-lg shadow overflow-auto">
+                <div class="bg-black/5 px-3 py-2 flex border-b border-black/10 items-center justify-between gap-2">
                   <div class="space-x-2">
                     <span>{{ ticket.created_by_user?.first_name }} {{ ticket.created_by_user?.last_name }}</span>
                     <span class="text-black/40"><NuxtTime locale="tr-TR" :datetime="ticket.created_at" relative /></span>
@@ -452,7 +466,7 @@ const deleteCommentAttachment = async (attachmentId: string, commentId: string) 
             </div>
           </div>
         </div>
-        <div class="w-2/5 flex flex-col p-3 space-y-3">
+        <div class="w-2/5 p-3 bg-white h-fit rounded-xl shadow space-y-3">
           <div class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
             <div class="text-black/50">Durum</div>
             <div>{{ labelStatus(ticket.status) }}</div>

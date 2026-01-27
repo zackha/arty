@@ -815,7 +815,7 @@ onBeforeUnmount(async () => {
 <template>
   <section class="flex h-full min-h-0">
     <!-- LEFT: Chats (WhatsApp-like list) -->
-    <aside class="w-90 shrink-0 min-h-0 flex flex-col border-r border-black/10">
+    <aside class="w-90 shrink-0 min-h-0 flex flex-col border-r border-l border-black/10">
       <div class="p-2 border-b border-black/10 flex items-center gap-2">
         <input v-model="q" placeholder="Sohbet ara…" class="flex-1 w-full rounded-lg border border-black/10 px-3 py-2 outline-none" />
         <button type="button" class="rounded-lg border border-black/10 px-3 py-2" @click="showNewChat = true" aria-label="Yeni sohbet">+</button>

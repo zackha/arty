@@ -17,8 +17,21 @@ const orgUsers = computed(() => orgData.value?.users ?? []);
 
 const { data: meData } = useLazyFetch("/api/me", { default: () => null });
 const me = computed(() => meData.value);
+const getActorId = () => me.value?.auth_user_id ?? me.value?.id ?? ticket.value?.created_by_user?.auth_user_id;
 
 const comment = ref("");
+const safeName = (name: string) => name.replace(/[^\w.\-() ]+/g, "_");
+const pushFiles = (list: Ref<File[]>, e: Event) => {
+  const input = e.target as HTMLInputElement;
+  const picked = Array.from(input.files ?? []);
+  const key = (f: File) => `${f.name}::${f.size}`;
+  const existing = new Set(list.value.map(key));
+  for (const f of picked) if (!existing.has(key(f))) list.value.push(f);
+  input.value = "";
+};
+const removeAt = <T,>(list: Ref<T[]>, idx: number) => list.value.splice(idx, 1);
+const clearList = <T,>(list: Ref<T[]>) => (list.value = [] as T[]);
+const removeById = <T extends { id: any }>(list: T[], id: any) => list.filter((x) => x.id !== id);
 
 const P: Record<string, string> = { low: "Düşük", medium: "Normal", high: "Yüksek", urgent: "Acil" };
 const S: Record<string, string> = { open: "Açık", in_progress: "İşleniyor", resolved: "Tamamlandı", closed: "Kapandı" };
@@ -35,18 +48,33 @@ const goBack = () => {
   navigateTo("/");
 };
 
-const patch = async (body: any) => {
-  await $fetch(url.value, { method: "PATCH", body });
-  updateTicket(body);
-};
-
 const nowIso = () => new Date().toISOString();
 
 const updateTicket = (partial: Record<string, any>) => data.value?.ticket && (data.value = { ...data.value, ticket: { ...data.value.ticket, ...partial } });
+const patchTicket = (body: any) => $fetch(url.value, { method: "PATCH", body });
 
 const pushTimeline = (item: any) => {
   if (!data.value?.ticket) return;
   updateTicket({ timeline: [...(data.value.ticket.timeline || []), item] });
+};
+
+const pushEvent = (type: string, data: any, key = type) => {
+  pushTimeline({
+    id: `local-${crypto.randomUUID()}`,
+    __key: `${key}-${crypto.randomUUID()}`,
+    type,
+    actor_id: getActorId(),
+    created_at: nowIso(),
+    data,
+  });
+};
+
+const setTicketValue = async (field: "status" | "priority", value: string, eventKey: string, eventType: string) => {
+  if (!ticket.value || ticket.value[field] === value) return;
+  const from = ticket.value[field];
+  updateTicket({ [field]: value });
+  pushEvent(eventType, { from, to: value }, eventKey);
+  await patchTicket({ [field]: value });
 };
 
 const commentKeyMap = ref<Record<string, string>>({});
@@ -69,7 +97,7 @@ const addComment = async () => {
 
     const localId = `local-${crypto.randomUUID()}`;
     const stableKey = `comment-${localId}`;
-    const actorId = me.value?.auth_user_id ?? me.value?.id ?? ticket.value?.created_by_user?.auth_user_id;
+    const actorId = getActorId();
     const files = [...commentFiles.value];
     const localAttachments = files.map((f, i) => ({
       id: `local-${localId}-${i}`,
@@ -128,8 +156,7 @@ const addComment = async () => {
     const uploaded: NewAttachment[] = await Promise.all(
       files.map(async (f) => {
         if (f.size > 1048576) throw new Error(`1MB üstü dosya: ${f.name}`);
-        const safeName = f.name.replace(/[^\w.\-() ]+/g, "_");
-        const path = `tickets/${id.value}/comments/${res.commentId}/${crypto.randomUUID()}-${safeName}`;
+        const path = `tickets/${id.value}/comments/${res.commentId}/${crypto.randomUUID()}-${safeName(f.name)}`;
 
         const { error } = await supabase.storage.from("ticket-attachments").upload(path, f, {
           upsert: false,
@@ -166,54 +193,22 @@ const addComment = async () => {
 };
 
 const setStatus = async (status: string) => {
-  if (!ticket.value || ticket.value.status === status) return;
-  const from = ticket.value.status;
-  const actorId = me.value?.auth_user_id ?? me.value?.id ?? ticket.value?.created_by_user?.auth_user_id;
-  updateTicket({ status });
-  pushTimeline({
-    id: `local-${crypto.randomUUID()}`,
-    __key: `status-${crypto.randomUUID()}`,
-    type: "status_changed",
-    actor_id: actorId,
-    created_at: nowIso(),
-    data: { from, to: status },
-  });
-  await $fetch(url.value, { method: "PATCH", body: { status } });
+  await setTicketValue("status", status, "status", "status_changed");
 };
 
 const setPriority = async (priority: string) => {
-  if (!ticket.value || ticket.value.priority === priority) return;
-  const from = ticket.value.priority;
-  const actorId = me.value?.auth_user_id ?? me.value?.id ?? ticket.value?.created_by_user?.auth_user_id;
-  updateTicket({ priority });
-  pushTimeline({
-    id: `local-${crypto.randomUUID()}`,
-    __key: `priority-${crypto.randomUUID()}`,
-    type: "priority_changed",
-    actor_id: actorId,
-    created_at: nowIso(),
-    data: { from, to: priority },
-  });
-  await $fetch(url.value, { method: "PATCH", body: { priority } });
+  await setTicketValue("priority", priority, "priority", "priority_changed");
 };
 
 const setAssignee = async (assignedTo: string) => {
   if (!ticket.value || ticket.value.assigned_to === assignedTo) return;
   const from = ticket.value.assigned_to;
-  const actorId = me.value?.auth_user_id ?? me.value?.id ?? ticket.value?.created_by_user?.auth_user_id;
   const assignedUser = orgUsers.value.find((u: any) => u.auth_user_id === assignedTo) ?? ticket.value.assigned_to_user;
   const nextUserMap = { ...(ticket.value.user_map || {}) };
   if (assignedUser?.auth_user_id && !nextUserMap[assignedUser.auth_user_id]) nextUserMap[assignedUser.auth_user_id] = assignedUser;
   updateTicket({ assigned_to: assignedTo, assigned_to_user: assignedUser, user_map: nextUserMap });
-  pushTimeline({
-    id: `local-${crypto.randomUUID()}`,
-    __key: `assignee-${crypto.randomUUID()}`,
-    type: "assignee_changed",
-    actor_id: actorId,
-    created_at: nowIso(),
-    data: { from, to: assignedTo },
-  });
-  await $fetch(url.value, { method: "PATCH", body: { assignedTo } });
+  pushEvent("assignee_changed", { from, to: assignedTo }, "assignee");
+  await patchTicket({ assignedTo });
 };
 
 const editingId = ref<string | null>(null);
@@ -234,17 +229,9 @@ const saveEdit = async (commentId: string) => {
   const from = current?.data?.message ?? "";
   const to = editingBody.value;
   const payload = to;
-  const actorId = me.value?.auth_user_id ?? me.value?.id ?? ticket.value?.created_by_user?.auth_user_id;
 
   if (current?.data) current.data.message = to;
-  pushTimeline({
-    id: `local-${crypto.randomUUID()}`,
-    __key: `comment-updated-${crypto.randomUUID()}`,
-    type: "comment_updated",
-    actor_id: actorId,
-    created_at: nowIso(),
-    data: { commentId, from, to, updatedAt: nowIso() },
-  });
+  pushEvent("comment_updated", { commentId, from, to, updatedAt: nowIso() }, "comment-updated");
 
   cancelEdit();
 
@@ -326,7 +313,7 @@ const saveTitleNow = async () => {
   }
   if (value === (ticket.value.title ?? "")) return;
 
-  await $fetch(url.value, { method: "PATCH", body: { title: value } });
+  await patchTicket({ title: value });
   if (data.value?.ticket) data.value.ticket.title = value;
 };
 
@@ -350,20 +337,12 @@ const cancelEditDescription = () => {
 const saveDescription = async () => {
   const from = ticket.value?.description ?? null;
   const to = editDescription.value;
-  const actorId = me.value?.auth_user_id ?? me.value?.id ?? ticket.value?.created_by_user?.auth_user_id;
 
   updateTicket({ description: to });
-  pushTimeline({
-    id: `local-${crypto.randomUUID()}`,
-    __key: `description-${crypto.randomUUID()}`,
-    type: "updated",
-    actor_id: actorId,
-    created_at: nowIso(),
-    data: { description: { from, to } },
-  });
+  pushEvent("updated", { description: { from, to } }, "description");
 
   isEditingDescription.value = false;
-  await patch({ description: to });
+  await patchTicket({ description: to });
 };
 
 const deleteTicket = async () => {
@@ -383,27 +362,15 @@ const newFiles = ref<File[]>([]);
 const uploading = ref(false);
 
 const onNewFiles = (e: Event) => {
-  const input = e.target as HTMLInputElement;
-  const picked = Array.from(input.files ?? []);
-
-  // aynı dosyayı tekrar seçerse diye basit dedupe (name+size)
-  const key = (f: File) => `${f.name}::${f.size}`;
-  const existing = new Set(newFiles.value.map(key));
-
-  for (const f of picked) {
-    if (!existing.has(key(f))) newFiles.value.push(f);
-  }
-
-  // aynı dosyayı tekrar seçebilmek için
-  input.value = "";
+  pushFiles(newFiles, e);
 };
 
 const removeSelectedFile = (idx: number) => {
-  newFiles.value.splice(idx, 1);
+  removeAt(newFiles, idx);
 };
 
 const clearSelected = () => {
-  newFiles.value = [];
+  clearList(newFiles);
 };
 
 const downloadUrl = (path: string) => supabase.storage.from("ticket-attachments").getPublicUrl(path).data.publicUrl;
@@ -418,7 +385,7 @@ const addAttachments = async () => {
     if (files.some((f) => f.size > 1048576)) throw new Error("1MB üstü dosya var");
 
     const attachments = files.map((f) => ({
-      path: `tickets/${id.value}/${crypto.randomUUID()}-${f.name.replace(/[^\\w.\-() ]+/g, "_")}`,
+      path: `tickets/${id.value}/${crypto.randomUUID()}-${safeName(f.name)}`,
       name: f.name,
       size: f.size,
       mime: f.type || undefined,
@@ -468,8 +435,7 @@ const addAttachments = async () => {
 const removeAttachment = async (attachmentId: string) => {
   if (!confirm("Dosyayı silmek istiyor musun?")) return;
   if (data.value?.ticket) {
-    const next = (data.value.ticket.attachments || []).filter((x: any) => x.id !== attachmentId);
-    updateTicket({ attachments: next });
+    updateTicket({ attachments: removeById(data.value.ticket.attachments || [], attachmentId) });
   }
   await $fetch(`${url.value}/attachments/${attachmentId}`, { method: "DELETE" });
 };
@@ -478,23 +444,22 @@ const commentFiles = ref<File[]>([]);
 const commentUploading = ref(false);
 
 const onCommentFiles = (e: Event) => {
-  const input = e.target as HTMLInputElement;
-  const picked = Array.from(input.files ?? []);
-
-  // basit dedupe (name+size)
-  const key = (f: File) => `${f.name}::${f.size}`;
-  const existing = new Set(commentFiles.value.map(key));
-  for (const f of picked) if (!existing.has(key(f))) commentFiles.value.push(f);
-
-  input.value = "";
+  pushFiles(commentFiles, e);
 };
 
 const removeSelectedCommentFile = (idx: number) => {
-  commentFiles.value.splice(idx, 1);
+  removeAt(commentFiles, idx);
 };
 
 const clearCommentSelection = () => {
-  commentFiles.value = [];
+  clearList(commentFiles);
+};
+
+const removeAttachmentFromMap = (map: Record<string, any[]>, key: string, id: string) => {
+  const next = { ...(map || {}) };
+  if (!next[key]) return map;
+  next[key] = (next[key] || []).filter((x: any) => x.id !== id);
+  return next;
 };
 
 const deleteCommentAttachment = async (attachment: any, commentId: string) => {
@@ -502,9 +467,7 @@ const deleteCommentAttachment = async (attachment: any, commentId: string) => {
   const isLocal = !attachment?.path || String(attachment?.id || "").startsWith("local-");
   if (attachment?.url) URL.revokeObjectURL(attachment.url);
   if (data.value?.ticket?.comment_attachments?.[commentId]) {
-    const next = { ...(data.value.ticket.comment_attachments || {}) };
-    next[commentId] = (next[commentId] || []).filter((x: any) => x.id !== attachment.id);
-    updateTicket({ comment_attachments: next });
+    updateTicket({ comment_attachments: removeAttachmentFromMap(data.value.ticket.comment_attachments, commentId, attachment.id) });
   }
 
   if (!isLocal) {

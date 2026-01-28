@@ -185,7 +185,6 @@ const deleteComment = async (id: string) => {
   if (commentKeyMap.value[targetId]) delete commentKeyMap.value[targetId];
 
   await $fetch(`${url.value}/comment/${id}`, { method: "DELETE" });
-  await refresh();
 };
 
 const editTitle = ref("");

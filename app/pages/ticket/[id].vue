@@ -5,7 +5,7 @@ const route = useRoute();
 const id = computed(() => String(route.params.id));
 const url = computed(() => `/api/tickets/${id.value}`);
 
-const { data, refresh } = useLazyFetch<{ ticket: any }>(() => url.value);
+const { data, refresh } = await useLazyFetch<{ ticket: any }>(() => url.value);
 const ticket = computed(() => data.value?.ticket ?? null);
 
 useSeoMeta({
@@ -43,6 +43,11 @@ const patch = async (body: any) => {
 const nowIso = () => new Date().toISOString();
 
 const updateTicket = (partial: Record<string, any>) => data.value?.ticket && (data.value = { ...data.value, ticket: { ...data.value.ticket, ...partial } });
+
+const pushTimeline = (item: any) => {
+  if (!data.value?.ticket) return;
+  updateTicket({ timeline: [...(data.value.ticket.timeline || []), item] });
+};
 
 const commentKeyMap = ref<Record<string, string>>({});
 
@@ -159,9 +164,54 @@ const addComment = async () => {
   }
 };
 
-const setStatus = (status: string) => patch({ status });
-const setPriority = (priority: string) => patch({ priority });
-const setAssignee = (assignedTo: string) => patch({ assignedTo });
+const setStatus = async (status: string) => {
+  if (!ticket.value || ticket.value.status === status) return;
+  const from = ticket.value.status;
+  const actorId = me.value?.auth_user_id ?? me.value?.id ?? ticket.value?.created_by_user?.auth_user_id;
+  updateTicket({ status });
+  pushTimeline({
+    id: `local-${crypto.randomUUID()}`,
+    __key: `status-${crypto.randomUUID()}`,
+    type: "status_changed",
+    actor_id: actorId,
+    created_at: nowIso(),
+    data: { from, to: status },
+  });
+  await $fetch(url.value, { method: "PATCH", body: { status } });
+};
+
+const setPriority = async (priority: string) => {
+  if (!ticket.value || ticket.value.priority === priority) return;
+  const from = ticket.value.priority;
+  const actorId = me.value?.auth_user_id ?? me.value?.id ?? ticket.value?.created_by_user?.auth_user_id;
+  updateTicket({ priority });
+  pushTimeline({
+    id: `local-${crypto.randomUUID()}`,
+    __key: `priority-${crypto.randomUUID()}`,
+    type: "priority_changed",
+    actor_id: actorId,
+    created_at: nowIso(),
+    data: { from, to: priority },
+  });
+  await $fetch(url.value, { method: "PATCH", body: { priority } });
+};
+
+const setAssignee = async (assignedTo: string) => {
+  if (!ticket.value || ticket.value.assigned_to === assignedTo) return;
+  const from = ticket.value.assigned_to;
+  const actorId = me.value?.auth_user_id ?? me.value?.id ?? ticket.value?.created_by_user?.auth_user_id;
+  const assignedUser = orgUsers.value.find((u: any) => u.auth_user_id === assignedTo) ?? ticket.value.assigned_to_user;
+  updateTicket({ assigned_to: assignedTo, assigned_to_user: assignedUser });
+  pushTimeline({
+    id: `local-${crypto.randomUUID()}`,
+    __key: `assignee-${crypto.randomUUID()}`,
+    type: "assignee_changed",
+    actor_id: actorId,
+    created_at: nowIso(),
+    data: { from, to: assignedTo },
+  });
+  await $fetch(url.value, { method: "PATCH", body: { assignedTo } });
+};
 
 const editingId = ref<string | null>(null);
 const editingBody = ref("");
@@ -792,19 +842,17 @@ const descriptionUpdated = computed(() => {
                         <UIcon name="i-akar-icons-attach" class="size-4 mt-1.5 text-black/50 hover:text-black" />
                         <input type="file" multiple class="hidden" @change="onCommentFiles" />
                       </label>
-                      <!-- Selectors and Send Button 
-                  <select :value="ticket.assigned_to" @change="setAssignee(($event.target as HTMLSelectElement).value)" class="bg-black/10 outline-none">
-                    <option v-for="u in orgUsers" :key="u.auth_user_id" :value="u.auth_user_id">{{ u.first_name }} {{ u.last_name }}</option>
-                  </select>
+                      <select :value="ticket.assigned_to" @change="setAssignee(($event.target as HTMLSelectElement).value)" class="bg-black/10 outline-none">
+                        <option v-for="u in orgUsers" :key="u.auth_user_id" :value="u.auth_user_id">{{ u.first_name }} {{ u.last_name }}</option>
+                      </select>
 
-                  <select :value="ticket.status" class="bg-black/10 outline-none" @change="setStatus(($event.target as HTMLSelectElement).value)">
-                    <option v-for="[value] in Object.entries(S)" :key="value" :value="value">{{ labelStatus(value) }}</option>
-                  </select>
+                      <select :value="ticket.status" class="bg-black/10 outline-none" @change="setStatus(($event.target as HTMLSelectElement).value)">
+                        <option v-for="[value] in Object.entries(S)" :key="value" :value="value">{{ labelStatus(value) }}</option>
+                      </select>
 
-                  <select :value="ticket.priority" class="bg-black/10 outline-none" @change="setPriority(($event.target as HTMLSelectElement).value)">
-                    <option v-for="[value] in Object.entries(P)" :key="value" :value="value">{{ labelPriority(value) }}</option>
-                  </select>-->
-
+                      <select :value="ticket.priority" class="bg-black/10 outline-none" @change="setPriority(($event.target as HTMLSelectElement).value)">
+                        <option v-for="[value] in Object.entries(P)" :key="value" :value="value">{{ labelPriority(value) }}</option>
+                      </select>
                       <UButton
                         icon="i-akar-icons-arrow-up"
                         size="sm"

@@ -232,12 +232,8 @@ const saveEdit = async (commentId: string) => {
   const current = ticket.value?.timeline?.find((x: any) => x.type === "comment" && x.data?.commentId === commentId);
   const from = current?.data?.message ?? "";
   const to = editingBody.value;
+  const payload = to;
   const actorId = me.value?.auth_user_id ?? me.value?.id ?? ticket.value?.created_by_user?.auth_user_id;
-
-  await $fetch(`${url.value}/comment/${commentId}`, {
-    method: "PATCH",
-    body: { body: editingBody.value },
-  });
 
   if (current?.data) current.data.message = to;
   pushTimeline({
@@ -250,6 +246,11 @@ const saveEdit = async (commentId: string) => {
   });
 
   cancelEdit();
+
+  await $fetch(`${url.value}/comment/${commentId}`, {
+    method: "PATCH",
+    body: { body: payload },
+  });
 };
 
 const deleteComment = async (id: string) => {
@@ -350,7 +351,7 @@ const saveDescription = async () => {
   const to = editDescription.value;
   const actorId = me.value?.auth_user_id ?? me.value?.id ?? ticket.value?.created_by_user?.auth_user_id;
 
-  await patch({ description: to });
+  updateTicket({ description: to });
   pushTimeline({
     id: `local-${crypto.randomUUID()}`,
     __key: `description-${crypto.randomUUID()}`,
@@ -361,6 +362,7 @@ const saveDescription = async () => {
   });
 
   isEditingDescription.value = false;
+  await patch({ description: to });
 };
 
 const deleteTicket = async () => {
@@ -405,50 +407,57 @@ const clearSelected = () => {
 
 const downloadUrl = (path: string) => supabase.storage.from("ticket-attachments").getPublicUrl(path).data.publicUrl;
 
-const uploadNewFiles = async (): Promise<NewAttachment[]> => {
-  if (!newFiles.value.length) return [];
-
-  // 1MB limit
-  for (const f of newFiles.value) {
-    if (f.size > 1048576) throw new Error(`1MB üstü dosya: ${f.name}`);
-  }
-
-  const out: NewAttachment[] = [];
-
-  for (const f of newFiles.value) {
-    const safeName = f.name.replace(/[^\w.\-() ]+/g, "_");
-    const path = `tickets/${id.value}/${crypto.randomUUID()}-${safeName}`;
-
-    const { error } = await supabase.storage.from("ticket-attachments").upload(path, f, {
-      upsert: false,
-      contentType: f.type || undefined,
-    });
-
-    if (error) throw new Error(error.message);
-
-    out.push({ path, name: f.name, size: f.size, mime: f.type || undefined });
-  }
-
-  return out;
-};
-
 const addAttachments = async () => {
   if (uploading.value) return;
   uploading.value = true;
 
   try {
-    const attachments = await uploadNewFiles();
-    if (!attachments.length) return;
+    const files = [...newFiles.value];
+    if (!files.length) return;
+    if (files.some((f) => f.size > 1048576)) throw new Error("1MB üstü dosya var");
+
+    const attachments = files.map((f) => ({
+      path: `tickets/${id.value}/${crypto.randomUUID()}-${f.name.replace(/[^\\w.\-() ]+/g, "_")}`,
+      name: f.name,
+      size: f.size,
+      mime: f.type || undefined,
+    }));
+
+    const optimistic = attachments.map((a) => ({
+      id: `local-${crypto.randomUUID()}`,
+      path: a.path,
+      name: a.name,
+      size: a.size,
+      mime: a.mime ?? null,
+      created_at: nowIso(),
+      uploader_id: me.value?.auth_user_id ?? me.value?.id ?? null,
+    }));
+
+    if (data.value?.ticket) {
+      const current = data.value.ticket.attachments || [];
+      updateTicket({ attachments: [...current, ...optimistic] });
+    }
+
+    clearSelected();
+
+    await Promise.all(
+      files.map(async (f, i) => {
+        const a = attachments[i];
+        if (!a) throw new Error("Attachment mapping error: missing attachment for selected file.");
+        const { error } = await supabase.storage.from("ticket-attachments").upload(a.path, f, { upsert: false, contentType: f.type || undefined });
+        if (error) throw new Error(error.message);
+      }),
+    );
 
     const res = await $fetch<{ ok: boolean; attachments: any[] }>(`${url.value}/attachments`, {
       method: "POST",
       body: { attachments },
     });
 
-    clearSelected();
     if (data.value?.ticket) {
       const current = data.value.ticket.attachments || [];
-      updateTicket({ attachments: [...current, ...(res.attachments || [])] });
+      const byPath = new Map((res.attachments || []).map((a: any) => [a.path, a]));
+      updateTicket({ attachments: current.map((a: any) => byPath.get(a.path) ?? a) });
     }
   } finally {
     uploading.value = false;
@@ -457,11 +466,11 @@ const addAttachments = async () => {
 
 const removeAttachment = async (attachmentId: string) => {
   if (!confirm("Dosyayı silmek istiyor musun?")) return;
-  await $fetch(`${url.value}/attachments/${attachmentId}`, { method: "DELETE" });
   if (data.value?.ticket) {
     const next = (data.value.ticket.attachments || []).filter((x: any) => x.id !== attachmentId);
     updateTicket({ attachments: next });
   }
+  await $fetch(`${url.value}/attachments/${attachmentId}`, { method: "DELETE" });
 };
 
 const commentFiles = ref<File[]>([]);

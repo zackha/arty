@@ -704,7 +704,7 @@ const priorityModel = computed({
                       </header>
 
                       <div v-if="editingId === item.data.commentId">
-                        <UTextarea v-model="editingBody" autoresize size="xs" class="w-full" variant="none" :ui="{ base: 'p-3' }" />
+                        <UTextarea v-model="editingBody" autoresize :rows="1" size="xs" class="w-full" variant="none" :ui="{ base: 'p-3' }" />
                         <div class="flex justify-end gap-2 p-3 pt-0">
                           <button class="underline" @click="cancelEdit">İptal</button>
                           <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" @click="saveEdit(item.data.commentId)">Kaydet</button>
@@ -866,17 +866,6 @@ const priorityModel = computed({
                         <UIcon name="i-akar-icons-attach" class="size-4 mt-1.5 text-black/50 hover:text-black" />
                         <input type="file" multiple class="hidden" @change="onCommentFiles" />
                       </label>
-                      <select v-model="assigneeModel" class="bg-black/10 outline-none">
-                        <option v-for="u in orgUsers" :key="u.auth_user_id" :value="u.auth_user_id">{{ u.first_name }} {{ u.last_name }}</option>
-                      </select>
-
-                      <select v-model="statusModel" class="bg-black/10 outline-none">
-                        <option v-for="[value] in Object.entries(S)" :key="value" :value="value">{{ labelStatus(value) }}</option>
-                      </select>
-
-                      <select v-model="priorityModel" class="bg-black/10 outline-none">
-                        <option v-for="[value] in Object.entries(P)" :key="value" :value="value">{{ labelPriority(value) }}</option>
-                      </select>
                       <UButton
                         icon="i-akar-icons-arrow-up"
                         size="sm"
@@ -906,6 +895,17 @@ const priorityModel = computed({
               <h2 class="font-semibold">Etiketler</h2>
               <dd>fiyat, rakip, analiz, strateji</dd>
             </dl>
+            <select v-model="assigneeModel" class="bg-black/10 outline-none mb-2">
+              <option v-for="u in orgUsers" :key="u.auth_user_id" :value="u.auth_user_id">{{ u.first_name }} {{ u.last_name }}</option>
+            </select>
+
+            <select v-model="statusModel" class="bg-black/10 outline-none mb-2">
+              <option v-for="[value] in Object.entries(S)" :key="value" :value="value">{{ labelStatus(value) }}</option>
+            </select>
+
+            <select v-model="priorityModel" class="bg-black/10 outline-none mb-2">
+              <option v-for="[value] in Object.entries(P)" :key="value" :value="value">{{ labelPriority(value) }}</option>
+            </select>
             <section class="flex flex-col py-3 border-t border-black/10">
               <header class="flex items-center justify-between">
                 <h2 class="font-semibold">Ekler</h2>

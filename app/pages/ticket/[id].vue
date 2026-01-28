@@ -5,7 +5,7 @@ const route = useRoute();
 const id = computed(() => String(route.params.id));
 const url = computed(() => `/api/tickets/${id.value}`);
 
-const { data, refresh } = await useLazyFetch<{ ticket: any }>(() => url.value);
+const { data } = await useLazyFetch<{ ticket: any }>(() => url.value);
 const ticket = computed(() => data.value?.ticket ?? null);
 
 useSeoMeta({
@@ -37,7 +37,7 @@ const goBack = () => {
 
 const patch = async (body: any) => {
   await $fetch(url.value, { method: "PATCH", body });
-  await refresh();
+  updateTicket(body);
 };
 
 const nowIso = () => new Date().toISOString();
@@ -229,12 +229,27 @@ const cancelEdit = () => {
 };
 
 const saveEdit = async (commentId: string) => {
+  const current = ticket.value?.timeline?.find((x: any) => x.type === "comment" && x.data?.commentId === commentId);
+  const from = current?.data?.message ?? "";
+  const to = editingBody.value;
+  const actorId = me.value?.auth_user_id ?? me.value?.id ?? ticket.value?.created_by_user?.auth_user_id;
+
   await $fetch(`${url.value}/comment/${commentId}`, {
     method: "PATCH",
     body: { body: editingBody.value },
   });
+
+  if (current?.data) current.data.message = to;
+  pushTimeline({
+    id: `local-${crypto.randomUUID()}`,
+    __key: `comment-updated-${crypto.randomUUID()}`,
+    type: "comment_updated",
+    actor_id: actorId,
+    created_at: nowIso(),
+    data: { commentId, from, to, updatedAt: nowIso() },
+  });
+
   cancelEdit();
-  await refresh();
 };
 
 const deleteComment = async (id: string) => {
@@ -331,7 +346,20 @@ const cancelEditDescription = () => {
 };
 
 const saveDescription = async () => {
-  await patch({ description: editDescription.value });
+  const from = ticket.value?.description ?? null;
+  const to = editDescription.value;
+  const actorId = me.value?.auth_user_id ?? me.value?.id ?? ticket.value?.created_by_user?.auth_user_id;
+
+  await patch({ description: to });
+  pushTimeline({
+    id: `local-${crypto.randomUUID()}`,
+    __key: `description-${crypto.randomUUID()}`,
+    type: "updated",
+    actor_id: actorId,
+    created_at: nowIso(),
+    data: { description: { from, to } },
+  });
+
   isEditingDescription.value = false;
 };
 
@@ -412,13 +440,16 @@ const addAttachments = async () => {
     const attachments = await uploadNewFiles();
     if (!attachments.length) return;
 
-    await $fetch(`${url.value}/attachments`, {
+    const res = await $fetch<{ ok: boolean; attachments: any[] }>(`${url.value}/attachments`, {
       method: "POST",
       body: { attachments },
     });
 
     clearSelected();
-    await refresh();
+    if (data.value?.ticket) {
+      const current = data.value.ticket.attachments || [];
+      updateTicket({ attachments: [...current, ...(res.attachments || [])] });
+    }
   } finally {
     uploading.value = false;
   }
@@ -427,7 +458,10 @@ const addAttachments = async () => {
 const removeAttachment = async (attachmentId: string) => {
   if (!confirm("Dosyayı silmek istiyor musun?")) return;
   await $fetch(`${url.value}/attachments/${attachmentId}`, { method: "DELETE" });
-  await refresh();
+  if (data.value?.ticket) {
+    const next = (data.value.ticket.attachments || []).filter((x: any) => x.id !== attachmentId);
+    updateTicket({ attachments: next });
+  }
 };
 
 const commentFiles = ref<File[]>([]);

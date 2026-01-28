@@ -124,21 +124,22 @@ const addComment = async () => {
       updateTicket({ comment_attachments: nextAttachments });
     }
 
-    // 2) commentId ile upload
-    const uploaded: NewAttachment[] = [];
-    for (const f of files) {
-      if (f.size > 1048576) throw new Error(`1MB üstü dosya: ${f.name}`);
-      const safeName = f.name.replace(/[^\w.\-() ]+/g, "_");
-      const path = `tickets/${id.value}/comments/${res.commentId}/${crypto.randomUUID()}-${safeName}`;
+    // 2) commentId ile upload (paralel)
+    const uploaded: NewAttachment[] = await Promise.all(
+      files.map(async (f) => {
+        if (f.size > 1048576) throw new Error(`1MB üstü dosya: ${f.name}`);
+        const safeName = f.name.replace(/[^\w.\-() ]+/g, "_");
+        const path = `tickets/${id.value}/comments/${res.commentId}/${crypto.randomUUID()}-${safeName}`;
 
-      const { error } = await supabase.storage.from("ticket-attachments").upload(path, f, {
-        upsert: false,
-        contentType: f.type || undefined,
-      });
-      if (error) throw new Error(error.message);
+        const { error } = await supabase.storage.from("ticket-attachments").upload(path, f, {
+          upsert: false,
+          contentType: f.type || undefined,
+        });
+        if (error) throw new Error(error.message);
 
-      uploaded.push({ path, name: f.name, size: f.size, mime: f.type || undefined });
-    }
+        return { path, name: f.name, size: f.size, mime: f.type || undefined };
+      }),
+    );
 
     // 3) DB’ye bağla
     let serverAttachments: any[] = [];

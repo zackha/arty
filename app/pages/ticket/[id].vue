@@ -658,7 +658,7 @@ const descriptionUpdated = computed(() => {
                     :ui="{ base: 'p-0 placeholder:text-black/30' }"
                     class="w-full"
                   />
-                  <div class="flex items-end">
+                  <div class="flex items-end mt-1.5">
                     <!-- Seçilen yorum dosyaları -->
                     <div class="text-black/60 flex-1 w-full space-y-2">
                       <div class="flex flex-wrap gap-2">

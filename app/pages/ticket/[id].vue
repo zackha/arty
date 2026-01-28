@@ -514,6 +514,21 @@ const descriptionUpdated = computed(() => {
 
   return last;
 });
+
+const assigneeModel = computed({
+  get: () => (ticket.value?.assigned_to ? String(ticket.value.assigned_to) : ""),
+  set: (value) => setAssignee(String(value)),
+});
+
+const statusModel = computed({
+  get: () => ticket.value?.status ?? "",
+  set: (value) => setStatus(String(value)),
+});
+
+const priorityModel = computed({
+  get: () => ticket.value?.priority ?? "",
+  set: (value) => setPriority(String(value)),
+});
 </script>
 
 <template>
@@ -842,15 +857,15 @@ const descriptionUpdated = computed(() => {
                         <UIcon name="i-akar-icons-attach" class="size-4 mt-1.5 text-black/50 hover:text-black" />
                         <input type="file" multiple class="hidden" @change="onCommentFiles" />
                       </label>
-                      <select :value="ticket.assigned_to" @change="setAssignee(($event.target as HTMLSelectElement).value)" class="bg-black/10 outline-none">
+                      <select v-model="assigneeModel" class="bg-black/10 outline-none">
                         <option v-for="u in orgUsers" :key="u.auth_user_id" :value="u.auth_user_id">{{ u.first_name }} {{ u.last_name }}</option>
                       </select>
 
-                      <select :value="ticket.status" class="bg-black/10 outline-none" @change="setStatus(($event.target as HTMLSelectElement).value)">
+                      <select v-model="statusModel" class="bg-black/10 outline-none">
                         <option v-for="[value] in Object.entries(S)" :key="value" :value="value">{{ labelStatus(value) }}</option>
                       </select>
 
-                      <select :value="ticket.priority" class="bg-black/10 outline-none" @change="setPriority(($event.target as HTMLSelectElement).value)">
+                      <select v-model="priorityModel" class="bg-black/10 outline-none">
                         <option v-for="[value] in Object.entries(P)" :key="value" :value="value">{{ labelPriority(value) }}</option>
                       </select>
                       <UButton

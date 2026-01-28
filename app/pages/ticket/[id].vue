@@ -40,20 +40,71 @@ const patch = async (body: any) => {
   await refresh();
 };
 
+const nowIso = () => new Date().toISOString();
+
+const updateTicket = (partial: Record<string, any>) => data.value?.ticket && (data.value = { ...data.value, ticket: { ...data.value.ticket, ...partial } });
+
+const commentKeyMap = ref<Record<string, string>>({});
+
+const timelineKey = (item: any) => {
+  if (item?.__key) return item.__key;
+  if (item?.type === "comment" && item?.data?.commentId) {
+    return commentKeyMap.value[item.data.commentId] ?? `comment-${item.data.commentId}`;
+  }
+  return item?.id ?? `${item?.type}-${item?.created_at ?? ""}`;
+};
+
 const addComment = async () => {
   if (commentUploading.value) return;
   commentUploading.value = true;
 
   try {
+    const body = comment.value.trim();
+    if (!body) return;
+
+    const localId = `local-${crypto.randomUUID()}`;
+    const stableKey = `comment-${localId}`;
+    const actorId = me.value?.auth_user_id ?? me.value?.id ?? ticket.value?.created_by_user?.auth_user_id;
+    const files = [...commentFiles.value];
+
+    if (data.value?.ticket) {
+      const nextUserMap = { ...(data.value.ticket.user_map || {}) };
+      if (me.value && actorId && !nextUserMap[actorId]) nextUserMap[actorId] = me.value;
+
+      const nextTimeline = [
+        ...(data.value.ticket.timeline || []),
+        {
+          id: localId,
+          __key: stableKey,
+          type: "comment",
+          actor_id: actorId,
+          created_at: nowIso(),
+          data: { commentId: localId, message: body },
+        },
+      ];
+
+      updateTicket({ user_map: nextUserMap, timeline: nextTimeline });
+    }
+
+    comment.value = "";
+    clearCommentSelection();
+
     // 1) önce comment oluştur
     const res = await $fetch<{ ok: boolean; commentId: string }>(`${url.value}/comment`, {
       method: "POST",
-      body: { body: comment.value, attachments: [] }, // attachments artık burada değil
+      body: { body, attachments: [] }, // attachments artık burada değil
     });
+
+    const optimistic = data.value?.ticket?.timeline?.find((x: any) => x.id === localId);
+    if (optimistic) {
+      optimistic.data.commentId = res.commentId;
+      optimistic.__key = stableKey;
+    }
+    commentKeyMap.value[res.commentId] = stableKey;
 
     // 2) commentId ile upload
     const uploaded: NewAttachment[] = [];
-    for (const f of commentFiles.value) {
+    for (const f of files) {
       if (f.size > 1048576) throw new Error(`1MB üstü dosya: ${f.name}`);
       const safeName = f.name.replace(/[^\w.\-() ]+/g, "_");
       const path = `tickets/${id.value}/comments/${res.commentId}/${crypto.randomUUID()}-${safeName}`;
@@ -75,9 +126,14 @@ const addComment = async () => {
       });
     }
 
-    comment.value = "";
-    clearCommentSelection();
-    await refresh();
+    if (uploaded.length && data.value?.ticket) {
+      const nextAttachments = { ...(data.value.ticket.comment_attachments || {}) };
+      nextAttachments[res.commentId] = uploaded.map((f, i) => ({
+        ...f,
+        id: `local-${res.commentId}-${i}`,
+      }));
+      updateTicket({ comment_attachments: nextAttachments });
+    }
   } finally {
     commentUploading.value = false;
   }
@@ -111,6 +167,23 @@ const saveEdit = async (commentId: string) => {
 
 const deleteComment = async (id: string) => {
   if (!confirm("Yorumu silmek istiyor musun?")) return;
+  const targetId = String(id);
+  if (data.value?.ticket) {
+    const nextTimeline = (data.value.ticket.timeline || []).filter((x: any) => {
+      if (x.type !== "comment") return true;
+      const commentId = x.data?.commentId ?? x.id;
+      return String(commentId) !== targetId && String(x.id) !== targetId;
+    });
+
+    const nextAttachments = { ...(data.value.ticket.comment_attachments || {}) };
+    if (nextAttachments[id]) delete nextAttachments[id];
+    if (nextAttachments[targetId]) delete nextAttachments[targetId];
+
+    updateTicket({ timeline: nextTimeline, comment_attachments: nextAttachments });
+  }
+  if (commentKeyMap.value[id]) delete commentKeyMap.value[id];
+  if (commentKeyMap.value[targetId]) delete commentKeyMap.value[targetId];
+
   await $fetch(`${url.value}/comment/${id}`, { method: "DELETE" });
   await refresh();
 };
@@ -486,160 +559,162 @@ const descriptionUpdated = computed(() => {
                 </div>
               </article>
               <!-- Timeline  -->
-              <div v-for="(item, i) in ticket.timeline.filter((x: any) => !['comment_updated', 'updated', 'created'].includes(x.type))" :key="item.id">
-                <div v-if="i !== ticket.timeline.length" class="w-px h-5 border-r border-black/15 pl-16"></div>
-                <!-- Comment -->
-                <article v-if="item.type === `comment`" class="flex space-x-3">
-                  <UAvatar
-                    :src="avatarUrl(ticket.user_map?.[item.actor_id]?.avatar_path)"
-                    :alt="`${ticket.user_map?.[item.actor_id]?.first_name} ${ticket.user_map?.[item.actor_id]?.last_name}`"
-                    size="xs"
-                    class="mt-1 border border-black/10"
-                  />
-
-                  <div class="flex-1 rounded-lg bg-zinc-50/40 border border-black/15 overflow-auto">
-                    <header class="bg-black/5 px-3 py-2 flex border-b border-black/10 items-center justify-between gap-2">
-                      <p class="space-x-2">
-                        <span class="font-semibold">{{ ticket.user_map?.[item.actor_id]?.first_name }} {{ ticket.user_map?.[item.actor_id]?.last_name }}</span>
-                        <span class="text-black/40">
-                          <span><NuxtTime locale="tr-TR" :datetime="item.created_at" relative /></span>
-                          <span v-if="commentUpdatedMap?.[item.data.commentId]?.from"> • </span>
-                          <UPopover mode="hover" v-if="commentUpdatedMap?.[item.data.commentId]?.from">
-                            <template #content>
-                              <div class="space-y-1 p-3 text-[11px]">
-                                <p class="whitespace-pre-wrap">{{ commentUpdatedMap?.[item.data.commentId]?.from }}</p>
-                                <NuxtTime
-                                  v-if="commentUpdatedMap?.[item.data.commentId]?.updatedAt"
-                                  locale="tr-TR"
-                                  class="text-black/40"
-                                  :datetime="commentUpdatedMap?.[item.data.commentId]?.updatedAt || item.created_at"
-                                  relative
-                                />
-                              </div>
-                            </template>
-                            <span class="underline cursor-pointer">düzenlendi</span>
-                          </UPopover>
-                        </span>
-                      </p>
-
-                      <UDropdownMenu :items="commentMenuItems(item.data.commentId, item.data.message)" :content="{ align: 'end', side: 'bottom', sideOffset: 6 }" size="xs">
-                        <UButton icon="i-akar-icons-more-horizontal" variant="ghost" color="neutral" size="xs" />
-                      </UDropdownMenu>
-                    </header>
-
-                    <div v-if="editingId === item.data.commentId">
-                      <UTextarea v-model="editingBody" autoresize size="xs" class="w-full" variant="none" :ui="{ base: 'p-3' }" />
-                      <div class="flex justify-end gap-2 p-3 pt-0">
-                        <button class="underline" @click="cancelEdit">İptal</button>
-                        <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" @click="saveEdit(item.data.commentId)">Kaydet</button>
-                      </div>
-                    </div>
-
-                    <div v-else class="whitespace-pre-wrap p-3">
-                      {{ item.data.message }}
-
-                      <!-- yorum dosyaları -->
-                      <div v-if="ticket.comment_attachments?.[item.data.commentId]?.length" class="mt-3 flex flex-wrap gap-2">
-                        <a
-                          :href="downloadUrl(f.path)"
-                          target="_blank"
-                          rel="noreferrer"
-                          v-for="f in ticket.comment_attachments[item.data.commentId]"
-                          :key="f.id"
-                          class="flex gap-2 border py-1 pl-2 px-1.5 rounded-full border-black/15 items-center hover:bg-black/5 transition"
-                        >
-                          <span class="inline-flex items-center gap-1">
-                            <UIcon name="i-akar-icons-file" class="size-2.5" />
-                            <span class="mt-px text-[11px] truncate max-w-80">
-                              {{ f.name }}
-                            </span>
-                          </span>
-                          <button
-                            type="button"
-                            @click.stop.prevent="deleteCommentAttachment(f.id, item.data.commentId)"
-                            class="bg-black/10 cursor-pointer hover:bg-black/15 transition rounded-full size-3.5 flex items-center justify-center"
-                          >
-                            <UIcon class="size-2.5 text-black/40" name="i-akar-icons-x-small" />
-                          </button>
-                        </a>
-                      </div>
-                    </div>
-                  </div>
-                </article>
-                <!-- Status -->
-                <div v-if="item.type === `status_changed`" class="ml-13.5 inline-flex py-0.5 text-[11px] items-center gap-1.5">
-                  <div
-                    class="size-5 rounded-full flex items-center justify-center"
-                    :class="
-                      item.data?.to === 'closed'
-                        ? '  bg-purple-600'
-                        : item.data?.to === 'resolved'
-                          ? '  bg-emerald-600'
-                          : item.data?.to === 'in_progress'
-                            ? '  bg-amber-600'
-                            : '  bg-green-600'
-                    "
-                  >
-                    <UIcon
-                      :name="
-                        item.data?.to === 'closed'
-                          ? 'i-akar-icons-circle-check'
-                          : item.data?.to === 'in_progress'
-                            ? 'i-akar-icons-circle-alert'
-                            : item.data?.to === 'resolved'
-                              ? 'i-akar-icons-circle-fill'
-                              : 'i-akar-icons-circle'
-                      "
-                      class="size-3 text-white"
+              <TransitionGroup name="timeline" tag="div">
+                <div v-for="(item, i) in ticket.timeline.filter((x: any) => !['comment_updated', 'updated', 'created'].includes(x.type))" :key="timelineKey(item)">
+                  <div v-if="i !== ticket.timeline.length" class="w-px h-5 border-r border-black/15 pl-16"></div>
+                  <!-- Comment -->
+                  <article v-if="item.type === `comment`" class="flex space-x-3">
+                    <UAvatar
+                      :src="avatarUrl(ticket.user_map?.[item.actor_id]?.avatar_path)"
+                      :alt="`${ticket.user_map?.[item.actor_id]?.first_name} ${ticket.user_map?.[item.actor_id]?.last_name}`"
+                      size="xs"
+                      class="mt-1 border border-black/10"
                     />
-                  </div>
-                  <span class="font-bold"> {{ ticket.user_map?.[item.actor_id]?.first_name }} </span> durumu
-                  <UTooltip :delay-duration="0">
-                    <template #content>
-                      <NuxtTime locale="tr-TR" :datetime="item.created_at" relative />
-                    </template>
-                    <span class="font-semibold underline cursor-pointer">{{ labelStatus(item.data.to) }}</span>
-                  </UTooltip>
-                  olarak güncelledi
-                </div>
-                <!-- Assignee -->
-                <div v-if="item.type === `assignee_changed`" class="ml-13.5 inline-flex py-0.5 text-[11px] items-center gap-1.5">
-                  <div class="size-5 bg-black/15 rounded-full flex items-center justify-center"><UIcon name="i-akar-icons-person" class="size-3 text-black/50" /></div>
-                  <span class="font-bold"> {{ ticket.user_map?.[item.actor_id]?.first_name }} </span> sorumluyu
-                  <UTooltip :delay-duration="0">
-                    <template #content>
-                      <NuxtTime locale="tr-TR" :datetime="item.created_at" relative />
-                    </template>
-                    <span class="font-semibold underline cursor-pointer">{{ ticket.user_map?.[item.data.to]?.first_name }} {{ ticket.user_map?.[item.data.to]?.last_name }}</span>
-                  </UTooltip>
-                  olarak güncelledi
-                </div>
-                <!-- Priority -->
-                <div v-if="item.type === `priority_changed`" class="ml-13.5 inline-flex py-0.5 text-[11px] items-center gap-1.5">
-                  <div class="size-5 bg-black/15 rounded-full flex items-center justify-center"><UIcon name="i-akar-icons-pointing-up" class="size-3 text-black/50" /></div>
-                  <span class="font-bold"> {{ ticket.user_map?.[item.actor_id]?.first_name }} </span> önceliği
-                  <p
-                    class="inline-flex items-center px-1.5 py-px rounded-full border"
-                    :class="
-                      item.data?.to === 'urgent'
-                        ? 'text-red-700 bg-red-200 border-red-500'
-                        : item.data?.to === 'high'
-                          ? 'text-orange-700 bg-orange-200 border-orange-500'
-                          : item.data?.to === 'medium'
-                            ? 'text-blue-700 bg-blue-200 border-blue-500'
-                            : 'text-slate-700 bg-slate-200 border-slate-500'
-                    "
-                  >
+
+                    <div class="flex-1 rounded-lg bg-zinc-50/40 border border-black/15 overflow-auto">
+                      <header class="bg-black/5 px-3 py-2 flex border-b border-black/10 items-center justify-between gap-2">
+                        <p class="space-x-2">
+                          <span class="font-semibold">{{ ticket.user_map?.[item.actor_id]?.first_name }} {{ ticket.user_map?.[item.actor_id]?.last_name }}</span>
+                          <span class="text-black/40">
+                            <span><NuxtTime locale="tr-TR" :datetime="item.created_at" relative /></span>
+                            <span v-if="commentUpdatedMap?.[item.data.commentId]?.from"> • </span>
+                            <UPopover mode="hover" v-if="commentUpdatedMap?.[item.data.commentId]?.from">
+                              <template #content>
+                                <div class="space-y-1 p-3 text-[11px]">
+                                  <p class="whitespace-pre-wrap">{{ commentUpdatedMap?.[item.data.commentId]?.from }}</p>
+                                  <NuxtTime
+                                    v-if="commentUpdatedMap?.[item.data.commentId]?.updatedAt"
+                                    locale="tr-TR"
+                                    class="text-black/40"
+                                    :datetime="commentUpdatedMap?.[item.data.commentId]?.updatedAt || item.created_at"
+                                    relative
+                                  />
+                                </div>
+                              </template>
+                              <span class="underline cursor-pointer">düzenlendi</span>
+                            </UPopover>
+                          </span>
+                        </p>
+
+                        <UDropdownMenu :items="commentMenuItems(item.data.commentId, item.data.message)" :content="{ align: 'end', side: 'bottom', sideOffset: 6 }" size="xs">
+                          <UButton icon="i-akar-icons-more-horizontal" variant="ghost" color="neutral" size="xs" />
+                        </UDropdownMenu>
+                      </header>
+
+                      <div v-if="editingId === item.data.commentId">
+                        <UTextarea v-model="editingBody" autoresize size="xs" class="w-full" variant="none" :ui="{ base: 'p-3' }" />
+                        <div class="flex justify-end gap-2 p-3 pt-0">
+                          <button class="underline" @click="cancelEdit">İptal</button>
+                          <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" @click="saveEdit(item.data.commentId)">Kaydet</button>
+                        </div>
+                      </div>
+
+                      <div v-else class="whitespace-pre-wrap p-3">
+                        {{ item.data.message }}
+
+                        <!-- yorum dosyaları -->
+                        <div v-if="ticket.comment_attachments?.[item.data.commentId]?.length" class="mt-3 flex flex-wrap gap-2">
+                          <a
+                            :href="downloadUrl(f.path)"
+                            target="_blank"
+                            rel="noreferrer"
+                            v-for="f in ticket.comment_attachments[item.data.commentId]"
+                            :key="f.id"
+                            class="flex gap-2 border py-1 pl-2 px-1.5 rounded-full border-black/15 items-center hover:bg-black/5 transition"
+                          >
+                            <span class="inline-flex items-center gap-1">
+                              <UIcon name="i-akar-icons-file" class="size-2.5" />
+                              <span class="mt-px text-[11px] truncate max-w-80">
+                                {{ f.name }}
+                              </span>
+                            </span>
+                            <button
+                              type="button"
+                              @click.stop.prevent="deleteCommentAttachment(f.id, item.data.commentId)"
+                              class="bg-black/10 cursor-pointer hover:bg-black/15 transition rounded-full size-3.5 flex items-center justify-center"
+                            >
+                              <UIcon class="size-2.5 text-black/40" name="i-akar-icons-x-small" />
+                            </button>
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  </article>
+                  <!-- Status -->
+                  <div v-if="item.type === `status_changed`" class="ml-13.5 inline-flex py-0.5 text-[11px] items-center gap-1.5">
+                    <div
+                      class="size-5 rounded-full flex items-center justify-center"
+                      :class="
+                        item.data?.to === 'closed'
+                          ? '  bg-purple-600'
+                          : item.data?.to === 'resolved'
+                            ? '  bg-emerald-600'
+                            : item.data?.to === 'in_progress'
+                              ? '  bg-amber-600'
+                              : '  bg-green-600'
+                      "
+                    >
+                      <UIcon
+                        :name="
+                          item.data?.to === 'closed'
+                            ? 'i-akar-icons-circle-check'
+                            : item.data?.to === 'in_progress'
+                              ? 'i-akar-icons-circle-alert'
+                              : item.data?.to === 'resolved'
+                                ? 'i-akar-icons-circle-fill'
+                                : 'i-akar-icons-circle'
+                        "
+                        class="size-3 text-white"
+                      />
+                    </div>
+                    <span class="font-bold"> {{ ticket.user_map?.[item.actor_id]?.first_name }} </span> durumu
                     <UTooltip :delay-duration="0">
                       <template #content>
                         <NuxtTime locale="tr-TR" :datetime="item.created_at" relative />
                       </template>
-                      <span class="tracking-wide font-semibold top-px relative text-[10px] cursor-pointer"> {{ labelPriority(item.data.to) }}</span>
+                      <span class="font-semibold underline cursor-pointer">{{ labelStatus(item.data.to) }}</span>
                     </UTooltip>
-                  </p>
-                  olarak güncelledi
+                    olarak güncelledi
+                  </div>
+                  <!-- Assignee -->
+                  <div v-if="item.type === `assignee_changed`" class="ml-13.5 inline-flex py-0.5 text-[11px] items-center gap-1.5">
+                    <div class="size-5 bg-black/15 rounded-full flex items-center justify-center"><UIcon name="i-akar-icons-person" class="size-3 text-black/50" /></div>
+                    <span class="font-bold"> {{ ticket.user_map?.[item.actor_id]?.first_name }} </span> sorumluyu
+                    <UTooltip :delay-duration="0">
+                      <template #content>
+                        <NuxtTime locale="tr-TR" :datetime="item.created_at" relative />
+                      </template>
+                      <span class="font-semibold underline cursor-pointer">{{ ticket.user_map?.[item.data.to]?.first_name }} {{ ticket.user_map?.[item.data.to]?.last_name }}</span>
+                    </UTooltip>
+                    olarak güncelledi
+                  </div>
+                  <!-- Priority -->
+                  <div v-if="item.type === `priority_changed`" class="ml-13.5 inline-flex py-0.5 text-[11px] items-center gap-1.5">
+                    <div class="size-5 bg-black/15 rounded-full flex items-center justify-center"><UIcon name="i-akar-icons-pointing-up" class="size-3 text-black/50" /></div>
+                    <span class="font-bold"> {{ ticket.user_map?.[item.actor_id]?.first_name }} </span> önceliği
+                    <p
+                      class="inline-flex items-center px-1.5 py-px rounded-full border"
+                      :class="
+                        item.data?.to === 'urgent'
+                          ? 'text-red-700 bg-red-200 border-red-500'
+                          : item.data?.to === 'high'
+                            ? 'text-orange-700 bg-orange-200 border-orange-500'
+                            : item.data?.to === 'medium'
+                              ? 'text-blue-700 bg-blue-200 border-blue-500'
+                              : 'text-slate-700 bg-slate-200 border-slate-500'
+                      "
+                    >
+                      <UTooltip :delay-duration="0">
+                        <template #content>
+                          <NuxtTime locale="tr-TR" :datetime="item.created_at" relative />
+                        </template>
+                        <span class="tracking-wide font-semibold top-px relative text-[10px] cursor-pointer"> {{ labelPriority(item.data.to) }}</span>
+                      </UTooltip>
+                    </p>
+                    olarak güncelledi
+                  </div>
                 </div>
-              </div>
+              </TransitionGroup>
             </section>
             <!-- Add Comment -->
             <section class="flex space-x-3">
@@ -807,3 +882,17 @@ const descriptionUpdated = computed(() => {
     </Transition>
   </section>
 </template>
+
+<style scoped>
+.timeline-enter-active,
+.timeline-leave-active,
+.timeline-move {
+  transition: all 0.2s ease;
+}
+
+.timeline-enter-from,
+.timeline-leave-to {
+  opacity: 0;
+  transform: translateY(6px);
+}
+</style>

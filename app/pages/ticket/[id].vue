@@ -621,7 +621,7 @@ const priorityModel = computed({
                   :src="avatarUrl(ticket.created_by_user?.avatar_path)"
                   :alt="`${ticket.created_by_user?.first_name} ${ticket.created_by_user?.last_name}`"
                   size="xs"
-                  class="mt-1 border border-black/10"
+                  class="mt-2 border border-black/10"
                 />
                 <div class="flex-1 border border-black/15 bg-zinc-50/40 rounded-lg overflow-auto">
                   <header class="bg-black/5 px-3 py-2 flex border-b border-black/10 items-center justify-between gap-2">
@@ -670,7 +670,7 @@ const priorityModel = computed({
                       :src="avatarUrl(ticket.user_map?.[item.actor_id]?.avatar_path)"
                       :alt="`${ticket.user_map?.[item.actor_id]?.first_name} ${ticket.user_map?.[item.actor_id]?.last_name}`"
                       size="xs"
-                      class="mt-1 border border-black/10"
+                      class="mt-2 border border-black/10"
                     />
 
                     <div class="flex-1 rounded-lg bg-zinc-50/40 border border-black/15 overflow-auto">
@@ -820,8 +820,8 @@ const priorityModel = computed({
             </section>
             <!-- Add Comment -->
             <section class="flex space-x-3">
-              <UAvatar :src="avatarUrl(me?.avatar_path)" :alt="`${me?.first_name} ${me?.last_name}`" size="xs" class="mt-1 border border-black/15" />
-              <div class="flex-1 flex flex-col space-y-2 pt-2">
+              <UAvatar :src="avatarUrl(me?.avatar_path)" :alt="`${me?.first_name} ${me?.last_name}`" size="xs" class="mt-2 border border-black/10" />
+              <div class="flex-1 flex flex-col space-y-2 pt-3.5">
                 <p class="font-semibold">Yorum yaz</p>
 
                 <div class="border border-black/15 p-3 rounded-lg bg-zinc-50/40 overflow-auto">

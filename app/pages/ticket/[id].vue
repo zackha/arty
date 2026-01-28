@@ -882,12 +882,27 @@ const priorityModel = computed({
             </section>
           </main>
           <aside class="w-2/5 flex flex-col sticky top-6 self-start">
-            <dl class="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 pb-3">
-              <h2 class="font-semibold">Talebi Açan</h2>
-              <dd>{{ ticket.created_by_user.first_name }} {{ ticket.created_by_user.last_name }}</dd>
-
+            <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 pb-3">
               <h2 class="font-semibold">Sorumlu</h2>
-              <dd>{{ ticket.assigned_to_user.first_name }} {{ ticket.assigned_to_user.last_name }}</dd>
+              <dd>
+                <select v-model="assigneeModel" class="bg-black/10 outline-none">
+                  <option v-for="u in orgUsers" :key="u.auth_user_id" :value="u.auth_user_id">{{ u.first_name }} {{ u.last_name }}</option>
+                </select>
+              </dd>
+
+              <h2 class="font-semibold">Durum</h2>
+              <dd>
+                <select v-model="statusModel" class="bg-black/10 outline-none">
+                  <option v-for="[value] in Object.entries(S)" :key="value" :value="value">{{ labelStatus(value) }}</option>
+                </select>
+              </dd>
+
+              <h2 class="font-semibold">Öncelik</h2>
+              <dd>
+                <select v-model="priorityModel" class="bg-black/10 outline-none">
+                  <option v-for="[value] in Object.entries(P)" :key="value" :value="value">{{ labelPriority(value) }}</option>
+                </select>
+              </dd>
 
               <h2 class="font-semibold">Departman</h2>
               <dd>Finans</dd>
@@ -895,17 +910,7 @@ const priorityModel = computed({
               <h2 class="font-semibold">Etiketler</h2>
               <dd>fiyat, rakip, analiz, strateji</dd>
             </dl>
-            <select v-model="assigneeModel" class="bg-black/10 outline-none mb-2">
-              <option v-for="u in orgUsers" :key="u.auth_user_id" :value="u.auth_user_id">{{ u.first_name }} {{ u.last_name }}</option>
-            </select>
 
-            <select v-model="statusModel" class="bg-black/10 outline-none mb-2">
-              <option v-for="[value] in Object.entries(S)" :key="value" :value="value">{{ labelStatus(value) }}</option>
-            </select>
-
-            <select v-model="priorityModel" class="bg-black/10 outline-none mb-2">
-              <option v-for="[value] in Object.entries(P)" :key="value" :value="value">{{ labelPriority(value) }}</option>
-            </select>
             <section class="flex flex-col py-3 border-t border-black/10">
               <header class="flex items-center justify-between">
                 <h2 class="font-semibold">Ekler</h2>

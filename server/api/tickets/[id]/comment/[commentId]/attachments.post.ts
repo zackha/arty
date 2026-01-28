@@ -40,8 +40,8 @@ export default defineEventHandler(async (event) => {
     mime: f.mime ?? null,
   }));
 
-  const { error } = await a.from("ticket_comment_attachments").insert(rows);
+  const { data: inserted, error } = await a.from("ticket_comment_attachments").insert(rows).select("id,path,name,size,mime");
   if (error) throw bad(400, error.message);
 
-  return { ok: true };
+  return { ok: true, attachments: inserted ?? [] };
 });

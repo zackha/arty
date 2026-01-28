@@ -66,6 +66,13 @@ const addComment = async () => {
     const stableKey = `comment-${localId}`;
     const actorId = me.value?.auth_user_id ?? me.value?.id ?? ticket.value?.created_by_user?.auth_user_id;
     const files = [...commentFiles.value];
+    const localAttachments = files.map((f, i) => ({
+      id: `local-${localId}-${i}`,
+      name: f.name,
+      size: f.size,
+      mime: f.type || undefined,
+      url: URL.createObjectURL(f),
+    }));
 
     if (data.value?.ticket) {
       const nextUserMap = { ...(data.value.ticket.user_map || {}) };
@@ -83,7 +90,10 @@ const addComment = async () => {
         },
       ];
 
-      updateTicket({ user_map: nextUserMap, timeline: nextTimeline });
+      const nextAttachments = { ...(data.value.ticket.comment_attachments || {}) };
+      if (localAttachments.length) nextAttachments[localId] = localAttachments;
+
+      updateTicket({ user_map: nextUserMap, timeline: nextTimeline, comment_attachments: nextAttachments });
     }
 
     comment.value = "";
@@ -102,6 +112,13 @@ const addComment = async () => {
     }
     commentKeyMap.value[res.commentId] = stableKey;
 
+    if (data.value?.ticket?.comment_attachments?.[localId]) {
+      const nextAttachments = { ...(data.value.ticket.comment_attachments || {}) };
+      nextAttachments[res.commentId] = nextAttachments[localId];
+      delete nextAttachments[localId];
+      updateTicket({ comment_attachments: nextAttachments });
+    }
+
     // 2) commentId ile upload
     const uploaded: NewAttachment[] = [];
     for (const f of files) {
@@ -119,21 +136,24 @@ const addComment = async () => {
     }
 
     // 3) DB’ye bağla
+    let serverAttachments: any[] = [];
     if (uploaded.length) {
-      await $fetch(`${url.value}/comment/${res.commentId}/attachments`, {
+      const r = await $fetch<{ ok: boolean; attachments: any[] }>(`${url.value}/comment/${res.commentId}/attachments`, {
         method: "POST",
         body: { attachments: uploaded },
       });
+      serverAttachments = r.attachments || [];
     }
 
-    if (uploaded.length && data.value?.ticket) {
+    if (localAttachments.length && data.value?.ticket) {
       const nextAttachments = { ...(data.value.ticket.comment_attachments || {}) };
-      nextAttachments[res.commentId] = uploaded.map((f, i) => ({
-        ...f,
-        id: `local-${res.commentId}-${i}`,
-      }));
+      const current = nextAttachments[res.commentId] || [];
+      const keep = new Set(current.map((a: any) => `${a?.name ?? ""}::${a?.size ?? ""}`));
+      nextAttachments[res.commentId] = serverAttachments.filter((a: any) => keep.has(`${a?.name ?? ""}::${a?.size ?? ""}`));
       updateTicket({ comment_attachments: nextAttachments });
     }
+
+    for (const a of localAttachments) if (a.url) URL.revokeObjectURL(a.url);
   } finally {
     commentUploading.value = false;
   }
@@ -381,10 +401,19 @@ const clearCommentSelection = () => {
   commentFiles.value = [];
 };
 
-const deleteCommentAttachment = async (attachmentId: string, commentId: string) => {
+const deleteCommentAttachment = async (attachment: any, commentId: string) => {
   if (!confirm("Dosyayı silmek istiyor musun?")) return;
-  await $fetch(`${url.value}/comment/${commentId}/${attachmentId}`, { method: "DELETE" });
-  await refresh();
+  const isLocal = !attachment?.path || String(attachment?.id || "").startsWith("local-");
+  if (attachment?.url) URL.revokeObjectURL(attachment.url);
+  if (data.value?.ticket?.comment_attachments?.[commentId]) {
+    const next = { ...(data.value.ticket.comment_attachments || {}) };
+    next[commentId] = (next[commentId] || []).filter((x: any) => x.id !== attachment.id);
+    updateTicket({ comment_attachments: next });
+  }
+
+  if (!isLocal) {
+    await $fetch(`${url.value}/comment/${commentId}/${attachment.id}`, { method: "DELETE" });
+  }
 };
 
 const commentUpdatedMap = computed(() => {
@@ -614,7 +643,7 @@ const descriptionUpdated = computed(() => {
                         <!-- yorum dosyaları -->
                         <div v-if="ticket.comment_attachments?.[item.data.commentId]?.length" class="mt-3 flex flex-wrap gap-2">
                           <a
-                            :href="downloadUrl(f.path)"
+                            :href="f.url ?? downloadUrl(f.path)"
                             target="_blank"
                             rel="noreferrer"
                             v-for="f in ticket.comment_attachments[item.data.commentId]"
@@ -629,7 +658,7 @@ const descriptionUpdated = computed(() => {
                             </span>
                             <button
                               type="button"
-                              @click.stop.prevent="deleteCommentAttachment(f.id, item.data.commentId)"
+                              @click.stop.prevent="deleteCommentAttachment(f, item.data.commentId)"
                               class="bg-black/10 cursor-pointer hover:bg-black/15 transition rounded-full size-3.5 flex items-center justify-center"
                             >
                               <UIcon class="size-2.5 text-black/40" name="i-akar-icons-x-small" />

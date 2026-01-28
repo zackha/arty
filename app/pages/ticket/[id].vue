@@ -201,7 +201,9 @@ const setAssignee = async (assignedTo: string) => {
   const from = ticket.value.assigned_to;
   const actorId = me.value?.auth_user_id ?? me.value?.id ?? ticket.value?.created_by_user?.auth_user_id;
   const assignedUser = orgUsers.value.find((u: any) => u.auth_user_id === assignedTo) ?? ticket.value.assigned_to_user;
-  updateTicket({ assigned_to: assignedTo, assigned_to_user: assignedUser });
+  const nextUserMap = { ...(ticket.value.user_map || {}) };
+  if (assignedUser?.auth_user_id && !nextUserMap[assignedUser.auth_user_id]) nextUserMap[assignedUser.auth_user_id] = assignedUser;
+  updateTicket({ assigned_to: assignedTo, assigned_to_user: assignedUser, user_map: nextUserMap });
   pushTimeline({
     id: `local-${crypto.randomUUID()}`,
     __key: `assignee-${crypto.randomUUID()}`,

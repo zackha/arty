@@ -8,6 +8,10 @@ const url = computed(() => `/api/tickets/${id.value}`);
 const { data, refresh } = useLazyFetch<{ ticket: any }>(() => url.value);
 const ticket = computed(() => data.value?.ticket ?? null);
 
+useSeoMeta({
+  title: computed(() => (ticket.value ? ticket.value.title : "")),
+});
+
 const { data: orgData } = useLazyFetch<any>("/api/org");
 const orgUsers = computed(() => orgData.value?.users ?? []);
 
@@ -116,6 +120,33 @@ const editDescription = ref("");
 
 const isEditingDescription = ref(false);
 const isTitleFocused = ref(false);
+
+const descriptionMenuItems = computed(() => [
+  [
+    {
+      label: "Düzenle",
+      icon: "i-akar-icons-pencil",
+      disabled: isEditingDescription.value,
+      onSelect: () => startEditDescription(),
+    },
+  ],
+]);
+
+const commentMenuItems = (commentId: string, message: string) => [
+  [
+    {
+      label: "Düzenle",
+      icon: "i-akar-icons-pencil",
+      onSelect: () => startEdit(commentId, message),
+    },
+    {
+      label: "Sil",
+      icon: "i-akar-icons-trash-can",
+      color: "error" as const,
+      onSelect: () => deleteComment(commentId),
+    },
+  ],
+];
 
 watchEffect(() => {
   if (!ticket.value) return;
@@ -435,19 +466,21 @@ const descriptionUpdated = computed(() => {
                         </UPopover>
                       </span>
                     </p>
-                    <button v-if="!isEditingDescription" class="underline items-end" @click="startEditDescription">Düzenle</button>
+                    <UDropdownMenu :items="descriptionMenuItems" :content="{ align: 'end', side: 'bottom', sideOffset: 6 }" size="xs">
+                      <UButton icon="i-akar-icons-more-horizontal" variant="ghost" color="neutral" size="xs" />
+                    </UDropdownMenu>
                   </header>
-                  <div class="p-3 space-y-2">
+                  <div class="space-y-2">
                     <template v-if="isEditingDescription">
-                      <textarea v-model="editDescription" rows="5" class="w-full outline-none border p-2 bg-transparent" />
-                      <div class="flex justify-end gap-2">
+                      <UTextarea v-model="editDescription" autoresize size="xs" class="w-full" variant="none" :ui="{ base: 'p-3' }" />
+                      <div class="flex justify-end gap-2 p-3 pt-0">
                         <button class="underline" @click="cancelEditDescription">İptal</button>
                         <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" @click="saveDescription">Kaydet</button>
                       </div>
                     </template>
 
                     <template v-else>
-                      <p class="whitespace-pre-wrap">{{ ticket.description }}</p>
+                      <p class="whitespace-pre-wrap p-3">{{ ticket.description }}</p>
                     </template>
                   </div>
                 </div>
@@ -489,15 +522,14 @@ const descriptionUpdated = computed(() => {
                         </span>
                       </p>
 
-                      <div class="flex items-center gap-2">
-                        <button class="underline" @click="startEdit(item.data.commentId, item.data.message)">Düzenle</button>
-                        <button class="underline" @click="deleteComment(item.data.commentId)">Sil</button>
-                      </div>
+                      <UDropdownMenu :items="commentMenuItems(item.data.commentId, item.data.message)" :content="{ align: 'end', side: 'bottom', sideOffset: 6 }" size="xs">
+                        <UButton icon="i-akar-icons-more-horizontal" variant="ghost" color="neutral" size="xs" />
+                      </UDropdownMenu>
                     </header>
 
-                    <div v-if="editingId === item.data.commentId" class="p-3 space-y-2">
-                      <textarea v-model="editingBody" rows="3" class="outline-none border p-2 w-full" />
-                      <div class="flex justify-end gap-2">
+                    <div v-if="editingId === item.data.commentId">
+                      <UTextarea v-model="editingBody" autoresize size="xs" class="w-full" variant="none" :ui="{ base: 'p-3' }" />
+                      <div class="flex justify-end gap-2 p-3 pt-0">
                         <button class="underline" @click="cancelEdit">İptal</button>
                         <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" @click="saveEdit(item.data.commentId)">Kaydet</button>
                       </div>
@@ -507,11 +539,29 @@ const descriptionUpdated = computed(() => {
                       {{ item.data.message }}
 
                       <!-- yorum dosyaları -->
-                      <div v-if="ticket.comment_attachments?.[item.data.commentId]?.length" class="mt-3 space-y-2">
-                        <div v-for="f in ticket.comment_attachments[item.data.commentId]" :key="f.id" class="flex items-center justify-between gap-2">
-                          <a class="underline flex-1" :href="downloadUrl(f.path)" target="_blank" rel="noreferrer"> {{ f.name }} ({{ Math.ceil(f.size / 1024) }} KB) </a>
-                          <button class="underline" @click="deleteCommentAttachment(f.id, item.data.commentId)">Sil</button>
-                        </div>
+                      <div v-if="ticket.comment_attachments?.[item.data.commentId]?.length" class="mt-3 flex flex-wrap gap-2">
+                        <a
+                          :href="downloadUrl(f.path)"
+                          target="_blank"
+                          rel="noreferrer"
+                          v-for="f in ticket.comment_attachments[item.data.commentId]"
+                          :key="f.id"
+                          class="flex gap-2 border py-1 pl-2 px-1.5 rounded-full border-black/15 items-center hover:bg-black/5 transition"
+                        >
+                          <span class="inline-flex items-center gap-1">
+                            <UIcon name="i-akar-icons-file" class="size-2.5" />
+                            <span class="mt-px text-[11px] truncate max-w-80">
+                              {{ f.name }}
+                            </span>
+                          </span>
+                          <button
+                            type="button"
+                            @click.stop.prevent="deleteCommentAttachment(f.id, item.data.commentId)"
+                            class="bg-black/10 cursor-pointer hover:bg-black/15 transition rounded-full size-3.5 flex items-center justify-center"
+                          >
+                            <UIcon class="size-2.5 text-black/40" name="i-akar-icons-x-small" />
+                          </button>
+                        </a>
                       </div>
                     </div>
                   </div>
@@ -593,31 +643,53 @@ const descriptionUpdated = computed(() => {
             </section>
             <!-- Add Comment -->
             <section class="flex space-x-3">
-              <UAvatar :src="avatarUrl(me?.avatar_path)" :alt="`${me?.first_name} ${me?.last_name}`" size="xs" class="mt-1" />
+              <UAvatar :src="avatarUrl(me?.avatar_path)" :alt="`${me?.first_name} ${me?.last_name}`" size="xs" class="mt-1 border border-black/15" />
               <div class="flex-1 flex flex-col space-y-2 pt-2">
-                <p>Yorum ekle</p>
+                <p class="font-semibold">Yorum yaz</p>
 
-                <textarea v-model="comment" rows="3" class="outline-none border p-2" />
-
-                <!-- Seçilen yorum dosyaları -->
-                <div v-if="commentFiles.length" class="text-black/60 space-y-2">
-                  <p class="text-black/50">Seçilen dosyalar</p>
-
-                  <div v-for="(f, i) in commentFiles" :key="`${f.name}-${f.size}-${i}`" class="flex items-center justify-between gap-2">
-                    <p class="flex-1">
-                      {{ f.name }} ({{ Math.ceil(f.size / 1024) }} KB)
-                      <span v-if="f.size > 1048576" class="text-red-600"> - 1MB üstü</span>
-                    </p>
-                    <button class="underline" @click="removeSelectedCommentFile(i)">Kaldır</button>
-                  </div>
-                </div>
-
-                <div class="space-x-2 flex justify-end items-center">
-                  <label class="underline cursor-pointer">
-                    Dosya seç
-                    <input type="file" multiple class="hidden" @change="onCommentFiles" />
-                  </label>
-
+                <div class="border border-black/15 p-3 rounded-lg bg-zinc-50/40 overflow-auto">
+                  <UTextarea
+                    v-model="comment"
+                    placeholder="ek bilgi, güncelleme veya not paylaşın..."
+                    :rows="3"
+                    autoresize
+                    size="xs"
+                    variant="none"
+                    :ui="{ base: 'p-0 placeholder:text-black/30' }"
+                    class="w-full"
+                  />
+                  <div class="flex items-end">
+                    <!-- Seçilen yorum dosyaları -->
+                    <div class="text-black/60 flex-1 w-full space-y-2">
+                      <div class="flex flex-wrap gap-2">
+                        <div
+                          v-for="(f, i) in commentFiles"
+                          :key="`${f.name}-${f.size}-${i}`"
+                          class="flex gap-2 border py-1 pl-2 px-1.5 rounded-full border-black/15 items-center hover:bg-black/5 transition"
+                        >
+                          <span class="inline-flex items-center gap-1">
+                            <UIcon name="i-akar-icons-file" class="size-2.5" />
+                            <span class="mt-px text-[11px] truncate max-w-60">
+                              {{ f.name }}
+                            </span>
+                            <span v-if="f.size > 1048576" class="text-[11px] truncate text-red-600">(1MB üstü)</span>
+                          </span>
+                          <button
+                            type="button"
+                            @click.stop.prevent="removeSelectedCommentFile(i)"
+                            class="bg-black/10 cursor-pointer hover:bg-black/15 transition rounded-full size-3.5 flex items-center justify-center"
+                          >
+                            <UIcon class="size-2.5 text-black/40" name="i-akar-icons-x-small" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                    <div class="space-x-4 flex justify-end items-center">
+                      <label class="cursor-pointer">
+                        <UIcon name="i-akar-icons-attach" class="size-4 mt-1.5 text-black/50 hover:text-black" />
+                        <input type="file" multiple class="hidden" @change="onCommentFiles" />
+                      </label>
+                      <!-- Selectors and Send Button 
                   <select :value="ticket.assigned_to" @change="setAssignee(($event.target as HTMLSelectElement).value)" class="bg-black/10 outline-none">
                     <option v-for="u in orgUsers" :key="u.auth_user_id" :value="u.auth_user_id">{{ u.first_name }} {{ u.last_name }}</option>
                   </select>
@@ -628,11 +700,19 @@ const descriptionUpdated = computed(() => {
 
                   <select :value="ticket.priority" class="bg-black/10 outline-none" @change="setPriority(($event.target as HTMLSelectElement).value)">
                     <option v-for="[value] in Object.entries(P)" :key="value" :value="value">{{ labelPriority(value) }}</option>
-                  </select>
+                  </select>-->
 
-                  <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" :disabled="commentUploading || commentFiles.some((f) => f.size > 1048576)" @click="addComment">
-                    {{ commentUploading ? "Yükleniyor..." : "Send" }}
-                  </button>
+                      <UButton
+                        icon="i-akar-icons-arrow-up"
+                        size="sm"
+                        :disabled="commentUploading || commentFiles.some((f) => f.size > 1048576) || !comment.trim().length"
+                        :loading="commentUploading"
+                        loading-icon="i-akar-icons-arrow-clockwise"
+                        @click="addComment"
+                        class="rounded-full cursor-pointer"
+                      ></UButton>
+                    </div>
+                  </div>
                 </div>
               </div>
             </section>

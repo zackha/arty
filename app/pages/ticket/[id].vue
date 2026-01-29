@@ -538,6 +538,10 @@ const priorityModel = computed({
   get: () => ticket.value?.priority ?? "",
   set: (value) => setPriority(String(value)),
 });
+
+const sendFeedback = () => {
+  window.open("mailto:zckhtln@icloud.com?subject=Raysdesk%20Geri%20Bildirim&body=Geri%20bildiriminizi%20buraya%20yazabilirsiniz.", "_blank");
+};
 </script>
 
 <template>
@@ -904,60 +908,47 @@ const priorityModel = computed({
                 </select>
               </dd>
             </dl>
-
-            <section class="flex flex-col py-3 border-t border-black/10">
+            <section v-if="ticket?.attachments?.length || newFiles.length" class="flex flex-col py-3 border-t border-black/10">
               <h2 class="font-semibold mb-2">Ekler</h2>
-
-              <label class="underline cursor-pointer" v-if="!ticket?.attachments?.length">
-                Dosya seç
-                <input type="file" multiple class="hidden" @change="onNewFiles" />
-              </label>
-
-              <div v-if="newFiles.length" class="space-y-2">
-                <div
-                  v-for="(f, i) in newFiles"
-                  :key="`${f.name}-${f.size}-${i}`"
-                  class="flex flex-nowrap items-center border border-black/10 bg-black/5 py-1 pl-1 px-2 rounded-xl justify-between gap-2"
-                  :class="f.size > 1048576 && 'bg-red-600/5 border-red-600/20'"
-                >
-                  <div class="flex items-center gap-2 truncate">
-                    <span class="bg-black/5 border border-black/5 inline-flex p-2 rounded-lg" :class="f.size > 1048576 && 'bg-red-600/10 border-red-600/10'"
-                      ><UIcon name="i-akar-icons-file" class="size-3.5"
-                    /></span>
-                    <div class="flex flex-col truncate">
-                      <div class="flex items-center truncate">
-                        <p class="truncate">{{ f.name }}</p>
-                      </div>
-                      <p class="text-[11px] text-black/40">({{ Math.ceil(f.size / 1024) }} KB)</p>
-                    </div>
-                  </div>
-                  <div class="shrink-0 inline-flex cursor-pointer bg-black/20 hover:bg-black/25 transition border border-black/5 rounded-full p-1" @click="removeSelectedFile(i)">
-                    <UIcon name="i-akar-icons-x-small" class="size-3" />
-                  </div>
-                </div>
-
-                <div class="flex items-center justify-end gap-3 pt-1">
-                  <button class="underline" @click="clearSelected">Temizle</button>
-                  <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" :disabled="uploading || newFiles.some((f) => f.size > 1048576)" @click="addAttachments">
-                    {{ uploading ? "Yükleniyor..." : "Yükle" }}
-                  </button>
-                </div>
-              </div>
-
-              <!-- Yüklenmiş dosyalar -->
               <div v-if="ticket?.attachments?.length" class="space-y-2">
-                <p class="text-black/60">Yüklenenler</p>
-
                 <div v-for="f in ticket.attachments" :key="f.id" class="flex items-center justify-between gap-2">
                   <a class="underline flex-1" :href="downloadUrl(f.path)" target="_blank" rel="noreferrer"> {{ f.name }} ({{ Math.ceil(f.size / 1024) }} KB) </a>
 
                   <button class="underline" @click="removeAttachment(f.id)">Sil</button>
                 </div>
               </div>
+              <div v-if="newFiles.length" class="flex flex-wrap gap-2">
+                <div
+                  v-for="(f, i) in newFiles"
+                  :key="`${f.name}-${f.size}-${i}`"
+                  class="flex text-black/60 gap-2 truncate border py-1 pl-2 px-1.5 rounded-full border-black/15 items-center hover:bg-black/5 transition"
+                >
+                  <div class="inline-flex items-center truncate gap-2">
+                    <UIcon name="i-akar-icons-file" class="size-2.5 shrink-0" />
+                    <p class="inline-flex items-center text-[11px] truncate gap-1">
+                      <span class="truncate mt-px">{{ f.name }}</span>
+                      <span v-if="f.size > 1048576" class="text-red-600">1MB üstü</span>
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    @click.stop.prevent="removeSelectedFile(i)"
+                    class="bg-black/10 cursor-pointer shrink-0 hover:bg-black/15 transition rounded-full size-3.5 flex items-center justify-center"
+                  >
+                    <UIcon class="size-2.5 text-black/40" name="i-akar-icons-x-small" />
+                  </button>
+                </div>
+                <div class="flex justify-end w-full gap-2 mt-2">
+                  <button class="underline" @click="clearSelected">Temizle</button>
+                  <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" :disabled="uploading || newFiles.some((f) => f.size > 1048576)" @click="addAttachments">
+                    {{ uploading ? "Yükleniyor..." : "Yükle" }}
+                  </button>
+                </div>
+              </div>
             </section>
-            <section class="flex flex-col py-3 border-t border-black/10">
-              <h2 class="font-semibold mb-2">Katılımcılar</h2>
-              <UAvatarGroup v-if="ticket?.ticket_seen_by?.length">
+            <section v-if="ticket?.ticket_seen_by?.length" class="flex flex-col py-3 border-t border-black/10">
+              <h2 class="font-semibold mb-2">{{ ticket.ticket_seen_by.length }} Görüntüleme</h2>
+              <div class="flex items-center gap-2 flex-wrap">
                 <UPopover mode="hover" v-for="x in ticket.ticket_seen_by" :key="x.user.auth_user_id">
                   <template #content>
                     <div class="px-3 py-2.5 text-[11px] flex items-center gap-2">
@@ -971,13 +962,22 @@ const priorityModel = computed({
                       </div>
                     </div>
                   </template>
-                  <UAvatar :src="avatarUrl(x.user.avatar_path)" :alt="`${x.user.first_name} ${x.user.last_name}`" size="xs" class="cursor-pointer" />
+                  <UAvatar :src="avatarUrl(x.user.avatar_path)" :alt="`${x.user.first_name} ${x.user.last_name}`" size="xs" class="cursor-pointer border border-black/15" />
                 </UPopover>
-              </UAvatarGroup>
+              </div>
             </section>
-            <section class="flex flex-col py-3 border-t border-black/10">
+            <section class="flex flex-col py-3 border-t space-y-2.5 border-black/10">
+              <label class="inline-flex hover:underline cursor-pointer space-x-2">
+                <UIcon name="i-akar-icons-attach" class="size-3" />
+                <span>Dosya ekle</span>
+                <input type="file" multiple class="hidden" @change="onNewFiles" />
+              </label>
+              <button class="inline-flex hover:underline cursor-pointer space-x-2" @click="sendFeedback">
+                <UIcon name="i-akar-icons-heart" class="size-3" />
+                <span>Geri Bildirim</span>
+              </button>
               <button class="inline-flex text-red-600 hover:underline cursor-pointer space-x-2" @click="deleteTicket">
-                <UIcon name="i-akar-icons-trash-can" class="size-3 text-red-600" />
+                <UIcon name="i-akar-icons-trash-can" class="size-3" />
                 <span>Talebi Sil</span>
               </button>
             </section>

@@ -613,7 +613,7 @@ const priorityModel = computed({
         </header>
         <!-- Content -->
         <div class="flex space-x-9">
-          <main class="w-3/5 space-y-6">
+          <main class="w-5/7 space-y-6">
             <section>
               <!-- Comment -->
               <article class="flex space-x-3">
@@ -881,7 +881,7 @@ const priorityModel = computed({
               </div>
             </section>
           </main>
-          <aside class="w-2/5 flex flex-col sticky top-6 self-start">
+          <aside class="w-2/7 flex flex-col sticky top-6 self-start">
             <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 pb-3">
               <h2 class="font-semibold">Sorumlu</h2>
               <dd>
@@ -903,35 +903,37 @@ const priorityModel = computed({
                   <option v-for="[value] in Object.entries(P)" :key="value" :value="value">{{ labelPriority(value) }}</option>
                 </select>
               </dd>
-
-              <h2 class="font-semibold">Departman</h2>
-              <dd>Finans</dd>
-
-              <h2 class="font-semibold">Etiketler</h2>
-              <dd>fiyat, rakip, analiz, strateji</dd>
             </dl>
 
             <section class="flex flex-col py-3 border-t border-black/10">
-              <header class="flex items-center justify-between">
-                <h2 class="font-semibold">Ekler</h2>
+              <h2 class="font-semibold mb-2">Ekler</h2>
 
-                <label class="underline cursor-pointer">
-                  Dosya seç
-                  <input type="file" multiple class="hidden" @change="onNewFiles" />
-                </label>
-              </header>
+              <label class="underline cursor-pointer" v-if="!ticket?.attachments?.length">
+                Dosya seç
+                <input type="file" multiple class="hidden" @change="onNewFiles" />
+              </label>
 
-              <!-- Seçilen dosyalar (henüz yüklenmedi) -->
               <div v-if="newFiles.length" class="space-y-2">
-                <p class="text-black/60">Seçilenler</p>
-
-                <div v-for="(f, i) in newFiles" :key="`${f.name}-${f.size}-${i}`" class="flex items-center justify-between gap-2">
-                  <p class="flex-1">
-                    {{ f.name }} ({{ Math.ceil(f.size / 1024) }} KB)
-                    <span v-if="f.size > 1048576" class="text-red-600"> - 1MB üstü</span>
-                  </p>
-
-                  <button class="underline" @click="removeSelectedFile(i)">Kaldır</button>
+                <div
+                  v-for="(f, i) in newFiles"
+                  :key="`${f.name}-${f.size}-${i}`"
+                  class="flex flex-nowrap items-center border border-black/10 bg-black/5 py-1 pl-1 px-2 rounded-xl justify-between gap-2"
+                  :class="f.size > 1048576 && 'bg-red-600/5 border-red-600/20'"
+                >
+                  <div class="flex items-center gap-2 truncate">
+                    <span class="bg-black/5 border border-black/5 inline-flex p-2 rounded-lg" :class="f.size > 1048576 && 'bg-red-600/10 border-red-600/10'"
+                      ><UIcon name="i-akar-icons-file" class="size-3.5"
+                    /></span>
+                    <div class="flex flex-col truncate">
+                      <div class="flex items-center truncate">
+                        <p class="truncate">{{ f.name }}</p>
+                      </div>
+                      <p class="text-[11px] text-black/40">({{ Math.ceil(f.size / 1024) }} KB)</p>
+                    </div>
+                  </div>
+                  <div class="shrink-0 inline-flex cursor-pointer bg-black/20 hover:bg-black/25 transition border border-black/5 rounded-full p-1" @click="removeSelectedFile(i)">
+                    <UIcon name="i-akar-icons-x-small" class="size-3" />
+                  </div>
                 </div>
 
                 <div class="flex items-center justify-end gap-3 pt-1">
@@ -952,8 +954,6 @@ const priorityModel = computed({
                   <button class="underline" @click="removeAttachment(f.id)">Sil</button>
                 </div>
               </div>
-
-              <p v-if="!newFiles.length && !ticket?.attachments?.length" class="text-black/50">Ek yok</p>
             </section>
             <section class="flex flex-col py-3 border-t border-black/10">
               <h2 class="font-semibold mb-2">Katılımcılar</h2>

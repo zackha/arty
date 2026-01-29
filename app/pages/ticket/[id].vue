@@ -910,11 +910,28 @@ const sendFeedback = () => {
             </dl>
             <section v-if="ticket?.attachments?.length || newFiles.length" class="flex flex-col py-3 border-t border-black/10">
               <h2 class="font-semibold mb-2">Ekler</h2>
-              <div v-if="ticket?.attachments?.length" class="space-y-2">
-                <div v-for="f in ticket.attachments" :key="f.id" class="flex items-center justify-between gap-2">
-                  <a class="underline flex-1" :href="downloadUrl(f.path)" target="_blank" rel="noreferrer"> {{ f.name }} ({{ Math.ceil(f.size / 1024) }} KB) </a>
+              <div v-if="ticket?.attachments?.length" class="flex flex-wrap gap-2" :class="newFiles.length ? 'mb-2' : ''">
+                <div
+                  v-for="f in ticket.attachments"
+                  :key="f.id"
+                  class="flex gap-2 truncate border py-1 pl-2 px-1.5 rounded-full border-black/15 items-center hover:bg-black/5 transition"
+                >
+                  <a class="inline-flex items-center truncate gap-2" :href="downloadUrl(f.path)" target="_blank" rel="noreferrer" @click.stop>
+                    <UIcon name="i-akar-icons-file" class="size-2.5 shrink-0" />
+                    <p class="inline-flex items-center text-[11px] truncate gap-1">
+                      <span class="truncate mt-px">{{ f.name }}</span>
+                    </p>
+                  </a>
 
-                  <button class="underline" @click="removeAttachment(f.id)">Sil</button>
+                  <button
+                    type="button"
+                    @click.stop.prevent="removeAttachment(f.id)"
+                    class="bg-black/10 cursor-pointer shrink-0 hover:bg-black/15 transition rounded-full size-3.5 flex items-center justify-center"
+                    aria-label="Eki sil"
+                    title="Sil"
+                  >
+                    <UIcon class="size-2.5 text-black/40" name="i-akar-icons-x-small" />
+                  </button>
                 </div>
               </div>
               <div v-if="newFiles.length" class="flex flex-wrap gap-2">

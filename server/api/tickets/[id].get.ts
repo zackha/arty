@@ -110,10 +110,7 @@ export default defineEventHandler(async (event) => {
 
   const readerMap = Object.fromEntries((readerUsers ?? []).map((u) => [u.auth_user_id, u]));
 
-  const ticket_seen_by = (ts ?? [])
-    .filter((r) => r.user_id !== ticket.created_by)
-    .map((r) => ({ user: readerMap[r.user_id], seen_at: r.seen_at }))
-    .filter((x) => x.user);
+  const ticket_seen_by = (ts ?? []).filter((r) => r.user_id !== ticket.created_by && r.user_id !== uid).map((r) => ({ user: readerMap[r.user_id], seen_at: r.seen_at }));
 
   return {
     ticket: {

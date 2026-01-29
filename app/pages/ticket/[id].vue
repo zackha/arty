@@ -5,18 +5,18 @@ const route = useRoute();
 const id = computed(() => String(route.params.id));
 const url = computed(() => `/api/tickets/${id.value}`);
 
-const { data } = await useLazyFetch<{ ticket: any }>(() => url.value);
-const ticket = computed(() => data.value?.ticket ?? null);
+const { data: ticketData } = await useLazyFetch<{ ticket: any }>(() => url.value, { default: () => ({ ticket: null }) });
+const { data: orgData } = await useLazyFetch("/api/org", { default: () => ({ users: [] }) });
+const { data: meData } = await useLazyFetch("/api/me", { default: () => null });
+
+const ticket = computed(() => ticketData.value?.ticket);
+const orgUsers = computed(() => orgData.value?.users);
+const me = computed(() => meData.value);
 
 useSeoMeta({
   title: computed(() => (ticket.value ? ticket.value.title : "")),
 });
 
-const { data: orgData } = useLazyFetch<any>("/api/org");
-const orgUsers = computed(() => orgData.value?.users ?? []);
-
-const { data: meData } = useLazyFetch("/api/me", { default: () => null });
-const me = computed(() => meData.value);
 const getActorId = () => me.value?.auth_user_id ?? me.value?.id ?? ticket.value?.created_by_user?.auth_user_id;
 
 const comment = ref("");
@@ -50,12 +50,11 @@ const goBack = () => {
 
 const nowIso = () => new Date().toISOString();
 
-const updateTicket = (partial: Record<string, any>) => data.value?.ticket && (data.value = { ...data.value, ticket: { ...data.value.ticket, ...partial } });
+const updateTicket = (partial: Record<string, any>) => ticket.value && (ticketData.value = { ...ticketData.value, ticket: { ...ticket.value, ...partial } });
 const patchTicket = (body: any) => $fetch(url.value, { method: "PATCH", body });
 
 const pushTimeline = (item: any) => {
-  if (!data.value?.ticket) return;
-  updateTicket({ timeline: [...(data.value.ticket.timeline || []), item] });
+  updateTicket({ timeline: [...(ticket.value.timeline || []), item] });
 };
 
 const pushEvent = (type: string, data: any, key = type) => {
@@ -107,12 +106,12 @@ const addComment = async () => {
       url: URL.createObjectURL(f),
     }));
 
-    if (data.value?.ticket) {
-      const nextUserMap = { ...(data.value.ticket.user_map || {}) };
+    if (ticket.value) {
+      const nextUserMap = { ...(ticket.value.user_map || {}) };
       if (me.value && actorId && !nextUserMap[actorId]) nextUserMap[actorId] = me.value;
 
       const nextTimeline = [
-        ...(data.value.ticket.timeline || []),
+        ...(ticket.value.timeline || []),
         {
           id: localId,
           __key: stableKey,
@@ -123,7 +122,7 @@ const addComment = async () => {
         },
       ];
 
-      const nextAttachments = { ...(data.value.ticket.comment_attachments || {}) };
+      const nextAttachments = { ...(ticket.value.comment_attachments || {}) };
       if (localAttachments.length) nextAttachments[localId] = localAttachments;
 
       updateTicket({ user_map: nextUserMap, timeline: nextTimeline, comment_attachments: nextAttachments });
@@ -138,15 +137,15 @@ const addComment = async () => {
       body: { body, attachments: [] }, // attachments artık burada değil
     });
 
-    const optimistic = data.value?.ticket?.timeline?.find((x: any) => x.id === localId);
+    const optimistic = ticket.value?.timeline?.find((x: any) => x.id === localId);
     if (optimistic) {
       optimistic.data.commentId = res.commentId;
       optimistic.__key = stableKey;
     }
     commentKeyMap.value[res.commentId] = stableKey;
 
-    if (data.value?.ticket?.comment_attachments?.[localId]) {
-      const nextAttachments = { ...(data.value.ticket.comment_attachments || {}) };
+    if (ticket.value?.comment_attachments?.[localId]) {
+      const nextAttachments = { ...(ticket.value.comment_attachments || {}) };
       nextAttachments[res.commentId] = nextAttachments[localId];
       delete nextAttachments[localId];
       updateTicket({ comment_attachments: nextAttachments });
@@ -178,8 +177,8 @@ const addComment = async () => {
       serverAttachments = r.attachments || [];
     }
 
-    if (localAttachments.length && data.value?.ticket) {
-      const nextAttachments = { ...(data.value.ticket.comment_attachments || {}) };
+    if (localAttachments.length && ticket.value) {
+      const nextAttachments = { ...(ticket.value.comment_attachments || {}) };
       const current = nextAttachments[res.commentId] || [];
       const keep = new Set(current.map((a: any) => `${a?.name ?? ""}::${a?.size ?? ""}`));
       nextAttachments[res.commentId] = serverAttachments.filter((a: any) => keep.has(`${a?.name ?? ""}::${a?.size ?? ""}`));
@@ -244,14 +243,14 @@ const saveEdit = async (commentId: string) => {
 const deleteComment = async (id: string) => {
   if (!confirm("Yorumu silmek istiyor musun?")) return;
   const targetId = String(id);
-  if (data.value?.ticket) {
-    const nextTimeline = (data.value.ticket.timeline || []).filter((x: any) => {
+  if (ticket.value) {
+    const nextTimeline = (ticket.value.timeline || []).filter((x: any) => {
       if (x.type !== "comment") return true;
       const commentId = x.data?.commentId ?? x.id;
       return String(commentId) !== targetId && String(x.id) !== targetId;
     });
 
-    const nextAttachments = { ...(data.value.ticket.comment_attachments || {}) };
+    const nextAttachments = { ...(ticket.value.comment_attachments || {}) };
     if (nextAttachments[id]) delete nextAttachments[id];
     if (nextAttachments[targetId]) delete nextAttachments[targetId];
 
@@ -305,7 +304,6 @@ watchEffect(() => {
 let titleSaveTimer: ReturnType<typeof setTimeout> | null = null;
 
 const saveTitleNow = async () => {
-  if (!ticket.value) return;
   const value = editTitle.value.trim();
   if (!value) {
     editTitle.value = ticket.value.title ?? "";
@@ -314,17 +312,15 @@ const saveTitleNow = async () => {
   if (value === (ticket.value.title ?? "")) return;
 
   await patchTicket({ title: value });
-  if (data.value?.ticket) data.value.ticket.title = value;
+  if (ticket.value) ticket.value.title = value;
 };
 
 const queueTitleSave = () => {
-  if (!ticket.value) return;
   if (titleSaveTimer) clearTimeout(titleSaveTimer);
   titleSaveTimer = setTimeout(saveTitleNow, 250);
 };
 
 const startEditDescription = () => {
-  if (!ticket.value) return;
   editDescription.value = ticket.value.description ?? "";
   isEditingDescription.value = true;
 };
@@ -401,8 +397,8 @@ const addAttachments = async () => {
       uploader_id: me.value?.auth_user_id ?? me.value?.id ?? null,
     }));
 
-    if (data.value?.ticket) {
-      const current = data.value.ticket.attachments || [];
+    if (ticket.value) {
+      const current = ticket.value.attachments || [];
       updateTicket({ attachments: [...current, ...optimistic] });
     }
 
@@ -422,8 +418,8 @@ const addAttachments = async () => {
       body: { attachments },
     });
 
-    if (data.value?.ticket) {
-      const current = data.value.ticket.attachments || [];
+    if (ticket.value) {
+      const current = ticket.value.attachments || [];
       const byPath = new Map((res.attachments || []).map((a: any) => [a.path, a]));
       updateTicket({ attachments: current.map((a: any) => byPath.get(a.path) ?? a) });
     }
@@ -434,8 +430,8 @@ const addAttachments = async () => {
 
 const removeAttachment = async (attachmentId: string) => {
   if (!confirm("Dosyayı silmek istiyor musun?")) return;
-  if (data.value?.ticket) {
-    updateTicket({ attachments: removeById(data.value.ticket.attachments || [], attachmentId) });
+  if (ticket.value) {
+    updateTicket({ attachments: removeById(ticket.value.attachments || [], attachmentId) });
   }
   await $fetch(`${url.value}/attachments/${attachmentId}`, { method: "DELETE" });
 };
@@ -466,8 +462,8 @@ const deleteCommentAttachment = async (attachment: any, commentId: string) => {
   if (!confirm("Dosyayı silmek istiyor musun?")) return;
   const isLocal = !attachment?.path || String(attachment?.id || "").startsWith("local-");
   if (attachment?.url) URL.revokeObjectURL(attachment.url);
-  if (data.value?.ticket?.comment_attachments?.[commentId]) {
-    updateTicket({ comment_attachments: removeAttachmentFromMap(data.value.ticket.comment_attachments, commentId, attachment.id) });
+  if (ticket.value?.comment_attachments?.[commentId]) {
+    updateTicket({ comment_attachments: removeAttachmentFromMap(ticket.value.comment_attachments, commentId, attachment.id) });
   }
 
   if (!isLocal) {

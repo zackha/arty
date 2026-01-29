@@ -908,8 +908,10 @@ const sendFeedback = () => {
                 </select>
               </dd>
             </dl>
+            <!-- Attachments -->
             <section v-if="ticket?.attachments?.length || newFiles.length" class="flex flex-col py-3 border-t border-black/10">
               <h2 class="font-semibold mb-2">Ekler</h2>
+              <!-- existing files -->
               <div v-if="ticket?.attachments?.length" class="flex flex-wrap gap-2" :class="newFiles.length ? 'mb-2' : ''">
                 <div
                   v-for="f in ticket.attachments"
@@ -934,6 +936,7 @@ const sendFeedback = () => {
                   </button>
                 </div>
               </div>
+              <!-- new files -->
               <div v-if="newFiles.length" class="flex flex-wrap gap-2">
                 <div
                   v-for="(f, i) in newFiles"
@@ -963,6 +966,7 @@ const sendFeedback = () => {
                 </div>
               </div>
             </section>
+            <!-- Read by -->
             <section v-if="ticket?.ticket_seen_by?.length" class="flex flex-col py-3 border-t border-black/10">
               <h2 class="font-semibold mb-2">{{ ticket.ticket_seen_by.length }} Görüntüleme</h2>
               <div class="flex items-center gap-2 flex-wrap">

@@ -344,7 +344,7 @@ const saveDescription = async () => {
 const deleteTicket = async () => {
   if (!confirm("Talebi silmek istiyor musun?")) return;
   await $fetch(url.value, { method: "DELETE" });
-  await navigateTo("/");
+  goBack();
 };
 
 const avatarUrl = (p?: string | null) => {

@@ -24,7 +24,16 @@ const isSubmitting = ref(false);
 
 const onFiles = (e: Event) => {
   const input = e.target as HTMLInputElement;
-  files.value = Array.from(input.files ?? []);
+  const picked = Array.from(input.files ?? []);
+  if (!picked.length) return;
+
+  const seen = new Set(files.value.map((f) => `${f.name}-${f.size}-${f.lastModified}`));
+  for (const f of picked) {
+    const k = `${f.name}-${f.size}-${f.lastModified}`;
+    if (!seen.has(k)) files.value.push(f);
+  }
+
+  fileInputKey.value += 1;
 };
 
 const reset = () => {
@@ -105,53 +114,81 @@ const create = async () => {
     isSubmitting.value = false;
   }
 };
+
+const avatarUrl = (p?: string | null) => {
+  if (!p) return "";
+  return supabase.storage.from("user-avatars").getPublicUrl(p).data.publicUrl;
+};
+
+const assigneeItems = computed(() =>
+  (users.value ?? []).map(
+    (u: any) =>
+      ({
+        label: `${u.first_name} ${u.last_name}`.trim(),
+        value: u.auth_user_id,
+        avatar: {
+          src: avatarUrl(u.avatar_path),
+          alt: `${u.first_name} ${u.last_name}`.trim(),
+        },
+      }) satisfies SelectItem,
+  ),
+);
+
+const assigneeAvatar = computed(() => assigneeItems.value.find((x) => x.value === form.assignedTo)?.avatar);
 </script>
 
 <template>
   <UModal :open="open" @update:open="emit('update:open', $event)">
     <template #content>
-      <UTextarea v-model="form.description" autoresize variant="none" :rows="6" size="xs" placeholder="Açıklama yazın..." />
+      <div>
+        <div class="p-3 w-full flex gap-3 pb-0 flex-col">
+          <UTextarea v-model="form.description" autoresize variant="none" :rows="6" :maxrows="18" size="xs" :ui="{ base: 'p-0 rounded-none' }" placeholder="Açıklama yazın..." />
 
-      <select v-model="form.assignedTo" class="outline-none border-none">
-        <option value="" disabled>Takipçi seç</option>
-        <option v-for="u in users" :key="u.auth_user_id" :value="u.auth_user_id">{{ u.first_name }} {{ u.last_name }} ({{ u.role }})</option>
-      </select>
+          <div v-if="files.length" class="flex flex-wrap gap-2 text-black/60">
+            <div
+              v-for="(f, i) in files"
+              :key="`${f.name}-${f.size}-${i}`"
+              class="flex gap-2 border py-1 pl-2 px-1.5 rounded-full border-black/15 items-center hover:bg-black/5 transition"
+            >
+              <span class="inline-flex items-center gap-1">
+                <UIcon name="i-akar-icons-file" class="size-2.5" />
+                <span class="mt-px text-[11px] truncate max-w-60">
+                  {{ f.name }}
+                </span>
+                <span v-if="f.size > 1048576" class="text-[11px] truncate text-red-600">(1MB üstü)</span>
+              </span>
 
-      <USelect v-model="form.priority" :items="priorityItems" value-key="value" size="xs">
-        <template #leading="{ modelValue }">
-          <UChip v-if="modelValue" v-bind="getPriorityChip(modelValue)" class="-mt-0.5" />
-        </template>
-      </USelect>
+              <button
+                type="button"
+                class="bg-black/10 cursor-pointer hover:bg-black/15 transition rounded-full size-3.5 flex items-center justify-center"
+                aria-label="Dosyayı kaldır"
+                @click.stop.prevent="removeFile(i)"
+              >
+                <UIcon class="size-2.5 text-black/40" name="i-akar-icons-x-small" />
+              </button>
+            </div>
+          </div>
+        </div>
 
-      <label class="underline cursor-pointer">
-        <UIcon name="i-akar-icons-attach" class="inline-flex size-4" />
-        <input :key="fileInputKey" type="file" multiple class="hidden" @change="onFiles" />
-      </label>
+        <div class="justify-end flex items-center p-3 gap-3">
+          <USelect v-model="form.assignedTo" :items="assigneeItems" value-key="value" size="xs" :avatar="assigneeAvatar" placeholder="Takipçi seç" />
 
-      <button class="bg-red-600 px-2 py-1 text-white hover:bg-red-500 disabled:opacity-50" :disabled="!canSubmit || isSubmitting" @click="create">Gönder</button>
+          <USelect v-model="form.priority" :items="priorityItems" value-key="value" size="xs">
+            <template #leading="{ modelValue }">
+              <UChip v-if="modelValue" v-bind="getPriorityChip(modelValue)" class="-mt-0.5" />
+            </template>
+          </USelect>
+        </div>
 
-      <div class="flex flex-wrap gap-2">
-        <div
-          v-for="(f, i) in files"
-          :key="`${f.name}-${f.size}-${i}`"
-          class="flex gap-2 border py-1 pl-2 px-1.5 rounded-full border-black/15 items-center hover:bg-black/5 transition"
-        >
-          <span class="inline-flex items-center gap-1">
-            <UIcon name="i-akar-icons-file" class="size-2.5" />
-            <span class="mt-px text-[11px] truncate max-w-60">
-              {{ f.name }}
-            </span>
-            <span v-if="f.size > 1048576" class="text-[11px] truncate text-red-600">(1MB üstü)</span>
-          </span>
+        <div class="flex items-center justify-between p-3 border-t border-black/10">
+          <label class="underline cursor-pointer size-6 flex items-center justify-center hover:bg-black/20 rounded-full transition bg-black/10">
+            <UIcon name="i-akar-icons-attach" class="inline-flex size-3.5" />
+            <input :key="fileInputKey" type="file" multiple class="hidden" @change="onFiles" />
+          </label>
 
-          <button
-            type="button"
-            class="bg-black/10 cursor-pointer hover:bg-black/15 transition rounded-full size-3.5 flex items-center justify-center"
-            aria-label="Dosyayı kaldır"
-            @click.stop.prevent="removeFile(i)"
-          >
-            <UIcon class="size-2.5 text-black/40" name="i-akar-icons-x-small" />
-          </button>
+          <UButton loading-auto :disabled="!canSubmit || isSubmitting" @click="create" class="font-bold rounded-full cursor-pointer transition" :loading="isSubmitting">
+            <span class="mt-0.5">{{ isSubmitting ? "Talep oluşturuluyor..." : "Talep oluştur" }}</span>
+          </UButton>
         </div>
       </div>
     </template>

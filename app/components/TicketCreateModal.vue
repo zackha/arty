@@ -1,14 +1,16 @@
 <!-- app/components/TicketCreateModal.vue -->
 <script setup lang="ts">
 import type { SelectItem } from "@nuxt/ui";
+
+// --- Props & Emits ---
 const props = defineProps<{ open: boolean }>();
 const emit = defineEmits<{
   (e: "update:open", v: boolean): void;
   (e: "created"): void;
 }>();
 
+// --- State ---
 const supabase = useSupabaseClient();
-
 const { data: orgUsers } = await useLazyFetch("/api/org/users", { default: () => [] });
 const users = computed(() => orgUsers.value);
 
@@ -22,26 +24,7 @@ const files = ref<File[]>([]);
 const fileInputKey = ref(0);
 const isSubmitting = ref(false);
 
-const onFiles = (e: Event) => {
-  const input = e.target as HTMLInputElement;
-  const picked = Array.from(input.files ?? []);
-  if (!picked.length) return;
-
-  const seen = new Set(files.value.map((f) => `${f.name}-${f.size}-${f.lastModified}`));
-  for (const f of picked) {
-    const k = `${f.name}-${f.size}-${f.lastModified}`;
-    if (!seen.has(k)) files.value.push(f);
-  }
-
-  fileInputKey.value += 1;
-};
-
-const reset = () => {
-  Object.assign(form, { description: "", priority: "medium", assignedTo: "" });
-  files.value = [];
-  fileInputKey.value += 1;
-};
-
+// --- Priority & Assignee Items ---
 const priorityItems = [
   { label: "Düşük", value: "low", chip: { color: "neutral" } },
   { label: "Normal", value: "medium", chip: { color: "info" } },
@@ -50,70 +33,6 @@ const priorityItems = [
 ] satisfies SelectItem[];
 
 const getPriorityChip = (v: string) => priorityItems.find((x) => x.value === v)?.chip;
-
-watch(
-  () => props.open,
-  (v) => {
-    if (!v && !isSubmitting.value) reset();
-  },
-);
-
-type Uploaded = { path: string; name: string; size: number; mime?: string };
-
-const MAX = 1024 * 1024;
-
-const tooBig = (f: File) => f.size > MAX;
-const hasTooBig = computed(() => files.value.some(tooBig));
-const safeName = (s: string) => s.replace(/[^\w.\-() ]+/g, "_");
-
-const uploadFiles = async (ticketId: string, list: File[]): Promise<Uploaded[]> => {
-  if (!list.length) return [];
-  for (const f of list) if (f.size > MAX) throw new Error(`1MB üstü dosya: ${f.name}`);
-
-  const bucket = supabase.storage.from("ticket-attachments");
-
-  return Promise.all(
-    list.map(async (f) => {
-      const path = `tickets/${ticketId}/${crypto.randomUUID()}-${safeName(f.name)}`;
-      const { error } = await bucket.upload(path, f, { upsert: false, contentType: f.type || undefined });
-      if (error) throw new Error(error.message);
-      return { path, name: f.name, size: f.size, mime: f.type || undefined } satisfies Uploaded;
-    }),
-  );
-};
-
-const canSubmit = computed(() => {
-  return form.description.trim().length > 0 && form.assignedTo.trim().length > 0 && form.priority.trim().length > 0 && !hasTooBig.value;
-});
-
-const removeFile = (i: number) => {
-  files.value.splice(i, 1);
-  fileInputKey.value += 1;
-};
-
-const create = async () => {
-  if (!canSubmit.value || isSubmitting.value) return;
-  isSubmitting.value = true;
-
-  try {
-    const res = await $fetch<{ id: string }>("/api/tickets", {
-      method: "POST",
-      body: { description: form.description, priority: form.priority, assignedTo: form.assignedTo },
-    });
-
-    const uploaded = await uploadFiles(res.id, files.value);
-
-    if (uploaded.length) {
-      await $fetch(`/api/tickets/${res.id}/attachments`, { method: "POST", body: { attachments: uploaded } });
-    }
-
-    emit("created");
-    emit("update:open", false);
-    reset();
-  } finally {
-    isSubmitting.value = false;
-  }
-};
 
 const avatarUrl = (p?: string | null) => {
   if (!p) return "";
@@ -135,6 +54,99 @@ const assigneeItems = computed(() =>
 );
 
 const assigneeAvatar = computed(() => assigneeItems.value.find((x) => x.value === form.assignedTo)?.avatar);
+
+// --- File Handling ---
+const MAX = 1024 * 1024;
+const tooBig = (f: File) => f.size > MAX;
+const hasTooBig = computed(() => files.value.some(tooBig));
+const safeName = (s: string) => s.replace(/[^\w.\-() ]+/g, "_");
+
+const onFiles = (e: Event) => {
+  const input = e.target as HTMLInputElement;
+  const picked = Array.from(input.files ?? []);
+  if (!picked.length) return;
+
+  const seen = new Set(files.value.map((f) => `${f.name}-${f.size}-${f.lastModified}`));
+  for (const f of picked) {
+    const k = `${f.name}-${f.size}-${f.lastModified}`;
+    if (!seen.has(k)) files.value.push(f);
+  }
+  fileInputKey.value += 1;
+};
+
+const removeFile = (i: number) => {
+  files.value.splice(i, 1);
+  fileInputKey.value += 1;
+};
+
+const reset = () => {
+  Object.assign(form, { description: "", priority: "medium", assignedTo: "" });
+  files.value = [];
+  fileInputKey.value += 1;
+};
+
+// --- Upload Logic ---
+type Uploaded = { path: string; name: string; size: number; mime?: string };
+
+const uploadFiles = async (ticketId: string, list: File[]): Promise<Uploaded[]> => {
+  if (!list.length) return [];
+  for (const f of list) if (f.size > MAX) throw new Error(`1MB üstü dosya: ${f.name}`);
+
+  const bucket = supabase.storage.from("ticket-attachments");
+  return Promise.all(
+    list.map(async (f) => {
+      const path = `tickets/${ticketId}/${crypto.randomUUID()}-${safeName(f.name)}`;
+      const { error } = await bucket.upload(path, f, { upsert: false, contentType: f.type || undefined });
+      if (error) throw new Error(error.message);
+      return { path, name: f.name, size: f.size, mime: f.type || undefined } satisfies Uploaded;
+    }),
+  );
+};
+
+// --- Submission Logic ---
+const canSubmit = computed(() => {
+  return (
+    form.description.trim().length > 0 &&
+    form.assignedTo.trim().length > 0 &&
+    form.priority.trim().length > 0 &&
+    !hasTooBig.value
+  );
+});
+
+const create = async () => {
+  if (!canSubmit.value || isSubmitting.value) return;
+  isSubmitting.value = true;
+  try {
+    const res = await $fetch<{ id: string }>("/api/tickets", {
+      method: "POST",
+      body: {
+        description: form.description,
+        priority: form.priority,
+        assignedTo: form.assignedTo,
+      },
+    });
+    const uploaded = await uploadFiles(res.id, files.value);
+    if (uploaded.length) {
+      await $fetch(`/api/tickets/${res.id}/attachments`, {
+        method: "POST",
+        body: { attachments: uploaded },
+      });
+    }
+    emit("created");
+    emit("update:open", false);
+    reset();
+  } finally {
+    isSubmitting.value = false;
+  }
+};
+
+// --- Watchers ---
+watch(
+  () => props.open,
+  (v) => {
+    if (!v && !isSubmitting.value) reset();
+  },
+);
 </script>
 
 <template>

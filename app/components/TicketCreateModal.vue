@@ -1,5 +1,6 @@
 <!-- app/components/TicketCreateModal.vue -->
 <script setup lang="ts">
+import type { SelectItem } from "@nuxt/ui";
 const props = defineProps<{ open: boolean }>();
 const emit = defineEmits<{
   (e: "update:open", v: boolean): void;
@@ -8,7 +9,7 @@ const emit = defineEmits<{
 
 const supabase = useSupabaseClient();
 
-const { data: orgUsers } = await useLazyFetch("/api/org/users", { default: () => null });
+const { data: orgUsers } = await useLazyFetch("/api/org/users", { default: () => [] });
 const users = computed(() => orgUsers.value);
 
 const form = reactive({
@@ -32,10 +33,19 @@ const reset = () => {
   fileInputKey.value += 1;
 };
 
+const priorityItems = [
+  { label: "Düşük", value: "low", chip: { color: "neutral" } },
+  { label: "Normal", value: "medium", chip: { color: "info" } },
+  { label: "Yüksek", value: "high", chip: { color: "warning" } },
+  { label: "Acil", value: "urgent", chip: { color: "error" } },
+] satisfies SelectItem[];
+
+const getPriorityChip = (v: string) => priorityItems.find((x) => x.value === v)?.chip;
+
 watch(
   () => props.open,
   (v) => {
-    if (!v) reset();
+    if (!v && !isSubmitting.value) reset();
   },
 );
 
@@ -44,26 +54,23 @@ type Uploaded = { path: string; name: string; size: number; mime?: string };
 const MAX = 1024 * 1024;
 
 const tooBig = (f: File) => f.size > MAX;
-
 const hasTooBig = computed(() => files.value.some(tooBig));
-
 const safeName = (s: string) => s.replace(/[^\w.\-() ]+/g, "_");
 
 const uploadFiles = async (ticketId: string, list: File[]): Promise<Uploaded[]> => {
   if (!list.length) return [];
-
   for (const f of list) if (f.size > MAX) throw new Error(`1MB üstü dosya: ${f.name}`);
 
   const bucket = supabase.storage.from("ticket-attachments");
 
-  const jobs = list.map(async (f) => {
-    const path = `tickets/${ticketId}/${crypto.randomUUID()}-${safeName(f.name)}`;
-    const { error } = await bucket.upload(path, f, { upsert: false, contentType: f.type || undefined });
-    if (error) throw new Error(error.message);
-    return { path, name: f.name, size: f.size, mime: f.type || undefined } satisfies Uploaded;
-  });
-
-  return Promise.all(jobs);
+  return Promise.all(
+    list.map(async (f) => {
+      const path = `tickets/${ticketId}/${crypto.randomUUID()}-${safeName(f.name)}`;
+      const { error } = await bucket.upload(path, f, { upsert: false, contentType: f.type || undefined });
+      if (error) throw new Error(error.message);
+      return { path, name: f.name, size: f.size, mime: f.type || undefined } satisfies Uploaded;
+    }),
+  );
 };
 
 const canSubmit = computed(() => {
@@ -105,17 +112,16 @@ const create = async () => {
     <template #content>
       <UTextarea v-model="form.description" autoresize variant="none" :rows="6" size="xs" placeholder="Açıklama yazın..." />
 
-      <select v-model="form.assignedTo" class="outline-none">
+      <select v-model="form.assignedTo" class="outline-none border-none">
         <option value="" disabled>Takipçi seç</option>
         <option v-for="u in users" :key="u.auth_user_id" :value="u.auth_user_id">{{ u.first_name }} {{ u.last_name }} ({{ u.role }})</option>
       </select>
 
-      <select v-model="form.priority" class="outline-none">
-        <option value="low">Düşük</option>
-        <option value="medium">Normal</option>
-        <option value="high">Yüksek</option>
-        <option value="urgent">Acil</option>
-      </select>
+      <USelect v-model="form.priority" :items="priorityItems" value-key="value" size="xs">
+        <template #leading="{ modelValue }">
+          <UChip v-if="modelValue" v-bind="getPriorityChip(modelValue)" class="-mt-0.5" />
+        </template>
+      </USelect>
 
       <label class="underline cursor-pointer">
         <UIcon name="i-akar-icons-attach" class="inline-flex size-4" />
@@ -137,11 +143,12 @@ const create = async () => {
             </span>
             <span v-if="f.size > 1048576" class="text-[11px] truncate text-red-600">(1MB üstü)</span>
           </span>
+
           <button
             type="button"
-            @click.stop.prevent="removeFile(i)"
             class="bg-black/10 cursor-pointer hover:bg-black/15 transition rounded-full size-3.5 flex items-center justify-center"
             aria-label="Dosyayı kaldır"
+            @click.stop.prevent="removeFile(i)"
           >
             <UIcon class="size-2.5 text-black/40" name="i-akar-icons-x-small" />
           </button>

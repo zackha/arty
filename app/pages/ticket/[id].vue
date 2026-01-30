@@ -6,11 +6,11 @@ const id = computed(() => String(route.params.id));
 const url = computed(() => `/api/tickets/${id.value}`);
 
 const { data: ticketData } = await useLazyFetch<{ ticket: any }>(() => url.value, { default: () => ({ ticket: null }) });
-const { data: orgData } = await useLazyFetch("/api/org", { default: () => ({ users: [] }) });
+const { data: orgUsers } = await useLazyFetch("/api/org/users", { default: () => [] });
 const { data: meData } = await useLazyFetch("/api/me", { default: () => null });
 
 const ticket = computed(() => ticketData.value?.ticket);
-const orgUsers = computed(() => orgData.value?.users);
+const users = computed(() => orgUsers.value);
 const me = computed(() => meData.value);
 
 useSeoMeta({
@@ -202,7 +202,7 @@ const setPriority = async (priority: string) => {
 const setAssignee = async (assignedTo: string) => {
   if (!ticket.value || ticket.value.assigned_to === assignedTo) return;
   const from = ticket.value.assigned_to;
-  const assignedUser = orgUsers.value.find((u: any) => u.auth_user_id === assignedTo) ?? ticket.value.assigned_to_user;
+  const assignedUser = users.value.find((u: any) => u.auth_user_id === assignedTo) ?? ticket.value.assigned_to_user;
   const nextUserMap = { ...(ticket.value.user_map || {}) };
   if (assignedUser?.auth_user_id && !nextUserMap[assignedUser.auth_user_id]) nextUserMap[assignedUser.auth_user_id] = assignedUser;
   updateTicket({ assigned_to: assignedTo, assigned_to_user: assignedUser, user_map: nextUserMap });

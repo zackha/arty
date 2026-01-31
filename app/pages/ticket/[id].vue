@@ -10,7 +10,7 @@ const { data: orgUsers } = await useLazyFetch("/api/org/users", { default: () =>
 const { data: meData } = await useLazyFetch("/api/me", { default: () => null });
 
 const ticket = computed(() => ticketData.value?.ticket);
-const users = computed(() => orgUsers.value);
+const users = computed(() => orgUsers.value.filter((u: any) => u.auth_user_id !== ticket.value?.created_by));
 const me = computed(() => meData.value);
 
 useSeoMeta({
@@ -886,7 +886,7 @@ const sendFeedback = () => {
               <h2 class="font-semibold">Sorumlu</h2>
               <dd>
                 <select v-model="assigneeModel" class="bg-black/10 outline-none">
-                  <option v-for="u in orgUsers" :key="u.auth_user_id" :value="u.auth_user_id">{{ u.first_name }} {{ u.last_name }}</option>
+                  <option v-for="u in users" :key="u.auth_user_id" :value="u.auth_user_id">{{ u.first_name }} {{ u.last_name }}</option>
                 </select>
               </dd>
 

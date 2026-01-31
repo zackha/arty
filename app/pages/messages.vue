@@ -521,7 +521,7 @@ const orgUsers = ref<OrgUser[]>([]);
 
 const fetchOrgUsers = async () => {
   const data = await $fetch<OrgUser[]>("/api/org/users");
-  orgUsers.value = asArray<OrgUser>(data);
+  orgUsers.value = asArray<OrgUser>(data).filter((u) => u.auth_user_id !== me.value?.auth_user_id);
 };
 
 watch(

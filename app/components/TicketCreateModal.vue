@@ -12,7 +12,9 @@ const emit = defineEmits<{
 // --- State ---
 const supabase = useSupabaseClient();
 const { data: orgUsers } = await useLazyFetch("/api/org/users", { default: () => [] });
-const users = computed(() => orgUsers.value);
+const { data: meData } = await useLazyFetch("/api/me", { default: () => null });
+const me = computed(() => meData.value);
+const users = computed(() => orgUsers.value.filter((u: any) => u.auth_user_id !== me.value?.auth_user_id));
 
 const form = reactive({
   description: "",
@@ -105,12 +107,7 @@ const uploadFiles = async (ticketId: string, list: File[]): Promise<Uploaded[]> 
 
 // --- Submission Logic ---
 const canSubmit = computed(() => {
-  return (
-    form.description.trim().length > 0 &&
-    form.assignedTo.trim().length > 0 &&
-    form.priority.trim().length > 0 &&
-    !hasTooBig.value
-  );
+  return form.description.trim().length > 0 && form.assignedTo.trim().length > 0 && form.priority.trim().length > 0 && !hasTooBig.value;
 });
 
 const create = async () => {
@@ -193,7 +190,7 @@ watch(
         </div>
 
         <div class="flex items-center justify-between p-3 border-t border-black/10">
-          <label class="underline cursor-pointer size-6 flex items-center justify-center hover:bg-black/20 rounded-full transition bg-black/10">
+          <label class="cursor-pointer size-6 flex items-center justify-center hover:bg-black/5 rounded-full transition">
             <UIcon name="i-akar-icons-attach" class="inline-flex size-3.5" />
             <input :key="fileInputKey" type="file" multiple class="hidden" @change="onFiles" />
           </label>

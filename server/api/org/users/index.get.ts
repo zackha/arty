@@ -18,5 +18,5 @@ export default defineEventHandler(async (event) => {
 
   if (error) throw bad(400, error.message);
 
-  return (data ?? []).filter((u) => u.auth_user_id !== uid);
+  return data ?? [];
 });

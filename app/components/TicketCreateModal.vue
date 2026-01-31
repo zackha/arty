@@ -1,6 +1,7 @@
 <!-- app/components/TicketCreateModal.vue -->
 <script setup lang="ts">
 import type { SelectItem } from "@nuxt/ui";
+import { toast } from "vue-sonner";
 
 // --- Props & Emits ---
 const props = defineProps<{ open: boolean }>();
@@ -25,6 +26,7 @@ const form = reactive({
 const files = ref<File[]>([]);
 const fileInputKey = ref(0);
 const isSubmitting = ref(false);
+const shouldResetOnClose = ref(false);
 
 // --- Priority & Assignee Items ---
 const priorityItems = [
@@ -112,26 +114,58 @@ const canSubmit = computed(() => {
 
 const create = async () => {
   if (!canSubmit.value || isSubmitting.value) return;
+
   isSubmitting.value = true;
+
+  // snapshot (modal kapanınca state değişse de işlem devam etsin)
+  const payload = {
+    description: form.description,
+    priority: form.priority,
+    assignedTo: form.assignedTo,
+  };
+  // 1) modal hemen kapansın
+  emit("update:open", false);
+
+  // 2) sağ altta "oluşturuluyor" toast (persist)
+  const loadingId = toast("Talep oluşturuluyor…", { duration: Infinity });
+
   try {
-    const res = await $fetch<{ id: string }>("/api/tickets", {
+    const res = await $fetch<{ ok: true; id: string; title: string }>("/api/tickets", {
       method: "POST",
-      body: {
-        description: form.description,
-        priority: form.priority,
-        assignedTo: form.assignedTo,
-      },
+      body: payload,
     });
-    const uploaded = await uploadFiles(res.id, files.value);
+
+    const uploaded = await uploadFiles(res.id, [...files.value]);
+
     if (uploaded.length) {
       await $fetch(`/api/tickets/${res.id}/attachments`, {
         method: "POST",
         body: { attachments: uploaded },
       });
     }
+
+    // loading toast kapat
+    toast.dismiss?.(loadingId);
+
+    // link (kendi route’ına göre düzenle)
+    const href = `/ticket/${res.id}`;
+
+    // success toast + link + action
+    toast.success("Talep başarıyla oluşturuldu", {
+      description: res.title,
+      duration: Infinity,
+      action: {
+        label: "Talebi görüntüle",
+        onClick: () => navigateTo(href),
+      },
+    });
+
     emit("created");
+    shouldResetOnClose.value = true;
     emit("update:open", false);
-    reset();
+  } catch (e: any) {
+    toast.dismiss?.(loadingId);
+    toast.error("Talep oluşturulamadı", { description: e?.message || "Bir hata oluştu", duration: Infinity });
   } finally {
     isSubmitting.value = false;
   }
@@ -141,18 +175,19 @@ const create = async () => {
 watch(
   () => props.open,
   (v) => {
-    if (!v && !isSubmitting.value) reset();
+    if (!v && shouldResetOnClose.value) {
+      reset();
+      shouldResetOnClose.value = false;
+    }
   },
 );
 </script>
 
 <template>
-  <UModal :open="open" @update:open="emit('update:open', $event)">
+  <UModal :open="open" @update:open="emit('update:open', $event)" :ui="{ content: 'rounded-xl ring-0', overlay: 'backdrop-blur-sm bg-elevated/10' }">
     <template #content>
       <div>
         <div class="p-3 w-full flex gap-3 pb-0 flex-col">
-          <UTextarea v-model="form.description" autoresize variant="none" :rows="6" :maxrows="18" size="xs" :ui="{ base: 'p-0 rounded-none' }" placeholder="Açıklama yazın..." />
-
           <div v-if="files.length" class="flex flex-wrap gap-2 text-black/60">
             <div
               v-for="(f, i) in files"
@@ -177,23 +212,24 @@ watch(
               </button>
             </div>
           </div>
+          <UTextarea v-model="form.description" autoresize variant="none" :rows="6" :maxrows="18" size="xs" placeholder="Açıklama yazın..." />
         </div>
 
-        <div class="justify-end flex items-center p-3 gap-3">
-          <USelect v-model="form.assignedTo" :items="assigneeItems" value-key="value" size="xs" :avatar="assigneeAvatar" placeholder="Takipçi seç" />
+        <div class="flex items-center justify-between p-3">
+          <div class="flex items-center gap-3">
+            <label class="cursor-pointer size-6 flex items-center justify-center text-black/50 hover:bg-black/5 hover:text-black rounded transition">
+              <UIcon name="i-akar-icons-attach" class="inline-flex size-3.5" />
+              <input :key="fileInputKey" type="file" multiple class="hidden" @change="onFiles" />
+            </label>
 
-          <USelect v-model="form.priority" :items="priorityItems" value-key="value" size="xs">
-            <template #leading="{ modelValue }">
-              <UChip v-if="modelValue" v-bind="getPriorityChip(modelValue)" class="-mt-0.5" />
-            </template>
-          </USelect>
-        </div>
+            <USelect v-model="form.assignedTo" :items="assigneeItems" value-key="value" size="xs" :avatar="assigneeAvatar" placeholder="Takipçi seç" />
 
-        <div class="flex items-center justify-between p-3 border-t border-black/10">
-          <label class="cursor-pointer size-6 flex items-center justify-center hover:bg-black/5 rounded-full transition">
-            <UIcon name="i-akar-icons-attach" class="inline-flex size-3.5" />
-            <input :key="fileInputKey" type="file" multiple class="hidden" @change="onFiles" />
-          </label>
+            <USelect v-model="form.priority" :items="priorityItems" value-key="value" size="xs">
+              <template #leading="{ modelValue }">
+                <UChip v-if="modelValue" v-bind="getPriorityChip(modelValue)" class="-mt-0.5" />
+              </template>
+            </USelect>
+          </div>
 
           <UButton loading-auto :disabled="!canSubmit || isSubmitting" @click="create" class="font-bold text-xs cursor-pointer transition">
             <span class="mt-0.5">{{ isSubmitting ? "Talep oluşturuluyor" : "Talep oluştur" }}</span>

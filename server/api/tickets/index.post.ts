@@ -66,5 +66,5 @@ export default defineEventHandler(async (event) => {
     },
   });
 
-  return { ok: true, id: ticket.id };
+  return { ok: true, id: ticket.id, title: ticket.title };
 });

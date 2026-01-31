@@ -10,3 +10,6 @@ supabase gen types typescript \
 - [ ] Talep takipçileri
 - [ ] Talep ek dosya ekleme
 - [ ] Talep yorumuna ek dosya ekleme
+
+-neden talep oluşturulamyor? uyarı
+-talep modalında kapandığında yazılanlar gitmesin

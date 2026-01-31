@@ -2,6 +2,8 @@
 <script setup lang="ts">
 import type { SelectItem } from "@nuxt/ui";
 import { toast } from "vue-sonner";
+import HeadlessToast from "./HeadlessToast.vue";
+import HeadlessLoadingToast from "./HeadlessLoadingToast.vue";
 
 // --- Props & Emits ---
 const props = defineProps<{ open: boolean }>();
@@ -26,7 +28,6 @@ const form = reactive({
 const files = ref<File[]>([]);
 const fileInputKey = ref(0);
 const isSubmitting = ref(false);
-const shouldResetOnClose = ref(false);
 
 // --- Priority & Assignee Items ---
 const priorityItems = [
@@ -117,17 +118,17 @@ const create = async () => {
 
   isSubmitting.value = true;
 
-  // snapshot (modal kapanınca state değişse de işlem devam etsin)
   const payload = {
     description: form.description,
     priority: form.priority,
     assignedTo: form.assignedTo,
   };
-  // 1) modal hemen kapansın
+
+  const list = [...files.value];
+
   emit("update:open", false);
 
-  // 2) sağ altta "oluşturuluyor" toast (persist)
-  const loadingId = toast("Talep oluşturuluyor…", { duration: Infinity });
+  const tid = toast.custom(markRaw(HeadlessLoadingToast), { duration: Infinity });
 
   try {
     const res = await $fetch<{ ok: true; id: string; title: string }>("/api/tickets", {
@@ -135,7 +136,7 @@ const create = async () => {
       body: payload,
     });
 
-    const uploaded = await uploadFiles(res.id, [...files.value]);
+    const uploaded = await uploadFiles(res.id, list);
 
     if (uploaded.length) {
       await $fetch(`/api/tickets/${res.id}/attachments`, {
@@ -144,43 +145,25 @@ const create = async () => {
       });
     }
 
-    // loading toast kapat
-    toast.dismiss?.(loadingId);
+    toast.dismiss(tid);
 
-    // link (kendi route’ına göre düzenle)
-    const href = `/ticket/${res.id}`;
-
-    // success toast + link + action
-    toast.success("Talep başarıyla oluşturuldu", {
-      description: res.title,
+    toast.custom(markRaw(HeadlessToast), {
       duration: Infinity,
-      action: {
-        label: "Talebi görüntüle",
-        onClick: () => navigateTo(href),
-      },
+      componentProps: { title: res.title, id: res.id },
     });
 
     emit("created");
-    shouldResetOnClose.value = true;
-    emit("update:open", false);
+    reset();
   } catch (e: any) {
-    toast.dismiss?.(loadingId);
-    toast.error("Talep oluşturulamadı", { description: e?.message || "Bir hata oluştu", duration: Infinity });
+    toast.dismiss(tid);
+    toast.error("Talep oluşturulamadı", {
+      description: e?.message || "Bir hata oluştu",
+      duration: 10000,
+    });
   } finally {
     isSubmitting.value = false;
   }
 };
-
-// --- Watchers ---
-watch(
-  () => props.open,
-  (v) => {
-    if (!v && shouldResetOnClose.value) {
-      reset();
-      shouldResetOnClose.value = false;
-    }
-  },
-);
 </script>
 
 <template>

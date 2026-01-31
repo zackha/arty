@@ -871,12 +871,12 @@ onBeforeUnmount(async () => {
     </aside>
 
     <!-- RIGHT: Chat -->
-    <main class="flex-1 min-w-0 min-h-0 flex flex-col">
+    <main class="flex-1 min-w-0 min-h-0 flex flex-col bg-black/5 bg-[radial-gradient(#00000014_1px,transparent_1px)] bg-size-[12px_12px]">
       <div v-if="!activeId && !draft" class="flex-1 flex items-center justify-center text-gray-400">rA9 Chat</div>
 
       <template v-else>
         <!-- Header -->
-        <header class="px-3 py-2 border-b border-black/10 flex items-center justify-between gap-3">
+        <header class="px-3 py-2 border-b border-black/10 flex items-center justify-between gap-3 bg-[#e6e6e6]">
           <div class="min-w-0 flex items-center gap-3">
             <UAvatarGroup v-if="headerGroupAvatars.length" size="sm" class="shrink-0">
               <UAvatar v-for="u in headerGroupAvatars" :key="u.auth_user_id" :src="avatarUrl(u.avatar_path)" :alt="fullName(u)" />
@@ -897,7 +897,7 @@ onBeforeUnmount(async () => {
 
         <!-- Messages -->
         <div ref="listEl" class="flex-1 min-h-0 overflow-auto px-3 py-4">
-          <div class="space-y-2">
+          <div class="space-y-3">
             <template v-for="it in timeline" :key="it.key">
               <!-- Day separator -->
               <div v-if="it.kind === 'day'" class="flex justify-center py-2">
@@ -913,7 +913,10 @@ onBeforeUnmount(async () => {
                 </div>
 
                 <div class="max-w-[78%]">
-                  <div class="group relative rounded-lg px-3 py-2" :class="it.msg.author_id === me?.auth_user_id ? 'bg-green-300 rounded-br-sm' : 'bg-white shadow rounded-bl-sm'">
+                  <div
+                    class="group relative shadow-sm backdrop-blur-2xl rounded-lg px-3 py-2"
+                    :class="it.msg.author_id === me?.auth_user_id ? 'bg-green-200 rounded-br-sm' : 'bg-white rounded-bl-sm'"
+                  >
                     <div v-if="activeThread?.type === 'group' && it.msg.author_id !== me?.auth_user_id" class="font-bold text-[11px] text-black/30">
                       ~{{ nameOf(it.msg.author_id) }}
                     </div>
@@ -1015,7 +1018,7 @@ onBeforeUnmount(async () => {
               </div>
 
               <div v-else key="step-2" class="space-y-2">
-                <div class="text-sm text-black/60">Grup adı</div>
+                <div class="text-black/60">Grup adı</div>
                 <UInput v-model="newTitle" placeholder="Grup adı (opsiyonel)" />
                 <div class="text-xs text-black/50">Üyeler: {{ selectedIds.length }}</div>
               </div>

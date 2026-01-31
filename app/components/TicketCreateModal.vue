@@ -195,8 +195,8 @@ watch(
             <input :key="fileInputKey" type="file" multiple class="hidden" @change="onFiles" />
           </label>
 
-          <UButton loading-auto :disabled="!canSubmit || isSubmitting" @click="create" class="font-bold rounded-full cursor-pointer transition" :loading="isSubmitting">
-            <span class="mt-0.5">{{ isSubmitting ? "Talep oluşturuluyor..." : "Talep oluştur" }}</span>
+          <UButton loading-auto :disabled="!canSubmit || isSubmitting" @click="create" class="font-bold text-xs cursor-pointer transition">
+            <span class="mt-0.5">{{ isSubmitting ? "Talep oluşturuluyor" : "Talep oluştur" }}</span>
           </UButton>
         </div>
       </div>

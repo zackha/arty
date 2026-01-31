@@ -148,7 +148,7 @@ const create = async () => {
     toast.dismiss(tid);
 
     toast.custom(markRaw(HeadlessToast), {
-      duration: Infinity,
+      duration: 8000,
       componentProps: { title: res.title, id: res.id },
     });
 
@@ -158,7 +158,7 @@ const create = async () => {
     toast.dismiss(tid);
     toast.error("Talep oluşturulamadı", {
       description: e?.message || "Bir hata oluştu",
-      duration: 10000,
+      duration: 8000,
     });
   } finally {
     isSubmitting.value = false;

@@ -13,3 +13,4 @@ supabase gen types typescript \
 
 -neden talep oluşturulamyor? uyarı
 -talep modalında kapandığında yazılanlar gitmesin
+-CC

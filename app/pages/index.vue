@@ -16,10 +16,10 @@ const tickets = computed(() => data.value?.tickets ?? []);
     </div>
   </section>
 
-  <section v-else class="mx-auto flex items-center justify-center h-screen">
+  <section v-else class="mx-auto p-6 overflow-auto">
     <Transition name="page" mode="out-in">
       <div v-if="!data">Yükleniyor...</div>
-      <div v-else-if="!tickets.length" class="flex flex-col items-center justify-center space-y-3 text-black/50 h-40">
+      <div v-else-if="!tickets.length" class="flex flex-col items-center justify-center space-y-3 text-black/50 h-screen">
         <UIcon name="i-akar-icons-open-envelope" class="size-6" /><span>Henüz talep yok</span>
       </div>
       <div v-else class="space-y-5">

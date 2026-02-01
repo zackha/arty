@@ -17,18 +17,10 @@ watch(
 </script>
 
 <template>
-  <section v-if="!user" class="flex flex-col items-center">
-    <p class="mb-3 text-black/50">basit ve sade bir talep yönetim sistemi.</p>
-    <div class="flex items-center gap-2">
-      <NuxtLink to="/login" class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500"> Giriş Yap </NuxtLink>
-      <NuxtLink to="/register" class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500"> Kayıt Ol </NuxtLink>
-    </div>
-  </section>
-
-  <section v-else class="mx-auto flex items-center justify-center h-screen">
+  <section class="mx-auto p-6 overflow-auto">
     <Transition name="page" mode="out-in">
       <div v-if="!data">Yükleniyor...</div>
-      <div v-else-if="!tickets.length" class="flex flex-col items-center justify-center space-y-3 text-black/50 h-40">
+      <div v-else-if="!tickets.length" class="flex flex-col items-center justify-center space-y-3 text-black/50 h-screen">
         <UIcon name="i-akar-icons-paper-airplane" class="size-6" /><span>Henüz talep yok</span>
       </div>
       <div v-else class="space-y-5">

@@ -43,7 +43,7 @@ const openTicketModal = () => (ticketCreateOpen.value = true);
       <div class="space-y-1">
         <button
           type="button"
-          class="flex cursor-pointer mb-3 shadow w-full bg-white items-center gap-2 p-1.5 hover:bg-red-600 hover:text-white rounded-lg transition text-left"
+          class="flex cursor-pointer mb-3 shadow hover:shadow-emerald-600/50 w-full bg-white items-center gap-2 p-1.5 hover:bg-emerald-600 hover:text-white rounded-lg transition text-left"
           @click="openTicketModal"
         >
           <UIcon name="i-akar-icons-circle-plus" class="size-3" />

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { toast } from "vue-sonner";
 const supabase = useSupabaseClient();
 const router = useRouter();
 const route = useRoute();
@@ -341,10 +342,16 @@ const saveDescription = async () => {
   await patchTicket({ description: to });
 };
 
-const deleteTicket = async () => {
+const deleteTicket = () => {
   if (!confirm("Talebi silmek istiyor musun?")) return;
-  await $fetch(url.value, { method: "DELETE" });
+
   goBack();
+
+  toast.promise(() => $fetch(url.value, { method: "DELETE" }), {
+    loading: "Talep siliniyor…",
+    success: () => "Talep başarıyla silindi",
+    error: (err: any) => `Talep silinemedi: ${err?.message || "Bilinmeyen hata"}`,
+  });
 };
 
 const avatarUrl = (p?: string | null) => {

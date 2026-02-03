@@ -199,6 +199,13 @@ export type Database = {
             referencedRelation: "tickets"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "ticket_attachments_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets_with_counts"
+            referencedColumns: ["id"]
+          },
         ]
       }
       ticket_comment_attachments: {
@@ -260,6 +267,13 @@ export type Database = {
             referencedRelation: "tickets"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "ticket_comment_attachments_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets_with_counts"
+            referencedColumns: ["id"]
+          },
         ]
       }
       ticket_comments: {
@@ -303,6 +317,13 @@ export type Database = {
             columns: ["ticket_id"]
             isOneToOne: false
             referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ticket_comments_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets_with_counts"
             referencedColumns: ["id"]
           },
         ]
@@ -350,6 +371,13 @@ export type Database = {
             referencedRelation: "tickets"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "ticket_events_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets_with_counts"
+            referencedColumns: ["id"]
+          },
         ]
       }
       ticket_seen: {
@@ -374,6 +402,13 @@ export type Database = {
             columns: ["ticket_id"]
             isOneToOne: false
             referencedRelation: "tickets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ticket_seen_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "tickets_with_counts"
             referencedColumns: ["id"]
           },
         ]
@@ -471,7 +506,62 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      tickets_with_counts: {
+        Row: {
+          assigned_to: string | null
+          attachment_count: number | null
+          comment_count: number | null
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          has_attachments: boolean | null
+          id: string | null
+          org_id: string | null
+          priority: string | null
+          status: string | null
+          title: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          assigned_to?: string | null
+          attachment_count?: never
+          comment_count?: never
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          has_attachments?: never
+          id?: string | null
+          org_id?: string | null
+          priority?: string | null
+          status?: string | null
+          title?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          assigned_to?: string | null
+          attachment_count?: never
+          comment_count?: never
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          has_attachments?: never
+          id?: string | null
+          org_id?: string | null
+          priority?: string | null
+          status?: string | null
+          title?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tickets_org_id_fkey"
+            columns: ["org_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       [_ in never]: never

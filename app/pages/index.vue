@@ -17,6 +17,81 @@ const S: Record<string, string> = { open: "Açık", in_progress: "İşleniyor", 
 
 const labelPriority = (v: string) => P[v] ?? v;
 const labelStatus = (v: string) => S[v] ?? v;
+
+type Tab = "open" | "closed";
+const tab = ref<Tab>("open");
+
+const isOpen = (s: string) => s !== "closed";
+
+type Priority = "low" | "medium" | "high" | "urgent";
+const pr = ref<Priority | "">("");
+const prOpen = ref(false);
+
+const q = ref("");
+
+const match = (t: any, s: string) => {
+  const u = t.created_by_user;
+  return (
+    (t.title ?? "").toLowerCase().includes(s) ||
+    (t.description ?? "").toLowerCase().includes(s) ||
+    `${u?.first_name ?? ""} ${u?.last_name ?? ""} ${u?.email ?? ""}`.toLowerCase().includes(s)
+  );
+};
+
+const PRIORITY_ORDER: Priority[] = ["low", "medium", "high", "urgent"];
+
+const base = computed(() => {
+  const s = q.value.trim().toLowerCase();
+  const list = pr.value ? tickets.value.filter((t) => t.priority === pr.value) : tickets.value;
+  return s ? list.filter((t) => match(t, s)) : list;
+});
+const counts = computed(() => {
+  let open = 0,
+    closed = 0;
+  for (const t of base.value) {
+    if (isOpen(t.status)) {
+      open++;
+    } else {
+      closed++;
+    }
+  }
+  return { open, closed };
+});
+
+const tabs = computed(() =>
+  [
+    counts.value.open ? { k: "open" as const, label: "Açık", n: counts.value.open } : null,
+    counts.value.closed ? { k: "closed" as const, label: "Kapalı", n: counts.value.closed } : null,
+  ].filter(Boolean),
+);
+
+// seçili tab yok olduysa otomatik diğerine geç
+watchEffect(() => {
+  const hasOpen = counts.value.open > 0;
+  const hasClosed = counts.value.closed > 0;
+  if (tab.value === "open" && !hasOpen && hasClosed) tab.value = "closed";
+  if (tab.value === "closed" && !hasClosed && hasOpen) tab.value = "open";
+});
+
+const priorities = computed(() => {
+  const s = new Set<Priority>();
+  for (const t of tickets.value) if (PRIORITY_ORDER.includes(t.priority as Priority)) s.add(t.priority as Priority);
+  return PRIORITY_ORDER.filter((p) => s.has(p));
+});
+
+const filteredTickets = computed(() => base.value.filter((t) => (tab.value === "open" ? isOpen(t.status) : t.status === "closed")));
+
+const closePriority = () => (prOpen.value = false);
+
+const prEl = ref<HTMLElement | null>(null);
+
+onMounted(() => {
+  const onClick = (e: MouseEvent) => {
+    if (prOpen.value && prEl.value && !prEl.value.contains(e.target as Node)) prOpen.value = false;
+  };
+  document.addEventListener("click", onClick);
+  onUnmounted(() => document.removeEventListener("click", onClick));
+});
 </script>
 
 <template>
@@ -34,9 +109,53 @@ const labelStatus = (v: string) => S[v] ?? v;
       <div v-else-if="!tickets.length" class="flex flex-col items-center justify-center space-y-3 text-black/50 h-screen">
         <UIcon name="i-akar-icons-open-envelope" class="size-6" /><span>Henüz talep yok</span>
       </div>
-      <div v-else class="space-y-5">
-        <div class="flex flex-col space-y-3 w-80">
-          <NuxtLink :to="`/ticket/${t.id}`" v-for="t in tickets" :key="t.id" class="hover:bg-zinc-100 p-3 rounded-xl bg-white shadow transition flex space-x-2.5">
+      <div v-else class="w-80 space-y-2">
+        <UInput v-model="q" placeholder="Ara…" class="w-full bg-white shadow rounded-lg" :ui="{ trailing: 'pe-1' }" icon="i-akar-icons-search" size="sm" variant="none"
+          ><template v-if="q?.length" #trailing> <UButton color="neutral" variant="link" size="xs" icon="i-lucide-circle-x" aria-label="Clear input" @click="q = ''" /> </template
+        ></UInput>
+        <div class="flex items-center justify-between text-[11px]">
+          <div class="flex gap-1.5">
+            <button
+              v-for="x in tabs as any"
+              :key="x.k"
+              type="button"
+              class="px-2 py-1 rounded-full space-x-1.5 shadow inline-flex items-center justify-center"
+              :class="tab === x.k ? 'bg-black text-white ' : 'bg-white text-black/60 '"
+              @click="tab = x.k"
+            >
+              <span class="mt-0.5"
+                >{{ x.label }} <span class="opacity-60">{{ x.n }}</span>
+              </span>
+            </button>
+          </div>
+
+          <div class="relative" ref="prEl">
+            <button type="button" class="rounded-full shadow px-2 py-1 bg-white text-black/60" @click="prOpen = !prOpen">
+              {{ pr ? labelPriority(pr) : "Öncelik" }}
+            </button>
+
+            <div v-if="prOpen" class="absolute right-0 mt-1 min-w-27.5 rounded-lg bg-white overflow-hidden shadow-lg z-10">
+              <button v-for="p in priorities" :key="p" type="button" class="w-full text-left px-2 py-1 hover:bg-black/5" @click="pr = p">
+                {{ labelPriority(p) }}
+              </button>
+
+              <button
+                v-if="pr"
+                type="button"
+                class="w-full text-left px-2 py-1 border-t border-black/10 text-black/40"
+                @click="
+                  pr = '';
+                  closePriority();
+                "
+              >
+                Temizle
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="flex flex-col space-y-3">
+          <NuxtLink :to="`/ticket/${t.id}`" v-for="t in filteredTickets" :key="t.id" class="hover:bg-zinc-100 p-3 rounded-xl bg-white shadow transition flex space-x-2.5">
             <UTooltip :delay-duration="0" :text="`Durum: ${labelStatus(t.status)}`">
               <div
                 class="size-4 text-white rounded-full flex shrink-0 items-center justify-center"

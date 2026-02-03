@@ -222,11 +222,14 @@ onMounted(() => {
                   <NuxtTime class="text-[11px] top-px relative" locale="tr-TR" :datetime="t.created_at" relative />
                 </div>
                 <div class="flex items-center gap-1.5">
-                  <div v-if="t.comment_count > 0" class="relative items-center justify-center flex">
-                    <UIcon name="i-akar-icons-chat-bubble" class="size-3" />
-                    <span class="text-[7px] font-semibold absolute">{{ t.comment_count }}</span>
+                  <div v-if="t.comment_count > 0" class="items-center justify-center inline-flex space-x-0.5">
+                    <UIcon name="i-akar-icons-chat-bubble" class="size-2.5 inline-flex" />
+                    <span class="inline-flex text-[11px] mt-0.5">{{ t.comment_count }}</span>
                   </div>
-                  <UIcon v-if="t.has_attachments" name="i-akar-icons-attach" class="size-2.5" />
+                  <div v-if="t.attachment_count > 0" class="items-center justify-center inline-flex space-x-0.5">
+                    <UIcon name="i-akar-icons-attach" class="size-2.5 inline-flex" />
+                    <span class="inline-flex text-[11px] mt-0.5">{{ t.attachment_count }}</span>
+                  </div>
                 </div>
               </div>
             </div>

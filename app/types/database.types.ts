@@ -514,7 +514,6 @@ export type Database = {
           created_at: string | null
           created_by: string | null
           description: string | null
-          has_attachments: boolean | null
           id: string | null
           org_id: string | null
           priority: string | null
@@ -529,7 +528,6 @@ export type Database = {
           created_at?: string | null
           created_by?: string | null
           description?: string | null
-          has_attachments?: never
           id?: string | null
           org_id?: string | null
           priority?: string | null
@@ -544,7 +542,6 @@ export type Database = {
           created_at?: string | null
           created_by?: string | null
           description?: string | null
-          has_attachments?: never
           id?: string | null
           org_id?: string | null
           priority?: string | null

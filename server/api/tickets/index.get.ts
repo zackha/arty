@@ -1,7 +1,7 @@
 import { getQuery } from "h3";
 import { admin, bad, meLite, mustUid } from "~~/server/utils/app";
 
-const TICKET_SELECT = "id, title, description, priority, status, created_at, updated_at, created_by, assigned_to, comment_count, attachment_count, has_attachments";
+const TICKET_SELECT = "id, title, description, priority, status, created_at, updated_at, created_by, assigned_to, comment_count, attachment_count";
 
 const USER_SELECT = "auth_user_id, first_name, last_name, email, role, avatar_path";
 

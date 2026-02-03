@@ -121,13 +121,13 @@ onMounted(() => {
           ><template v-if="q?.length" #trailing> <UButton color="neutral" variant="link" size="xs" icon="i-lucide-circle-x" aria-label="Clear input" @click="q = ''" /> </template
         ></UInput>
         <div class="flex items-center justify-between text-[11px]">
-          <div class="flex gap-1.5">
+          <div class="flex space-x-2">
             <button
               v-for="x in tabs as any"
               :key="x.k"
               type="button"
-              class="px-2 py-1 rounded-full space-x-1.5 shadow inline-flex items-center justify-center"
-              :class="tab === x.k ? 'bg-black text-white ' : 'bg-white text-black/60 '"
+              class="px-2.5 py-1 rounded-full shadow inline-flex items-center justify-center cursor-pointer"
+              :class="tab === x.k ? 'bg-black text-white ' : 'bg-white text-black '"
               @click="tab = x.k"
             >
               <span class="mt-0.5"
@@ -137,25 +137,29 @@ onMounted(() => {
           </div>
 
           <div class="relative" ref="prEl">
-            <button type="button" class="rounded-full shadow px-2 py-1 bg-white text-black/60" @click="prOpen = !prOpen">
+            <button type="button" class="rounded-full shadow px-2.5 py-1 bg-white text-black cursor-pointer items-center justify-center flex space-x-2" @click="prOpen = !prOpen">
               <span class="top-px relative">{{ pr ? labelPriority(pr) : "Öncelik" }}</span>
-            </button>
-
-            <div v-if="prOpen" class="absolute right-0 mt-1 min-w-27.5 rounded-lg bg-white overflow-hidden shadow-lg z-10">
-              <button v-for="p in priorities" :key="p" type="button" class="w-full text-left px-2 py-1 hover:bg-black/5" @click="pr = p">
-                {{ labelPriority(p) }}
-              </button>
-
-              <button
+              <UIcon
                 v-if="pr"
-                type="button"
-                class="w-full text-left px-2 py-1 border-t border-black/10 text-black/40"
                 @click="
                   pr = '';
                   closePriority();
                 "
+                name="i-akar-icons-circle-x-fill"
+                class="size-3 hover:opacity-50 transition"
+              />
+            </button>
+
+            <div v-if="prOpen" class="absolute right-0 mt-1 min-w-24 rounded-lg bg-white overflow-hidden shadow-lg z-10 p-1">
+              <button
+                v-for="p in priorities"
+                :key="p"
+                type="button"
+                class="w-full px-2 py-1 hover:bg-black/5 rounded transition cursor-pointer flex items-center justify-between"
+                @click="pr = p"
               >
-                Temizle
+                <span>{{ labelPriority(p) }}</span>
+                <UIcon v-if="pr === p" name="i-akar-icons-check" class="size-2.5 text-black/70" />
               </button>
             </div>
           </div>

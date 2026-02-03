@@ -110,7 +110,14 @@ onMounted(() => {
         <UIcon name="i-akar-icons-open-envelope" class="size-6" /><span>Henüz talep yok</span>
       </div>
       <div v-else class="w-80 space-y-2">
-        <UInput v-model="q" placeholder="Ara…" class="w-full bg-white shadow rounded-lg" :ui="{ trailing: 'pe-1' }" icon="i-akar-icons-search" size="sm" variant="none"
+        <UInput
+          v-model="q"
+          placeholder="Talep ara…"
+          class="w-full bg-white shadow rounded-lg"
+          :ui="{ trailing: 'pe-1', leadingIcon: 'size-3', base: 'mt-0.5' }"
+          icon="i-akar-icons-search"
+          size="sm"
+          variant="none"
           ><template v-if="q?.length" #trailing> <UButton color="neutral" variant="link" size="xs" icon="i-lucide-circle-x" aria-label="Clear input" @click="q = ''" /> </template
         ></UInput>
         <div class="flex items-center justify-between text-[11px]">
@@ -131,7 +138,7 @@ onMounted(() => {
 
           <div class="relative" ref="prEl">
             <button type="button" class="rounded-full shadow px-2 py-1 bg-white text-black/60" @click="prOpen = !prOpen">
-              {{ pr ? labelPriority(pr) : "Öncelik" }}
+              <span class="top-px relative">{{ pr ? labelPriority(pr) : "Öncelik" }}</span>
             </button>
 
             <div v-if="prOpen" class="absolute right-0 mt-1 min-w-27.5 rounded-lg bg-white overflow-hidden shadow-lg z-10">

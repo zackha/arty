@@ -41,6 +41,7 @@ const openTicketModal = () => (ticketCreateOpen.value = true);
       </NuxtLink>
 
       <div class="space-y-1">
+        <!--
         <button
           type="button"
           class="flex cursor-pointer mb-3 shadow hover:shadow-emerald-600/30 w-full bg-white items-center gap-2 p-1.5 hover:bg-emerald-600 hover:text-white rounded-lg transition text-left"
@@ -49,6 +50,7 @@ const openTicketModal = () => (ticketCreateOpen.value = true);
           <UIcon name="i-akar-icons-circle-plus" class="size-3" />
           <span class="mt-0.5">Yeni Talep</span>
         </button>
+          -->
         <NuxtLink
           to="/"
           active-class="bg-zinc-800/10 border-black/5"

@@ -103,7 +103,7 @@ onMounted(() => {
     </div>
   </section>
 
-  <section v-else class="p-6 overflow-auto mx-auto">
+  <section v-else class="p-6 overflow-auto mx-auto h-screen">
     <Transition name="page" mode="out-in">
       <div v-if="!data">Yükleniyor...</div>
       <div v-else-if="!tickets.length" class="flex flex-col items-center justify-center space-y-3 text-black/50 h-screen">
@@ -161,7 +161,7 @@ onMounted(() => {
           </div>
         </div>
 
-        <div class="flex flex-col space-y-3">
+        <TransitionGroup name="shrink" tag="div" class="flex flex-col space-y-3 relative">
           <NuxtLink :to="`/ticket/${t.id}`" v-for="t in filteredTickets" :key="t.id" class="hover:bg-zinc-100 p-3 rounded-xl bg-white shadow transition flex space-x-2.5">
             <UTooltip :delay-duration="0" :text="`Durum: ${labelStatus(t.status)}`">
               <div
@@ -227,8 +227,24 @@ onMounted(() => {
               </div>
             </div>
           </NuxtLink>
-        </div>
+        </TransitionGroup>
       </div>
     </Transition>
   </section>
 </template>
+
+<style scoped>
+.shrink-move,
+.shrink-enter-active,
+.shrink-leave-active {
+  transition: all 0.5s cubic-bezier(0.55, 0, 0.1, 1);
+}
+.shrink-enter-from,
+.shrink-leave-to {
+  opacity: 0;
+  transform: scale(0.75) translateY(25%);
+}
+.shrink-leave-active {
+  position: absolute;
+}
+</style>

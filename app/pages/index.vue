@@ -14,11 +14,9 @@ const tickets = computed(() => data.value?.tickets ?? []);
 
 /* ---------------- helpers ---------------- */
 const PRIORITY_LABEL: Record<Priority, string> = { low: "Düşük", medium: "Normal", high: "Yüksek", urgent: "Acil" };
-const STATUS_LABEL: Record<string, string> = { open: "Açık", in_progress: "İşleniyor", resolved: "Tamamlandı", closed: "Kapandı" };
 const PRIORITY_ORDER: Priority[] = ["low", "medium", "high", "urgent"];
 
 const labelPriority = (v: string) => PRIORITY_LABEL[v as Priority] ?? v;
-const labelStatus = (v: string) => STATUS_LABEL[v] ?? v;
 const isOpen = (s: string) => s !== "closed";
 const avatarUrl = (p?: string | null) => (p ? supabase.storage.from("user-avatars").getPublicUrl(p).data.publicUrl : "");
 
@@ -83,12 +81,7 @@ const filteredTickets = computed(() => base.value.filter((t) => (tab.value === "
 
 /* ---------------- detail ---------------- */
 const selectedId = ref<string | number | null>(null);
-const {
-  data: ticketDetail,
-  pending: ticketPending,
-  error: ticketError,
-  refresh: refreshTicket,
-} = useLazyFetch<{ ticket: unknown | null }>(() => `/api/tickets/${selectedId.value}`, { immediate: false, watch: false });
+const { data: ticketDetail, pending: ticketPending, refresh: refreshTicket } = useLazyFetch<{ ticket: unknown | null }>(() => `/api/tickets/${selectedId.value}`);
 
 watch(selectedId, (id) => id && refreshTicket());
 
@@ -247,16 +240,17 @@ onMounted(() => {
         </aside>
 
         <!-- RIGHT -->
-        <main class="flex-1 min-w-0 h-screen overflow-hidden">
+        <main class="flex-1 min-w-0 overflow-hidden">
           <div v-if="!tickets.length" class="flex flex-col items-center justify-center space-y-3 text-black/50 h-full">
             <UIcon name="i-akar-icons-open-envelope" class="size-6" /><span>Henüz talep yok</span>
           </div>
 
-          <div v-else class="h-full p-4 overflow-auto">
-            <div v-if="!selectedId" class="text-black/50">Bir talep seç.</div>
-            <div v-else-if="ticketPending" class="text-black/50">Yükleniyor...</div>
-            <div v-else-if="ticketError" class="text-red-600">Detay yüklenemedi.</div>
-            <pre v-else class="text-[11px] leading-relaxed bg-black/5 rounded-lg p-3 overflow-auto">{{ JSON.stringify(ticketDetail?.ticket ?? null, null, 2) }}</pre>
+          <div v-else class="h-full p-3 overflow-auto">
+            <Transition name="page" mode="out-in">
+              <div v-if="!selectedId" key="empty" class="text-black/50">Bir talep seç.</div>
+              <div v-else-if="ticketPending" key="loading" class="text-black/50">Yükleniyor...</div>
+              <pre v-else key="detail" class="text-[11px] leading-relaxed bg-black/5 p-3 rounded-lg overflow-auto">{{ JSON.stringify(ticketDetail?.ticket ?? null, null, 2) }}</pre>
+            </Transition>
           </div>
         </main>
       </div>

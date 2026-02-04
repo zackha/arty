@@ -26,19 +26,25 @@ const myAvatarUrl = computed(() => {
 
 const ticketCreateOpen = useState<boolean>("ticket-create-open", () => false);
 const openTicketModal = () => (ticketCreateOpen.value = true);
+
+const settingsOpen = useState<boolean>("settings-open", () => false);
+const openSettingsModal = () => (settingsOpen.value = true);
+
+const profileOpen = useState<boolean>("profile-open", () => false);
+const openProfileModal = () => (profileOpen.value = true);
 </script>
 
 <template>
   <aside class="shrink-0 p-3 flex flex-col justify-between">
     <div class="flex flex-col gap-3">
-      <NuxtLink
-        to="/settings"
-        active-class="bg-zinc-800/10 border-black/5"
-        class="flex border border-dotted border-black/0 items-center gap-2 p-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded-lg transition"
+      <button
+        type="button"
+        class="flex w-full border border-dotted border-black/0 items-center gap-2 p-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded-lg transition text-left"
+        @click="openSettingsModal"
       >
         <UAvatar :src="orgLogoUrl" :alt="data?.organization?.name" size="2xs" />
         <span class="mt-0.5">{{ data?.organization?.name }}</span>
-      </NuxtLink>
+      </button>
 
       <div class="space-y-1">
         <button
@@ -68,13 +74,13 @@ const openTicketModal = () => (ticketCreateOpen.value = true);
       </div>
     </div>
 
-    <NuxtLink
-      to="/profile"
-      active-class="bg-zinc-800/10 border-black/5"
-      class="flex border border-dotted border-black/0 items-center gap-2 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded-lg transition p-1.5"
+    <button
+      type="button"
+      class="flex w-full border border-dotted border-black/0 items-center gap-2 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded-lg transition p-1.5 text-left"
+      @click="openProfileModal"
     >
       <UAvatar :src="myAvatarUrl" :alt="[data?.first_name, data?.last_name].filter(Boolean).join(' ')" size="2xs" />
       <span class="mt-0.5">{{ [data?.first_name, data?.last_name].filter(Boolean).join(" ") }}</span>
-    </NuxtLink>
+    </button>
   </aside>
 </template>

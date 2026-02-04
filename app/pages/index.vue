@@ -9,7 +9,7 @@ useSeoMeta({ title: "Raysdesk..." });
 const ticketCreateOpen = useState("ticket-create-open", () => false);
 
 /* ---------------- list ---------------- */
-const { data, pending } = useLazyFetch<{ tickets: any[] }>("/api/tickets", { query: { scope: "incoming" } });
+const { data } = useLazyFetch<{ tickets: any[] }>("/api/tickets", { query: { scope: "incoming" } });
 const tickets = computed(() => data.value?.tickets ?? []);
 
 /* ---------------- helpers ---------------- */
@@ -105,10 +105,9 @@ onMounted(() => {
     </div>
   </section>
 
-  <Transition v-else name="page" mode="out-in">
-    <div class="flex h-screen m-3 ml-0 border border-black/15 overflow-hidden rounded-2xl">
-      <div v-if="pending" class="flex items-center justify-center w-full">Yükleniyor...</div>
-
+  <section v-else class="flex h-screen m-3 ml-0 border border-black/15 overflow-hidden rounded-2xl">
+    <Transition name="page" mode="out-in">
+      <div v-if="!data" class="flex items-center justify-center w-full">Yükleniyor...</div>
       <div v-else class="flex min-w-0 w-full">
         <!-- LEFT -->
         <aside class="w-80 pt-3 flex flex-col border-r overflow-auto border-black/15 space-y-2">
@@ -254,8 +253,8 @@ onMounted(() => {
           </div>
         </main>
       </div>
-    </div>
-  </Transition>
+    </Transition>
+  </section>
 </template>
 
 <style scoped>

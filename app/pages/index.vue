@@ -250,17 +250,6 @@ watch(selectedId, (id) => id && refreshTicket());
 .shrink-leave-active {
   position: absolute;
 }
-.fade-enter-active,
-.fade-leave-active {
-  transition:
-    opacity 0.2s ease,
-    transform 0.2s ease;
-}
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-  transform: translateX(-4px);
-}
 .status-tab .tab-label {
   max-width: 0;
   opacity: 0;

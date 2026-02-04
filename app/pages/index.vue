@@ -98,16 +98,17 @@ watch(selectedId, (id) => id && refreshTicket());
   <section v-else class="flex h-screen m-3 ml-0 border border-black/15 overflow-hidden rounded-2xl">
     <Transition name="page" mode="out-in">
       <div v-if="!data" class="flex items-center justify-center w-full">Yükleniyor...</div>
-      <div v-else class="flex">
+      <div v-else class="flex h-full w-full">
         <!-- LEFT -->
         <aside class="w-80 flex flex-col border-r overflow-auto border-black/15">
           <div class="p-3 space-y-3 flex flex-col">
-            <div class="flex w-full items-center gap-2">
+            <!-- Top Bar -->
+            <div class="flex space-x-2">
               <UInput
                 v-model="q"
                 placeholder="Talep ara…"
                 class="border border-black/15 w-full rounded-full"
-                :ui="{ trailing: 'pe-1', leadingIcon: 'size-3', base: 'mt-0.5' }"
+                :ui="{ trailing: 'pe-1', leadingIcon: 'size-3', base: 'mt-0.5 py-1' }"
                 icon="i-akar-icons-search"
                 size="sm"
                 variant="none"
@@ -116,17 +117,12 @@ watch(selectedId, (id) => id && refreshTicket());
                   <UButton color="neutral" variant="link" size="xs" icon="i-lucide-circle-x" aria-label="Clear input" @click="q = ''" />
                 </template>
               </UInput>
-
-              <button
-                type="button"
-                class="border border-black/15 size-8 shrink-0 rounded-full inline-flex items-center justify-center text-black/50 hover:bg-emerald-600 hover:text-white cursor-pointer transition"
-                @click="ticketCreateOpen = true"
-              >
-                <UIcon name="i-akar-icons-plus" class="size-4" />
-              </button>
               <UPopover :content="{ side: 'bottom', align: 'end', sideOffset: 6 }">
-                <button type="button" class="rounded-full px-2.5 py-1 border border-black/15 cursor-pointer">
-                  <UIcon name="i-akar-icons-filter" class="size-3" />
+                <button
+                  type="button"
+                  class="border border-black/15 size-7 shrink-0 rounded-full inline-flex items-center justify-center text-black/50 hover:bg-emerald-600 hover:text-white cursor-pointer transition"
+                >
+                  <UIcon name="i-akar-icons-settings-horizontal" class="size-4" />
                 </button>
 
                 <template #content>
@@ -146,14 +142,22 @@ watch(selectedId, (id) => id && refreshTicket());
                   </div>
                 </template>
               </UPopover>
+              <button
+                type="button"
+                class="border border-black/15 size-7 shrink-0 rounded-full inline-flex items-center justify-center text-black/50 hover:bg-emerald-600 hover:text-white cursor-pointer transition"
+                @click="ticketCreateOpen = true"
+              >
+                <UIcon name="i-akar-icons-plus" class="size-4" />
+              </button>
             </div>
 
             <div class="flex space-x-2">
+              <!--Tabs-->
               <button
                 v-for="x in tabs"
                 :key="x.k"
                 type="button"
-                class="status-tab px-1.5 py-1.25 border border-black/15 rounded-full inline-flex items-center justify-center cursor-pointer transition-colors duration-200 shrink-0"
+                class="status-tab px-1.5 py-1.25 border border-black/5 rounded-full inline-flex items-center justify-center cursor-pointer duration-200"
                 :class="`${tabBg(x.k)} ${tab === x.k ? 'is-active' : ''}`"
                 @click="tab = tab === x.k ? null : x.k"
               >
@@ -167,6 +171,7 @@ watch(selectedId, (id) => id && refreshTicket());
             </div>
           </div>
 
+          <!-- Ticket List -->
           <TransitionGroup name="shrink" tag="div" class="flex flex-col relative">
             <button
               v-for="t in filteredTickets"
@@ -218,18 +223,11 @@ watch(selectedId, (id) => id && refreshTicket());
         </aside>
 
         <!-- RIGHT -->
-        <main class="flex-1 min-w-0 overflow-hidden">
-          <div v-if="!tickets.length" class="flex flex-col items-center justify-center space-y-3 text-black/50 h-full">
-            <UIcon name="i-akar-icons-open-envelope" class="size-6" /><span>Henüz talep yok</span>
-          </div>
-
-          <div v-else class="h-full p-3 overflow-auto">
-            <Transition name="page" mode="out-in">
-              <div v-if="!selectedId" key="empty" class="text-black/50">Bir talep seç.</div>
-              <div v-else-if="ticketPending" key="loading" class="text-black/50">Yükleniyor...</div>
-              <pre v-else key="detail" class="text-[11px] leading-relaxed bg-black/5 p-3 rounded-lg overflow-auto">{{ JSON.stringify(ticketDetail?.ticket ?? null, null, 2) }}</pre>
-            </Transition>
-          </div>
+        <main class="flex-1 overflow-auto bg-black/5 bg-[radial-gradient(#00000014_1px,transparent_1px)] bg-size-[12px_12px]">
+          <Transition name="page" mode="out-in">
+            <div v-if="ticketPending" key="loading">Yükleniyor...</div>
+            <pre v-else key="detail" class="text-[11px] p-3 overflow-auto">{{ ticketDetail?.ticket }}</pre>
+          </Transition>
         </main>
       </div>
     </Transition>

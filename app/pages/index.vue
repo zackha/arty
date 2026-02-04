@@ -6,8 +6,6 @@ const user = useSupabaseUser();
 const supabase = useSupabaseClient();
 useSeoMeta({ title: "Raysdesk..." });
 
-const ticketCreateOpen = useState("ticket-create-open", () => false);
-
 /* ---------------- list ---------------- */
 const { data } = useLazyFetch<{ tickets: any[] }>("/api/tickets");
 const tickets = computed(() => data.value?.tickets ?? []);
@@ -126,7 +124,7 @@ watch(selectedId, (id) => id && refreshTicket());
                 <UPopover :content="{ side: 'bottom', align: 'end', sideOffset: 6 }">
                   <button
                     type="button"
-                    class="border border-black/15 size-7 shrink-0 rounded-full inline-flex items-center justify-center text-black/50 hover:bg-emerald-600 hover:text-white cursor-pointer transition"
+                    class="border border-black/15 size-7 shrink-0 rounded-full inline-flex items-center justify-center text-black/30 hover:bg-emerald-600 hover:text-white cursor-pointer transition"
                     :class="hasFilters ? 'bg-emerald-600 text-white' : ''"
                   >
                     <UIcon name="i-akar-icons-settings-horizontal" class="size-4" />
@@ -159,13 +157,6 @@ watch(selectedId, (id) => id && refreshTicket());
                   <UIcon name="i-akar-icons-circle-x-fill" class="size-3" />
                 </button>
               </div>
-              <button
-                type="button"
-                class="border border-black/15 size-7 shrink-0 rounded-full inline-flex items-center justify-center text-black/50 hover:bg-emerald-600 hover:text-white cursor-pointer transition"
-                @click="ticketCreateOpen = true"
-              >
-                <UIcon name="i-akar-icons-plus" class="size-4" />
-              </button>
             </div>
 
             <div class="flex space-x-2">

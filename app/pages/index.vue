@@ -1,5 +1,5 @@
 <script setup lang="ts">
-type Tab = "open" | "closed";
+type Tab = "all" | "open" | "in_progress" | "resolved" | "closed";
 type Priority = "low" | "medium" | "high" | "urgent";
 
 const user = useSupabaseUser();
@@ -17,10 +17,16 @@ const PRIORITY_LABEL: Record<Priority, string> = { low: "Düşük", medium: "Nor
 const PRIORITY_ORDER: Priority[] = ["low", "medium", "high", "urgent"];
 
 const labelPriority = (v: string) => PRIORITY_LABEL[v as Priority] ?? v;
-const isOpen = (s: string) => s !== "closed";
+const STATUS_LABEL: Record<Tab, string> = {
+  all: "Tüm talepler",
+  open: "Açık",
+  in_progress: "İşleniyor",
+  resolved: "Tamamlandı",
+  closed: "Kapalı",
+};
+const STATUS_KEYS: Tab[] = ["open", "in_progress", "resolved", "closed"];
 const avatarUrl = (p?: string | null) => (p ? supabase.storage.from("user-avatars").getPublicUrl(p).data.publicUrl : "");
 
-const prDot = (p: Priority) => (p === "urgent" ? "bg-red-500" : p === "high" ? "bg-orange-500" : p === "medium" ? "bg-blue-500" : "bg-slate-500");
 const prPill = (p: Priority) =>
   p === "urgent"
     ? "border-red-500 bg-red-200 text-red-700"
@@ -30,18 +36,15 @@ const prPill = (p: Priority) =>
         ? "border-blue-500 bg-blue-200 text-blue-700"
         : "border-slate-500 bg-slate-200 text-slate-700";
 
-const stDot = (s: string) => (s === "open" ? "bg-green-600" : s === "in_progress" ? "bg-amber-600" : s === "resolved" ? "bg-blue-600" : "bg-purple-600");
+const stDot = (s: string) => (s === "open" ? "bg-green-600" : s === "in_progress" ? "bg-yellow-600" : s === "resolved" ? "bg-blue-600" : "bg-purple-600");
 const stIcon = (s: string) =>
-  s === "closed"
-    ? "i-akar-icons-circle-check-fill"
-    : s === "in_progress"
-      ? "i-akar-icons-circle-alert-fill"
-      : s === "resolved"
-        ? "i-akar-icons-circle-fill"
-        : "i-akar-icons-radio-fill";
+  s === "closed" ? "i-akar-icons-check" : s === "in_progress" ? "i-akar-icons-bell" : s === "resolved" ? "i-akar-icons-triangle-right-fill" : "i-akar-icons-radio";
+const tabIcon = (s: Tab) => (s === "all" ? "i-akar-icons-inbox" : stIcon(s));
+const tabBg = (s: Tab) =>
+  s === "all" ? "bg-zinc-600" : s === "open" ? "bg-green-600" : s === "in_progress" ? "bg-yellow-600" : s === "resolved" ? "bg-blue-600" : "bg-purple-600";
 
 /* ---------------- filters ---------------- */
-const tab = ref<Tab>("open");
+const tab = ref<Tab | null>("all");
 const pr = ref<Priority | "">("");
 const q = ref("");
 const mineOnly = ref(false);
@@ -57,21 +60,12 @@ const base = computed(() => {
   });
 });
 
-const counts = computed(() => base.value.reduce((a, t) => (a[isOpen(t.status) ? "open" : "closed"]++, a), { open: 0, closed: 0 }));
-
-const tabs = computed(
-  () =>
-    [
-      counts.value.open ? { k: "open" as const, label: "Açık", n: counts.value.open } : null,
-      counts.value.closed ? { k: "closed" as const, label: "Kapalı", n: counts.value.closed } : null,
-    ].filter(Boolean) as { k: Tab; label: string; n: number }[],
+const tabs = computed(() =>
+  ["all", ...STATUS_KEYS].map((k) => ({
+    k: k as Tab,
+    label: STATUS_LABEL[k as Tab],
+  })),
 );
-
-watchEffect(() => {
-  const { open, closed } = counts.value;
-  if (tab.value === "open" && !open && closed) tab.value = "closed";
-  if (tab.value === "closed" && !closed && open) tab.value = "open";
-});
 
 const priorities = computed(() => {
   const s = new Set<Priority>();
@@ -79,23 +73,17 @@ const priorities = computed(() => {
   return PRIORITY_ORDER.filter((p) => s.has(p));
 });
 
-const filteredTickets = computed(() => base.value.filter((t) => (tab.value === "open" ? isOpen(t.status) : t.status === "closed")));
+const filteredTickets = computed(() => {
+  if (!tab.value) return base.value;
+  if (tab.value === "all") return q.value.trim() ? base.value : base.value.filter((t) => t.status !== "closed");
+  return base.value.filter((t) => t.status === tab.value);
+});
 
 /* ---------------- detail ---------------- */
 const selectedId = ref<string | number | null>(null);
 const { data: ticketDetail, pending: ticketPending, refresh: refreshTicket } = useLazyFetch<{ ticket: unknown | null }>(() => `/api/tickets/${selectedId.value}`);
 
 watch(selectedId, (id) => id && refreshTicket());
-
-/* ---------------- priority menu ---------------- */
-const prOpen = ref(false);
-const prEl = ref<HTMLElement | null>(null);
-
-onMounted(() => {
-  const onClick = (e: MouseEvent) => prOpen.value && prEl.value && !prEl.value.contains(e.target as Node) && (prOpen.value = false);
-  document.addEventListener("click", onClick);
-  onUnmounted(() => document.removeEventListener("click", onClick));
-});
 </script>
 
 <template>
@@ -110,91 +98,72 @@ onMounted(() => {
   <section v-else class="flex h-screen m-3 ml-0 border border-black/15 overflow-hidden rounded-2xl">
     <Transition name="page" mode="out-in">
       <div v-if="!data" class="flex items-center justify-center w-full">Yükleniyor...</div>
-      <div v-else class="flex min-w-0 w-full">
+      <div v-else class="flex">
         <!-- LEFT -->
-        <aside class="w-80 pt-3 flex flex-col border-r overflow-auto border-black/15 space-y-2">
-          <div class="flex w-full items-center px-3 gap-2">
-            <UInput
-              v-model="q"
-              placeholder="Talep ara…"
-              class="border border-black/15 w-full rounded-full"
-              :ui="{ trailing: 'pe-1', leadingIcon: 'size-3', base: 'mt-0.5' }"
-              icon="i-akar-icons-search"
-              size="sm"
-              variant="none"
-            >
-              <template v-if="q" #trailing>
-                <UButton color="neutral" variant="link" size="xs" icon="i-lucide-circle-x" aria-label="Clear input" @click="q = ''" />
-              </template>
-            </UInput>
+        <aside class="w-80 flex flex-col border-r overflow-auto border-black/15">
+          <div class="p-3 space-y-3 flex flex-col">
+            <div class="flex w-full items-center gap-2">
+              <UInput
+                v-model="q"
+                placeholder="Talep ara…"
+                class="border border-black/15 w-full rounded-full"
+                :ui="{ trailing: 'pe-1', leadingIcon: 'size-3', base: 'mt-0.5' }"
+                icon="i-akar-icons-search"
+                size="sm"
+                variant="none"
+              >
+                <template v-if="q" #trailing>
+                  <UButton color="neutral" variant="link" size="xs" icon="i-lucide-circle-x" aria-label="Clear input" @click="q = ''" />
+                </template>
+              </UInput>
 
-            <button
-              type="button"
-              class="border border-black/15 size-8 shrink-0 rounded-full inline-flex items-center justify-center text-black/50 hover:bg-emerald-600 hover:text-white cursor-pointer transition"
-              @click="ticketCreateOpen = true"
-            >
-              <UIcon name="i-akar-icons-plus" class="size-4" />
-            </button>
-          </div>
+              <button
+                type="button"
+                class="border border-black/15 size-8 shrink-0 rounded-full inline-flex items-center justify-center text-black/50 hover:bg-emerald-600 hover:text-white cursor-pointer transition"
+                @click="ticketCreateOpen = true"
+              >
+                <UIcon name="i-akar-icons-plus" class="size-4" />
+              </button>
+              <UPopover :content="{ side: 'bottom', align: 'end', sideOffset: 6 }">
+                <button type="button" class="rounded-full px-2.5 py-1 border border-black/15 cursor-pointer">
+                  <UIcon name="i-akar-icons-filter" class="size-3" />
+                </button>
 
-          <div class="flex items-center justify-between px-3 text-[11px]">
-            <div class="flex gap-2">
+                <template #content>
+                  <div class="min-w-44 space-y-2 p-2">
+                    <div class="flex items-center justify-between px-1">
+                      <span class="text-[10px] uppercase tracking-wide text-black/40">Öncelik</span>
+                      <select v-model="pr" class="text-[11px] border border-black/10 rounded px-1.5 py-0.5">
+                        <option value="">Hepsi</option>
+                        <option v-for="p in priorities" :key="p" :value="p">{{ labelPriority(p) }}</option>
+                      </select>
+                    </div>
+
+                    <label class="flex items-center justify-between px-2 py-1 cursor-pointer">
+                      <span class="text-[11px]">Benim taleplerim</span>
+                      <USwitch v-model="mineOnly" size="xs" />
+                    </label>
+                  </div>
+                </template>
+              </UPopover>
+            </div>
+
+            <div class="flex space-x-2">
               <button
                 v-for="x in tabs"
                 :key="x.k"
                 type="button"
-                class="px-2.5 py-1 border border-black/15 rounded-full inline-flex items-center justify-center cursor-pointer"
-                :class="tab === x.k ? 'bg-black/5' : ''"
-                @click="tab = x.k"
+                class="status-tab px-1.5 py-1.25 border border-black/15 rounded-full inline-flex items-center justify-center cursor-pointer transition-colors duration-200 shrink-0"
+                :class="`${tabBg(x.k)} ${tab === x.k ? 'is-active' : ''}`"
+                @click="tab = tab === x.k ? null : x.k"
               >
-                <span class="mt-0.5"
-                  >{{ x.label }} <span class="opacity-60">{{ x.n }}</span></span
-                >
+                <span class="inline-flex items-center text-white">
+                  <UIcon :name="tabIcon(x.k)" class="size-3.5" />
+                  <span class="tab-label"
+                    ><span class="px-1.25 pr-0.5 flex relative top-px">{{ x.label }}</span></span
+                  >
+                </span>
               </button>
-              <button
-                type="button"
-                class="px-2.5 py-1 border border-black/15 rounded-full inline-flex items-center justify-center cursor-pointer"
-                :class="mineOnly ? 'bg-black/5' : ''"
-                @click="mineOnly = !mineOnly"
-              >
-                <span class="mt-0.5">Benim</span>
-              </button>
-            </div>
-
-            <div class="relative" ref="prEl">
-              <button type="button" class="rounded-full px-2.5 py-1 border border-black/15 cursor-pointer flex items-center gap-2" @click="prOpen = !prOpen">
-                <span v-if="pr" class="size-2 rounded-full" :class="prDot(pr as Priority)" />
-                <span class="mt-0.5">{{ pr ? labelPriority(pr) : "Öncelik" }}</span>
-
-                <UIcon
-                  v-if="pr"
-                  name="i-akar-icons-circle-x-fill"
-                  class="size-3 hover:opacity-50 transition"
-                  @click.stop="
-                    pr = '';
-                    prOpen = false;
-                  "
-                />
-              </button>
-
-              <div v-if="prOpen" class="absolute right-0 mt-1 min-w-24 rounded-lg bg-white shadow-lg z-10 p-1">
-                <button
-                  v-for="p in priorities"
-                  :key="p"
-                  type="button"
-                  class="w-full px-2 py-1 hover:bg-black/5 rounded transition cursor-pointer flex items-center justify-between"
-                  @click="
-                    pr = p;
-                    prOpen = false;
-                  "
-                >
-                  <span class="inline-flex items-center gap-2">
-                    <span class="size-2 rounded-full" :class="prDot(p)" />
-                    <span class="mt-px">{{ labelPriority(p) }}</span>
-                  </span>
-                  <UIcon v-if="pr === p" name="i-akar-icons-check" class="size-2.5 text-black/70" />
-                </button>
-              </div>
             </div>
           </div>
 
@@ -280,5 +249,30 @@ onMounted(() => {
 }
 .shrink-leave-active {
   position: absolute;
+}
+.fade-enter-active,
+.fade-leave-active {
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+  transform: translateX(-4px);
+}
+.status-tab .tab-label {
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition:
+    max-width 0.25s ease,
+    opacity 0.2s ease,
+    margin-left 0.25s ease;
+}
+.status-tab.is-active .tab-label {
+  max-width: 120px;
+  opacity: 1;
 }
 </style>

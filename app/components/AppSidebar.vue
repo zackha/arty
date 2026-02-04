@@ -60,14 +60,6 @@ const openTicketModal = () => (ticketCreateOpen.value = true);
           <span class="mt-0.5">Gelen Talepler</span>
         </NuxtLink>
         <NuxtLink
-          to="/my-tickets"
-          active-class="bg-zinc-800/10 border-black/5"
-          class="flex border border-dotted border-black/0 items-center gap-2 p-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded-lg transition"
-        >
-          <UIcon name="i-akar-icons-paper-airplane" class="size-3" />
-          <span class="mt-0.5">Taleplerim</span>
-        </NuxtLink>
-        <NuxtLink
           to="/messages"
           active-class="bg-zinc-800/10 border-black/5"
           class="flex border border-dotted border-black/0 items-center gap-2 p-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded-lg transition"

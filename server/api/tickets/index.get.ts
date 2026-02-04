@@ -1,5 +1,4 @@
-import { getQuery } from "h3";
-import { admin, bad, meLite, mustUid } from "~~/server/utils/app";
+import { admin, bad, meLite } from "~~/server/utils/app";
 
 const TICKET_SELECT = "id, title, description, priority, status, created_at, updated_at, created_by, assigned_to, comment_count, attachment_count";
 
@@ -7,14 +6,9 @@ const USER_SELECT = "auth_user_id, first_name, last_name, email, role, avatar_pa
 
 export default defineEventHandler(async (event) => {
   const me = await meLite(event);
-  const meId = await mustUid(event);
   const a = admin(event);
 
-  const { scope } = getQuery(event) as { scope?: "incoming" | "mine" };
-
-  let q = a.from("tickets_with_counts").select(TICKET_SELECT).eq("org_id", me.org_id).order("updated_at", { ascending: false });
-  if (scope === "incoming") q = q.neq("created_by", meId);
-  if (scope === "mine") q = q.eq("created_by", meId);
+  const q = a.from("tickets_with_counts").select(TICKET_SELECT).eq("org_id", me.org_id).order("updated_at", { ascending: false });
 
   const { data, error } = await q;
   if (error) throw bad(400, error.message);

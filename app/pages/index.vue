@@ -9,7 +9,7 @@ useSeoMeta({ title: "Raysdesk..." });
 const ticketCreateOpen = useState("ticket-create-open", () => false);
 
 /* ---------------- list ---------------- */
-const { data } = useLazyFetch<{ tickets: any[] }>("/api/tickets", { query: { scope: "incoming" } });
+const { data } = useLazyFetch<{ tickets: any[] }>("/api/tickets");
 const tickets = computed(() => data.value?.tickets ?? []);
 
 /* ---------------- helpers ---------------- */
@@ -44,12 +44,14 @@ const stIcon = (s: string) =>
 const tab = ref<Tab>("open");
 const pr = ref<Priority | "">("");
 const q = ref("");
+const mineOnly = ref(false);
 
 const base = computed(() => {
   const s = q.value.trim().toLowerCase();
   const xs = pr.value ? tickets.value.filter((t) => t.priority === pr.value) : tickets.value;
-  if (!s) return xs;
-  return xs.filter((t) => {
+  const ys = mineOnly.value ? xs.filter((t) => t.created_by === user.value?.sub) : xs;
+  if (!s) return ys;
+  return ys.filter((t) => {
     const u = t?.created_by_user;
     return `${t?.title ?? ""} ${t?.description ?? ""} ${u?.first_name ?? ""} ${u?.last_name ?? ""} ${u?.email ?? ""}`.toLowerCase().includes(s);
   });
@@ -148,6 +150,14 @@ onMounted(() => {
                 <span class="mt-0.5"
                   >{{ x.label }} <span class="opacity-60">{{ x.n }}</span></span
                 >
+              </button>
+              <button
+                type="button"
+                class="px-2.5 py-1 border border-black/15 rounded-full inline-flex items-center justify-center cursor-pointer"
+                :class="mineOnly ? 'bg-black/5' : ''"
+                @click="mineOnly = !mineOnly"
+              >
+                <span class="mt-0.5">Benim</span>
               </button>
             </div>
 

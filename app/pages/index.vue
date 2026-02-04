@@ -48,6 +48,11 @@ const tab = ref<Tab | null>("all");
 const pr = ref<Priority | "">("");
 const q = ref("");
 const mineOnly = ref(false);
+const hasFilters = computed(() => Boolean(pr.value) || mineOnly.value);
+const clearFilters = () => {
+  pr.value = "";
+  mineOnly.value = false;
+};
 
 const base = computed(() => {
   const s = q.value.trim().toLowerCase();
@@ -117,31 +122,43 @@ watch(selectedId, (id) => id && refreshTicket());
                   <UButton color="neutral" variant="link" size="xs" icon="i-lucide-circle-x" aria-label="Clear input" @click="q = ''" />
                 </template>
               </UInput>
-              <UPopover :content="{ side: 'bottom', align: 'end', sideOffset: 6 }">
-                <button
-                  type="button"
-                  class="border border-black/15 size-7 shrink-0 rounded-full inline-flex items-center justify-center text-black/50 hover:bg-emerald-600 hover:text-white cursor-pointer transition"
-                >
-                  <UIcon name="i-akar-icons-settings-horizontal" class="size-4" />
-                </button>
+              <div class="relative">
+                <UPopover :content="{ side: 'bottom', align: 'end', sideOffset: 6 }">
+                  <button
+                    type="button"
+                    class="border border-black/15 size-7 shrink-0 rounded-full inline-flex items-center justify-center text-black/50 hover:bg-emerald-600 hover:text-white cursor-pointer transition"
+                    :class="hasFilters ? 'bg-emerald-600 text-white' : ''"
+                  >
+                    <UIcon name="i-akar-icons-settings-horizontal" class="size-4" />
+                  </button>
 
-                <template #content>
-                  <div class="min-w-44 space-y-2 p-2">
-                    <div class="flex items-center justify-between px-1">
-                      <span class="text-[10px] uppercase tracking-wide text-black/40">Öncelik</span>
-                      <select v-model="pr" class="text-[11px] border border-black/10 rounded px-1.5 py-0.5">
-                        <option value="">Hepsi</option>
-                        <option v-for="p in priorities" :key="p" :value="p">{{ labelPriority(p) }}</option>
-                      </select>
+                  <template #content>
+                    <div class="min-w-44 space-y-2 p-2">
+                      <div class="flex items-center justify-between px-1">
+                        <span class="text-[10px] uppercase tracking-wide text-black/40">Öncelik</span>
+                        <select v-model="pr" class="text-[11px] border border-black/10 rounded px-1.5 py-0.5">
+                          <option value="">Hepsi</option>
+                          <option v-for="p in priorities" :key="p" :value="p">{{ labelPriority(p) }}</option>
+                        </select>
+                      </div>
+
+                      <label class="flex items-center justify-between px-2 py-1 cursor-pointer">
+                        <span class="text-[11px]">Benim taleplerim</span>
+                        <USwitch v-model="mineOnly" size="xs" />
+                      </label>
                     </div>
+                  </template>
+                </UPopover>
 
-                    <label class="flex items-center justify-between px-2 py-1 cursor-pointer">
-                      <span class="text-[11px]">Benim taleplerim</span>
-                      <USwitch v-model="mineOnly" size="xs" />
-                    </label>
-                  </div>
-                </template>
-              </UPopover>
+                <button
+                  v-if="hasFilters"
+                  type="button"
+                  class="absolute -right-1 -top-1 inline-flex items-center justify-center rounded-full text-red-600 bg-white hover:text-red-400"
+                  @click="clearFilters"
+                >
+                  <UIcon name="i-akar-icons-circle-x-fill" class="size-3" />
+                </button>
+              </div>
               <button
                 type="button"
                 class="border border-black/15 size-7 shrink-0 rounded-full inline-flex items-center justify-center text-black/50 hover:bg-emerald-600 hover:text-white cursor-pointer transition"

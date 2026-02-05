@@ -17,7 +17,9 @@ watch(
   },
 );
 
-const url = computed(() => (ticket.value?.id ? `/api/tickets/${ticket.value.id}` : ""));
+const id = computed(() => String(ticket.value?.id ?? ""));
+const url = computed(() => `/api/tickets/${id.value}`);
+
 const patchTicket = (body: any) => $fetch(url.value, { method: "PATCH", body });
 
 const P: Record<string, string> = { low: "Düşük", medium: "Normal", high: "Yüksek", urgent: "Acil" };
@@ -172,8 +174,6 @@ const clearSelected = () => {
   clearList(newFiles);
 };
 
-const ticketId = computed(() => (ticket.value?.id ? String(ticket.value.id) : ""));
-
 type NewAttachment = { path: string; name: string; size: number; mime?: string };
 
 const commentKeyMap = ref<Record<string, string>>({});
@@ -255,7 +255,7 @@ const addComment = async () => {
     const uploaded: NewAttachment[] = await Promise.all(
       files.map(async (f) => {
         if (f.size > 1048576) throw new Error(`1MB üstü dosya: ${f.name}`);
-        const path = `tickets/${ticketId.value}/comments/${res.commentId}/${crypto.randomUUID()}-${safeName(f.name)}`;
+        const path = `tickets/${id.value}/comments/${res.commentId}/${crypto.randomUUID()}-${safeName(f.name)}`;
 
         const { error } = await supabase.storage.from("ticket-attachments").upload(path, f, {
           upsert: false,
@@ -301,7 +301,7 @@ const addAttachments = async () => {
     if (files.some((f) => f.size > 1048576)) throw new Error("1MB üstü dosya var");
 
     const attachments = files.map((f) => ({
-      path: `tickets/${ticketId.value}/${crypto.randomUUID()}-${safeName(f.name)}`,
+      path: `tickets/${id.value}/${crypto.randomUUID()}-${safeName(f.name)}`,
       name: f.name,
       size: f.size,
       mime: f.type || undefined,
@@ -565,8 +565,8 @@ const deleteTicket = () => {
           <UInput
             v-model="editTitle"
             variant="none"
-            size="lg"
-            class="bg-transparent outline-none flex-1 font-semibold tracking-tight"
+            size="xl"
+            class="bg-transparent outline-none px-6 flex-1 font-semibold tracking-tight"
             @update:model-value="queueTitleSave"
             @focus="isTitleFocused = true"
             @blur="
@@ -574,7 +574,7 @@ const deleteTicket = () => {
               saveTitleNow();
             "
           />
-          <div class="flex px-3 gap-2">
+          <div class="flex px-9 gap-2">
             <p
               class="inline-flex text-white items-center gap-1.5 px-1.5 py-1 rounded-full border"
               :class="

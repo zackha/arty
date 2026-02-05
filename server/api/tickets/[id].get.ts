@@ -34,18 +34,20 @@ export default defineCachedEventHandler(
 
     // --- collect all user ids we might need for UI (created_by, assigned_to, actor_id, payload.from/to/assignee)
     const ids = new Set<string>();
-    ids.add(ticket.created_by);
-    ids.add(ticket.assigned_to);
+    const isUuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+
+    if (ticket.created_by) ids.add(ticket.created_by);
+    if (ticket.assigned_to) ids.add(ticket.assigned_to);
 
     for (const ev of events ?? []) {
-      if (ev.actor_id) ids.add(ev.actor_id);
+      if (ev.actor_id && isUuid(ev.actor_id)) ids.add(ev.actor_id);
 
       const p: any = ev.payload || {};
       // common payload user fields
-      if (typeof p.assignee === "string") ids.add(p.assignee);
-      if (typeof p.from === "string" && p.from.length >= 30) ids.add(p.from);
-      if (typeof p.to === "string" && p.to.length >= 30) ids.add(p.to);
-      if (typeof p.actor_id === "string") ids.add(p.actor_id);
+      if (typeof p.assignee === "string" && isUuid(p.assignee)) ids.add(p.assignee);
+      if (typeof p.from === "string" && isUuid(p.from)) ids.add(p.from);
+      if (typeof p.to === "string" && isUuid(p.to)) ids.add(p.to);
+      if (typeof p.actor_id === "string" && isUuid(p.actor_id)) ids.add(p.actor_id);
     }
 
     const idList = Array.from(ids).filter(Boolean);

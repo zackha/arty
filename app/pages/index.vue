@@ -83,10 +83,8 @@ const filteredTickets = computed(() => {
 });
 
 /* ---------------- detail ---------------- */
-const selectedId = ref<string | number | null>(null);
-const { data: ticketDetail, pending: ticketPending, refresh: refreshTicket } = useLazyFetch<{ ticket: unknown | null }>(() => `/api/tickets/${selectedId.value}`);
-
-watch(selectedId, (id) => id && refreshTicket());
+const selectedId = ref(null);
+const { data: ticketDetail, pending: ticketPending } = useFetch<{ ticket: any }>(() => `/api/tickets/${selectedId.value}`, { watch: [selectedId] });
 </script>
 
 <template>
@@ -117,7 +115,7 @@ watch(selectedId, (id) => id && refreshTicket());
                 variant="none"
               >
                 <template v-if="q" #trailing>
-                  <UButton color="neutral" variant="link" size="xs" icon="i-lucide-circle-x" aria-label="Clear input" @click="q = ''" />
+                  <UButton color="neutral" variant="link" size="xs" icon="i-akar-icons-x-small" aria-label="Clear input" @click="q = ''" />
                 </template>
               </UInput>
               <div class="relative">

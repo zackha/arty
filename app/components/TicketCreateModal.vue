@@ -9,7 +9,6 @@ import HeadlessLoadingToast from "./HeadlessLoadingToast.vue";
 const props = defineProps<{ open: boolean }>();
 const emit = defineEmits<{
   (e: "update:open", v: boolean): void;
-  (e: "created"): void;
 }>();
 
 // --- State ---
@@ -151,8 +150,6 @@ const create = async () => {
       duration: 8000,
       componentProps: { title: res.title, id: res.id },
     });
-
-    emit("created");
     reset();
   } catch (e: any) {
     toast.dismiss(tid);

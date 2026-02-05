@@ -229,12 +229,7 @@ const { data: ticketDetail, pending: ticketPending } = useFetch<{ ticket: any }>
         </aside>
 
         <!-- RIGHT -->
-        <main class="flex-1 overflow-auto bg-black/5 bg-[radial-gradient(#00000014_1px,transparent_1px)] bg-size-[12px_12px]">
-          <Transition name="page" mode="out-in">
-            <div v-if="ticketPending" key="loading">Yükleniyor...</div>
-            <pre v-else key="detail" class="text-[11px] p-3 overflow-auto">{{ ticketDetail?.ticket }}</pre>
-          </Transition>
-        </main>
+        <TicketDetailPanel :pending="ticketPending" :ticket="ticketDetail?.ticket" />
       </div>
     </Transition>
   </section>

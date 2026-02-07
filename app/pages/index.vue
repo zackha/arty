@@ -5,10 +5,10 @@ type Priority = "low" | "medium" | "high" | "urgent";
 const user = useSupabaseUser();
 const supabase = useSupabaseClient();
 useSeoMeta({ title: "Raysdesk..." });
-const { tickets, selectedId, detail, setSelectedId, fetchTickets, fetchDetail } = useTickets();
+const { tickets, selectedId, detail, setSelectedId, useTicketsList, useTicketDetail } = useTickets();
 
 /* ---------------- list ---------------- */
-const { pending: listPending } = await useAsyncData("tickets:list", () => fetchTickets());
+const { pending: listPending } = useTicketsList();
 
 /* ---------------- helpers ---------------- */
 const PRIORITY_LABEL: Record<Priority, string> = { low: "Düşük", medium: "Normal", high: "Yüksek", urgent: "Acil" };
@@ -83,9 +83,7 @@ const filteredTickets = computed(() => {
 });
 
 /* ---------------- detail ---------------- */
-const { pending: ticketPending } = await useAsyncData("tickets:detail", () => fetchDetail(selectedId.value), {
-  watch: [selectedId],
-});
+const { pending: ticketPending } = useTicketDetail();
 </script>
 
 <template>

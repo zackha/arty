@@ -30,21 +30,26 @@ export const useTickets = () => {
     upsertInList(next);
   };
 
-  const fetchTickets = async () => {
-    const res = await $fetch<{ tickets?: any[] }>("/api/tickets");
-    setTickets(res?.tickets);
-    return res;
-  };
+  const useTicketsList = () =>
+    useLazyFetch<{ tickets?: any[] }>("/api/tickets", {
+      key: "tickets:list",
+      default: () => ({ tickets: [] }),
+      transform: (res) => {
+        setTickets(res?.tickets);
+        return res;
+      },
+    });
 
-  const fetchDetail = async (id: string | number | null = selectedId.value) => {
-    if (!id) {
-      setDetail(null);
-      return null;
-    }
-    const res = await $fetch<{ ticket?: any }>(`/api/tickets/${id}`);
-    setDetail(res?.ticket ?? null);
-    return res;
-  };
+  const useTicketDetail = () =>
+    useLazyFetch<{ ticket?: any }>(() => `/api/tickets/${selectedId.value}`, {
+      key: "tickets:detail",
+      watch: [selectedId],
+      default: () => ({ ticket: null }),
+      transform: (res) => {
+        setDetail(res?.ticket ?? null);
+        return res;
+      },
+    });
 
   const patchTicket = async (body: Record<string, any>, id: string | number | null = detail.value?.id ?? selectedId.value) => {
     if (!id) return null;
@@ -67,8 +72,8 @@ export const useTickets = () => {
     detail,
     setSelectedId,
     updateDetail,
-    fetchTickets,
-    fetchDetail,
+    useTicketsList,
+    useTicketDetail,
     patchTicket,
   };
 };

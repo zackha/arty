@@ -1,11 +1,20 @@
 import { z } from "zod";
 
-/* ---------- Auth ---------- */
-export const RegisterSchema = z.object({
+/* ---------- Onboarding ---------- */
+const OnboardingUserSchema = z.object({
+  email: z.string().trim().email().max(255),
   firstName: z.string().trim().min(1).max(100),
   lastName: z.string().trim().min(1).max(100),
-  companyName: z.string().trim().min(1).max(200),
-  email: z.string().trim().email().max(255),
+  description: z.string().trim().max(500).optional(),
+  role: z.enum(["staff", "manager"]).optional(),
+});
+
+export const CompleteOnboardingSchema = z.object({
+  firstName: z.string().trim().min(1).max(100),
+  lastName: z.string().trim().min(1).max(100),
+  description: z.string().trim().max(500).optional(),
+  organizationName: z.string().trim().min(1).max(200),
+  users: z.array(OnboardingUserSchema).optional(),
 });
 
 /* ---------- Me ---------- */

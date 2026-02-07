@@ -3,7 +3,7 @@
 const user = useSupabaseUser();
 
 watchEffect(() => {
-  if (user.value) navigateTo("/");
+  if (user.value) navigateTo("/onboarding");
 });
 </script>
 

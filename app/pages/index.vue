@@ -114,7 +114,6 @@ const filteredTickets = computed(() => {
     <p class="mb-3 text-black/50">basit ve sade bir talep yönetim sistemi.</p>
     <div class="flex items-center gap-2">
       <NuxtLink to="/login" class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500">Giriş Yap</NuxtLink>
-      <NuxtLink to="/register" class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500">Kayıt Ol</NuxtLink>
     </div>
   </section>
 

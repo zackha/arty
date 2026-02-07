@@ -1,8 +1,8 @@
 <!-- app/app.vue -->
 <script setup lang="ts">
 import { Toaster } from "vue-sonner";
-const user = useSupabaseUser();
-const layoutName = computed(() => (user.value ? "app" : "auth"));
+const route = useRoute();
+const layoutName = computed(() => (route.path === "/onboarding" || route.path === "/confirm" || route.path === "/login" ? "auth" : "app"));
 </script>
 
 <template>

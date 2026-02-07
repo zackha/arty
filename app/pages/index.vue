@@ -6,9 +6,35 @@ const user = useSupabaseUser();
 const supabase = useSupabaseClient();
 useSeoMeta({ title: "Raysdesk..." });
 const { tickets, selectedId, detail, setSelectedId, useTicketsList, useTicketDetail } = useTickets();
+const route = useRoute();
+const router = useRouter();
 
 /* ---------------- list ---------------- */
 const { pending: listPending } = useTicketsList();
+
+const routeTicketId = computed(() => {
+  const raw = route.query.ticket;
+  if (!raw) return null;
+  return String(Array.isArray(raw) ? raw[0] : raw);
+});
+
+const { pending: ticketPending } = useTicketDetail();
+
+watch(
+  routeTicketId,
+  (id) => {
+    if (selectedId.value === id) return;
+    setSelectedId(id);
+  },
+  { immediate: true },
+);
+
+const selectTicket = (id: string | number) => {
+  const next = String(id);
+  if (selectedId.value !== next) setSelectedId(next);
+  if (routeTicketId.value === next) return;
+  router.replace({ query: { ...route.query, ticket: next } });
+};
 
 /* ---------------- helpers ---------------- */
 const PRIORITY_LABEL: Record<Priority, string> = { low: "Düşük", medium: "Normal", high: "Yüksek", urgent: "Acil" };
@@ -82,8 +108,6 @@ const filteredTickets = computed(() => {
   return base.value.filter((t) => t.status === tab.value);
 });
 
-/* ---------------- detail ---------------- */
-const { pending: ticketPending } = useTicketDetail();
 </script>
 
 <template>
@@ -183,8 +207,8 @@ const { pending: ticketPending } = useTicketDetail();
               :key="t.id"
               type="button"
               class="p-3 border-t last:border-b border-black/15 hover:bg-black/5 transition flex gap-2.5 text-left"
-              :class="selectedId === t.id ? 'bg-black/5' : ''"
-              @click="!t.__creating && setSelectedId(t.id)"
+              :class="String(selectedId ?? '') === String(t.id) ? 'bg-black/5' : ''"
+              @click="!t.__creating && selectTicket(t.id)"
             >
               <div class="size-4 text-white rounded-full flex shrink-0 items-center justify-center" :class="stDot(t.status)">
                 <UIcon :name="stIcon(t.status)" class="size-2.5" />

@@ -42,7 +42,7 @@ export const useTickets = () => {
 
   const useTicketDetail = () =>
     useLazyFetch<{ ticket?: any }>(() => `/api/tickets/${selectedId.value}`, {
-      key: "tickets:detail",
+      key: () => `tickets:detail`,
       watch: [selectedId],
       default: () => ({ ticket: null }),
       transform: (res) => {

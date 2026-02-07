@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { toast } from "vue-sonner";
 type Props = {
   pending: boolean;
   ticket?: unknown;
@@ -198,6 +197,7 @@ const addComment = async () => {
     const stableKey = `comment-${localId}`;
     const actorId = getActorId();
     const files = [...commentFiles.value];
+    const nextCommentCount = Number(ticket.value?.comment_count ?? 0) + 1;
     const localAttachments = files.map((f, i) => ({
       id: `local-${localId}-${i}`,
       name: f.name,
@@ -225,7 +225,12 @@ const addComment = async () => {
       const nextAttachments = { ...(ticket.value.comment_attachments || {}) };
       if (localAttachments.length) nextAttachments[localId] = localAttachments;
 
-      updateTicket({ user_map: nextUserMap, timeline: nextTimeline, comment_attachments: nextAttachments });
+      updateTicket({
+        user_map: nextUserMap,
+        timeline: nextTimeline,
+        comment_attachments: nextAttachments,
+        comment_count: nextCommentCount,
+      });
     }
 
     comment.value = "";
@@ -319,7 +324,11 @@ const addAttachments = async () => {
 
     if (ticket.value) {
       const current = ticket.value.attachments || [];
-      updateTicket({ attachments: [...current, ...optimistic] });
+      const currentAttachmentCount = Number(ticket.value.attachment_count ?? current.length);
+      updateTicket({
+        attachments: [...current, ...optimistic],
+        attachment_count: currentAttachmentCount + optimistic.length,
+      });
     }
 
     clearSelected();
@@ -351,7 +360,14 @@ const addAttachments = async () => {
 const removeAttachment = async (attachmentId: string) => {
   if (!confirm("Dosyayı silmek istiyor musun?")) return;
   if (ticket.value) {
-    updateTicket({ attachments: removeById(ticket.value.attachments || [], attachmentId) });
+    const currentAttachments = ticket.value.attachments || [];
+    const nextAttachments = removeById(currentAttachments, attachmentId);
+    const currentAttachmentCount = Number(ticket.value.attachment_count ?? currentAttachments.length);
+    const removed = Math.max(0, currentAttachments.length - nextAttachments.length);
+    updateTicket({
+      attachments: nextAttachments,
+      attachment_count: Math.max(0, currentAttachmentCount - removed),
+    });
   }
   await $fetch(`${url.value}/attachments/${attachmentId}`, { method: "DELETE" });
 };
@@ -400,7 +416,12 @@ const deleteComment = async (id: string) => {
     if (nextAttachments[id]) delete nextAttachments[id];
     if (nextAttachments[targetId]) delete nextAttachments[targetId];
 
-    updateTicket({ timeline: nextTimeline, comment_attachments: nextAttachments });
+    const currentCommentCount = Number(ticket.value.comment_count ?? 0);
+    updateTicket({
+      timeline: nextTimeline,
+      comment_attachments: nextAttachments,
+      comment_count: currentCommentCount > 0 ? currentCommentCount - 1 : 0,
+    });
   }
   if (commentKeyMap.value[id]) delete commentKeyMap.value[id];
   if (commentKeyMap.value[targetId]) delete commentKeyMap.value[targetId];
@@ -546,12 +567,6 @@ const sendFeedback = () => {
 
 const deleteTicket = () => {
   if (!confirm("Talebi silmek istiyor musun?")) return;
-
-  toast.promise(() => $fetch(url.value, { method: "DELETE" }), {
-    loading: "Talep siliniyor…",
-    success: () => "Talep başarıyla silindi",
-    error: (err: any) => `Talep silinemedi: ${err?.message || "Bilinmeyen hata"}`,
-  });
 };
 </script>
 

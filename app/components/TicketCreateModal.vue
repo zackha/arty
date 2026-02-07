@@ -1,9 +1,6 @@
 <!-- app/components/TicketCreateModal.vue -->
 <script setup lang="ts">
 import type { SelectItem } from "@nuxt/ui";
-import { toast } from "vue-sonner";
-import HeadlessToast from "./HeadlessToast.vue";
-import HeadlessLoadingToast from "./HeadlessLoadingToast.vue";
 
 // --- Props & Emits ---
 const props = defineProps<{ open: boolean }>();
@@ -151,8 +148,6 @@ const create = async () => {
 
   emit("update:open", false);
 
-  const tid = toast.custom(markRaw(HeadlessLoadingToast), { duration: Infinity });
-
   try {
     const res = await $fetch<{ ok: true; id: string; title: string }>("/api/tickets", {
       method: "POST",
@@ -187,20 +182,9 @@ const create = async () => {
       ...tickets.value.filter((t) => t.id !== tempId && t.id !== res.id),
     ];
 
-    toast.dismiss(tid);
-
-    toast.custom(markRaw(HeadlessToast), {
-      duration: 8000,
-      componentProps: { title: res.title, id: res.id },
-    });
     reset();
   } catch (e: any) {
     tickets.value = tickets.value.filter((t) => t.id !== tempId);
-    toast.dismiss(tid);
-    toast.error("Talep oluşturulamadı", {
-      description: e?.message || "Bir hata oluştu",
-      duration: 8000,
-    });
   } finally {
     isSubmitting.value = false;
   }

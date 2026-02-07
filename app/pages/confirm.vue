@@ -1,10 +1,16 @@
 <!-- app/pages/confirm.vue -->
 <script setup lang="ts">
 const user = useSupabaseUser();
+const redirectInfo = useSupabaseCookieRedirect();
 
-watchEffect(() => {
-  if (user.value) navigateTo("/");
-});
+watch(
+  user,
+  () => {
+    if (!user.value) return;
+    return navigateTo(redirectInfo.pluck() || "/");
+  },
+  { immediate: true },
+);
 </script>
 
 <template>

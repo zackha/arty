@@ -2,7 +2,11 @@
 <script setup lang="ts">
 import { Toaster } from "vue-sonner";
 const user = useSupabaseUser();
-const layoutName = computed(() => (user.value ? "app" : "auth"));
+const route = useRoute();
+
+const AUTH_LAYOUT_ROUTES = ["/login", "/confirm", "/onboarding"];
+const isAuthLayoutRoute = computed(() => AUTH_LAYOUT_ROUTES.some((path) => route.path === path || route.path.startsWith(`${path}/`)));
+const layoutName = computed(() => (isAuthLayoutRoute.value ? "auth" : user.value ? "app" : "auth"));
 </script>
 
 <template>

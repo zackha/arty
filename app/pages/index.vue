@@ -184,7 +184,7 @@ const { pending: ticketPending } = useTicketDetail();
               type="button"
               class="p-3 border-t last:border-b border-black/15 hover:bg-black/5 transition flex gap-2.5 text-left"
               :class="selectedId === t.id ? 'bg-black/5' : ''"
-              @click="setSelectedId(t.id)"
+              @click="!t.__creating && setSelectedId(t.id)"
             >
               <div class="size-4 text-white rounded-full flex shrink-0 items-center justify-center" :class="stDot(t.status)">
                 <UIcon :name="stIcon(t.status)" class="size-2.5" />
@@ -192,7 +192,11 @@ const { pending: ticketPending } = useTicketDetail();
 
               <div class="flex flex-col space-y-2 flex-1 min-w-0">
                 <div class="flex items-start justify-between gap-2">
-                  <span class="line-clamp-2 min-w-0">{{ t.title }}</span>
+                  <span v-if="!t.__creating" class="line-clamp-2 min-w-0">{{ t.title }}</span>
+                  <div v-else class="flex flex-1 flex-col gap-1">
+                    <span class="h-3.5 w-full rounded bg-black/10 animate-pulse"></span>
+                    <span class="h-3.5 w-1/2 rounded bg-black/10 animate-pulse"></span>
+                  </div>
                   <span class="inline-flex items-center px-1 text-[9px] rounded-full border shrink-0" :class="prPill(t.priority)">
                     <span class="tracking-wide font-semibold top-px relative">{{ labelPriority(t.priority) }}</span>
                   </span>

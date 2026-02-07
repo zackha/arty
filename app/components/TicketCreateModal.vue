@@ -13,6 +13,7 @@ const emit = defineEmits<{
 
 // --- State ---
 const supabase = useSupabaseClient();
+const { tickets } = useTickets();
 const { data: orgUsers } = await useLazyFetch("/api/org/users", { default: () => [] });
 const { data: meData } = await useLazyFetch("/api/me", { default: () => null });
 const me = computed(() => meData.value);
@@ -57,7 +58,7 @@ const assigneeItems = computed(() =>
   ),
 );
 
-const assigneeAvatar = computed(() => assigneeItems.value.find((x) => x.value === form.assignedTo)?.avatar);
+const assigneeAvatar = computed(() => assigneeItems.value.find((x: any) => x.value === form.assignedTo)?.avatar);
 
 // --- File Handling ---
 const MAX = 1024 * 1024;
@@ -124,6 +125,29 @@ const create = async () => {
   };
 
   const list = [...files.value];
+  const tempId = `creating-${crypto.randomUUID()}`;
+  const now = new Date().toISOString();
+  const assigned = users.value.find((u: any) => u.auth_user_id === payload.assignedTo) ?? null;
+
+  tickets.value = [
+    {
+      id: tempId,
+      __creating: true,
+      title: "Talep oluşturuluyor...",
+      description: payload.description,
+      priority: payload.priority,
+      status: "open",
+      created_at: now,
+      updated_at: now,
+      created_by: me.value?.auth_user_id ?? me.value?.id ?? null,
+      assigned_to: payload.assignedTo,
+      created_by_user: me.value ?? null,
+      assigned_to_user: assigned,
+      comment_count: 0,
+      attachment_count: list.length,
+    },
+    ...tickets.value.filter((t) => t.id !== tempId),
+  ];
 
   emit("update:open", false);
 
@@ -144,6 +168,25 @@ const create = async () => {
       });
     }
 
+    tickets.value = [
+      {
+        id: res.id,
+        title: res.title,
+        description: payload.description,
+        priority: payload.priority,
+        status: "open",
+        created_at: now,
+        updated_at: new Date().toISOString(),
+        created_by: me.value?.auth_user_id ?? me.value?.id ?? null,
+        assigned_to: payload.assignedTo,
+        created_by_user: me.value ?? null,
+        assigned_to_user: assigned,
+        comment_count: 0,
+        attachment_count: uploaded.length,
+      },
+      ...tickets.value.filter((t) => t.id !== tempId && t.id !== res.id),
+    ];
+
     toast.dismiss(tid);
 
     toast.custom(markRaw(HeadlessToast), {
@@ -152,6 +195,7 @@ const create = async () => {
     });
     reset();
   } catch (e: any) {
+    tickets.value = tickets.value.filter((t) => t.id !== tempId);
     toast.dismiss(tid);
     toast.error("Talep oluşturulamadı", {
       description: e?.message || "Bir hata oluştu",

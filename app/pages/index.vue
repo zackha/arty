@@ -5,10 +5,10 @@ type Priority = "low" | "medium" | "high" | "urgent";
 const user = useSupabaseUser();
 const supabase = useSupabaseClient();
 useSeoMeta({ title: "Raysdesk..." });
+const { tickets, selectedId, detail, setSelectedId, fetchTickets, fetchDetail } = useTickets();
 
 /* ---------------- list ---------------- */
-const { data } = useLazyFetch<{ tickets: any[] }>("/api/tickets");
-const tickets = computed(() => data.value?.tickets ?? []);
+const { pending: listPending } = await useAsyncData("tickets:list", () => fetchTickets());
 
 /* ---------------- helpers ---------------- */
 const PRIORITY_LABEL: Record<Priority, string> = { low: "Düşük", medium: "Normal", high: "Yüksek", urgent: "Acil" };
@@ -83,8 +83,9 @@ const filteredTickets = computed(() => {
 });
 
 /* ---------------- detail ---------------- */
-const selectedId = ref(null);
-const { data: ticketDetail, pending: ticketPending } = useFetch<{ ticket: any }>(() => `/api/tickets/${selectedId.value}`, { watch: [selectedId] });
+const { pending: ticketPending } = await useAsyncData("tickets:detail", () => fetchDetail(selectedId.value), {
+  watch: [selectedId],
+});
 </script>
 
 <template>
@@ -98,7 +99,7 @@ const { data: ticketDetail, pending: ticketPending } = useFetch<{ ticket: any }>
 
   <section v-else class="flex h-screen m-3 ml-0 border border-black/15 overflow-hidden rounded-2xl">
     <Transition name="page" mode="out-in">
-      <div v-if="!data" class="flex items-center justify-center w-full">Yükleniyor...</div>
+      <div v-if="listPending" class="flex items-center justify-center w-full">Yükleniyor...</div>
       <div v-else class="flex h-full w-full">
         <!-- LEFT -->
         <aside class="w-80 flex flex-col border-r overflow-auto border-black/15">
@@ -185,7 +186,7 @@ const { data: ticketDetail, pending: ticketPending } = useFetch<{ ticket: any }>
               type="button"
               class="p-3 border-t last:border-b border-black/15 hover:bg-black/5 transition flex gap-2.5 text-left"
               :class="selectedId === t.id ? 'bg-black/5' : ''"
-              @click="selectedId = t.id"
+              @click="setSelectedId(t.id)"
             >
               <div class="size-4 text-white rounded-full flex shrink-0 items-center justify-center" :class="stDot(t.status)">
                 <UIcon :name="stIcon(t.status)" class="size-2.5" />
@@ -229,7 +230,7 @@ const { data: ticketDetail, pending: ticketPending } = useFetch<{ ticket: any }>
         </aside>
 
         <!-- RIGHT -->
-        <TicketDetailPanel :pending="ticketPending" :ticket="ticketDetail?.ticket" />
+        <TicketDetailPanel :pending="ticketPending" :ticket="detail" />
       </div>
     </Transition>
   </section>

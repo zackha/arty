@@ -6,6 +6,7 @@ type Props = {
 };
 
 const props = defineProps<Props>();
+const { updateDetail, patchTicket } = useTickets();
 
 const localTicket = ref<any>(props.ticket ?? null);
 const ticket = computed(() => localTicket.value);
@@ -19,8 +20,6 @@ watch(
 
 const id = computed(() => String(ticket.value?.id ?? ""));
 const url = computed(() => `/api/tickets/${id.value}`);
-
-const patchTicket = (body: any) => $fetch(url.value, { method: "PATCH", body });
 
 const P: Record<string, string> = { low: "Düşük", medium: "Normal", high: "Yüksek", urgent: "Acil" };
 const S: Record<string, string> = { open: "Açık", in_progress: "İşleniyor", resolved: "Tamamlandı", closed: "Kapandı" };
@@ -52,7 +51,6 @@ const saveTitleNow = async () => {
   if (value === (ticket.value.title ?? "")) return;
 
   await patchTicket({ title: value });
-  localTicket.value = { ...ticket.value, title: value };
 };
 
 const queueTitleSave = () => {
@@ -78,7 +76,9 @@ const downloadUrl = (path: string) => supabase.storage.from("ticket-attachments"
 
 const updateTicket = (partial: Record<string, any>) => {
   if (!ticket.value) return;
-  localTicket.value = { ...ticket.value, ...partial };
+  const next = { ...ticket.value, ...partial };
+  localTicket.value = next;
+  updateDetail(partial);
 };
 
 const removeById = <T extends { id: any }>(list: T[], id: any) => list.filter((x) => x.id !== id);
@@ -558,7 +558,8 @@ const deleteTicket = () => {
 <template>
   <main class="flex-1 overflow-auto bg-black/5 bg-[radial-gradient(#00000014_1px,transparent_1px)] bg-size-[12px_12px]">
     <Transition name="page" mode="out-in">
-      <p v-if="pending || !ticket" key="loading" class="flex gap-3 max-w-4xl mx-auto">Yükleniyor...</p>
+      <div v-if="pending" key="loading" class="h-full flex items-center justify-center">Yükleniyor...</div>
+      <div v-else-if="!ticket" key="empty" class="h-full flex items-center justify-center">Talep seçin</div>
       <div v-else key="detail" class="space-y-5 max-w-4xl mx-auto py-6">
         <!-- Header -->
         <header class="flex-1 flex flex-col">

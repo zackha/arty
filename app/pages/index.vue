@@ -24,13 +24,10 @@ if (selectedId.value !== routeTicketId.value) {
 
 const { pending: ticketPending } = useTicketDetail();
 
-watch(
-  routeTicketId,
-  (id) => {
-    if (selectedId.value === id) return;
-    setSelectedId(id);
-  },
-);
+watch(routeTicketId, (id) => {
+  if (selectedId.value === id) return;
+  setSelectedId(id);
+});
 
 const selectTicket = (id: string | number) => {
   const next = String(id);
@@ -110,7 +107,6 @@ const filteredTickets = computed(() => {
   if (tab.value === "all") return q.value.trim() ? base.value : base.value.filter((t) => t.status !== "closed");
   return base.value.filter((t) => t.status === tab.value);
 });
-
 </script>
 
 <template>
@@ -125,6 +121,7 @@ const filteredTickets = computed(() => {
   <section v-else class="flex h-screen m-3 ml-0 border border-black/15 overflow-hidden rounded-2xl">
     <Transition name="page" mode="out-in">
       <div v-if="listPending" class="flex items-center justify-center w-full">Yükleniyor...</div>
+      <div v-else-if="!tickets.length" class="flex items-center justify-center w-full">Henüz talep yok</div>
       <div v-else class="flex h-full w-full">
         <!-- LEFT -->
         <aside class="w-80 flex flex-col border-r overflow-auto border-black/15">

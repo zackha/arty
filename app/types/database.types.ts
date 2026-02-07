@@ -47,18 +47,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "chat_messages_org_id_fkey"
-            columns: ["org_id"]
+            foreignKeyName: "chat_messages_org_author_fkey"
+            columns: ["org_id", "author_id"]
             isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
+            referencedRelation: "users"
+            referencedColumns: ["org_id", "auth_user_id"]
           },
           {
-            foreignKeyName: "chat_messages_thread_id_fkey"
-            columns: ["thread_id"]
+            foreignKeyName: "chat_messages_org_thread_fkey"
+            columns: ["org_id", "thread_id"]
             isOneToOne: false
             referencedRelation: "chat_threads"
-            referencedColumns: ["id"]
+            referencedColumns: ["org_id", "id"]
           },
         ]
       }
@@ -88,6 +88,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "chat_threads"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_participants_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["auth_user_id"]
           },
         ]
       }
@@ -120,6 +127,13 @@ export type Database = {
           type?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "chat_threads_org_created_by_fkey"
+            columns: ["org_id", "created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["org_id", "auth_user_id"]
+          },
           {
             foreignKeyName: "chat_threads_org_id_fkey"
             columns: ["org_id"]
@@ -186,25 +200,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "ticket_attachments_org_id_fkey"
-            columns: ["org_id"]
-            isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "ticket_attachments_ticket_id_fkey"
-            columns: ["ticket_id"]
+            foreignKeyName: "ticket_attachments_ticket_fkey"
+            columns: ["org_id", "ticket_id"]
             isOneToOne: false
             referencedRelation: "tickets"
-            referencedColumns: ["id"]
+            referencedColumns: ["org_id", "id"]
           },
           {
-            foreignKeyName: "ticket_attachments_ticket_id_fkey"
-            columns: ["ticket_id"]
+            foreignKeyName: "ticket_attachments_ticket_fkey"
+            columns: ["org_id", "ticket_id"]
             isOneToOne: false
             referencedRelation: "tickets_with_counts"
-            referencedColumns: ["id"]
+            referencedColumns: ["org_id", "id"]
+          },
+          {
+            foreignKeyName: "ticket_attachments_uploader_fkey"
+            columns: ["org_id", "uploader_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["org_id", "auth_user_id"]
           },
         ]
       }
@@ -247,32 +261,18 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "ticket_comment_attachments_comment_id_fkey"
-            columns: ["comment_id"]
+            foreignKeyName: "ticket_comment_attachments_comment_fkey"
+            columns: ["org_id", "ticket_id", "comment_id"]
             isOneToOne: false
             referencedRelation: "ticket_comments"
-            referencedColumns: ["id"]
+            referencedColumns: ["org_id", "ticket_id", "id"]
           },
           {
-            foreignKeyName: "ticket_comment_attachments_org_id_fkey"
-            columns: ["org_id"]
+            foreignKeyName: "ticket_comment_attachments_uploader_fkey"
+            columns: ["org_id", "uploader_id"]
             isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "ticket_comment_attachments_ticket_id_fkey"
-            columns: ["ticket_id"]
-            isOneToOne: false
-            referencedRelation: "tickets"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "ticket_comment_attachments_ticket_id_fkey"
-            columns: ["ticket_id"]
-            isOneToOne: false
-            referencedRelation: "tickets_with_counts"
-            referencedColumns: ["id"]
+            referencedRelation: "users"
+            referencedColumns: ["org_id", "auth_user_id"]
           },
         ]
       }
@@ -306,25 +306,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "ticket_comments_org_id_fkey"
-            columns: ["org_id"]
+            foreignKeyName: "ticket_comments_author_fkey"
+            columns: ["org_id", "author_id"]
             isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
+            referencedRelation: "users"
+            referencedColumns: ["org_id", "auth_user_id"]
           },
           {
-            foreignKeyName: "ticket_comments_ticket_id_fkey"
-            columns: ["ticket_id"]
+            foreignKeyName: "ticket_comments_ticket_fkey"
+            columns: ["org_id", "ticket_id"]
             isOneToOne: false
             referencedRelation: "tickets"
-            referencedColumns: ["id"]
+            referencedColumns: ["org_id", "id"]
           },
           {
-            foreignKeyName: "ticket_comments_ticket_id_fkey"
-            columns: ["ticket_id"]
+            foreignKeyName: "ticket_comments_ticket_fkey"
+            columns: ["org_id", "ticket_id"]
             isOneToOne: false
             referencedRelation: "tickets_with_counts"
-            referencedColumns: ["id"]
+            referencedColumns: ["org_id", "id"]
           },
         ]
       }
@@ -358,25 +358,25 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "ticket_events_org_id_fkey"
-            columns: ["org_id"]
+            foreignKeyName: "ticket_events_actor_fkey"
+            columns: ["org_id", "actor_id"]
             isOneToOne: false
-            referencedRelation: "organizations"
-            referencedColumns: ["id"]
+            referencedRelation: "users"
+            referencedColumns: ["org_id", "auth_user_id"]
           },
           {
-            foreignKeyName: "ticket_events_ticket_id_fkey"
-            columns: ["ticket_id"]
+            foreignKeyName: "ticket_events_ticket_fkey"
+            columns: ["org_id", "ticket_id"]
             isOneToOne: false
             referencedRelation: "tickets"
-            referencedColumns: ["id"]
+            referencedColumns: ["org_id", "id"]
           },
           {
-            foreignKeyName: "ticket_events_ticket_id_fkey"
-            columns: ["ticket_id"]
+            foreignKeyName: "ticket_events_ticket_fkey"
+            columns: ["org_id", "ticket_id"]
             isOneToOne: false
             referencedRelation: "tickets_with_counts"
-            referencedColumns: ["id"]
+            referencedColumns: ["org_id", "id"]
           },
         ]
       }
@@ -410,6 +410,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "tickets_with_counts"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "ticket_seen_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["auth_user_id"]
           },
         ]
       }
@@ -452,6 +459,20 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "tickets_org_assigned_to_fkey"
+            columns: ["org_id", "assigned_to"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["org_id", "auth_user_id"]
+          },
+          {
+            foreignKeyName: "tickets_org_created_by_fkey"
+            columns: ["org_id", "created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["org_id", "auth_user_id"]
+          },
+          {
             foreignKeyName: "tickets_org_id_fkey"
             columns: ["org_id"]
             isOneToOne: false
@@ -481,7 +502,7 @@ export type Database = {
           first_name: string
           last_name: string
           org_id: string
-          role: string
+          role?: string
         }
         Update: {
           auth_user_id?: string
@@ -521,35 +542,21 @@ export type Database = {
           title: string | null
           updated_at: string | null
         }
-        Insert: {
-          assigned_to?: string | null
-          attachment_count?: never
-          comment_count?: never
-          created_at?: string | null
-          created_by?: string | null
-          description?: string | null
-          id?: string | null
-          org_id?: string | null
-          priority?: string | null
-          status?: string | null
-          title?: string | null
-          updated_at?: string | null
-        }
-        Update: {
-          assigned_to?: string | null
-          attachment_count?: never
-          comment_count?: never
-          created_at?: string | null
-          created_by?: string | null
-          description?: string | null
-          id?: string | null
-          org_id?: string | null
-          priority?: string | null
-          status?: string | null
-          title?: string | null
-          updated_at?: string | null
-        }
         Relationships: [
+          {
+            foreignKeyName: "tickets_org_assigned_to_fkey"
+            columns: ["org_id", "assigned_to"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["org_id", "auth_user_id"]
+          },
+          {
+            foreignKeyName: "tickets_org_created_by_fkey"
+            columns: ["org_id", "created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["org_id", "auth_user_id"]
+          },
           {
             foreignKeyName: "tickets_org_id_fkey"
             columns: ["org_id"]
@@ -561,7 +568,12 @@ export type Database = {
       }
     }
     Functions: {
-      [_ in never]: never
+      current_org_id: { Args: never; Returns: string }
+      is_manager: { Args: never; Returns: boolean }
+      is_thread_participant: {
+        Args: { p_thread_id: string; p_user_id?: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

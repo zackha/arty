@@ -1,7 +1,7 @@
 <script setup lang="ts">
 type Role = "staff" | "manager";
 type CreatedUser = { auth_user_id: string; email: string; first_name: string; last_name: string; role: Role; description: string | null };
-type Invite = { firstName: string; lastName: string; email: string; description: string; role: Role; avatarFile: File | null };
+type Invite = { firstName: string; lastName: string; email: string; description: string; role: Role; avatarFile: File | null; avatarPreview: string };
 
 const user = useSupabaseUser();
 const supabase = useSupabaseClient();
@@ -24,7 +24,7 @@ const org = reactive({
   logoPreview: "",
 });
 
-const newInvite = (): Invite => ({ firstName: "", lastName: "", email: "", description: "", role: "staff", avatarFile: null });
+const newInvite = (): Invite => ({ firstName: "", lastName: "", email: "", description: "", role: "staff", avatarFile: null, avatarPreview: "" });
 const invites = ref<Invite[]>([newInvite()]);
 
 const inviteRows = computed(() =>
@@ -66,6 +66,7 @@ const setInviteAvatar = (index: number, event: Event) => {
   const invite = invites.value[index];
   if (!invite) return;
   invite.avatarFile = file;
+  invite.avatarPreview = file ? URL.createObjectURL(file) : "";
   input.value = "";
 };
 
@@ -221,8 +222,19 @@ const submit = async () => {
         <input v-model="invite.description" placeholder="Açıklama" class="w-full border border-black/20 px-3 py-2 outline-none" />
         <div class="flex items-center gap-2">
           <input type="file" accept="image/*" class="w-full border border-black/20 px-3 py-2 outline-none" @change="setInviteAvatar(i, $event)" />
-          <button v-if="invite.avatarFile" type="button" class="border border-black/20 px-2 py-2 cursor-pointer hover:bg-black/5" @click="invite.avatarFile = null">Sil</button>
+          <button
+            v-if="invite.avatarFile"
+            type="button"
+            class="border border-black/20 px-2 py-2 cursor-pointer hover:bg-black/5"
+            @click="
+              invite.avatarFile = null;
+              invite.avatarPreview = '';
+            "
+          >
+            Sil
+          </button>
         </div>
+        <img v-if="invite.avatarPreview" :src="invite.avatarPreview" alt="Avatar" class="h-10 w-10 border border-black/10 object-cover" />
       </div>
       <button type="button" class="border border-black/20 px-2 py-1 hover:bg-black/5 cursor-pointer" @click="invites.push(newInvite())">Kullanıcı satırı ekle</button>
     </div>

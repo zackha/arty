@@ -10,8 +10,8 @@ export default defineEventHandler(async (event) => {
   const id = event.context.params?.id as string;
 
   const { data: ticket, error: tErr } = await a
-    .from("tickets")
-    .select("id, title, description, priority, status, created_at, updated_at, created_by, assigned_to")
+    .from("tickets_with_counts")
+    .select("id, title, description, priority, status, created_at, updated_at, created_by, assigned_to, comment_count, attachment_count")
     .eq("org_id", me.org_id)
     .eq("id", id)
     .maybeSingle();
@@ -117,8 +117,8 @@ export default defineEventHandler(async (event) => {
   return {
     ticket: {
       ...ticket,
-      created_by_user: userMap[ticket.created_by] ?? null,
-      assigned_to_user: userMap[ticket.assigned_to] ?? null,
+      created_by_user: ticket.created_by ? (userMap[ticket.created_by] ?? null) : null,
+      assigned_to_user: ticket.assigned_to ? (userMap[ticket.assigned_to] ?? null) : null,
       user_map: userMap,
       attachments: attachments ?? [],
       comment_attachments: commentAttachments,

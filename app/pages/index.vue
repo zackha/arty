@@ -18,6 +18,10 @@ const routeTicketId = computed(() => {
   return String(Array.isArray(raw) ? raw[0] : raw);
 });
 
+if (selectedId.value !== routeTicketId.value) {
+  setSelectedId(routeTicketId.value);
+}
+
 const { pending: ticketPending } = useTicketDetail();
 
 watch(
@@ -26,7 +30,6 @@ watch(
     if (selectedId.value === id) return;
     setSelectedId(id);
   },
-  { immediate: true },
 );
 
 const selectTicket = (id: string | number) => {

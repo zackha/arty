@@ -503,4 +503,7 @@ using (
   and split_part(name, '/', 1) = 'tickets'
 );
 
+alter publication supabase_realtime add table public.chat_messages;
+alter publication supabase_realtime add table public.chat_participants;
+
 commit;

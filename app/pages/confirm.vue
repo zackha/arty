@@ -37,5 +37,7 @@ watch(
 </script>
 
 <template>
-  <div>{{ callbackType === "recovery" ? "Şifre sıfırlama doğrulanıyor..." : "Doğrulanıyor..." }}</div>
+  <AuthLayout>
+    <div>{{ callbackType === "recovery" ? "Şifre sıfırlama doğrulanıyor..." : "Doğrulanıyor..." }}</div>
+  </AuthLayout>
 </template>

@@ -25,13 +25,13 @@ const myAvatarUrl = computed(() => {
   return supabase.storage.from("user-avatars").getPublicUrl(p).data.publicUrl;
 });
 
-const ticketCreateOpen = useState<boolean>("ticket-create-open", () => false);
+const ticketCreateOpen = ref(false);
 const openTicketModal = () => (ticketCreateOpen.value = true);
 
-const settingsOpen = useState<boolean>("settings-open", () => false);
+const settingsOpen = ref(false);
 const openSettingsModal = () => (settingsOpen.value = true);
 
-const profileOpen = useState<boolean>("profile-open", () => false);
+const profileOpen = ref(false);
 const openProfileModal = () => (profileOpen.value = true);
 </script>
 
@@ -85,4 +85,7 @@ const openProfileModal = () => (profileOpen.value = true);
       <span class="mt-0.5">{{ [data?.first_name, data?.last_name].filter(Boolean).join(" ") }}</span>
     </button>
   </aside>
+  <TicketCreateModal :open="ticketCreateOpen" @update:open="ticketCreateOpen = $event" />
+  <AppSettingsModal :open="settingsOpen" @update:open="settingsOpen = $event" />
+  <AppProfileModal :open="profileOpen" @update:open="profileOpen = $event" />
 </template>

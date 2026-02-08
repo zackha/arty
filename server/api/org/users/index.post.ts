@@ -1,6 +1,5 @@
 import { admin, bad, body, mustManager } from "~~/server/utils/app";
 import { CreateOrgUserSchema } from "~~/server/utils/schemas";
-import { getOrgUserIds, invalidateWorkspaceCacheForUsers } from "~~/server/utils/workspace-cache";
 
 export default defineEventHandler(async (event) => {
   const me = await mustManager(event);
@@ -33,9 +32,6 @@ export default defineEventHandler(async (event) => {
     await a.auth.admin.deleteUser(uid);
     throw bad(400, error.message);
   }
-
-  const userIds = await getOrgUserIds(a, me.org_id);
-  await invalidateWorkspaceCacheForUsers(userIds);
 
   return { ok: true };
 });

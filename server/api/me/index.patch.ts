@@ -1,7 +1,6 @@
 import { serverSupabaseClient } from "#supabase/server";
 import { bad, body, mustUid } from "~~/server/utils/app";
 import { UpdateMeSchema } from "~~/server/utils/schemas";
-import { invalidateWorkspaceCacheForUsers } from "~~/server/utils/workspace-cache";
 
 export default defineEventHandler(async (event) => {
   const id = await mustUid(event);
@@ -19,6 +18,5 @@ export default defineEventHandler(async (event) => {
     .eq("auth_user_id", id);
 
   if (error) throw bad(400, error.message);
-  await invalidateWorkspaceCacheForUsers([id]);
   return { ok: true };
 });

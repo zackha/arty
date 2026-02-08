@@ -44,7 +44,8 @@ type Draft = {
 
 // -------------------- deps --------------------
 const supabase = useSupabaseClient();
-const { data: me } = await useFetch("/api/me");
+const { me, users: workspaceUsers, ensure } = useWorkspaceState();
+await ensure();
 
 const meId = computed(() => me.value?.auth_user_id || "");
 const orgId = computed(() => me.value?.org_id || "");
@@ -517,18 +518,22 @@ const newChatQuery = ref("");
 const selectedIds = ref<string[]>([]);
 const newStep = ref<1 | 2>(1);
 
-const orgUsers = ref<OrgUser[]>([]);
-
-const fetchOrgUsers = async () => {
-  const data = await $fetch<OrgUser[]>("/api/org/users");
-  orgUsers.value = asArray<OrgUser>(data).filter((u) => u.auth_user_id !== me.value?.auth_user_id);
-};
+const orgUsers = computed<OrgUser[]>(() =>
+  (workspaceUsers.value || [])
+    .filter((u) => u.auth_user_id !== me.value?.auth_user_id)
+    .map((u) => ({
+      auth_user_id: u.auth_user_id,
+      first_name: u.first_name || "",
+      last_name: u.last_name || "",
+      description: u.description || "",
+      avatar_path: u.avatar_path ?? null,
+    })),
+);
 
 watch(
   () => showNewChat.value,
   async (open) => {
     if (!open) return;
-    await fetchOrgUsers();
     newTitle.value = "";
     newChatQuery.value = "";
     selectedIds.value = [];

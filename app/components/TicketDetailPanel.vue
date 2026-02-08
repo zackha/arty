@@ -58,9 +58,8 @@ const queueTitleSave = () => {
 };
 
 const supabase = useSupabaseClient();
-const { data: meData } = await useLazyFetch("/api/me", { default: () => null });
-const { data: orgUsers } = await useLazyFetch("/api/org/users", { default: () => [] });
-const me = computed(() => meData.value);
+const { me, users: workspaceUsers, ensure } = useWorkspaceState();
+await ensure();
 
 useSeoMeta({
   title: computed(() => (ticket.value ? ticket.value.title : "")),
@@ -86,7 +85,7 @@ const nowIso = () => new Date().toISOString();
 
 const getActorId = () => me.value?.auth_user_id ?? me.value?.id ?? ticket.value?.created_by_user?.auth_user_id;
 
-const users = computed(() => (orgUsers.value || []).filter((u: any) => u.auth_user_id !== ticket.value?.created_by));
+const users = computed(() => (workspaceUsers.value || []).filter((u: any) => u.auth_user_id !== ticket.value?.created_by));
 
 const pushTimeline = (item: any) => {
   updateTicket({ timeline: [...(ticket.value.timeline || []), item] });

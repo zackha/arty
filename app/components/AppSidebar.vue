@@ -6,9 +6,10 @@ const props = defineProps<{
   data?: {
     first_name?: string;
     last_name?: string;
-    avatar_path?: string;
-    description?: string;
-    organization?: { name?: string; logo_path?: string };
+    avatar_path?: string | null;
+    description?: string | null;
+    organization?: { name?: string; logo_path?: string | null } | null;
+    role?: string;
   };
 }>();
 
@@ -38,6 +39,7 @@ const openProfileModal = () => (profileOpen.value = true);
   <aside class="shrink-0 p-3 flex flex-col justify-between">
     <div class="flex flex-col gap-3">
       <button
+        v-if="data?.role === 'manager'"
         type="button"
         class="flex w-full border border-dotted border-black/0 items-center gap-2 p-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded-lg transition text-left"
         @click="openSettingsModal"

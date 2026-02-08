@@ -7,12 +7,11 @@ const id = computed(() => String(route.params.id));
 const url = computed(() => `/api/tickets/${id.value}`);
 
 const { data: ticketData } = await useLazyFetch<{ ticket: any }>(() => url.value, { default: () => ({ ticket: null }) });
-const { data: orgUsers } = await useLazyFetch("/api/org/users", { default: () => [] });
-const { data: meData } = await useLazyFetch("/api/me", { default: () => null });
+const { me, users: workspaceUsers, ensure } = useWorkspaceState();
+await ensure();
 
 const ticket = computed(() => ticketData.value?.ticket);
-const users = computed(() => orgUsers.value.filter((u: any) => u.auth_user_id !== ticket.value?.created_by));
-const me = computed(() => meData.value);
+const users = computed(() => workspaceUsers.value.filter((u: any) => u.auth_user_id !== ticket.value?.created_by));
 
 useSeoMeta({
   title: computed(() => (ticket.value ? ticket.value.title : "")),

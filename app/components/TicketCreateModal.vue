@@ -11,10 +11,9 @@ const emit = defineEmits<{
 // --- State ---
 const supabase = useSupabaseClient();
 const { tickets } = useTickets();
-const { data: orgUsers } = await useLazyFetch("/api/org/users", { default: () => [] });
-const { data: meData } = await useLazyFetch("/api/me", { default: () => null });
-const me = computed(() => meData.value);
-const users = computed(() => orgUsers.value.filter((u: any) => u.auth_user_id !== me.value?.auth_user_id));
+const { me, users: workspaceUsers, ensure } = useWorkspaceState();
+await ensure();
+const users = computed(() => workspaceUsers.value.filter((u: any) => u.auth_user_id !== me.value?.auth_user_id));
 
 const form = reactive({
   description: "",

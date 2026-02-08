@@ -1,10 +1,11 @@
 <!-- app/components/OrgUpdateModal.vue -->
 <script setup lang="ts">
 const supabase = useSupabaseClient();
+const { updateOrganization } = useWorkspaceState();
 
 const props = defineProps<{
   open: boolean;
-  organization?: { id?: string; name?: string; logo_path?: string };
+  organization?: { id?: string; name?: string; logo_path?: string | null };
 }>();
 
 const emit = defineEmits<{
@@ -52,7 +53,7 @@ const deleteLogo = async () => {
 };
 
 const save = async () => {
-  await $fetch("/api/org", { method: "PATCH", body: { ...form } });
+  await updateOrganization({ ...form });
   emit("update:open", false);
   emit("saved");
 };

@@ -10,9 +10,8 @@ const emit = defineEmits<{
   (e: "update:open", value: boolean): void;
 }>();
 
-const { data, refresh } = useLazyFetch("/api/org", {
-  default: () => null,
-});
+const { organization, users } = useWorkspaceState();
+const data = computed(() => (organization.value ? { organization: organization.value, users: users.value } : null));
 
 const orgUpdateOpen = ref(false);
 const userCreateOpen = ref(false);
@@ -53,7 +52,7 @@ const userAvatarUrl = (avatarPath?: string | null) => {
             <button class="absolute top-1 right-7 cursor-pointer" @click="orgUpdateOpen = true">
               <UIcon name="i-akar-icons-edit" />
             </button>
-            <OrgUpdateModal v-model:open="orgUpdateOpen" :organization="data.organization" @saved="refresh()" />
+            <OrgUpdateModal v-model:open="orgUpdateOpen" :organization="data.organization" />
           </div>
 
           <!-- Users -->
@@ -67,7 +66,7 @@ const userAvatarUrl = (avatarPath?: string | null) => {
                 <div class="flex size-7 text-2xl items-center justify-center rounded-full bg-[#e1e1e1] text-[#a3a3a3]" aria-hidden="true"><span class="mt-0.5">+</span></div>
                 <div class="">Kullanıcı ekle</div>
               </button>
-              <UserCreateModal v-model:open="userCreateOpen" @created="refresh()" />
+              <UserCreateModal v-model:open="userCreateOpen" />
 
               <button
                 v-for="user in data.users"
@@ -87,7 +86,7 @@ const userAvatarUrl = (avatarPath?: string | null) => {
 
                 <span v-if="user.role === 'manager'" class="text-[9px] text-black/60">admin</span>
               </button>
-              <UserUpdateModal v-model:open="userEditOpen" :user-id="userEditId" :users="data?.users" :org-id="data?.organization?.id" @saved="refresh()" />
+              <UserUpdateModal v-model:open="userEditOpen" :user-id="userEditId" :users="data?.users" :org-id="data?.organization?.id" />
             </div>
           </div>
         </div>

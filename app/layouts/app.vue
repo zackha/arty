@@ -1,6 +1,7 @@
 <!-- app/layouts/app.vue -->
 <script setup lang="ts">
-const { data } = useLazyFetch("/api/me");
+const { me, ensure } = useWorkspaceState();
+await ensure();
 
 const ticketCreateOpen = useState<boolean>("ticket-create-open", () => false);
 const settingsOpen = useState<boolean>("settings-open", () => false);
@@ -10,7 +11,7 @@ const profileOpen = useState<boolean>("profile-open", () => false);
 <template>
   <div class="flex bg-black/5 h-screen">
     <!-- Sidebar -->
-    <AppSidebar :data="data" />
+    <AppSidebar :data="me || undefined" />
 
     <!-- Main -->
     <main class="flex min-w-0 flex-1 flex-col">

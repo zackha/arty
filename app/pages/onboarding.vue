@@ -5,6 +5,7 @@ type Invite = { firstName: string; lastName: string; email: string; description:
 
 const user = useSupabaseUser();
 const supabase = useSupabaseClient();
+const { updateMe, updateOrganization, updateOrgUser } = useWorkspaceState();
 
 const step = ref<1 | 2 | 3>(1);
 const loading = ref(false);
@@ -105,23 +106,17 @@ const submit = async () => {
 
     if (me.avatarFile) {
       const avatarPath = await uploadUserAvatar(res.orgId, res.ownerUserId, me.avatarFile);
-      await $fetch("/api/me", {
-        method: "PATCH",
-        body: {
-          firstName: me.firstName.trim(),
-          lastName: me.lastName.trim(),
-          description: me.description.trim() || undefined,
-          avatarPath,
-        },
+      await updateMe({
+        firstName: me.firstName.trim(),
+        lastName: me.lastName.trim(),
+        description: me.description.trim() || undefined,
+        avatarPath,
       });
     }
 
     if (org.logoFile) {
       const logoPath = await uploadOrgLogo(res.orgId, org.logoFile);
-      await $fetch("/api/org", {
-        method: "PATCH",
-        body: { name: org.name.trim(), logoPath },
-      });
+      await updateOrganization({ name: org.name.trim(), logoPath });
     }
 
     const createdByEmail = new Map((res.createdUsers || []).map((u) => [u.email.toLowerCase(), u]));
@@ -131,15 +126,12 @@ const submit = async () => {
       if (!created) continue;
 
       const avatarPath = await uploadUserAvatar(res.orgId, created.auth_user_id, invite.avatarFile);
-      await $fetch(`/api/org/users/${created.auth_user_id}`, {
-        method: "PATCH",
-        body: {
-          firstName: created.first_name,
-          lastName: created.last_name,
-          role: created.role,
-          description: created.description ?? undefined,
-          avatarPath,
-        },
+      await updateOrgUser(created.auth_user_id, {
+        firstName: created.first_name,
+        lastName: created.last_name,
+        role: created.role,
+        description: created.description ?? undefined,
+        avatarPath,
       });
     }
 

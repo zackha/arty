@@ -2,10 +2,11 @@
 <script setup lang="ts">
 const supabase = useSupabaseClient();
 const user = useSupabaseUser();
+const { updateMe } = useWorkspaceState();
 
 const props = defineProps<{
   open: boolean;
-  me?: { first_name?: string; last_name?: string; avatar_path?: string; description?: string; org_id?: string } | null;
+  me?: { first_name?: string; last_name?: string; avatar_path?: string | null; description?: string | null; org_id?: string } | null;
 }>();
 
 const emit = defineEmits<{
@@ -57,7 +58,7 @@ const deleteAvatar = async () => {
 };
 
 const save = async () => {
-  await $fetch("/api/me", { method: "PATCH", body: { ...form } });
+  await updateMe({ ...form });
   emit("update:open", false);
   emit("saved");
 };

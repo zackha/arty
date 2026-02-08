@@ -61,6 +61,8 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const statusOf = (error: any) => Number(error?.statusCode ?? error?.status ?? error?.response?.status ?? 0);
 
 export const useWorkspace = () => {
+  const apiFetch = useRequestFetch();
+
   const me = useState<WorkspaceMe | null>("workspace:me", () => null);
   const organization = useState<WorkspaceOrganization | null>("workspace:organization", () => null);
   const users = useState<WorkspaceUser[]>("workspace:users", () => []);
@@ -84,10 +86,10 @@ export const useWorkspace = () => {
     users.value = orgData.users ?? [];
   };
 
-  const readWorkspace = () => Promise.all([$fetch<WorkspaceMe>("/api/me"), $fetch<OrgPayload>("/api/org")]);
+  const readWorkspace = () => Promise.all([apiFetch<WorkspaceMe>("/api/me"), apiFetch<OrgPayload>("/api/org")]);
 
   const refreshOrganization = async () => {
-    const data = await $fetch<OrgPayload>("/api/org");
+    const data = await apiFetch<OrgPayload>("/api/org");
     organization.value = data.organization ?? null;
     users.value = data.users ?? [];
 
@@ -121,7 +123,7 @@ export const useWorkspace = () => {
   };
 
   const updateMe = async (body: UpdateMeInput) => {
-    await $fetch("/api/me", { method: "PATCH", body });
+    await apiFetch("/api/me", { method: "PATCH", body });
 
     if (me.value) {
       me.value = {
@@ -145,7 +147,7 @@ export const useWorkspace = () => {
   };
 
   const updateOrganization = async (body: UpdateOrganizationInput) => {
-    await $fetch("/api/org", { method: "PATCH", body });
+    await apiFetch("/api/org", { method: "PATCH", body });
 
     const nextOrganization: WorkspaceOrganization = {
       ...(organization.value ?? {}),
@@ -161,12 +163,12 @@ export const useWorkspace = () => {
   };
 
   const createOrgUser = async (body: CreateOrgUserInput) => {
-    await $fetch("/api/org/users", { method: "POST", body });
+    await apiFetch("/api/org/users", { method: "POST", body });
     await refreshOrganization();
   };
 
   const updateOrgUser = async (userId: string, body: UpdateOrgUserInput) => {
-    await $fetch(`/api/org/users/${userId}`, { method: "PATCH", body });
+    await apiFetch(`/api/org/users/${userId}`, { method: "PATCH", body });
 
     patchUser(userId, {
       first_name: body.firstName,

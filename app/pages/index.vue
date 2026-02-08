@@ -177,24 +177,45 @@ const landingCapabilities = [
       </p>
 
       <div class="mt-6 flex items-center justify-center gap-3">
-        <NuxtLink to="/login" class="rounded-full bg-zinc-900 px-4 py-2 font-medium text-white"> Giriş Yap </NuxtLink>
-
-        <NuxtLink to="/" class="rounded-full bg-zinc-900 px-4 py-2 font-medium text-white"> İndir </NuxtLink>
+        <NuxtLink
+          to="/login"
+          class="inline-flex rounded-full bg-zinc-900 px-4 py-2 font-medium text-white transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-700 active:translate-y-0 active:scale-[0.99]"
+        >
+          Giriş Yap
+        </NuxtLink>
+        <NuxtLink
+          to="/"
+          class="inline-flex rounded-full border border-zinc-300 bg-white px-4 py-2 font-medium text-zinc-900 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-100 active:translate-y-0 active:scale-[0.99]"
+        >
+          İndir
+        </NuxtLink>
       </div>
     </header>
 
     <!-- Product Preview -->
-    <main class="mt-12">
-      <div class="relative overflow-hidden rounded-2xl shadow-lg" style="aspect-ratio: 5 / 3">
+    <main class="mt-12 space-y-12">
+      <div
+        class="group relative overflow-hidden rounded-2xl shadow-lg transition-all duration-500 ease-out hover:-translate-y-1 hover:shadow-2xl hover:shadow-zinc-900/10 transform-gpu"
+        style="aspect-ratio: 5 / 3; transition-delay: 160ms"
+      >
         <!-- Background (Light) -->
-        <img src="https://s3.sql.studio/website/aqua.webp" alt="" aria-hidden="true" class="absolute inset-0 h-full w-full object-cover block" />
+        <img
+          src="https://s3.sql.studio/website/aqua.webp"
+          alt=""
+          aria-hidden="true"
+          class="absolute inset-0 block h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+        />
 
         <!-- Blur + Ring Layer -->
         <div class="absolute inset-0 size-full ring-1 ring-inset ring-white rounded-xl blur-xs"></div>
         <div class="absolute inset-0 size-full ring-1 ring-inset ring-white/40 ring-foreground/10 rounded-2xl"></div>
 
         <!-- Screenshot (Light) -->
-        <img src="https://s3.sql.studio/website/app.webp" alt="Raysdesk uygulama arayüzü" class="relative w-full block" />
+        <img
+          src="https://s3.sql.studio/website/app.webp"
+          alt="Raysdesk uygulama arayüzü"
+          class="relative block w-full transition-transform duration-700 ease-out group-hover:scale-[1.015]"
+        />
       </div>
 
       <!-- Özellikler -->
@@ -236,7 +257,12 @@ const landingCapabilities = [
             <li>1 organizasyon</li>
           </ul>
 
-          <NuxtLink to="/login" class="mt-6 inline-flex rounded-full bg-zinc-900 px-4 py-2 font-medium text-white"> Başla </NuxtLink>
+          <NuxtLink
+            to="/login"
+            class="mt-6 inline-flex rounded-full bg-zinc-900 px-4 py-2 font-medium text-white transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-700 active:translate-y-0 active:scale-[0.99]"
+          >
+            Başla
+          </NuxtLink>
         </article>
 
         <!-- Pro Plan -->
@@ -260,7 +286,12 @@ const landingCapabilities = [
             <li>Sınırsız organizasyon</li>
           </ul>
 
-          <NuxtLink to="/login" class="mt-6 inline-flex rounded-full bg-zinc-900 px-4 py-2 font-medium text-white"> Pro'ya Geç </NuxtLink>
+          <NuxtLink
+            to="/login"
+            class="mt-6 inline-flex rounded-full bg-zinc-900 px-4 py-2 font-medium text-white transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-700 active:translate-y-0 active:scale-[0.99]"
+          >
+            Pro'ya Geç
+          </NuxtLink>
         </article>
       </section>
     </main>
@@ -268,9 +299,13 @@ const landingCapabilities = [
     <!-- Footer -->
     <footer class="mt-16 text-center">
       <nav class="flex flex-wrap items-center justify-center gap-4 text-zinc-600">
-        <a href="#özellikler" class="underline-offset-4 hover:underline"> Özellikler </a>
-        <a href="#fiyatlandırma" class="underline-offset-4 hover:underline"> Fiyatlandırma </a>
-        <a href="#" class="underline-offset-4 hover:underline"> Changelog </a>
+        <a href="#özellikler" class="underline-offset-4 decoration-transparent transition-all duration-200 hover:text-zinc-900 hover:underline hover:decoration-current">
+          Özellikler
+        </a>
+        <a href="#fiyatlandırma" class="underline-offset-4 decoration-transparent transition-all duration-200 hover:text-zinc-900 hover:underline hover:decoration-current">
+          Fiyatlandırma
+        </a>
+        <a href="#" class="underline-offset-4 decoration-transparent transition-all duration-200 hover:text-zinc-900 hover:underline hover:decoration-current"> Changelog </a>
       </nav>
 
       <p class="mt-4 text-[11px] text-zinc-500">© {{ new Date().getFullYear() }} rA9 — Ekip verimliliği için temiz bir sistem</p>

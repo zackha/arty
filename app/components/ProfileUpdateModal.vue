@@ -2,7 +2,7 @@
 <script setup lang="ts">
 const supabase = useSupabaseClient();
 const user = useSupabaseUser();
-const { updateMe } = useWorkspaceState();
+const { updateMe } = useWorkspace();
 
 const props = defineProps<{
   open: boolean;

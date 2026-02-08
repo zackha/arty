@@ -60,7 +60,7 @@ type UpdateOrgUserInput = {
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const statusOf = (error: any) => Number(error?.statusCode ?? error?.status ?? error?.response?.status ?? 0);
 
-export const useWorkspaceState = () => {
+export const useWorkspace = () => {
   const me = useState<WorkspaceMe | null>("workspace:me", () => null);
   const organization = useState<WorkspaceOrganization | null>("workspace:organization", () => null);
   const users = useState<WorkspaceUser[]>("workspace:users", () => []);

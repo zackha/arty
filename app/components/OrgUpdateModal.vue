@@ -1,7 +1,7 @@
 <!-- app/components/OrgUpdateModal.vue -->
 <script setup lang="ts">
 const supabase = useSupabaseClient();
-const { updateOrganization } = useWorkspaceState();
+const { updateOrganization } = useWorkspace();
 
 const props = defineProps<{
   open: boolean;

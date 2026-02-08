@@ -7,7 +7,7 @@ const id = computed(() => String(route.params.id));
 const url = computed(() => `/api/tickets/${id.value}`);
 
 const { data: ticketData } = await useLazyFetch<{ ticket: any }>(() => url.value, { default: () => ({ ticket: null }) });
-const { me, users: workspaceUsers, ensure } = useWorkspaceState();
+const { me, users: workspaceUsers, ensure } = useWorkspace();
 await ensure();
 
 const ticket = computed(() => ticketData.value?.ticket);

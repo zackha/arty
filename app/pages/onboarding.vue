@@ -5,7 +5,7 @@ type Invite = { firstName: string; lastName: string; email: string; description:
 
 const user = useSupabaseUser();
 const supabase = useSupabaseClient();
-const { updateMe, updateOrganization, updateOrgUser } = useWorkspaceState();
+const { updateMe, updateOrganization, updateOrgUser } = useWorkspace();
 
 const step = ref<1 | 2 | 3>(1);
 const loading = ref(false);

@@ -58,7 +58,7 @@ const queueTitleSave = () => {
 };
 
 const supabase = useSupabaseClient();
-const { me, users: workspaceUsers, ensure } = useWorkspaceState();
+const { me, users: workspaceUsers, ensure } = useWorkspace();
 await ensure();
 
 useSeoMeta({

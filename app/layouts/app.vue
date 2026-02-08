@@ -1,6 +1,6 @@
 <!-- app/layouts/app.vue -->
 <script setup lang="ts">
-const { me, ensure } = useWorkspaceState();
+const { me, ensure } = useWorkspace();
 await ensure();
 
 const ticketCreateOpen = useState<boolean>("ticket-create-open", () => false);

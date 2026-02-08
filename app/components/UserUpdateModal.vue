@@ -1,7 +1,7 @@
 <!-- app/components/UserUpdateModal.vue -->
 <script setup lang="ts">
 const supabase = useSupabaseClient();
-const { updateOrgUser } = useWorkspaceState();
+const { updateOrgUser } = useWorkspace();
 
 const props = defineProps<{
   open: boolean;
@@ -15,7 +15,13 @@ const emit = defineEmits<{
   (e: "saved"): void;
 }>();
 
-const form = reactive<{ firstName: string; lastName: string; role: "staff" | "manager"; avatarPath: string; description: string }>({ firstName: "", lastName: "", role: "staff", avatarPath: "", description: "" });
+const form = reactive<{ firstName: string; lastName: string; role: "staff" | "manager"; avatarPath: string; description: string }>({
+  firstName: "",
+  lastName: "",
+  role: "staff",
+  avatarPath: "",
+  description: "",
+});
 
 watchEffect(() => {
   const u = props.open ? props.users?.find((u) => u.auth_user_id === props.userId) : null;

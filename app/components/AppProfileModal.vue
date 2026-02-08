@@ -10,7 +10,7 @@ const emit = defineEmits<{
   (e: "update:open", value: boolean): void;
 }>();
 
-const { me } = useWorkspaceState();
+const { me } = useWorkspace();
 
 const profileEditOpen = ref(false);
 

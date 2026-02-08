@@ -10,7 +10,7 @@ const emit = defineEmits<{
   (e: "update:open", value: boolean): void;
 }>();
 
-const { organization, users } = useWorkspaceState();
+const { organization, users } = useWorkspace();
 const data = computed(() => (organization.value ? { organization: organization.value, users: users.value } : null));
 
 const orgUpdateOpen = ref(false);

@@ -1,6 +1,6 @@
 <!-- app/components/UserCreateModal.vue -->
 <script setup lang="ts">
-const { createOrgUser } = useWorkspaceState();
+const { createOrgUser } = useWorkspace();
 
 const props = defineProps<{ open: boolean }>();
 const emit = defineEmits<{
@@ -8,7 +8,13 @@ const emit = defineEmits<{
   (e: "created"): void;
 }>();
 
-const form = reactive<{ firstName: string; lastName: string; email: string; description: string; role: "staff" | "manager" }>({ firstName: "", lastName: "", email: "", description: "", role: "staff" });
+const form = reactive<{ firstName: string; lastName: string; email: string; description: string; role: "staff" | "manager" }>({
+  firstName: "",
+  lastName: "",
+  email: "",
+  description: "",
+  role: "staff",
+});
 const reset = () => Object.assign(form, { firstName: "", lastName: "", email: "", description: "", role: "staff" });
 
 const canSubmit = computed(() => form.firstName && form.lastName && form.email);

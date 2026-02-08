@@ -44,7 +44,7 @@ type Draft = {
 
 // -------------------- deps --------------------
 const supabase = useSupabaseClient();
-const { me, users: workspaceUsers, ensure } = useWorkspaceState();
+const { me, users: workspaceUsers, ensure } = useWorkspace();
 await ensure();
 
 const meId = computed(() => me.value?.auth_user_id || "");

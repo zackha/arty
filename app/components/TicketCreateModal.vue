@@ -11,7 +11,7 @@ const emit = defineEmits<{
 // --- State ---
 const supabase = useSupabaseClient();
 const { tickets } = useTickets();
-const { me, users: workspaceUsers, ensure } = useWorkspaceState();
+const { me, users: workspaceUsers, ensure } = useWorkspace();
 await ensure();
 const users = computed(() => workspaceUsers.value.filter((u: any) => u.auth_user_id !== me.value?.auth_user_id));
 

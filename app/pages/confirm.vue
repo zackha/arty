@@ -1,36 +1,20 @@
-<!-- app/pages/confirm.vue -->
 <script setup lang="ts">
 const user = useSupabaseUser();
-const redirectInfo = useSupabaseCookieRedirect();
 const route = useRoute();
-
-const routeValue = (v: unknown) => {
-  if (Array.isArray(v)) return String(v[0] ?? "");
-  return typeof v === "string" ? v : "";
-};
-
-const callbackType = computed(() => {
-  const mode = routeValue(route.query.mode).toLowerCase();
-  if (mode === "recovery") return "recovery";
-
-  const type = routeValue(route.query.type).toLowerCase();
-  if (type) return type;
-
-  const hash = route.hash.startsWith("#") ? route.hash.slice(1) : route.hash;
-  const hashType = new URLSearchParams(hash).get("type")?.toLowerCase();
-  return hashType || "";
-});
+const ws = useWorkspace();
 
 watch(
   () => user.value,
-  () => {
-    if (!user.value) return;
+  async (u) => {
+    if (!u) return;
 
-    if (callbackType.value === "recovery") {
-      return navigateTo("/login?mode=recovery");
+    if (route.query.mode === "recovery") {
+      await navigateTo("/login?mode=recovery");
+      return;
     }
 
-    return navigateTo(redirectInfo.pluck() || "/");
+    await ws.ensure();
+    await navigateTo(ws.me.value ? "/" : "/onboarding");
   },
   { immediate: true },
 );
@@ -38,6 +22,6 @@ watch(
 
 <template>
   <AuthLayout>
-    <div>{{ callbackType === "recovery" ? "Şifre sıfırlama doğrulanıyor..." : "Doğrulanıyor..." }}</div>
+    <div>Doğrulanıyor...</div>
   </AuthLayout>
 </template>

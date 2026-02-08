@@ -57,8 +57,8 @@ type UpdateOrgUserInput = {
   description?: string;
 };
 
-const sleep = (ms = 16) => new Promise((resolve) => setTimeout(resolve, ms));
-const errorStatus = (error: any) => Number(error?.statusCode ?? error?.status ?? error?.response?.status ?? 0);
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const statusOf = (error: any) => Number(error?.statusCode ?? error?.status ?? error?.response?.status ?? 0);
 
 export const useWorkspaceState = () => {
   const me = useState<WorkspaceMe | null>("workspace:me", () => null);
@@ -66,84 +66,58 @@ export const useWorkspaceState = () => {
   const users = useState<WorkspaceUser[]>("workspace:users", () => []);
 
   const loaded = useState<boolean>("workspace:loaded", () => false);
-  const pending = useState<boolean>("workspace:pending", () => false);
+  const inflight = useState<Promise<void> | null>("workspace:inflight", () => null);
 
-  const patchUserInList = (userId: string, patch: Partial<WorkspaceUser>) => {
+  const patchUser = (userId: string, patch: Partial<WorkspaceUser>) => {
     const index = users.value.findIndex((u) => u.auth_user_id === userId);
     if (index < 0) return;
+
     const current = users.value[index];
     if (!current) return;
+
     users.value[index] = { ...current, ...patch };
   };
 
-  const patchMyOrg = (nextOrg: WorkspaceOrganization | null) => {
-    if (!me.value) return;
-    me.value = { ...me.value, organization: nextOrg };
+  const applyWorkspace = (meData: WorkspaceMe, orgData: OrgPayload) => {
+    me.value = meData;
+    organization.value = orgData.organization ?? meData.organization ?? null;
+    users.value = orgData.users ?? [];
   };
 
-  const applyOrgPayload = (payload: OrgPayload) => {
-    organization.value = payload.organization ?? null;
-    users.value = payload.users ?? [];
-  };
+  const readWorkspace = () => Promise.all([$fetch<WorkspaceMe>("/api/me"), $fetch<OrgPayload>("/api/org")]);
 
-  const waitPending = async () => {
-    while (pending.value) {
-      await sleep();
+  const refreshOrganization = async () => {
+    const data = await $fetch<OrgPayload>("/api/org");
+    organization.value = data.organization ?? null;
+    users.value = data.users ?? [];
+
+    if (me.value) {
+      me.value = { ...me.value, organization: organization.value };
     }
   };
 
   const ensure = async () => {
     if (loaded.value) return;
-    if (pending.value) {
-      await waitPending();
-      if (!loaded.value) await ensure();
-      return;
-    }
+    if (inflight.value) return inflight.value;
 
-    pending.value = true;
+    inflight.value = (async () => {
+      for (const delay of [0, 120, 240]) {
+        if (delay) await sleep(delay);
 
-    try {
-      const readWorkspace = () => Promise.all([$fetch<WorkspaceMe>("/api/me"), $fetch<OrgPayload>("/api/org")]);
-
-      let data: [WorkspaceMe, OrgPayload] | null = null;
-      for (let attempt = 0; attempt < 3; attempt += 1) {
         try {
-          data = await readWorkspace();
-          break;
+          const [meData, orgData] = await readWorkspace();
+          applyWorkspace(meData, orgData);
+          loaded.value = true;
+          return;
         } catch (error: any) {
-          if (errorStatus(error) !== 401) throw error;
-          if (attempt === 2) return;
-          await sleep(120 * (attempt + 1));
+          if (statusOf(error) !== 401) throw error;
         }
       }
+    })().finally(() => {
+      inflight.value = null;
+    });
 
-      if (!data) return;
-      const [meData, orgData] = data;
-
-      me.value = meData;
-      applyOrgPayload(orgData);
-
-      if (!organization.value && meData.organization) {
-        organization.value = meData.organization;
-      }
-
-      loaded.value = true;
-    } finally {
-      pending.value = false;
-    }
-  };
-
-  const refresh = async () => {
-    loaded.value = false;
-    await ensure();
-  };
-
-  const refreshOrganization = async () => {
-    const data = await $fetch<OrgPayload>("/api/org");
-    applyOrgPayload(data);
-    if (data.organization) {
-      patchMyOrg(data.organization);
-    }
+    return inflight.value;
   };
 
   const updateMe = async (body: UpdateMeInput) => {
@@ -160,27 +134,30 @@ export const useWorkspaceState = () => {
     }
 
     const myId = me.value?.auth_user_id;
-    if (myId) {
-      patchUserInList(myId, {
-        first_name: body.firstName,
-        last_name: body.lastName,
-        avatar_path: body.avatarPath ?? null,
-        description: body.description ?? null,
-      });
-    }
+    if (!myId) return;
+
+    patchUser(myId, {
+      first_name: body.firstName,
+      last_name: body.lastName,
+      avatar_path: body.avatarPath ?? null,
+      description: body.description ?? null,
+    });
   };
 
   const updateOrganization = async (body: UpdateOrganizationInput) => {
     await $fetch("/api/org", { method: "PATCH", body });
 
-    const nextOrg: WorkspaceOrganization = {
+    const nextOrganization: WorkspaceOrganization = {
       ...(organization.value ?? {}),
       name: body.name,
       logo_path: body.logoPath ?? null,
     };
 
-    organization.value = nextOrg;
-    patchMyOrg(nextOrg);
+    organization.value = nextOrganization;
+
+    if (me.value) {
+      me.value = { ...me.value, organization: nextOrganization };
+    }
   };
 
   const createOrgUser = async (body: CreateOrgUserInput) => {
@@ -189,12 +166,9 @@ export const useWorkspaceState = () => {
   };
 
   const updateOrgUser = async (userId: string, body: UpdateOrgUserInput) => {
-    await $fetch(`/api/org/users/${userId}`, {
-      method: "PATCH",
-      body,
-    });
+    await $fetch(`/api/org/users/${userId}`, { method: "PATCH", body });
 
-    patchUserInList(userId, {
+    patchUser(userId, {
       first_name: body.firstName,
       last_name: body.lastName,
       role: body.role,
@@ -218,11 +192,7 @@ export const useWorkspaceState = () => {
     me,
     organization,
     users,
-    loaded,
-    pending,
     ensure,
-    refresh,
-    refreshOrganization,
     updateMe,
     updateOrganization,
     createOrgUser,

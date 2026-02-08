@@ -52,6 +52,7 @@ export default defineEventHandler(async (event) => {
 
     const { data: created, error: createErr } = await a.auth.admin.createUser({
       email,
+      email_confirm: true,
       user_metadata: { first_name: row.firstName, last_name: row.lastName },
     });
     if (createErr || !created?.user?.id) continue;

@@ -2,6 +2,7 @@
 const user = useSupabaseUser();
 const route = useRoute();
 const ws = useWorkspace();
+const statusOf = (error: any) => Number(error?.statusCode ?? error?.status ?? error?.response?.status ?? error?.data?.statusCode ?? 0);
 
 watch(
   () => user.value,
@@ -13,7 +14,16 @@ watch(
       return;
     }
 
-    await ws.ensure();
+    try {
+      await ws.ensure();
+    } catch (error: any) {
+      if (statusOf(error) === 404) {
+        await navigateTo("/onboarding");
+        return;
+      }
+      throw error;
+    }
+
     await navigateTo(ws.me.value ? "/" : "/onboarding");
   },
   { immediate: true },

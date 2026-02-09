@@ -3,140 +3,143 @@
 const supabase = useSupabaseClient();
 const user = useSupabaseUser();
 const route = useRoute();
-const redirectInfo = useSupabaseCookieRedirect();
+const ws = useWorkspace();
+
+type Action = "password" | "magic" | "reset" | "update";
 
 const email = ref("");
 const password = ref("");
 const newPassword = ref("");
 const errorMessage = ref("");
 const successMessage = ref("");
-const loading = ref<"password" | "magic" | "reset" | "update" | null>(null);
+const loading = ref<Action | null>(null);
 
 const isRecoveryMode = computed(() => String(route.query.mode ?? "").toLowerCase() === "recovery");
 
-watch(isRecoveryMode, () => {
+const clearMessages = () => {
   errorMessage.value = "";
   successMessage.value = "";
-});
+};
+
+watch(isRecoveryMode, clearMessages);
 
 const appOrigin = () => (process.client ? window.location.origin : useRequestURL().origin);
 const normalizeEmail = () => email.value.trim().toLowerCase();
-const setError = (message: string) => {
+const statusOf = (error: any) => Number(error?.statusCode ?? error?.status ?? error?.response?.status ?? error?.data?.statusCode ?? 0);
+const fail = (message: string) => {
   successMessage.value = "";
   errorMessage.value = message;
 };
-const setSuccess = (message: string) => {
-  errorMessage.value = "";
-  successMessage.value = message;
+
+const goNext = async () => {
+  try {
+    await ws.ensure();
+  } catch (error: any) {
+    if (statusOf(error) === 404) {
+      await navigateTo("/onboarding");
+      return;
+    }
+    throw error;
+  }
+
+  await navigateTo(ws.me.value ? "/" : "/onboarding");
+};
+
+const run = async (action: Action, fn: () => Promise<string | void>) => {
+  loading.value = action;
+  clearMessages();
+
+  try {
+    const message = await fn();
+    if (message) successMessage.value = message;
+  } catch (error: any) {
+    fail(error?.message || "İşlem başarısız.");
+  } finally {
+    loading.value = null;
+  }
 };
 
 const signInWithPassword = async () => {
   const nextEmail = normalizeEmail();
-  if (!nextEmail || !password.value) {
-    setError("Email ve şifre zorunlu.");
-    return;
-  }
+  if (!nextEmail || !password.value) return fail("Email ve şifre zorunlu.");
 
-  loading.value = "password";
-  errorMessage.value = "";
-  successMessage.value = "";
+  await run("password", async () => {
+    const { error: signInError } = await supabase.auth.signInWithPassword({
+      email: nextEmail,
+      password: password.value,
+    });
 
-  const { error } = await supabase.auth.signInWithPassword({
-    email: nextEmail,
-    password: password.value,
+    if (signInError) {
+      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+        email: nextEmail,
+        password: password.value,
+        options: {
+          emailRedirectTo: `${appOrigin()}/confirm`,
+        },
+      });
+
+      if (signUpError) throw signInError;
+      if (!signUpData.session) return "Kayıt oluşturuldu. Email doğrulama linkini kontrol et.";
+    }
+
+    await goNext();
   });
-
-  loading.value = null;
-
-  if (error) {
-    setError(error.message);
-    return;
-  }
-
-  await navigateTo(redirectInfo.pluck() || "/");
 };
 
 const sendMagicLink = async () => {
   const nextEmail = normalizeEmail();
-  if (!nextEmail) {
-    setError("Önce email gir.");
-    return;
-  }
+  if (!nextEmail) return fail("Önce email gir.");
 
-  loading.value = "magic";
-  errorMessage.value = "";
-  successMessage.value = "";
+  await run("magic", async () => {
+    const { error } = await supabase.auth.signInWithOtp({
+      email: nextEmail,
+      options: {
+        shouldCreateUser: true,
+        emailRedirectTo: `${appOrigin()}/confirm`,
+      },
+    });
+    if (error) throw error;
 
-  const { error } = await supabase.auth.signInWithOtp({
-    email: nextEmail,
-    options: {
-      shouldCreateUser: true,
-      emailRedirectTo: `${appOrigin()}/confirm`,
-    },
+    return "Magic link gönderildi.";
   });
-
-  loading.value = null;
-
-  if (error) {
-    setError(error.message);
-    return;
-  }
-
-  setSuccess("Magic link gönderildi.");
 };
 
 const sendResetLink = async () => {
   const nextEmail = normalizeEmail();
-  if (!nextEmail) {
-    setError("Şifre sıfırlama için email gir.");
-    return;
-  }
+  if (!nextEmail) return fail("Şifre sıfırlama için email gir.");
 
-  loading.value = "reset";
-  errorMessage.value = "";
-  successMessage.value = "";
+  await run("reset", async () => {
+    const { error } = await supabase.auth.resetPasswordForEmail(nextEmail, {
+      redirectTo: `${appOrigin()}/confirm?mode=recovery`,
+    });
+    if (error) throw error;
 
-  const { error } = await supabase.auth.resetPasswordForEmail(nextEmail, {
-    redirectTo: `${appOrigin()}/confirm?mode=recovery`,
+    return "Şifre sıfırlama linki gönderildi.";
   });
-
-  loading.value = null;
-
-  if (error) {
-    setError(error.message);
-    return;
-  }
-
-  setSuccess("Şifre sıfırlama linki gönderildi.");
 };
 
 const updatePassword = async () => {
-  if (!user.value) {
-    setError("Yenileme oturumu bulunamadı. Linki tekrar iste.");
-    return;
-  }
+  if (!user.value) return fail("Yenileme oturumu bulunamadı. Linki tekrar iste.");
 
-  if (newPassword.value.trim().length < 8) {
-    setError("Yeni şifre en az 8 karakter olmalı.");
-    return;
-  }
+  const nextPassword = newPassword.value.trim();
+  if (nextPassword.length < 8) return fail("Yeni şifre en az 8 karakter olmalı.");
 
-  loading.value = "update";
-  errorMessage.value = "";
-  successMessage.value = "";
+  await run("update", async () => {
+    const { error } = await supabase.auth.updateUser({ password: nextPassword });
+    if (error) throw error;
 
-  const { error } = await supabase.auth.updateUser({ password: newPassword.value.trim() });
-
-  loading.value = null;
-
-  if (error) {
-    setError(error.message);
-    return;
-  }
-
-  setSuccess("Şifren güncellendi. Yönlendiriliyorsun...");
-  await navigateTo(redirectInfo.pluck() || "/");
+    await goNext();
+  });
 };
+
+watch(
+  () => user.value,
+  async (u) => {
+    if (!u || isRecoveryMode.value) return;
+    await goNext();
+  },
+  { immediate: true },
+);
 </script>
 
 <template>

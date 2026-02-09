@@ -5,22 +5,22 @@ import type { WatchStopHandle } from "vue";
 const user = useSupabaseUser();
 const route = useRoute();
 
-const wantsRecovery = computed(() => String(route.query.mode || "").toLowerCase() === "recovery");
+const isRecovery = computed(() => String(route.query.mode || "").toLowerCase() === "recovery");
 
-const decided = ref(false);
-const startedAt = Date.now();
 const MAX_WAIT_MS = 2000;
+const startedAt = Date.now();
+let decided = false;
 
-const decide = (u: any) => {
-  if (decided.value) return;
-  decided.value = true;
+const go = (to: string) => navigateTo(to);
 
-  if (wantsRecovery.value) return void navigateTo("/login?mode=recovery");
+const finalize = (u: any) => {
+  if (decided) return;
+  decided = true;
 
-  if (!u) return void navigateTo("/login");
+  if (isRecovery.value) return go("/login?mode=recovery");
+  if (!u) return go("/login");
 
-  const done = !!u.user_metadata?.onboarding_done;
-  return void navigateTo(done ? "/" : "/onboarding");
+  return go(u.user_metadata?.onboarding_done ? "/" : "/onboarding");
 };
 
 let stop: WatchStopHandle | undefined;
@@ -30,17 +30,14 @@ stop = watch(
   (u) => {
     if (u === undefined) return;
 
-    // user geldi -> karar ver
     if (u) {
       stop?.();
-      return decide(u);
+      return finalize(u);
     }
 
-    // user hala yok -> kısa süre bekle (PKCE state async gelebiliyor)
-    const elapsed = Date.now() - startedAt;
-    if (elapsed >= MAX_WAIT_MS) {
+    if (Date.now() - startedAt >= MAX_WAIT_MS) {
       stop?.();
-      return decide(null);
+      return finalize(null);
     }
   },
   { immediate: true, flush: "post" },
@@ -49,6 +46,6 @@ stop = watch(
 
 <template>
   <AuthLayout>
-    <div>Doğrulanıyor...</div>
+    <span>Doğrulanıyor...</span>
   </AuthLayout>
 </template>

@@ -8,6 +8,13 @@ const supabase = useSupabaseClient();
 const user = useSupabaseUser();
 const { updateMe, updateOrganization, updateOrgUser } = useWorkspace();
 
+/* ---------------- guard ---------------- */
+watchEffect(() => {
+  if (user.value === undefined) return;
+  if (!user.value) return void navigateTo("/login");
+  if (user.value.user_metadata?.onboarding_done) return void navigateTo("/");
+});
+
 /* ---------------- state ---------------- */
 const step = ref<1 | 2 | 3>(1);
 const loading = ref(false);
@@ -33,47 +40,46 @@ const invites = ref<Invite[]>([newInvite()]);
 /* ---------------- computed ---------------- */
 const inviteRows = computed(() =>
   invites.value
-    .filter((u) => [u.firstName, u.lastName, u.email].some((v) => v.trim()))
-    .map((u) => ({
-      firstName: u.firstName.trim(),
-      lastName: u.lastName.trim(),
-      email: u.email.trim(),
-      description: u.description.trim() || undefined,
-      role: u.role,
+    .filter((i) => [i.firstName, i.lastName, i.email].some((v) => v.trim()))
+    .map((i) => ({
+      firstName: i.firstName.trim(),
+      lastName: i.lastName.trim(),
+      email: i.email.trim(),
+      description: i.description.trim() || undefined,
+      role: i.role,
     })),
 );
 
 const canStep1 = computed(() => !!(me.firstName.trim() && me.lastName.trim()));
 const canStep2 = computed(() => !!org.name.trim());
-const hasInvalidInvite = computed(() => inviteRows.value.some((u) => !u.firstName || !u.lastName || !u.email));
+const hasInvalidInvite = computed(() => inviteRows.value.some((i) => !i.firstName || !i.lastName || !i.email));
 const canSubmit = computed(() => canStep1.value && canStep2.value && !hasInvalidInvite.value && !loading.value);
 
-/* ---------------- file helpers ---------------- */
-const pickFile = (event: Event) => {
-  const input = event.target as HTMLInputElement;
+/* ---------------- files ---------------- */
+const pickFile = (e: Event) => {
+  const input = e.target as HTMLInputElement;
   const file = input.files?.[0] ?? null;
   input.value = "";
   return file;
 };
 
+const setPreview = (file: File | null) => (file ? URL.createObjectURL(file) : "");
+
 const setOwnerAvatar = (e: Event) => {
-  const file = pickFile(e);
-  me.avatarFile = file;
-  me.avatarPreview = file ? URL.createObjectURL(file) : "";
+  me.avatarFile = pickFile(e);
+  me.avatarPreview = setPreview(me.avatarFile);
 };
 
 const setOrgLogo = (e: Event) => {
-  const file = pickFile(e);
-  org.logoFile = file;
-  org.logoPreview = file ? URL.createObjectURL(file) : "";
+  org.logoFile = pickFile(e);
+  org.logoPreview = setPreview(org.logoFile);
 };
 
-const setInviteAvatar = (i: number, e: Event) => {
-  const file = pickFile(e);
-  const inv = invites.value[i];
+const setInviteAvatar = (idx: number, e: Event) => {
+  const inv = invites.value[idx];
   if (!inv) return;
-  inv.avatarFile = file;
-  inv.avatarPreview = file ? URL.createObjectURL(file) : "";
+  inv.avatarFile = pickFile(e);
+  inv.avatarPreview = setPreview(inv.avatarFile);
 };
 
 const upload = async (bucket: "user-avatars" | "org-logos", path: string, file: File) => {
@@ -95,54 +101,44 @@ const uploadOrgLogo = (orgId: string, file: File) => {
 /* ---------------- submit ---------------- */
 const submit = async () => {
   if (!canSubmit.value) return;
+
   loading.value = true;
   errorMessage.value = "";
 
   try {
+    const firstName = me.firstName.trim();
+    const lastName = me.lastName.trim();
+    const description = me.description.trim() || undefined;
+    const orgName = org.name.trim();
+
     const res = await $fetch<{ orgId: string; ownerUserId: string; createdUsers: CreatedUser[] }>("/api/onboarding/complete", {
       method: "POST",
-      body: {
-        firstName: me.firstName.trim(),
-        lastName: me.lastName.trim(),
-        description: me.description.trim() || undefined,
-        organizationName: org.name.trim(),
-        users: inviteRows.value,
-      },
+      body: { firstName, lastName, description, organizationName: orgName, users: inviteRows.value },
     });
 
-    // ✅ owner avatar + org logo paralel
+    // owner avatar + org logo ✅ paralel
     await Promise.all([
       me.avatarFile
         ? (async () => {
             const avatarPath = await uploadUserAvatar(res.orgId, res.ownerUserId, me.avatarFile!);
-            await updateMe({
-              firstName: me.firstName.trim(),
-              lastName: me.lastName.trim(),
-              description: me.description.trim() || undefined,
-              avatarPath,
-            });
+            await updateMe({ firstName, lastName, description, avatarPath });
           })()
-        : updateMe({
-            firstName: me.firstName.trim(),
-            lastName: me.lastName.trim(),
-            description: me.description.trim() || undefined,
-          }),
+        : updateMe({ firstName, lastName, description }),
 
       org.logoFile
         ? (async () => {
             const logoPath = await uploadOrgLogo(res.orgId, org.logoFile!);
-            await updateOrganization({ name: org.name.trim(), logoPath });
+            await updateOrganization({ name: orgName, logoPath });
           })()
-        : updateOrganization({ name: org.name.trim() }),
+        : updateOrganization({ name: orgName }),
     ]);
 
-    // invite avatarları ✅ paralel
+    // invite avatars ✅ paralel
     const createdByEmail = new Map((res.createdUsers || []).map((u) => [u.email.toLowerCase(), u]));
 
     await Promise.all(
       invites.value.map(async (inv) => {
         if (!inv.avatarFile) return;
-
         const created = createdByEmail.get(inv.email.trim().toLowerCase());
         if (!created) return;
 
@@ -158,9 +154,7 @@ const submit = async () => {
       }),
     );
 
-    // ✅ admin metadata update sonrası client’ta user_metadata yenilensin
     await supabase.auth.refreshSession();
-
     await navigateTo("/");
   } catch (e: any) {
     errorMessage.value = e?.data?.statusMessage || e?.message || "Onboarding tamamlanamadı.";
@@ -168,13 +162,6 @@ const submit = async () => {
     loading.value = false;
   }
 };
-
-/* ---------------- guard ---------------- */
-watchEffect(() => {
-  if (user.value === undefined) return;
-  if (!user.value) return void navigateTo("/login");
-  if (user.value.user_metadata?.onboarding_done) return void navigateTo("/");
-});
 </script>
 
 <template>
@@ -195,6 +182,7 @@ watchEffect(() => {
         <input v-model="me.firstName" placeholder="Ad" class="w-full border border-black/20 px-3 py-2 outline-none" />
         <input v-model="me.lastName" placeholder="Soyad" class="w-full border border-black/20 px-3 py-2 outline-none" />
         <input v-model="me.description" placeholder="Açıklama" class="w-full border border-black/20 px-3 py-2 outline-none" />
+
         <div class="flex items-center gap-2">
           <input type="file" accept="image/*" class="w-full border border-black/20 px-3 py-2 outline-none" @change="setOwnerAvatar" />
           <button
@@ -209,11 +197,13 @@ watchEffect(() => {
             Sil
           </button>
         </div>
+
         <img v-if="me.avatarPreview" :src="me.avatarPreview" alt="Avatar" class="h-12 w-12 border border-black/10 object-cover" />
       </div>
 
       <div v-else-if="step === 2" class="space-y-2">
         <input v-model="org.name" placeholder="Organizasyon adı" class="w-full border border-black/20 px-3 py-2 outline-none" />
+
         <div class="flex items-center gap-2">
           <input type="file" accept="image/*" class="w-full border border-black/20 px-3 py-2 outline-none" @change="setOrgLogo" />
           <button
@@ -228,6 +218,7 @@ watchEffect(() => {
             Sil
           </button>
         </div>
+
         <img v-if="org.logoPreview" :src="org.logoPreview" alt="Logo" class="h-12 w-12 border border-black/10 object-cover" />
       </div>
 
@@ -237,6 +228,7 @@ watchEffect(() => {
             <input v-model="invite.firstName" placeholder="Ad" class="border border-black/20 px-3 py-2 outline-none md:col-span-1" />
             <input v-model="invite.lastName" placeholder="Soyad" class="border border-black/20 px-3 py-2 outline-none md:col-span-1" />
             <input v-model="invite.email" type="email" placeholder="Email" class="border border-black/20 px-3 py-2 outline-none md:col-span-2" />
+
             <div class="flex gap-2 md:col-span-1">
               <select v-model="invite.role" class="w-full border border-black/20 px-3 py-2 outline-none">
                 <option value="staff">staff</option>
@@ -262,6 +254,7 @@ watchEffect(() => {
               Sil
             </button>
           </div>
+
           <img v-if="invite.avatarPreview" :src="invite.avatarPreview" alt="Avatar" class="h-10 w-10 border border-black/10 object-cover" />
         </div>
 

@@ -1,8 +1,4 @@
-type NextRoute = "/" | "/onboarding";
-
-const statusOf = (error: any) => Number(error?.statusCode ?? error?.status ?? error?.response?.status ?? error?.data?.statusCode ?? 0);
 const appOrigin = () => (process.client ? window.location.origin : useRequestURL().origin);
-const isRecoveryQuery = (mode: unknown) => (Array.isArray(mode) ? mode[0] : mode) === "recovery";
 
 export const useAuth = () => {
   const supabase = useSupabaseClient();
@@ -13,21 +9,6 @@ export const useAuth = () => {
   const userId = computed(() => user.value?.sub ?? null);
 
   const normalizeEmail = (email: string) => email.trim().toLowerCase();
-
-  const resolvePostAuthRoute = async (): Promise<NextRoute> => {
-    try {
-      await workspace.ensure();
-    } catch (error: any) {
-      if (statusOf(error) === 404) return "/onboarding";
-      throw error;
-    }
-
-    return workspace.me.value ? "/" : "/onboarding";
-  };
-
-  const redirectAfterAuth = async () => {
-    await navigateTo(await resolvePostAuthRoute());
-  };
 
   const signInWithPassword = async (email: string, password: string): Promise<string | null> => {
     const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
@@ -67,7 +48,7 @@ export const useAuth = () => {
 
   const sendResetLink = async (email: string) => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${appOrigin()}/confirm?mode=recovery`,
+      redirectTo: `${appOrigin()}/confirm`,
     });
 
     if (error) throw error;
@@ -83,20 +64,6 @@ export const useAuth = () => {
     workspace.reset();
   };
 
-  const handleConfirmRoute = async (mode: unknown) => {
-    if (!isAuthenticated.value) {
-      await navigateTo("/login");
-      return;
-    }
-
-    if (isRecoveryQuery(mode)) {
-      await navigateTo("/login?mode=recovery");
-      return;
-    }
-
-    await redirectAfterAuth();
-  };
-
   return {
     user,
     userId,
@@ -107,8 +74,5 @@ export const useAuth = () => {
     sendResetLink,
     updatePassword,
     signOut,
-    resolvePostAuthRoute,
-    redirectAfterAuth,
-    handleConfirmRoute,
   };
 };

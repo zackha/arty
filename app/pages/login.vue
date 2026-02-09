@@ -1,16 +1,12 @@
 <!-- app/pages/login.vue -->
 <script setup lang="ts">
-const supabase = useSupabaseClient();
 const user = useSupabaseUser();
-const route = useRoute();
-const ws = useWorkspace();
 const {
   normalizeEmail,
   signInWithPassword: authSignInWithPassword,
   sendMagicLink: authSendMagicLink,
   sendResetLink: authSendResetLink,
   updatePassword: authUpdatePassword,
-  redirectAfterAuth,
 } = useAuth();
 
 type Action = "password" | "magic" | "reset" | "update";
@@ -22,7 +18,7 @@ const errorMessage = ref("");
 const successMessage = ref("");
 const loading = ref<Action | null>(null);
 
-const isRecoveryMode = computed(() => route.query.mode === "recovery");
+const isRecoveryMode = computed(() => typeof user.value?.amr?.[0] === "object" && user.value.amr[0].method === "recovery");
 
 const clearMessages = () => {
   errorMessage.value = "";
@@ -57,7 +53,6 @@ const signInWithPassword = async () => {
   await run("password", async () => {
     const message = await authSignInWithPassword(nextEmail, password.value);
     if (message) return message;
-    await redirectAfterAuth();
   });
 };
 
@@ -89,17 +84,8 @@ const updatePassword = async () => {
 
   await run("update", async () => {
     await authUpdatePassword(nextPassword);
-    await redirectAfterAuth();
   });
 };
-
-watchEffect(async () => {
-  if (!user.value) return;
-
-  if (route.query.mode === "recovery") await navigateTo("/login?mode=recovery");
-
-  await navigateTo(user.value?.user_metadata?.onboarding_done ? "/" : "/onboarding");
-});
 </script>
 
 <template>

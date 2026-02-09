@@ -1,9 +1,7 @@
 <script setup lang="ts">
 const user = useSupabaseUser();
-const { me } = useWorkspace();
-
-console.log("User:", user.value);
-console.log("Workspace Me:", me.value);
+const { me, ensure } = useWorkspace();
+await ensure();
 </script>
 
 <template>

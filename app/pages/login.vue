@@ -147,6 +147,7 @@ watchEffect(async () => {
     return;
   }
 
+  await ws.ensure();
   await navigateTo(ws.me.value ? "/" : "/onboarding");
 });
 </script>

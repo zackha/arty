@@ -26,6 +26,6 @@ export default defineNuxtConfig({
   },
 
   supabase: {
-    redirect: true,
+    redirect: false,
   },
 });

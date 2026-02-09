@@ -22,7 +22,6 @@ const avatarUrl = computed(() => {
 
 const signOut = async () => {
   await supabase.auth.signOut();
-  await navigateTo("/");
 };
 </script>
 

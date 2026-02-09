@@ -14,7 +14,7 @@ const errorMessage = ref("");
 const successMessage = ref("");
 const loading = ref<Action | null>(null);
 
-const isRecoveryMode = computed(() => String(route.query.mode ?? "").toLowerCase() === "recovery");
+const isRecoveryMode = computed(() => route.query.mode === "recovery");
 
 const clearMessages = () => {
   errorMessage.value = "";
@@ -132,14 +132,17 @@ const updatePassword = async () => {
   });
 };
 
-watch(
-  () => user.value,
-  async (u) => {
-    if (!u || isRecoveryMode.value) return;
-    await goNext();
-  },
-  { immediate: true },
-);
+watchEffect(async () => {
+  const u = user.value;
+  if (!u) return;
+
+  if (isRecoveryMode.value) {
+    await navigateTo("/login?mode=recovery");
+    return;
+  }
+
+  await navigateTo(ws.me.value ? "/" : "/onboarding");
+});
 </script>
 
 <template>

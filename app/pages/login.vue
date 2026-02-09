@@ -79,6 +79,12 @@ const signInWithPassword = async () => {
       });
 
       if (signUpError) throw signInError;
+
+      const identities = signUpData.user?.identities ?? [];
+      if (identities.length === 0) {
+        throw new Error("Bu email zaten kayıtlı. Şifreni kontrol et.");
+      }
+
       if (!signUpData.session) return "Kayıt oluşturuldu. Email doğrulama linkini kontrol et.";
     }
 

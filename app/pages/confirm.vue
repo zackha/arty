@@ -6,7 +6,7 @@ const statusOf = (error: any) => Number(error?.statusCode ?? error?.status ?? er
 
 watchEffect(async () => {
   const u = user.value;
-  if (!u) return;
+  if (!u) await navigateTo("/login");
 
   if (route.query.mode === "recovery") {
     await navigateTo("/login?mode=recovery");

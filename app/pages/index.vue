@@ -1,19 +1,9 @@
 <script setup lang="ts">
-const { user, isAuthenticated, resolvePostAuthRoute } = useAuth();
-
-watchEffect(async () => {
-  const uid = user.value?.sub ?? null;
-  if (!uid) return;
-
-  const next = await resolvePostAuthRoute();
-  if (next !== "/") {
-    await navigateTo(next);
-  }
-});
+const user = useSupabaseUser();
 </script>
 
 <template>
-  <LandingSection v-if="!isAuthenticated" />
+  <LandingSection v-if="!user || !user?.user_metadata?.onboarding_done" />
   <AppLayout v-else>
     <TicketWorkspace />
   </AppLayout>

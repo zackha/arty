@@ -24,6 +24,7 @@ export default defineEventHandler(async (event) => {
 
   const ownerEmail = authData.user?.email?.trim().toLowerCase();
   if (!ownerEmail) throw bad(400, "Email not found");
+  const onboardingDoneAt = new Date().toISOString();
 
   const { data: org, error: orgErr } = await a.from("organizations").insert({ name: b.organizationName }).select("id").single();
   if (orgErr || !org?.id) throw bad(400, orgErr?.message ?? "Org create failed");
@@ -53,7 +54,12 @@ export default defineEventHandler(async (event) => {
     const { data: created, error: createErr } = await a.auth.admin.createUser({
       email,
       email_confirm: true,
-      user_metadata: { first_name: row.firstName, last_name: row.lastName },
+      user_metadata: {
+        first_name: row.firstName,
+        last_name: row.lastName,
+        onboarding_done: true,
+        onboarding_done_at: onboardingDoneAt,
+      },
     });
     if (createErr || !created?.user?.id) continue;
 
@@ -84,6 +90,15 @@ export default defineEventHandler(async (event) => {
       description,
     });
   }
+
+  const { error: metadataErr } = await a.auth.admin.updateUserById(uid, {
+    user_metadata: {
+      ...(authData.user?.user_metadata ?? {}),
+      onboarding_done: true,
+      onboarding_done_at: onboardingDoneAt,
+    },
+  });
+  if (metadataErr) throw bad(400, metadataErr.message);
 
   return { ok: true, orgId: org.id, ownerUserId: uid, createdUsers };
 });

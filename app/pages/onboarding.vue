@@ -4,7 +4,7 @@ type CreatedUser = { auth_user_id: string; email: string; first_name: string; la
 type Invite = { firstName: string; lastName: string; email: string; description: string; role: Role; avatarFile: File | null; avatarPreview: string };
 
 const supabase = useSupabaseClient();
-const { user: sessionUser } = useAuth();
+const user = useSupabaseUser();
 const { updateMe, updateOrganization, updateOrgUser } = useWorkspace();
 
 const step = ref<1 | 2 | 3>(1);
@@ -12,8 +12,8 @@ const loading = ref(false);
 const errorMessage = ref("");
 
 const me = reactive({
-  firstName: String(sessionUser.value?.user_metadata?.first_name ?? ""),
-  lastName: String(sessionUser.value?.user_metadata?.last_name ?? ""),
+  firstName: String(user.value?.user_metadata?.first_name ?? ""),
+  lastName: String(user.value?.user_metadata?.last_name ?? ""),
   description: "",
   avatarFile: null as File | null,
   avatarPreview: "",

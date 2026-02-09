@@ -1,9 +1,10 @@
 <!-- app/pages/login.vue -->
 <script setup lang="ts">
+const supabase = useSupabaseClient();
+const user = useSupabaseUser();
 const route = useRoute();
+const ws = useWorkspace();
 const {
-  user,
-  isAuthenticated,
   normalizeEmail,
   signInWithPassword: authSignInWithPassword,
   sendMagicLink: authSendMagicLink,
@@ -21,10 +22,7 @@ const errorMessage = ref("");
 const successMessage = ref("");
 const loading = ref<Action | null>(null);
 
-const isRecoveryMode = computed(() => {
-  const mode = route.query.mode;
-  return (Array.isArray(mode) ? mode[0] : mode) === "recovery";
-});
+const isRecoveryMode = computed(() => route.query.mode === "recovery");
 
 const clearMessages = () => {
   errorMessage.value = "";
@@ -84,7 +82,7 @@ const sendResetLink = async () => {
 };
 
 const updatePassword = async () => {
-  if (!isAuthenticated.value) return fail("Yenileme oturumu bulunamadı. Linki tekrar iste.");
+  if (!user.value) return fail("Yenileme oturumu bulunamadı. Linki tekrar iste.");
 
   const nextPassword = newPassword.value.trim();
   if (nextPassword.length < 8) return fail("Yeni şifre en az 8 karakter olmalı.");
@@ -96,15 +94,11 @@ const updatePassword = async () => {
 };
 
 watchEffect(async () => {
-  const u = user.value;
-  if (!u) return;
+  if (!user.value) return;
 
-  if (isRecoveryMode.value) {
-    await navigateTo("/login?mode=recovery");
-    return;
-  }
+  if (route.query.mode === "recovery") await navigateTo("/login?mode=recovery");
 
-  await redirectAfterAuth();
+  await navigateTo(user.value?.user_metadata?.onboarding_done ? "/" : "/onboarding");
 });
 </script>
 

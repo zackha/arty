@@ -1,7 +1,7 @@
 <!-- app/components/ProfileUpdateModal.vue -->
 <script setup lang="ts">
 const supabase = useSupabaseClient();
-const user = useSupabaseUser();
+const { userId } = useAuth();
 const { updateMe } = useWorkspace();
 
 const props = defineProps<{
@@ -30,7 +30,7 @@ const avatarUrl = computed(() => {
 });
 
 const uploadAvatar = async (file: File) => {
-  const uid = user.value?.id;
+  const uid = userId.value;
   const orgId = props.me?.org_id;
   if (!uid) throw new Error("Not logged in");
   if (!orgId) throw new Error("Missing org id");

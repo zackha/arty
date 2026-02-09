@@ -14,16 +14,7 @@ const stripGreeting = (s: string) => s.replace(/^(merhaba|selam|hi|hello|dear|sa
 
 const isExtracted = (title: string, desc: string) => desc.toLowerCase().startsWith(title.toLowerCase().slice(0, 30));
 
-const fallback = (desc: string) =>
-  norm(
-    desc
-      .replace(/^(merhaba|selam|hi|hello).*?\n/i, "")
-      .split(/[.!?\n]/)[0]
-      .trim()
-      .split(/\s+/)
-      .slice(0, 8)
-      .join(" "),
-  );
+const fallback = (desc: string) => norm((desc.replace(/^(merhaba|selam|hi|hello).*?\n/i, "").split(/[.!?\n]/)[0] ?? "").trim().split(/\s+/).slice(0, 8).join(" "));
 
 const readText = (r: any) => {
   const ot = r?.output_text;

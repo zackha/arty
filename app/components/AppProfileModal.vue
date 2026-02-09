@@ -1,6 +1,7 @@
 <!-- app/components/AppProfileModal.vue -->
 <script setup lang="ts">
 const supabase = useSupabaseClient();
+const { signOut } = useAuth();
 
 const props = defineProps<{
   open: boolean;
@@ -19,10 +20,6 @@ const avatarUrl = computed(() => {
   if (!p) return "";
   return supabase.storage.from("user-avatars").getPublicUrl(p).data.publicUrl;
 });
-
-const signOut = async () => {
-  await supabase.auth.signOut();
-};
 </script>
 
 <template>

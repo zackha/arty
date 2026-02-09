@@ -2,7 +2,7 @@
 type Tab = "all" | "open" | "in_progress" | "resolved" | "closed";
 type Priority = "low" | "medium" | "high" | "urgent";
 
-const user = useSupabaseUser();
+const { userId } = useAuth();
 const supabase = useSupabaseClient();
 const { tickets, selectedId, detail, setSelectedId, useTicketsList, useTicketDetail } = useTickets();
 const route = useRoute();
@@ -80,7 +80,7 @@ const clearFilters = () => {
 const base = computed(() => {
   const s = q.value.trim().toLowerCase();
   const xs = pr.value ? tickets.value.filter((t) => t.priority === pr.value) : tickets.value;
-  const ys = mineOnly.value ? xs.filter((t) => t.created_by === user.value?.sub) : xs;
+  const ys = mineOnly.value ? xs.filter((t) => t.created_by === userId.value) : xs;
   if (!s) return ys;
   return ys.filter((t) => {
     const u = t?.created_by_user;

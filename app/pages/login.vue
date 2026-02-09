@@ -1,9 +1,16 @@
 <!-- app/pages/login.vue -->
 <script setup lang="ts">
-const supabase = useSupabaseClient();
-const user = useSupabaseUser();
 const route = useRoute();
-const ws = useWorkspace();
+const {
+  user,
+  isAuthenticated,
+  normalizeEmail,
+  signInWithPassword: authSignInWithPassword,
+  sendMagicLink: authSendMagicLink,
+  sendResetLink: authSendResetLink,
+  updatePassword: authUpdatePassword,
+  redirectAfterAuth,
+} = useAuth();
 
 type Action = "password" | "magic" | "reset" | "update";
 
@@ -14,7 +21,10 @@ const errorMessage = ref("");
 const successMessage = ref("");
 const loading = ref<Action | null>(null);
 
-const isRecoveryMode = computed(() => route.query.mode === "recovery");
+const isRecoveryMode = computed(() => {
+  const mode = route.query.mode;
+  return (Array.isArray(mode) ? mode[0] : mode) === "recovery";
+});
 
 const clearMessages = () => {
   errorMessage.value = "";
@@ -23,26 +33,9 @@ const clearMessages = () => {
 
 watch(isRecoveryMode, clearMessages);
 
-const appOrigin = () => (process.client ? window.location.origin : useRequestURL().origin);
-const normalizeEmail = () => email.value.trim().toLowerCase();
-const statusOf = (error: any) => Number(error?.statusCode ?? error?.status ?? error?.response?.status ?? error?.data?.statusCode ?? 0);
 const fail = (message: string) => {
   successMessage.value = "";
   errorMessage.value = message;
-};
-
-const goNext = async () => {
-  try {
-    await ws.ensure();
-  } catch (error: any) {
-    if (statusOf(error) === 404) {
-      await navigateTo("/onboarding");
-      return;
-    }
-    throw error;
-  }
-
-  await navigateTo(ws.me.value ? "/" : "/onboarding");
 };
 
 const run = async (action: Action, fn: () => Promise<string | void>) => {
@@ -60,81 +53,45 @@ const run = async (action: Action, fn: () => Promise<string | void>) => {
 };
 
 const signInWithPassword = async () => {
-  const nextEmail = normalizeEmail();
+  const nextEmail = normalizeEmail(email.value);
   if (!nextEmail || !password.value) return fail("Email ve şifre zorunlu.");
 
   await run("password", async () => {
-    const { error: signInError } = await supabase.auth.signInWithPassword({
-      email: nextEmail,
-      password: password.value,
-    });
-
-    if (signInError) {
-      const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
-        email: nextEmail,
-        password: password.value,
-        options: {
-          emailRedirectTo: `${appOrigin()}/confirm`,
-        },
-      });
-
-      if (signUpError) throw signInError;
-
-      const identities = signUpData.user?.identities ?? [];
-      if (identities.length === 0) {
-        throw new Error("Bu email zaten kayıtlı. Şifreni kontrol et.");
-      }
-
-      if (!signUpData.session) return "Kayıt oluşturuldu. Email doğrulama linkini kontrol et.";
-    }
-
-    await goNext();
+    const message = await authSignInWithPassword(nextEmail, password.value);
+    if (message) return message;
+    await redirectAfterAuth();
   });
 };
 
 const sendMagicLink = async () => {
-  const nextEmail = normalizeEmail();
+  const nextEmail = normalizeEmail(email.value);
   if (!nextEmail) return fail("Önce email gir.");
 
   await run("magic", async () => {
-    const { error } = await supabase.auth.signInWithOtp({
-      email: nextEmail,
-      options: {
-        shouldCreateUser: true,
-        emailRedirectTo: `${appOrigin()}/confirm`,
-      },
-    });
-    if (error) throw error;
-
+    await authSendMagicLink(nextEmail);
     return "Magic link gönderildi.";
   });
 };
 
 const sendResetLink = async () => {
-  const nextEmail = normalizeEmail();
+  const nextEmail = normalizeEmail(email.value);
   if (!nextEmail) return fail("Şifre sıfırlama için email gir.");
 
   await run("reset", async () => {
-    const { error } = await supabase.auth.resetPasswordForEmail(nextEmail, {
-      redirectTo: `${appOrigin()}/confirm?mode=recovery`,
-    });
-    if (error) throw error;
-
+    await authSendResetLink(nextEmail);
     return "Şifre sıfırlama linki gönderildi.";
   });
 };
 
 const updatePassword = async () => {
-  if (!user.value) return fail("Yenileme oturumu bulunamadı. Linki tekrar iste.");
+  if (!isAuthenticated.value) return fail("Yenileme oturumu bulunamadı. Linki tekrar iste.");
 
   const nextPassword = newPassword.value.trim();
   if (nextPassword.length < 8) return fail("Yeni şifre en az 8 karakter olmalı.");
 
   await run("update", async () => {
-    const { error } = await supabase.auth.updateUser({ password: nextPassword });
-    if (error) throw error;
-
-    await goNext();
+    await authUpdatePassword(nextPassword);
+    await redirectAfterAuth();
   });
 };
 
@@ -147,8 +104,7 @@ watchEffect(async () => {
     return;
   }
 
-  await ws.ensure();
-  await navigateTo(ws.me.value ? "/" : "/onboarding");
+  await redirectAfterAuth();
 });
 </script>
 

@@ -70,6 +70,14 @@ export const useWorkspace = () => {
   const loaded = useState<boolean>("workspace:loaded", () => false);
   const inflight = useState<Promise<void> | null>("workspace:inflight", () => null);
 
+  const reset = () => {
+    me.value = null;
+    organization.value = null;
+    users.value = [];
+    loaded.value = false;
+    inflight.value = null;
+  };
+
   const patchUser = (userId: string, patch: Partial<WorkspaceUser>) => {
     const index = users.value.findIndex((u) => u.auth_user_id === userId);
     if (index < 0) return;
@@ -194,6 +202,7 @@ export const useWorkspace = () => {
     me,
     organization,
     users,
+    reset,
     ensure,
     updateMe,
     updateOrganization,

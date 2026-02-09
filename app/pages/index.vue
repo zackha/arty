@@ -1,11 +1,10 @@
 <script setup lang="ts">
-const user = useSupabaseUser();
-const { me, ensure } = useWorkspace();
-await ensure();
+const { isAuthenticated } = useAuth();
+const { me } = useWorkspace();
 </script>
 
 <template>
-  <LandingSection v-if="!user || !me" />
+  <LandingSection v-if="!isAuthenticated || !me" />
   <AppLayout v-else>
     <TicketWorkspace />
   </AppLayout>

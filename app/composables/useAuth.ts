@@ -1,58 +1,71 @@
-const appOrigin = () => (process.client ? window.location.origin : useRequestURL().origin);
+// app/composables/useAuth.ts
+const origin = () => (process.client ? window.location.origin : useRequestURL().origin);
+
+const redirectAfterAuth = async (u?: any) => {
+  const su = useSupabaseUser(); // fallback (reactive user güncellenmiş olabilir)
+  const meta = u?.user_metadata ?? su.value?.user_metadata;
+  const done = !!meta?.onboarding_done;
+  await navigateTo(done ? "/" : "/onboarding");
+};
+
+type Result = { ok: true; message?: string } | { ok: false; message: string };
 
 export const useAuth = () => {
   const supabase = useSupabaseClient();
   const workspace = useWorkspace();
 
-  const normalizeEmail = (email: string) => email.trim().toLowerCase();
+  const signInWithPassword = async (email: string, password: string): Promise<Result> => {
+    const { data: signIn, error: signInErr } = await supabase.auth.signInWithPassword({ email, password });
+    if (!signInErr) {
+      await redirectAfterAuth(signIn.user);
+      return { ok: true };
+    }
 
-  const signInWithPassword = async (email: string, password: string): Promise<string | null> => {
-    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
-    if (!signInError) return null;
-
-    const { data: signUpData, error: signUpError } = await supabase.auth.signUp({
+    const { data: signUp, error: signUpErr } = await supabase.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: `${appOrigin()}/confirm` },
+      options: { emailRedirectTo: `${origin()}/confirm` },
     });
 
-    if (signUpError) throw signInError;
+    if (signUpErr) return { ok: false, message: signUpErr.message };
 
-    const identities = signUpData.user?.identities ?? [];
-    if (!identities.length) {
-      throw new Error("Bu email zaten kayıtlı. Şifreni kontrol et.");
-    }
+    const identities = signUp.user?.identities ?? [];
+    if (!identities.length) return { ok: false, message: "Bu email zaten kayıtlı. Şifreni kontrol et." };
 
-    if (!signUpData.session) {
-      return "Kayıt oluşturuldu. Email doğrulama linkini kontrol et.";
-    }
+    if (!signUp.session) return { ok: true, message: "Kayıt oluşturuldu. Email doğrulama linkini kontrol et." };
 
-    return null;
+    await redirectAfterAuth(signUp.user);
+    return { ok: true };
   };
 
-  const sendMagicLink = async (email: string) => {
+  const sendMagicLink = async (email: string): Promise<Result> => {
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: {
         shouldCreateUser: true,
-        emailRedirectTo: `${appOrigin()}/confirm`,
+        emailRedirectTo: `${origin()}/confirm`,
       },
     });
 
-    if (error) throw error;
+    if (error) return { ok: false, message: error.message };
+    return { ok: true, message: "Magic link gönderildi. Email kutunu kontrol et." };
   };
 
-  const sendResetLink = async (email: string) => {
+  const sendResetLink = async (email: string): Promise<Result> => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${appOrigin()}/confirm`,
+      redirectTo: `${origin()}/confirm?mode=recovery`,
     });
 
-    if (error) throw error;
+    if (error) return { ok: false, message: error.message };
+    return { ok: true, message: "Şifre sıfırlama linki gönderildi. Email kutunu kontrol et." };
   };
 
-  const updatePassword = async (password: string) => {
-    const { error } = await supabase.auth.updateUser({ password });
-    if (error) throw error;
+  const updatePassword = async (password: string): Promise<Result> => {
+    const { data, error } = await supabase.auth.updateUser({ password });
+    if (error) return { ok: false, message: error.message };
+
+    await redirectAfterAuth(data.user);
+    return { ok: true, message: "Şifren güncellendi." };
   };
 
   const signOut = async () => {
@@ -60,12 +73,5 @@ export const useAuth = () => {
     workspace.reset();
   };
 
-  return {
-    normalizeEmail,
-    signInWithPassword,
-    sendMagicLink,
-    sendResetLink,
-    updatePassword,
-    signOut,
-  };
+  return { signInWithPassword, sendMagicLink, sendResetLink, updatePassword, signOut };
 };

@@ -8,13 +8,6 @@ const supabase = useSupabaseClient();
 const user = useSupabaseUser();
 const { updateMe, updateOrganization, updateOrgUser } = useWorkspace();
 
-/* ---------------- guard ---------------- */
-watchEffect(() => {
-  if (user.value === undefined) return;
-  if (!user.value) return void navigateTo("/login");
-  if (user.value.user_metadata?.onboarding_done) return void navigateTo("/");
-});
-
 /* ---------------- state ---------------- */
 const step = ref<1 | 2 | 3>(1);
 const loading = ref(false);
@@ -175,6 +168,13 @@ const submit = async () => {
     loading.value = false;
   }
 };
+
+/* ---------------- guard ---------------- */
+watchEffect(() => {
+  if (user.value === undefined) return;
+  if (!user.value) return void navigateTo("/login");
+  if (user.value.user_metadata?.onboarding_done) return void navigateTo("/");
+});
 </script>
 
 <template>

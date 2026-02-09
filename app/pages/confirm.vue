@@ -48,5 +48,7 @@ stop = watch(
 </script>
 
 <template>
-  <div class="p-4 text-[11px] text-black/60">Doğrulanıyor...</div>
+  <AuthLayout>
+    <div>Doğrulanıyor...</div>
+  </AuthLayout>
 </template>

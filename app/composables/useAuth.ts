@@ -2,11 +2,7 @@ const appOrigin = () => (process.client ? window.location.origin : useRequestURL
 
 export const useAuth = () => {
   const supabase = useSupabaseClient();
-  const user = useSupabaseUser();
   const workspace = useWorkspace();
-
-  const isAuthenticated = computed(() => Boolean(user.value));
-  const userId = computed(() => user.value?.sub ?? null);
 
   const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
@@ -65,9 +61,6 @@ export const useAuth = () => {
   };
 
   return {
-    user,
-    userId,
-    isAuthenticated,
     normalizeEmail,
     signInWithPassword,
     sendMagicLink,

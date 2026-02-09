@@ -2,6 +2,7 @@
 <script setup lang="ts">
 const supabase = useSupabaseClient();
 const { signOut } = useAuth();
+const { me } = useWorkspace();
 
 const props = defineProps<{
   open: boolean;
@@ -10,8 +11,6 @@ const props = defineProps<{
 const emit = defineEmits<{
   (e: "update:open", value: boolean): void;
 }>();
-
-const { me } = useWorkspace();
 
 const profileEditOpen = ref(false);
 

@@ -1,3 +1,4 @@
+// server/api/onboarding/complete.post.ts
 import { admin, bad, body, mustUid } from "~~/server/utils/app";
 import { CompleteOnboardingSchema } from "~~/server/utils/schemas";
 
@@ -15,20 +16,39 @@ export default defineEventHandler(async (event) => {
   const b = await body(event, CompleteOnboardingSchema);
   const a = admin(event);
 
-  const { data: existing, error: existingErr } = await a.from("users").select("org_id").eq("auth_user_id", uid).maybeSingle();
-  if (existingErr) throw bad(400, existingErr.message);
-  if (existing?.org_id) return { ok: true, orgId: existing.org_id, ownerUserId: uid, createdUsers: [] as CreatedUser[] };
+  const onboardingDoneAt = new Date().toISOString();
 
+  // auth user
   const { data: authData, error: authErr } = await a.auth.admin.getUserById(uid);
   if (authErr) throw bad(400, authErr.message);
 
+  // already onboarded in DB? -> ensure auth metadata also correct
+  const { data: existing, error: existingErr } = await a.from("users").select("org_id").eq("auth_user_id", uid).maybeSingle();
+  if (existingErr) throw bad(400, existingErr.message);
+
+  if (existing?.org_id) {
+    const { error: metaErr } = await a.auth.admin.updateUserById(uid, {
+      user_metadata: {
+        ...(authData.user?.user_metadata ?? {}),
+        first_name: b.firstName,
+        last_name: b.lastName,
+        onboarding_done: true,
+        onboarding_done_at: authData.user?.user_metadata?.onboarding_done_at ?? onboardingDoneAt,
+      },
+    });
+    if (metaErr) throw bad(400, metaErr.message);
+
+    return { ok: true, orgId: existing.org_id, ownerUserId: uid, createdUsers: [] as CreatedUser[] };
+  }
+
   const ownerEmail = authData.user?.email?.trim().toLowerCase();
   if (!ownerEmail) throw bad(400, "Email not found");
-  const onboardingDoneAt = new Date().toISOString();
 
+  // org
   const { data: org, error: orgErr } = await a.from("organizations").insert({ name: b.organizationName }).select("id").single();
   if (orgErr || !org?.id) throw bad(400, orgErr?.message ?? "Org create failed");
 
+  // owner (db)
   const { error: ownerErr } = await a.from("users").insert({
     auth_user_id: uid,
     org_id: org.id,
@@ -43,6 +63,7 @@ export default defineEventHandler(async (event) => {
     throw bad(400, ownerErr.message);
   }
 
+  // invite users
   const createdUsers: CreatedUser[] = [];
   const seen = new Set<string>([ownerEmail]);
 
@@ -63,9 +84,9 @@ export default defineEventHandler(async (event) => {
     });
     if (createErr || !created?.user?.id) continue;
 
+    const userId = created.user.id;
     const role = row.role ?? "staff";
     const description = row.description ?? null;
-    const userId = created.user.id;
 
     const { error: insertErr } = await a.from("users").insert({
       auth_user_id: userId,
@@ -91,9 +112,12 @@ export default defineEventHandler(async (event) => {
     });
   }
 
+  // owner auth metadata
   const { error: metadataErr } = await a.auth.admin.updateUserById(uid, {
     user_metadata: {
       ...(authData.user?.user_metadata ?? {}),
+      first_name: b.firstName,
+      last_name: b.lastName,
       onboarding_done: true,
       onboarding_done_at: onboardingDoneAt,
     },

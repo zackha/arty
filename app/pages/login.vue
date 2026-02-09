@@ -2,6 +2,7 @@
 <script setup lang="ts">
 const route = useRoute();
 const user = useSupabaseUser();
+const isRecoveryMode = computed(() => String(route.query.mode || "").toLowerCase() === "recovery");
 const { signInWithPassword, sendMagicLink, sendResetLink, updatePassword } = useAuth();
 
 const email = ref("");
@@ -10,8 +11,6 @@ const newPassword = ref("");
 
 const pending = ref(false);
 const message = ref<string | null>(null);
-
-const isRecoveryMode = computed(() => String(route.query.mode || "").toLowerCase() === "recovery");
 
 const run = async (fn: () => Promise<{ ok: boolean; message?: string }>) => {
   if (pending.value) return;
@@ -50,15 +49,13 @@ const onUpdatePassword = () =>
   });
 
 watchEffect(() => {
+  if (isRecoveryMode.value) return;
+
+  if (user.value === undefined) return;
   if (!user.value) return;
 
   const done = !!user.value.user_metadata?.onboarding_done;
-
-  if (!done) {
-    navigateTo("/onboarding");
-  } else {
-    navigateTo("/");
-  }
+  navigateTo(done ? "/" : "/onboarding");
 });
 </script>
 

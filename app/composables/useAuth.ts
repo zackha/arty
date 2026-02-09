@@ -10,7 +10,7 @@ export const useAuth = () => {
   const workspace = useWorkspace();
 
   const isAuthenticated = computed(() => Boolean(user.value));
-  const userId = computed(() => user.value?.id ?? null);
+  const userId = computed(() => user.value?.sub ?? null);
 
   const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
@@ -79,11 +79,8 @@ export const useAuth = () => {
   };
 
   const signOut = async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) throw error;
-
+    await supabase.auth.signOut();
     workspace.reset();
-    await navigateTo("/login");
   };
 
   const handleConfirmRoute = async (mode: unknown) => {

@@ -46,6 +46,15 @@ stop = watch(
 
 <template>
   <AuthLayout>
-    <span>Doğrulanıyor...</span>
+    <section class="w-full max-w-sm mx-auto text-center space-y-3">
+      <div class="mx-auto size-8 grid place-items-center">
+        <div class="size-6 rounded-full border-2 border-black/15 border-t-black/70 animate-spin" />
+      </div>
+
+      <div class="space-y-2">
+        <h1 class="text-sm font-semibold tracking-tight">Doğrulanıyor…</h1>
+        <p class="text-[11px] text-black/55">Kısa bir süre içinde yönlendirileceksin.</p>
+      </div>
+    </section>
   </AuthLayout>
 </template>

@@ -59,7 +59,7 @@ type Department = {
   users: DepartmentUser[];
 };
 
-const avatarOf = (seed: string) => `https://testingbot.com/free-online-tools/random-avatar/30?u=${encodeURIComponent(seed)}`;
+const avatarOf = (seed: string) => `https://testingbot.com/free-online-tools/random-avatar/200?u=${encodeURIComponent(seed)}`;
 
 const departments = ref<Department[]>([
   {
@@ -165,69 +165,93 @@ const sendMessageTo = (user: DepartmentUser, departmentName: string) => {
               <UIcon name="i-akar-icons-chevron-down" class="size-2 transition opacity-0 group-hover:opacity-100" :class="openDepartments[department.id] ? 'rotate-180' : ''" />
             </button>
 
-            <div v-if="openDepartments[department.id]" class="">
+            <div v-if="openDepartments[department.id]">
               <UPopover
                 v-for="user in usersOf(department)"
                 :key="user.id"
-                :content="{ side: 'right', align: 'start', sideOffset: 8 }"
+                :content="{ side: 'right', align: 'start' }"
+                :ui="{ content: 'rounded-xl ring-3 ring-white overflow-hidden w-56' }"
               >
-                <button
-                  type="button"
-                  class="flex w-full items-center gap-2 p-1.5 hover:bg-zinc-800/10 rounded-lg cursor-pointer transition text-left"
-                >
+                <button type="button" class="flex w-full items-center gap-2 p-1.5 hover:bg-zinc-800/10 rounded-lg cursor-pointer transition text-left">
                   <UAvatar :src="avatarOf(user.id + user.name)" :class="user.online ? '' : 'opacity-20'" :alt="user.name" size="3xs" :chip="user.online" />
                   <p :class="user.online ? '' : 'opacity-20'">{{ user.name }}</p>
                 </button>
 
                 <template #content="{ close }">
-                  <div class="w-72 p-3 space-y-3">
-                    <div class="flex items-center gap-2">
-                      <UAvatar :src="avatarOf(user.id + user.name)" :alt="user.name" size="md" />
-                      <div class="min-w-0">
-                        <p class="font-semibold truncate">{{ user.name }}</p>
-                        <p class="text-xs text-black/55 truncate">{{ user.title }}</p>
-                      </div>
-                    </div>
-
-                    <div class="space-y-1 text-xs">
-                      <p><span class="text-black/45">Departman:</span> {{ department.name }}</p>
-                      <p><span class="text-black/45">Rol:</span> {{ user.role }}</p>
-                      <p><span class="text-black/45">Açtığı talep:</span> {{ user.openedTickets }}</p>
-                      <p><span class="text-black/45">Kapattığı talep:</span> {{ user.closedTickets }}</p>
-                    </div>
-
-                    <div class="space-y-2">
-                      <form class="space-y-2" @submit.prevent="sendMessageTo(user, department.name)">
-                        <UInput
-                          :model-value="draftOf(user.id)"
-                          placeholder="Mesajını yaz..."
-                          size="xs"
-                          @update:model-value="setDraft(user.id, String($event ?? ''))"
-                        />
-                        <UButton
-                          type="submit"
-                          block
-                          size="xs"
-                          color="neutral"
-                          variant="solid"
-                        >
-                          Gönder
-                        </UButton>
-                      </form>
-
-                      <UButton
-                        block
-                        size="xs"
-                        color="neutral"
-                        variant="outline"
+                  <!-- cover -->
+                  <div class="relative h-20 bg-center bg-cover" :style="{ backgroundImage: `url(https://4kwallpapers.com/images/walls/thumbs_3t/8625.jpeg)` }">
+                    <!-- edit icon (top-right) -->
+                    <div class="absolute top-3 right-3 flex items-center gap-2">
+                      <button
+                        type="button"
+                        class="shadow grid size-6 place-items-center rounded-full bg-white/70 hover:bg-white transition cursor-pointer backdrop-blur"
+                        aria-label="Edit"
+                      >
+                        <UIcon name="i-akar-icons-pencil" />
+                      </button>
+                      <!-- create ticket -->
+                      <button
                         @click="
                           openTicketModal();
                           close();
                         "
+                        type="button"
+                        class="shadow grid size-6 place-items-center rounded-full bg-white/70 hover:bg-white transition cursor-pointer backdrop-blur"
+                        aria-label="Edit"
                       >
-                        Talep Oluştur
-                      </UButton>
+                        <UIcon name="i-akar-icons-paper-airplane" />
+                      </button>
                     </div>
+
+                    <!-- avatar overlap -->
+                    <div class="absolute -bottom-5 left-5">
+                      <div class="rounded-full ring-3 ring-white shadow-xl">
+                        <UAvatar :src="avatarOf(user.id)" :alt="user.name" size="3xl" :chip="user.online" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- body -->
+                  <div class="px-5 pt-8 pb-5 space-y-3">
+                    <!-- name + title -->
+                    <div class="space-y-1">
+                      <p class="font-semibold leading-tight truncate">{{ user.name }}</p>
+                      <p class="text-black/55 truncate">{{ user.title }}</p>
+                    </div>
+
+                    <!-- info rows -->
+                    <div class="space-y-2">
+                      <div class="flex items-center gap-2 text-black/70">
+                        <UIcon name="i-akar-icons-people-group" class="text-black/35" />
+                        <p class="truncate">{{ department.name }}</p>
+                      </div>
+
+                      <div class="flex items-center gap-2 text-black/70">
+                        <UIcon name="i-akar-icons-crown" class="text-black/35" />
+                        <p class="truncate">{{ user.role }}</p>
+                      </div>
+
+                      <div class="flex items-center gap-2 text-black/70">
+                        <UIcon name="i-akar-icons-paper-airplane" class="text-black/35" />
+                        <p class="truncate">Açtığı talep: {{ user.openedTickets }}</p>
+                      </div>
+
+                      <div class="flex items-center gap-2 text-black/70">
+                        <UIcon name="i-akar-icons-circle-check" class="text-black/35" />
+                        <p class="truncate">Kapattığı talep: {{ user.closedTickets }}</p>
+                      </div>
+                    </div>
+
+                    <!-- message form -->
+                    <form class="space-x-2" @submit.prevent="sendMessageTo(user, department.name)">
+                      <UInput
+                        class="w-full"
+                        :model-value="draftOf(user.id)"
+                        placeholder="Mesaj gönder..."
+                        size="md"
+                        @update:model-value="setDraft(user.id, String($event ?? ''))"
+                      />
+                    </form>
                   </div>
                 </template>
               </UPopover>

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 const user = useSupabaseUser();
-
-const showApp = computed(() => !!user.value && !!user.value.user_metadata?.onboarding_done);
+const showApp = computed(() => !!user.value && user.value.user_metadata?.onboarding_done === true);
 </script>
 
 <template>

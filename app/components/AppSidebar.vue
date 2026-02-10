@@ -123,7 +123,7 @@ const sendMessageTo = (user: DepartmentUser, departmentName: string) => {
       <button
         v-if="data?.role === 'manager'"
         type="button"
-        class="flex w-full border border-dotted border-black/0 items-center gap-2 p-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded-lg transition text-left"
+        class="flex w-full border cursor-pointer border-dotted border-black/0 items-center gap-2 p-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded-lg transition text-left"
         @click="openSettingsModal"
       >
         <UAvatar :src="orgLogoUrl" :alt="data?.organization?.name" size="2xs" />
@@ -141,7 +141,7 @@ const sendMessageTo = (user: DepartmentUser, departmentName: string) => {
         </button>
         <button
           type="button"
-          class="flex w-full items-center gap-2 p-1.5 hover:bg-zinc-800/10 rounded-lg transition text-left"
+          class="flex w-full cursor-pointer items-center gap-2 p-1.5 hover:bg-zinc-800/10 rounded-lg transition text-left"
           :class="isTickets ? 'bg-zinc-800/10 border-black/5' : ''"
           @click="showTickets"
         >
@@ -150,7 +150,7 @@ const sendMessageTo = (user: DepartmentUser, departmentName: string) => {
         </button>
         <button
           type="button"
-          class="flex w-full items-center gap-2 p-1.5 hover:bg-zinc-800/10 rounded-lg transition text-left"
+          class="flex w-full cursor-pointer items-center gap-2 p-1.5 hover:bg-zinc-800/10 rounded-lg transition text-left"
           :class="isMessages ? 'bg-zinc-800/10 border-black/5' : ''"
           @click="showMessages"
         >

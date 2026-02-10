@@ -170,7 +170,7 @@ const sendMessageTo = (user: DepartmentUser, departmentName: string) => {
                 v-for="user in usersOf(department)"
                 :key="user.id"
                 :content="{ side: 'right', align: 'start' }"
-                :ui="{ content: 'rounded-xl ring-3 ring-white overflow-hidden w-56' }"
+                :ui="{ content: 'rounded-xl ring-3 ring-white overflow-hidden' }"
               >
                 <button type="button" class="flex w-full items-center gap-2 p-1.5 hover:bg-zinc-800/10 rounded-lg cursor-pointer transition text-left">
                   <UAvatar :src="avatarOf(user.id + user.name)" :class="user.online ? '' : 'opacity-20'" :alt="user.name" size="3xs" :chip="user.online" />
@@ -179,7 +179,7 @@ const sendMessageTo = (user: DepartmentUser, departmentName: string) => {
 
                 <template #content="{ close }">
                   <!-- cover -->
-                  <div class="relative h-20 bg-center bg-cover" :style="{ backgroundImage: `url(https://4kwallpapers.com/images/walls/thumbs_3t/8625.jpeg)` }">
+                  <div class="relative h-20 bg-center bg-cover bg-[#d8d9dd]">
                     <!-- edit icon (top-right) -->
                     <div class="absolute top-3 right-3 flex items-center gap-2">
                       <button
@@ -220,27 +220,39 @@ const sendMessageTo = (user: DepartmentUser, departmentName: string) => {
                     </div>
 
                     <!-- info rows -->
-                    <div class="space-y-2">
-                      <div class="flex items-center gap-2 text-black/70">
-                        <UIcon name="i-akar-icons-people-group" class="text-black/35" />
-                        <p class="truncate">{{ department.name }}</p>
-                      </div>
+                    <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+                      <h2 class="flex items-center gap-2 text-black/40 min-w-24">
+                        <span class="whitespace-nowrap">Departman:</span>
+                      </h2>
+                      <dd class="truncate text-black/65 space-x-1.5 items-center inline-flex">
+                        <UIcon name="i-akar-icons-people-group" />
+                        <span class="mt-0.5">{{ department.name }}</span>
+                      </dd>
 
-                      <div class="flex items-center gap-2 text-black/70">
-                        <UIcon name="i-akar-icons-crown" class="text-black/35" />
-                        <p class="truncate">{{ user.role }}</p>
-                      </div>
+                      <h2 class="flex items-center gap-2 text-black/40 min-w-24">
+                        <span class="whitespace-nowrap">İş tanımı:</span>
+                      </h2>
+                      <dd class="truncate text-black/65 space-x-1.5 items-center inline-flex">
+                        <UIcon name="i-akar-icons-crown" />
+                        <span class="mt-0.5">{{ user.role }}</span>
+                      </dd>
 
-                      <div class="flex items-center gap-2 text-black/70">
-                        <UIcon name="i-akar-icons-paper-airplane" class="text-black/35" />
-                        <p class="truncate">Açtığı talep: {{ user.openedTickets }}</p>
-                      </div>
+                      <h2 class="flex items-center gap-2 text-black/40 min-w-24">
+                        <span class="whitespace-nowrap">Açtığı talep:</span>
+                      </h2>
+                      <dd class="truncate text-black/65 space-x-1.5 items-center inline-flex">
+                        <UIcon name="i-akar-icons-paper-airplane" />
+                        <span class="mt-0.5">{{ user.openedTickets }}</span>
+                      </dd>
 
-                      <div class="flex items-center gap-2 text-black/70">
-                        <UIcon name="i-akar-icons-circle-check" class="text-black/35" />
-                        <p class="truncate">Kapattığı talep: {{ user.closedTickets }}</p>
-                      </div>
-                    </div>
+                      <h2 class="flex items-center gap-2 text-black/40 min-w-24">
+                        <span class="whitespace-nowrap">Kapattığı talep:</span>
+                      </h2>
+                      <dd class="truncate text-black/65 space-x-1.5 items-center inline-flex">
+                        <UIcon name="i-akar-icons-circle-check" />
+                        <span class="mt-0.5">{{ user.closedTickets }}</span>
+                      </dd>
+                    </dl>
 
                     <!-- message form -->
                     <form class="space-x-2" @submit.prevent="sendMessageTo(user, department.name)">

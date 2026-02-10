@@ -126,7 +126,7 @@ const fetchThreads = async () => {
   }
 };
 
-// “soft refresh” debounce (edge cases: unknown thread, membership changed)
+// "soft refresh" debounce (edge cases: unknown thread, membership changed)
 let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 const refreshThreadsSoon = () => {
   if (refreshTimer) return;
@@ -817,10 +817,11 @@ onBeforeUnmount(async () => {
   await unsubscribeList();
 });
 </script>
+
 <template>
-  <section class="flex h-full min-h-0">
+  <section class="flex h-full w-full">
     <!-- LEFT: Chats (WhatsApp-like list) -->
-    <aside class="w-90 shrink-0 min-h-0 flex flex-col border-r border-l border-black/10">
+    <aside class="w-80 flex flex-col border-r overflow-auto border-black/15">
       <div class="p-2 border-b border-black/10 flex items-center gap-2">
         <input v-model="q" placeholder="Sohbet ara…" class="flex-1 w-full rounded-lg border border-black/10 px-3 py-2 outline-none" />
         <button type="button" class="rounded-lg border border-black/10 px-3 py-2" @click="showNewChat = true" aria-label="Yeni sohbet">+</button>
@@ -1098,7 +1099,6 @@ onBeforeUnmount(async () => {
 </template>
 
 <style scoped>
-/* Ultra clean, fast, smooth */
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 140ms ease;

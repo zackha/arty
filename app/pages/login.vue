@@ -61,7 +61,7 @@ watchEffect(() => {
 </script>
 
 <template>
-  <AuthLayout>
+  <Auth>
     <section class="w-full max-w-sm space-y-4 text-left">
       <header class="space-y-1">
         <h1 class="text-sm font-semibold tracking-tight">{{ isRecovery ? "Yeni şifre belirle" : "Giriş yap" }}</h1>
@@ -116,5 +116,5 @@ watchEffect(() => {
         </div>
       </form>
     </section>
-  </AuthLayout>
+  </Auth>
 </template>

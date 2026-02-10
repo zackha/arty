@@ -45,7 +45,7 @@ stop = watch(
 </script>
 
 <template>
-  <AuthLayout>
+  <Auth>
     <section class="w-full max-w-sm mx-auto text-center space-y-3">
       <div class="mx-auto size-8 grid place-items-center">
         <div class="size-6 rounded-full border-2 border-black/15 border-t-black/70 animate-spin" />
@@ -56,5 +56,5 @@ stop = watch(
         <p class="text-[11px] text-black/55">Kısa bir süre içinde yönlendirileceksin.</p>
       </div>
     </section>
-  </AuthLayout>
+  </Auth>
 </template>

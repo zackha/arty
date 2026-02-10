@@ -109,148 +109,146 @@ const filteredTickets = computed(() => {
 </script>
 
 <template>
-  <section class="flex h-screen m-3 ml-0 border border-black/15 overflow-hidden rounded-2xl">
-    <Transition name="page" mode="out-in">
-      <div v-if="listPending" class="flex items-center justify-center w-full">Yükleniyor...</div>
-      <div v-else-if="!tickets.length" class="flex items-center justify-center w-full">Henüz talep yok</div>
-      <div v-else class="flex h-full w-full">
-        <!-- LEFT -->
-        <aside class="w-80 flex flex-col border-r overflow-auto border-black/15">
-          <div class="p-3 space-y-3 flex flex-col">
-            <!-- Top Bar -->
-            <div class="flex space-x-2">
-              <UInput
-                v-model="q"
-                placeholder="Talep ara…"
-                class="border border-black/15 w-full rounded-full"
-                :ui="{ trailing: 'pe-1', leadingIcon: 'size-3', base: 'mt-0.5 py-1' }"
-                icon="i-akar-icons-search"
-                size="sm"
-                variant="none"
-              >
-                <template v-if="q" #trailing>
-                  <UButton color="neutral" variant="link" size="xs" icon="i-akar-icons-x-small" aria-label="Clear input" @click="q = ''" />
-                </template>
-              </UInput>
-              <div class="relative">
-                <UPopover :content="{ side: 'bottom', align: 'end', sideOffset: 6 }">
-                  <button
-                    type="button"
-                    class="border border-black/15 size-7 shrink-0 rounded-full inline-flex items-center justify-center text-black/30 hover:bg-emerald-600 hover:text-white cursor-pointer transition"
-                    :class="hasFilters ? 'bg-emerald-600 text-white' : ''"
-                  >
-                    <UIcon name="i-akar-icons-settings-horizontal" class="size-4" />
-                  </button>
-
-                  <template #content>
-                    <div class="min-w-44 space-y-2 p-2">
-                      <div class="flex items-center justify-between px-1">
-                        <span class="text-[10px] uppercase tracking-wide text-black/40">Öncelik</span>
-                        <select v-model="pr" class="text-[11px] border border-black/10 rounded px-1.5 py-0.5">
-                          <option value="">Hepsi</option>
-                          <option v-for="p in priorities" :key="p" :value="p">{{ labelPriority(p) }}</option>
-                        </select>
-                      </div>
-
-                      <label class="flex items-center justify-between px-2 py-1 cursor-pointer">
-                        <span class="text-[11px]">Benim taleplerim</span>
-                        <USwitch v-model="mineOnly" size="xs" />
-                      </label>
-                    </div>
-                  </template>
-                </UPopover>
-
+  <Transition name="page" mode="out-in">
+    <div v-if="listPending" class="flex items-center justify-center w-full">Yükleniyor...</div>
+    <div v-else-if="!tickets.length" class="flex items-center justify-center w-full">Henüz talep yok</div>
+    <div v-else class="flex h-full w-full">
+      <!-- LEFT -->
+      <aside class="w-80 flex flex-col border-r overflow-auto border-black/15">
+        <div class="p-3 space-y-3 flex flex-col">
+          <!-- Top Bar -->
+          <div class="flex space-x-2">
+            <UInput
+              v-model="q"
+              placeholder="Talep ara…"
+              class="border border-black/15 w-full rounded-full"
+              :ui="{ trailing: 'pe-1', leadingIcon: 'size-3', base: 'mt-0.5 py-1' }"
+              icon="i-akar-icons-search"
+              size="sm"
+              variant="none"
+            >
+              <template v-if="q" #trailing>
+                <UButton color="neutral" variant="link" size="xs" icon="i-akar-icons-x-small" aria-label="Clear input" @click="q = ''" />
+              </template>
+            </UInput>
+            <div class="relative">
+              <UPopover :content="{ side: 'bottom', align: 'end', sideOffset: 6 }">
                 <button
-                  v-if="hasFilters"
                   type="button"
-                  class="absolute -right-1 -top-1 inline-flex items-center justify-center rounded-full text-red-600 bg-white hover:text-red-400"
-                  @click="clearFilters"
+                  class="border border-black/15 size-7 shrink-0 rounded-full inline-flex items-center justify-center text-black/30 hover:bg-emerald-600 hover:text-white cursor-pointer transition"
+                  :class="hasFilters ? 'bg-emerald-600 text-white' : ''"
                 >
-                  <UIcon name="i-akar-icons-circle-x-fill" class="size-3" />
+                  <UIcon name="i-akar-icons-settings-horizontal" class="size-4" />
                 </button>
-              </div>
-            </div>
 
-            <div class="flex space-x-2">
-              <!--Tabs-->
+                <template #content>
+                  <div class="min-w-44 space-y-2 p-2">
+                    <div class="flex items-center justify-between px-1">
+                      <span class="text-[10px] uppercase tracking-wide text-black/40">Öncelik</span>
+                      <select v-model="pr" class="text-[11px] border border-black/10 rounded px-1.5 py-0.5">
+                        <option value="">Hepsi</option>
+                        <option v-for="p in priorities" :key="p" :value="p">{{ labelPriority(p) }}</option>
+                      </select>
+                    </div>
+
+                    <label class="flex items-center justify-between px-2 py-1 cursor-pointer">
+                      <span class="text-[11px]">Benim taleplerim</span>
+                      <USwitch v-model="mineOnly" size="xs" />
+                    </label>
+                  </div>
+                </template>
+              </UPopover>
+
               <button
-                v-for="x in tabs"
-                :key="x.k"
+                v-if="hasFilters"
                 type="button"
-                class="status-tab px-1.5 py-1.25 border border-black/5 rounded-full inline-flex items-center justify-center cursor-pointer duration-200"
-                :class="`${tabBg(x.k)} ${tab === x.k ? 'is-active' : ''}`"
-                @click="tab = tab === x.k ? null : x.k"
+                class="absolute -right-1 -top-1 inline-flex items-center justify-center rounded-full text-red-600 bg-white hover:text-red-400"
+                @click="clearFilters"
               >
-                <span class="inline-flex items-center text-white">
-                  <UIcon :name="tabIcon(x.k)" class="size-3.5" />
-                  <span class="tab-label"
-                    ><span class="px-1.25 pr-0.5 flex relative top-px">{{ x.label }}</span></span
-                  >
-                </span>
+                <UIcon name="i-akar-icons-circle-x-fill" class="size-3" />
               </button>
             </div>
           </div>
 
-          <!-- Ticket List -->
-          <TransitionGroup name="shrink" tag="div" class="flex flex-col relative">
+          <div class="flex space-x-2">
+            <!--Tabs-->
             <button
-              v-for="t in filteredTickets"
-              :key="t.id"
+              v-for="x in tabs"
+              :key="x.k"
               type="button"
-              class="p-3 border-t last:border-b border-black/15 hover:bg-black/5 transition flex gap-2.5 text-left"
-              :class="String(selectedId ?? '') === String(t.id) ? 'bg-black/5' : ''"
-              @click="!t.__creating && selectTicket(t.id)"
+              class="status-tab px-1.5 py-1.25 border border-black/5 rounded-full inline-flex items-center justify-center cursor-pointer duration-200"
+              :class="`${tabBg(x.k)} ${tab === x.k ? 'is-active' : ''}`"
+              @click="tab = tab === x.k ? null : x.k"
             >
-              <div class="size-4 text-white rounded-full flex shrink-0 items-center justify-center" :class="stDot(t.status)">
-                <UIcon :name="stIcon(t.status)" class="size-2.5" />
-              </div>
-
-              <div class="flex flex-col space-y-2 flex-1 min-w-0">
-                <div class="flex items-start justify-between gap-2">
-                  <span v-if="!t.__creating" class="line-clamp-2 min-w-0">{{ t.title }}</span>
-                  <div v-else class="flex flex-1 flex-col gap-1">
-                    <span class="h-3.5 w-full rounded bg-black/10 animate-pulse"></span>
-                    <span class="h-3.5 w-1/2 rounded bg-black/10 animate-pulse"></span>
-                  </div>
-                  <span class="inline-flex items-center px-1 text-[9px] rounded-full border shrink-0" :class="prPill(t.priority)">
-                    <span class="tracking-wide font-semibold top-px relative">{{ labelPriority(t.priority) }}</span>
-                  </span>
-                </div>
-
-                <div class="flex items-center justify-between gap-4 text-black/50">
-                  <div class="flex items-center gap-2 whitespace-nowrap">
-                    <UAvatar
-                      :src="avatarUrl(t.created_by_user?.avatar_path)"
-                      :alt="`${t.created_by_user?.first_name} ${t.created_by_user?.last_name}`"
-                      size="3xs"
-                      class="border border-black/5 shrink-0"
-                    />
-                    <div class="text-[11px] top-px relative">{{ t.created_by_user?.first_name }} {{ t.created_by_user?.last_name }}</div>
-                    <span class="text-[7px] top-px relative">●</span>
-                    <NuxtTime class="text-[11px] top-px relative" locale="tr-TR" :datetime="t.created_at" relative />
-                  </div>
-
-                  <div class="flex items-center gap-1.5">
-                    <div v-if="t.comment_count > 0" class="inline-flex items-center gap-1">
-                      <UIcon name="i-akar-icons-chat-bubble" class="size-2.5" />
-                      <span class="text-[11px] mt-0.5">{{ t.comment_count }}</span>
-                    </div>
-                    <div v-if="t.attachment_count > 0" class="inline-flex items-center gap-1">
-                      <UIcon name="i-akar-icons-attach" class="size-2.5" />
-                      <span class="text-[11px] mt-0.5">{{ t.attachment_count }}</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
+              <span class="inline-flex items-center text-white">
+                <UIcon :name="tabIcon(x.k)" class="size-3.5" />
+                <span class="tab-label"
+                  ><span class="px-1.25 pr-0.5 flex relative top-px">{{ x.label }}</span></span
+                >
+              </span>
             </button>
-          </TransitionGroup>
-        </aside>
+          </div>
+        </div>
 
-        <!-- RIGHT -->
-        <TicketDetailPanel :pending="ticketPending" :ticket="detail" />
-      </div>
-    </Transition>
-  </section>
+        <!-- Ticket List -->
+        <TransitionGroup name="shrink" tag="div" class="flex flex-col relative">
+          <button
+            v-for="t in filteredTickets"
+            :key="t.id"
+            type="button"
+            class="p-3 border-t last:border-b border-black/15 hover:bg-black/5 transition flex gap-2.5 text-left"
+            :class="String(selectedId ?? '') === String(t.id) ? 'bg-black/5' : ''"
+            @click="!t.__creating && selectTicket(t.id)"
+          >
+            <div class="size-4 text-white rounded-full flex shrink-0 items-center justify-center" :class="stDot(t.status)">
+              <UIcon :name="stIcon(t.status)" class="size-2.5" />
+            </div>
+
+            <div class="flex flex-col space-y-2 flex-1 min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <span v-if="!t.__creating" class="line-clamp-2 min-w-0">{{ t.title }}</span>
+                <div v-else class="flex flex-1 flex-col gap-1">
+                  <span class="h-3.5 w-full rounded bg-black/10 animate-pulse"></span>
+                  <span class="h-3.5 w-1/2 rounded bg-black/10 animate-pulse"></span>
+                </div>
+                <span class="inline-flex items-center px-1 text-[9px] rounded-full border shrink-0" :class="prPill(t.priority)">
+                  <span class="tracking-wide font-semibold top-px relative">{{ labelPriority(t.priority) }}</span>
+                </span>
+              </div>
+
+              <div class="flex items-center justify-between gap-4 text-black/50">
+                <div class="flex items-center gap-2 whitespace-nowrap">
+                  <UAvatar
+                    :src="avatarUrl(t.created_by_user?.avatar_path)"
+                    :alt="`${t.created_by_user?.first_name} ${t.created_by_user?.last_name}`"
+                    size="3xs"
+                    class="border border-black/5 shrink-0"
+                  />
+                  <div class="text-[11px] top-px relative">{{ t.created_by_user?.first_name }} {{ t.created_by_user?.last_name }}</div>
+                  <span class="text-[7px] top-px relative">●</span>
+                  <NuxtTime class="text-[11px] top-px relative" locale="tr-TR" :datetime="t.created_at" relative />
+                </div>
+
+                <div class="flex items-center gap-1.5">
+                  <div v-if="t.comment_count > 0" class="inline-flex items-center gap-1">
+                    <UIcon name="i-akar-icons-chat-bubble" class="size-2.5" />
+                    <span class="text-[11px] mt-0.5">{{ t.comment_count }}</span>
+                  </div>
+                  <div v-if="t.attachment_count > 0" class="inline-flex items-center gap-1">
+                    <UIcon name="i-akar-icons-attach" class="size-2.5" />
+                    <span class="text-[11px] mt-0.5">{{ t.attachment_count }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </button>
+        </TransitionGroup>
+      </aside>
+
+      <!-- RIGHT -->
+      <TicketDetailPanel :pending="ticketPending" :ticket="detail" />
+    </div>
+  </Transition>
 </template>
 
 <style scoped>

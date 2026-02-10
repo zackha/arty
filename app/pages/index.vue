@@ -4,8 +4,6 @@ const showApp = computed(() => !!user.value && user.value.user_metadata?.onboard
 </script>
 
 <template>
-  <LandingSection v-if="!showApp" />
-  <AppLayout v-else>
-    <TicketWorkspace />
-  </AppLayout>
+  <Landing v-if="!showApp" />
+  <App v-else />
 </template>

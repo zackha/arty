@@ -165,7 +165,7 @@ const submit = async () => {
 </script>
 
 <template>
-  <AuthLayout>
+  <Auth>
     <section class="w-full max-w-2xl border border-black/15 rounded-xl p-4 space-y-4">
       <div class="space-y-1">
         <h1 class="text-xl">Onboarding</h1>
@@ -288,5 +288,5 @@ const submit = async () => {
         </button>
       </div>
     </section>
-  </AuthLayout>
+  </Auth>
 </template>

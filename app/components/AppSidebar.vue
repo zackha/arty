@@ -1,6 +1,7 @@
 <!-- app/components/AppSidebar.vue -->
 <script setup lang="ts">
 const supabase = useSupabaseClient();
+const rightPane = useState("right-pane", () => "tickets");
 
 const props = defineProps<{
   data?: {
@@ -33,6 +34,12 @@ const openSettingsModal = () => (settingsOpen.value = true);
 
 const profileOpen = ref(false);
 const openProfileModal = () => (profileOpen.value = true);
+
+const isTickets = computed(() => rightPane.value === "tickets");
+const showTickets = () => (rightPane.value = "tickets");
+
+const isMessages = computed(() => rightPane.value === "messages");
+const showMessages = () => (rightPane.value = "messages");
 </script>
 
 <template>
@@ -57,22 +64,24 @@ const openProfileModal = () => (profileOpen.value = true);
           <UIcon name="i-akar-icons-circle-plus" class="size-3" />
           <span class="mt-0.5">Yeni Talep</span>
         </button>
-        <NuxtLink
-          to="/"
-          active-class="bg-zinc-800/10 border-black/5"
-          class="flex border border-dotted border-black/0 items-center gap-2 p-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded-lg transition"
+        <button
+          type="button"
+          class="flex w-full border border-dotted border-black/0 items-center gap-2 p-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded-lg transition text-left"
+          :class="isTickets ? 'bg-zinc-800/10 border-black/5' : ''"
+          @click="showTickets"
         >
           <UIcon name="i-akar-icons-inbox" class="size-3" />
           <span class="mt-0.5">Gelen Talepler</span>
-        </NuxtLink>
-        <NuxtLink
-          to="/messages"
-          active-class="bg-zinc-800/10 border-black/5"
-          class="flex border border-dotted border-black/0 items-center gap-2 p-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded-lg transition"
+        </button>
+        <button
+          type="button"
+          class="flex w-full border border-dotted border-black/0 items-center gap-2 p-1.5 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded-lg transition text-left"
+          :class="isMessages ? 'bg-zinc-800/10 border-black/5' : ''"
+          @click="showMessages"
         >
           <UIcon name="i-akar-icons-chat-dots" class="size-3" />
           <span class="mt-0.5">Mesajlar</span>
-        </NuxtLink>
+        </button>
       </div>
     </div>
 

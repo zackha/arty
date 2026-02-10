@@ -41,39 +41,44 @@ const landingCapabilities = [
 <template>
   <section class="mx-auto max-w-3xl px-6 py-16 text-zinc-900">
     <!-- Header -->
-    <header class="text-center">
+    <header class="text-center space-y-5">
       <div class="inline-flex items-center">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-9">
-          <!-- Şirket verimliliğinin yükselişini temsil eden logo -->
-          <g fill="none" fill-rule="evenodd">
-            <path
-              d="m12.594 23.258l-.012.002l-.071.035l-.02.004l-.014-.004l-.071-.036q-.016-.004-.024.006l-.004.01l-.017.428l.005.02l.01.013l.104.074l.015.004l.012-.004l.104-.074l.012-.016l.004-.017l-.017-.427q-.004-.016-.016-.018m.264-.113l-.014.002l-.184.093l-.01.01l-.003.011l.018.43l.005.012l.008.008l.201.092q.019.005.029-.008l.004-.014l-.034-.614q-.005-.019-.02-.022m-.715.002a.02.02 0 0 0-.027.006l-.006.014l-.034.614q.001.018.017.024l.015-.002l.201-.093l.01-.008l.003-.011l.018-.43l-.003-.012l-.01-.01z"
-            />
-            <path
-              fill="currentColor"
-              d="M20 3a2 2 0 0 1 1.995 1.85L22 5v14a2 2 0 0 1-1.85 1.995L20 21H4a2 2 0 0 1-1.995-1.85L2 19v-5a2 2 0 0 1 1.85-1.995L4 12h4v-2a2 2 0 0 1 1.85-1.995L10 8h4V5a2 2 0 0 1 1.85-1.995L16 3zm0 2h-4v14h4zm-6 5h-4v9h4zm-6 4H4v5h4z"
-            />
-          </g>
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="text-zinc-900 size-12"
+          aria-label="Logo"
+        >
+          <path stroke="none" d="M0 0h24v24H0z" fill="none"></path>
+          <path
+            d="M12.432 17.949c.863 1.544 2.589 1.976 4.13 1.112c1.54 -.865 1.972 -2.594 1.048 -4.138c-.185 -.309 -.309 -.556 -.494 -.74c.247 .06 .555 .06 .925 .06c1.726 0 2.959 -1.234 2.959 -2.963c0 -1.73 -1.233 -2.965 -3.02 -2.965c-.37 0 -.617 0 -.925 .062c.185 -.185 .308 -.432 .493 -.74c.863 -1.545 .431 -3.274 -1.048 -4.138c-1.541 -.865 -3.205 -.433 -4.13 1.111c-.185 .309 -.308 .556 -.432 .803c-.123 -.247 -.246 -.494 -.431 -.803c-.802 -1.605 -2.528 -2.038 -4.007 -1.173c-1.541 .865 -1.973 2.594 -1.048 4.137c.185 .31 .308 .556 .493 .741c-.246 -.061 -.555 -.061 -.924 -.061c-1.788 0 -3.021 1.235 -3.021 2.964c0 1.729 1.233 2.964 3.02 2.964"
+          ></path>
+          <path d="M4.073 21c4.286 -2.756 5.9 -5.254 7.927 -9"></path>
         </svg>
       </div>
 
-      <h1 class="mt-4 text-2xl font-semibold tracking-tight">Hızlı süreçler, ölçülebilir sonuçlar</h1>
+      <h1 id="landing-title" class="text-2xl font-semibold text-zinc-900">minimal</h1>
 
-      <p class="mt-2 text-sm text-black/60">
+      <p class="text-sm text-black/60">
         Ekip operasyonlarını düzenleyin, süreçleri hızlandırın, sonuçları netleştirin. Tüm talep ve proje akışlarını tek merkezden yönetin, öncelikleri netleştirin ve ekip
         verimliliğini artırın. İş süreçlerini daha düzenli, hızlı ve ölçülebilir hale getirin; ilerlemeyi şeffaf şekilde takip edin.
       </p>
 
-      <div class="mt-6 flex items-center justify-center gap-3">
+      <div class="flex items-center justify-center gap-3 mt-9">
         <NuxtLink
           to="/login"
-          class="inline-flex rounded-full bg-zinc-900 px-4 py-2 font-medium text-white transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-700 active:translate-y-0 active:scale-[0.99]"
+          class="inline-flex rounded-full bg-zinc-900 px-6 py-2 font-semibold text-white transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-700 active:translate-y-0 active:scale-[0.99]"
         >
           Giriş Yap
         </NuxtLink>
         <NuxtLink
           to="/"
-          class="inline-flex rounded-full border border-zinc-300 bg-white px-4 py-2 font-medium text-zinc-900 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-100 active:translate-y-0 active:scale-[0.99]"
+          class="inline-flex rounded-full border border-zinc-300 bg-white px-6 py-2 font-semibold text-zinc-900 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-100 active:translate-y-0 active:scale-[0.99]"
         >
           İndir
         </NuxtLink>
@@ -147,7 +152,7 @@ const landingCapabilities = [
 
           <NuxtLink
             to="/login"
-            class="mt-6 inline-flex rounded-full bg-zinc-900 px-4 py-2 font-medium text-white transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-700 active:translate-y-0 active:scale-[0.99]"
+            class="mt-6 inline-flex rounded-full bg-zinc-900 px-6 py-2 font-semibold text-white transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-700 active:translate-y-0 active:scale-[0.99]"
           >
             Başla
           </NuxtLink>
@@ -176,7 +181,7 @@ const landingCapabilities = [
 
           <NuxtLink
             to="/login"
-            class="mt-6 inline-flex rounded-full bg-zinc-900 px-4 py-2 font-medium text-white transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-700 active:translate-y-0 active:scale-[0.99]"
+            class="mt-6 inline-flex rounded-full bg-zinc-900 px-6 py-2 font-semibold text-white transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-700 active:translate-y-0 active:scale-[0.99]"
           >
             Pro'ya Geç
           </NuxtLink>
@@ -185,7 +190,7 @@ const landingCapabilities = [
     </main>
 
     <!-- Footer -->
-    <footer class="mt-16 text-center">
+    <footer class="text-center flex-col mt-20">
       <nav class="flex flex-wrap items-center justify-center gap-4 text-zinc-600">
         <a href="#özellikler" class="underline-offset-4 decoration-transparent transition-all duration-200 hover:text-zinc-900 hover:underline hover:decoration-current">
           Özellikler
@@ -197,6 +202,52 @@ const landingCapabilities = [
       </nav>
 
       <p class="mt-4 text-[11px] text-zinc-500">© {{ new Date().getFullYear() }} rA9 — Ekip verimliliği için temiz bir sistem</p>
+      <div class="eksen text-6xl py-20">
+        Eğer <br />
+        gerçekten <br />
+        inanmışsanız <br />
+        en üstün <br />
+        olan <br />
+        sizsiniz <br />
+        3:139 <br />
+      </div>
     </footer>
   </section>
 </template>
+
+<style>
+.eksen {
+  text-rendering: optimizeLegibility;
+  color: #e6e6e6;
+  text-shadow:
+    1px -1px 0 #ffffff,
+    -1px 2px 1px #737272,
+    -2px 4px 1px #767474,
+    -3px 6px 1px #787777,
+    -4px 8px 1px #7b7a7a,
+    -5px 10px 1px #7f7d7d,
+    -6px 12px 1px #828181,
+    -7px 14px 1px #868585,
+    -8px 16px 1px #8b8a89,
+    -9px 18px 1px #8f8e8d,
+    -10px 20px 1px #949392,
+    -11px 22px 1px #999897,
+    -12px 24px 1px #9e9c9c,
+    -13px 26px 1px #a3a1a1,
+    -14px 28px 1px #a8a6a6,
+    -15px 30px 1px #adabab,
+    -16px 32px 1px #b2b1b0,
+    -17px 34px 1px #b7b6b5,
+    -18px 36px 1px #bcbbba,
+    -19px 38px 1px #c1bfbf,
+    -20px 40px 1px #c6c4c4,
+    -21px 42px 1px #cbc9c8,
+    -22px 44px 1px #cfcdcd,
+    -23px 46px 1px #d4d2d1,
+    -24px 48px 1px #d8d6d5,
+    -25px 50px 1px #dbdad9,
+    -26px 52px 1px #dfdddc,
+    -27px 54px 1px #e2e0df,
+    -28px 56px 1px #e4e3e2;
+}
+</style>

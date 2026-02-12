@@ -1,4 +1,4 @@
-import { admin, bad, body, mustUid, meLite } from "~~/server/utils/app";
+import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
 import { CreateTicketSchema } from "~~/server/utils/schemas";
 import { makeTicketTitle } from "~~/server/utils/ai";
 

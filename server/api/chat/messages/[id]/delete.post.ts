@@ -1,6 +1,6 @@
 // server/api/chat/messages/[id]/delete.post.ts
 import { serverSupabaseClient, serverSupabaseServiceRole } from "#supabase/server";
-import { mustUid, bad } from "~~/server/utils/app";
+import { mustUid, bad } from "~~/server/lib/app";
 
 export default defineEventHandler(async (event) => {
   const uid = await mustUid(event);

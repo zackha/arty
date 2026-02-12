@@ -1,4 +1,4 @@
-import { admin, bad, body, mustUid, meLite } from "~~/server/utils/app";
+import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
 import { CreateTicketCommentSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {

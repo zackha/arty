@@ -1,6 +1,6 @@
 // server/api/chat/threads/[id]/participants.get.ts
 import { serverSupabaseClient } from "#supabase/server";
-import { mustUid, bad } from "~~/server/utils/app";
+import { mustUid, bad } from "~~/server/lib/app";
 
 export default defineEventHandler(async (event) => {
   await mustUid(event);

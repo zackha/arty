@@ -1,4 +1,4 @@
-import { admin, bad, meLite, mustUid } from "~~/server/utils/app";
+import { admin, bad, meLite, mustUid } from "~~/server/lib/app";
 
 export default defineEventHandler(async (event) => {
   const me = await meLite(event);

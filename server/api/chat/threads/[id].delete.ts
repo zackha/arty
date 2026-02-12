@@ -1,6 +1,6 @@
 // server/api/chat/threads/[id].delete.ts
 import { serverSupabaseClient, serverSupabaseServiceRole } from "#supabase/server";
-import { bad } from "~~/server/utils/app";
+import { bad } from "~~/server/lib/app";
 
 export default defineEventHandler(async (event) => {
   const supa = await serverSupabaseClient(event);

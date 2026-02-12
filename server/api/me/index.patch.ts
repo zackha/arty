@@ -1,5 +1,5 @@
 import { serverSupabaseClient } from "#supabase/server";
-import { bad, body, mustUid } from "~~/server/utils/app";
+import { bad, body, mustUid } from "~~/server/lib/app";
 import { UpdateMeSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {

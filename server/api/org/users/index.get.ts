@@ -1,5 +1,5 @@
 import { serverSupabaseClient } from "#supabase/server";
-import { bad, mustUid } from "~~/server/utils/app";
+import { bad, mustUid } from "~~/server/lib/app";
 
 export default defineEventHandler(async (event) => {
   const uid = await mustUid(event);

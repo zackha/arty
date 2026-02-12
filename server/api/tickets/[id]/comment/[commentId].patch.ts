@@ -1,4 +1,4 @@
-import { admin, bad, body, mustUid, meLite } from "~~/server/utils/app";
+import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
 import { UpdateTicketCommentSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {
@@ -49,7 +49,8 @@ export default defineEventHandler(async (event) => {
   if (evErr) throw bad(400, evErr.message);
 
   if (ev?.id) {
-    const newPayload = { ...(ev.payload ?? {}), message: to };
+    const basePayload = ev.payload && typeof ev.payload === "object" && !Array.isArray(ev.payload) ? ev.payload : {};
+    const newPayload = { ...basePayload, message: to };
 
     const { error: evUpErr } = await a.from("ticket_events").update({ payload: newPayload }).eq("id", ev.id);
 

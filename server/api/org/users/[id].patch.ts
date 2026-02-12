@@ -1,4 +1,4 @@
-import { admin, bad, body, mustManager } from "~~/server/utils/app";
+import { admin, bad, body, mustManager } from "~~/server/lib/app";
 import { UpdateOrgUserSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {

@@ -1,5 +1,5 @@
 // server/utils/ai.ts
-import { bad } from "~~/server/utils/app";
+import { bad } from "~~/server/lib/app";
 
 const MAX = 90;
 

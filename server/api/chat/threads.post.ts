@@ -1,6 +1,6 @@
 // server/api/chat/threads.post.ts
 import { serverSupabaseClient, serverSupabaseServiceRole } from "#supabase/server";
-import { bad, mustUid } from "~~/server/utils/app";
+import { bad, mustUid } from "~~/server/lib/app";
 
 type Body = {
   type?: "dm" | "group";

@@ -1,4 +1,4 @@
-import { admin, bad, meLite, mustUid } from "~~/server/utils/app";
+import { admin, bad, meLite, mustUid } from "~~/server/lib/app";
 
 const TICKET_SELECT = "id, title, description, priority, status, created_at, updated_at, created_by, assigned_to, comment_count, attachment_count";
 

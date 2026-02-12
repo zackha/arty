@@ -195,9 +195,9 @@ const userAvatarUrl = (avatarPath?: string | null) => {
 </script>
 
 <template>
-  <UModal :open="props.open" title="Ayarlar" @update:open="emit('update:open', $event)">
+  <UModal :open="props.open" title="Ayarlar" @update:open="emit('update:open', $event)" :ui="{ content: 'rounded-3xl ring-0 w-96', overlay: 'backdrop-blur-sm bg-elevated/10' }">
     <template #content>
-      <div v-if="data" class="p-3 space-y-5">
+      <div v-if="data" class="p-6 space-y-6">
         <div class="space-y-4">
           <div class="flex items-center justify-between">
             <p class="font-semibold">Organizasyon</p>
@@ -243,7 +243,7 @@ const userAvatarUrl = (avatarPath?: string | null) => {
                         "
                       >
                         <UIcon name="i-akar-icons-camera" class="size-3" />
-                        <span>Logo sec</span>
+                        <span>Logo seç</span>
                       </button>
                       <button
                         v-if="orgLogoUrl"
@@ -255,7 +255,7 @@ const userAvatarUrl = (avatarPath?: string | null) => {
                         "
                       >
                         <UIcon name="i-akar-icons-trash-can" class="size-3" />
-                        <span>Logoyu kaldir</span>
+                        <span>Logoyu kaldır</span>
                       </button>
                     </div>
                   </template>

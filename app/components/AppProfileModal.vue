@@ -297,17 +297,17 @@ const title = computed(() => {
         <div class="space-y-4">
           <div class="border border-black/15 p-2.5 flex flex-col space-y-1 rounded-lg">
             <label class="text-black/40"> Ad </label>
-            <UInput v-model="form.firstName" variant="none" :ui="{ base: 'p-0 rounded-none' }" placeholder="Adınız" class="w-full" />
+            <input v-model="form.firstName" placeholder="İsim" class="w-full outline-none" />
           </div>
 
           <div class="border border-black/15 p-2.5 flex flex-col space-y-1 rounded-lg">
             <label class="text-black/40"> Soyad </label>
-            <UInput v-model="form.lastName" variant="none" :ui="{ base: 'p-0 rounded-none' }" placeholder="Soyadınız" class="w-full" />
+            <input v-model="form.lastName" placeholder="Soyisim" class="w-full outline-none" />
           </div>
 
           <div class="border border-black/15 p-2.5 flex flex-col space-y-1 rounded-lg">
             <label class="text-black/40"> E-posta </label>
-            <UInput
+            <input
               v-model="form.email"
               type="email"
               :readonly="mode === 'self'"
@@ -315,18 +315,18 @@ const title = computed(() => {
               variant="none"
               :ui="{ base: 'p-0 rounded-none' }"
               placeholder="ornek@firma.com"
-              class="w-full"
+              class="w-full outline-none"
             />
           </div>
 
           <div v-if="mode !== 'self'" class="border border-black/15 p-2.5 flex flex-col space-y-1 rounded-lg">
             <label class="text-black/40"> Rol </label>
-            <USelect v-model="form.role" :items="['staff', 'manager']" variant="none" :ui="{ base: 'p-0 rounded-none' }" class="w-full" />
+            <USelect v-model="form.role" :items="['staff', 'manager']" variant="none" :ui="{ base: 'p-0 rounded-none text-xs', item: 'text-xs' }" class="w-full" />
           </div>
 
           <div class="border border-black/15 p-2.5 flex flex-col space-y-1 rounded-lg">
             <label class="text-black/40"> İş Tanımı </label>
-            <UInput v-model="form.description" variant="none" :ui="{ base: 'p-0 rounded-none' }" placeholder="İş ünvanınız" class="w-full" />
+            <input v-model="form.description" placeholder="İş ünvanınız" class="w-full outline-none" />
           </div>
 
           <p v-if="mode === 'self'" class="text-black/30 text-center">Kullanıcı bilgileriniz sistem genelinde ticket ve mesajlarda görünür.</p>

@@ -265,7 +265,7 @@ const userAvatarUrl = (avatarPath?: string | null) => {
 
             <div class="border border-black/15 p-2.5 flex flex-col space-y-1 rounded-lg w-full">
               <label class="text-black/40">Organizasyon adı</label>
-              <UInput v-model="orgForm.name" variant="none" :ui="{ base: 'p-0 rounded-none' }" placeholder="Organizasyon adı" class="w-full" />
+              <input v-model="orgForm.name" placeholder="Organizasyon adı" class="w-full outline-none" />
             </div>
           </div>
         </div>

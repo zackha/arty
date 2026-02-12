@@ -9,12 +9,26 @@ export default defineEventHandler(async (event) => {
 
   const b = await body(event, UpdateOrgUserSchema);
   const a = admin(event);
+  const nextEmail = b.email.trim().toLowerCase();
+
+  const { data: existing, error: existingErr } = await a.from("users").select("email").eq("org_id", me.org_id).eq("auth_user_id", id).maybeSingle();
+
+  if (existingErr) throw bad(400, existingErr.message);
+  if (!existing) throw bad(404, "User not found");
+
+  const isEmailChanged = (existing.email || "").trim().toLowerCase() !== nextEmail;
+
+  if (isEmailChanged) {
+    const { error: authErr } = await a.auth.admin.updateUserById(id, { email: nextEmail });
+    if (authErr) throw bad(400, authErr.message);
+  }
 
   const { error } = await a
     .from("users")
     .update({
       first_name: b.firstName,
       last_name: b.lastName,
+      email: nextEmail,
       role: b.role,
       avatar_path: b.avatarPath ?? null,
       description: b.description ?? null,
@@ -23,6 +37,18 @@ export default defineEventHandler(async (event) => {
     .eq("auth_user_id", id);
 
   if (error) throw bad(400, error.message);
+
+  if (isEmailChanged) {
+    const { error: mailErr } = await a.auth.signInWithOtp({
+      email: nextEmail,
+      options: {
+        shouldCreateUser: false,
+        emailRedirectTo: `${getRequestURL(event).origin}/confirm`,
+      },
+    });
+
+    if (mailErr) throw bad(400, mailErr.message);
+  }
 
   return { ok: true };
 });

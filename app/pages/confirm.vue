@@ -1,15 +1,14 @@
 <!-- app/pages/confirm.vue -->
 <script setup lang="ts">
-import type { WatchStopHandle } from "vue";
-
-const user = useSupabaseUser();
+const supabase = useSupabaseClient();
 const route = useRoute();
 
 const isRecovery = computed(() => String(route.query.mode || "").toLowerCase() === "recovery");
 
 const MAX_WAIT_MS = 2000;
-const startedAt = Date.now();
 let decided = false;
+let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
+let stopAuthListener: (() => void) | undefined;
 
 const go = (to: string) => navigateTo(to);
 
@@ -23,25 +22,58 @@ const finalize = (u: any) => {
   return go(u.user_metadata?.onboarding_done ? "/" : "/onboarding");
 };
 
-let stop: WatchStopHandle | undefined;
+const tryResolveSessionFromUrl = async () => {
+  if (!process.client) return;
 
-stop = watch(
-  user,
-  (u) => {
-    if (u === undefined) return;
+  const hashRaw = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : "";
+  const hash = new URLSearchParams(hashRaw);
+  const accessToken = hash.get("access_token");
+  const refreshToken = hash.get("refresh_token");
 
-    if (u) {
-      stop?.();
-      return finalize(u);
-    }
+  if (accessToken && refreshToken) {
+    const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+    if (error) return;
+    return;
+  }
 
-    if (Date.now() - startedAt >= MAX_WAIT_MS) {
-      stop?.();
-      return finalize(null);
-    }
-  },
-  { immediate: true, flush: "post" },
-);
+  const code = route.query.code;
+  if (typeof code === "string" && code) {
+    await supabase.auth.exchangeCodeForSession(code);
+  }
+};
+
+const readCurrentUser = async () => {
+  const { data } = await supabase.auth.getUser();
+  if (data.user) return data.user;
+
+  const { data: sessionData } = await supabase.auth.getSession();
+  return sessionData.session?.user ?? null;
+};
+
+onMounted(() => {
+  const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+    if (decided) return;
+    if (session?.user) finalize(session.user);
+  });
+
+  stopAuthListener = () => data.subscription.unsubscribe();
+
+  fallbackTimer = setTimeout(() => {
+    if (decided) return;
+    finalize(null);
+  }, MAX_WAIT_MS);
+
+  (async () => {
+    await tryResolveSessionFromUrl();
+    const currentUser = await readCurrentUser();
+    finalize(currentUser);
+  })();
+});
+
+onBeforeUnmount(() => {
+  stopAuthListener?.();
+  if (fallbackTimer) clearTimeout(fallbackTimer);
+});
 </script>
 
 <template>

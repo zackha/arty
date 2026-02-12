@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { toast } from "vue-sonner";
+
 const supabase = useSupabaseClient();
 const { me, updateMe, createOrgUser, updateOrgUser } = useWorkspace();
 
@@ -177,21 +179,32 @@ const save = async () => {
         await updateOrgUser(createdUserId, {
           firstName: form.firstName.trim(),
           lastName: form.lastName.trim(),
+          email: form.email.trim(),
           role: form.role,
           description: form.description.trim(),
           avatarPath: createdAvatarPath,
         });
       }
 
+      toast.success("Davet maili gönderildi.");
       emit("created");
     } else if (props.mode === "edit" && props.userId) {
+      const previousEmail = (selectedUser.value?.email || "").trim().toLowerCase();
+      const nextEmail = form.email.trim().toLowerCase();
+
       await updateOrgUser(props.userId, {
         firstName: form.firstName.trim(),
         lastName: form.lastName.trim(),
+        email: form.email.trim(),
         role: form.role,
         description: form.description.trim(),
         avatarPath: newAvatarPath,
       });
+
+      if (previousEmail !== nextEmail) {
+        toast.success("Yeni giriş linki güncel e-posta adresine gönderildi.");
+      }
+
       emit("saved");
     } else {
       await updateMe({
@@ -208,6 +221,9 @@ const save = async () => {
     }
 
     emit("update:modelValue", false);
+  } catch (error: any) {
+    const message = error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.";
+    toast.error(message);
   } finally {
     saving.value = false;
   }
@@ -216,9 +232,9 @@ const save = async () => {
 const canSubmit = computed(() => {
   const firstName = form.firstName.trim();
   const lastName = form.lastName.trim();
+  const email = form.email.trim();
 
-  if (!firstName || !lastName) return false;
-  if (props.mode === "create") return !!form.email.trim();
+  if (!firstName || !lastName || !email) return false;
   if (props.mode === "edit") return !!props.userId;
   return true;
 });
@@ -289,9 +305,18 @@ const title = computed(() => {
             <UInput v-model="form.lastName" variant="none" :ui="{ base: 'p-0 rounded-none' }" placeholder="Soyadınız" class="w-full" />
           </div>
 
-          <div v-if="mode === 'create'" class="border border-black/15 p-2.5 flex flex-col space-y-1 rounded-lg">
+          <div class="border border-black/15 p-2.5 flex flex-col space-y-1 rounded-lg">
             <label class="text-black/40"> E-posta </label>
-            <UInput v-model="form.email" type="email" variant="none" :ui="{ base: 'p-0 rounded-none' }" placeholder="ornek@firma.com" class="w-full" />
+            <UInput
+              v-model="form.email"
+              type="email"
+              :readonly="mode === 'self'"
+              :disabled="mode === 'self'"
+              variant="none"
+              :ui="{ base: 'p-0 rounded-none' }"
+              placeholder="ornek@firma.com"
+              class="w-full"
+            />
           </div>
 
           <div v-if="mode !== 'self'" class="border border-black/15 p-2.5 flex flex-col space-y-1 rounded-lg">

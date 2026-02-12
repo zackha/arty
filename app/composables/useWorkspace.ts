@@ -57,6 +57,7 @@ type CreateOrgUserResult = {
 type UpdateOrgUserInput = {
   firstName: string;
   lastName: string;
+  email: string;
   role: Role;
   avatarPath?: string;
   description?: string;
@@ -187,6 +188,7 @@ export const useWorkspace = () => {
     patchUser(userId, {
       first_name: body.firstName,
       last_name: body.lastName,
+      email: body.email,
       role: body.role,
       avatar_path: body.avatarPath ?? null,
       description: body.description ?? null,
@@ -197,6 +199,7 @@ export const useWorkspace = () => {
         ...me.value,
         first_name: body.firstName,
         last_name: body.lastName,
+        email: body.email,
         role: body.role,
         avatar_path: body.avatarPath ?? null,
         description: body.description ?? null,

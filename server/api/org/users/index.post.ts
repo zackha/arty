@@ -6,10 +6,11 @@ export default defineEventHandler(async (event) => {
   const b = await body(event, CreateOrgUserSchema);
   const a = admin(event);
 
-  const { data: created, error: createErr } = await a.auth.admin.createUser({
-    email: b.email,
-    email_confirm: true,
-    user_metadata: { first_name: b.firstName, last_name: b.lastName },
+  const redirectTo = `${getRequestURL(event).origin}/confirm`;
+
+  const { data: created, error: createErr } = await a.auth.admin.inviteUserByEmail(b.email, {
+    redirectTo,
+    data: { first_name: b.firstName, last_name: b.lastName, onboarding_done: true, onboarding_done_at: new Date().toISOString() },
   });
 
   if (createErr || !created?.user?.id) {

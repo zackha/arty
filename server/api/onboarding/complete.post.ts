@@ -16,6 +16,7 @@ export default defineEventHandler(async (event) => {
   const uid = await mustUid(event);
   const b = await body(event, CompleteOnboardingSchema);
   const a = admin(event);
+  const redirectTo = `${getRequestURL(event).origin}/confirm`;
 
   const now = new Date().toISOString();
 
@@ -69,10 +70,9 @@ export default defineEventHandler(async (event) => {
     if (seen.has(email)) continue;
     seen.add(email);
 
-    const { data: created, error: createErr } = await a.auth.admin.createUser({
-      email,
-      email_confirm: true,
-      user_metadata: { first_name: row.firstName, last_name: row.lastName, onboarding_done: true, onboarding_done_at: now },
+    const { data: created, error: createErr } = await a.auth.admin.inviteUserByEmail(email, {
+      redirectTo,
+      data: { first_name: row.firstName, last_name: row.lastName, onboarding_done: true, onboarding_done_at: now },
     });
     const userId = created?.user?.id;
     if (createErr || !userId) continue;

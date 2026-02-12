@@ -44,6 +44,7 @@ export const CreateOrgUserSchema = z.object({
 export const UpdateOrgUserSchema = z.object({
   firstName: z.string().trim().min(1).max(100),
   lastName: z.string().trim().min(1).max(100),
+  email: z.string().trim().email().max(255),
   role: z.enum(["manager", "staff"]),
   avatarPath: z.string().trim().max(500).optional(),
   description: z.string().trim().max(500).optional(),

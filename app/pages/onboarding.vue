@@ -90,7 +90,7 @@ const upload = async (bucket: "user-avatars" | "org-logos", path: string, file: 
 
 const uploadUserAvatar = (orgId: string, userId: string, file: File) => {
   const ext = file.name.split(".").pop()?.toLowerCase() || "png";
-  return upload("user-avatars", `${orgId}/${userId}/avatar.${ext}`, file);
+  return upload("user-avatars", `${orgId}/${userId}/avatar-${Date.now()}.${ext}`, file);
 };
 
 const uploadOrgLogo = (orgId: string, file: File) => {
@@ -148,6 +148,7 @@ const submit = async () => {
           firstName: created.first_name,
           lastName: created.last_name,
           role: created.role,
+          email: created.email,
           description: created.description ?? undefined,
           avatarPath,
         });

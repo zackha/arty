@@ -1,5 +1,7 @@
 <!-- app/components/AppSettingsModal.vue -->
 <script setup lang="ts">
+import { toast } from "vue-sonner";
+
 const supabase = useSupabaseClient();
 
 const props = defineProps<{
@@ -10,13 +12,43 @@ const emit = defineEmits<{
   (e: "update:open", value: boolean): void;
 }>();
 
-const { organization, users } = useWorkspace();
+const { organization, users, updateOrganization } = useWorkspace();
 const data = computed(() => (organization.value ? { organization: organization.value, users: users.value } : null));
 
-const orgUpdateOpen = ref(false);
 const profileOpen = ref(false);
 const profileMode = ref<"create" | "edit">("edit");
 const profileUserId = ref<string | null>(null);
+
+const orgSaving = ref(false);
+const orgFileInput = ref<HTMLInputElement | null>(null);
+const orgSelectedFile = ref<File | null>(null);
+const orgPreviewUrl = ref("");
+const orgRemoveLogo = ref(false);
+const orgForm = reactive({ name: "", logoPath: "" });
+const initialOrgLogoPath = ref("");
+
+const MAX_SIZE = 5 * 1024 * 1024;
+const VALID_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
+const resetOrgTransient = () => {
+  orgSelectedFile.value = null;
+  if (orgPreviewUrl.value) URL.revokeObjectURL(orgPreviewUrl.value);
+  orgPreviewUrl.value = "";
+  orgRemoveLogo.value = false;
+};
+
+watch(
+  () => [props.open, data.value?.organization?.id] as const,
+  (open) => {
+    if (!open[0] || !data.value?.organization) return;
+
+    orgForm.name = data.value.organization.name ?? "";
+    orgForm.logoPath = data.value.organization.logo_path ?? "";
+    initialOrgLogoPath.value = orgForm.logoPath;
+    resetOrgTransient();
+  },
+  { immediate: true },
+);
 
 const openUserCreate = () => {
   profileMode.value = "create";
@@ -31,9 +63,88 @@ const openUserEdit = (id: string) => {
 };
 
 const orgLogoUrl = computed(() => {
-  const p = data.value?.organization?.logo_path;
-  if (!p) return "";
-  return supabase.storage.from("org-logos").getPublicUrl(p).data.publicUrl;
+  if (orgPreviewUrl.value) return orgPreviewUrl.value;
+  if (!orgRemoveLogo.value && orgForm.logoPath) {
+    return supabase.storage.from("org-logos").getPublicUrl(orgForm.logoPath).data.publicUrl;
+  }
+  return "";
+});
+
+const chooseOrgLogo = () => orgFileInput.value?.click();
+
+const onOrgFileChange = (e: Event) => {
+  const file = (e.target as HTMLInputElement).files?.[0];
+  if (!file) return;
+  if (!VALID_TYPES.includes(file.type) || file.size > MAX_SIZE) return;
+
+  orgSelectedFile.value = file;
+  orgRemoveLogo.value = false;
+  orgPreviewUrl.value && URL.revokeObjectURL(orgPreviewUrl.value);
+  orgPreviewUrl.value = URL.createObjectURL(file);
+  (e.target as HTMLInputElement).value = "";
+};
+
+const markOrgLogoForRemoval = () => {
+  orgSelectedFile.value = null;
+  orgPreviewUrl.value = "";
+  orgRemoveLogo.value = true;
+};
+
+const saveOrganizationInfo = async () => {
+  if (orgSaving.value || !data.value?.organization?.id || !orgForm.name.trim()) return;
+
+  orgSaving.value = true;
+
+  try {
+    const orgId = data.value.organization.id;
+    const oldLogoPath = initialOrgLogoPath.value;
+    const nextName = orgForm.name.trim();
+    let newLogoPath = orgForm.logoPath;
+
+    if (orgSelectedFile.value) {
+      const ext = orgSelectedFile.value.name.split(".").pop()?.toLowerCase() || "png";
+      newLogoPath = `${orgId}/logo-${Date.now()}.${ext}`;
+
+      await supabase.storage.from("org-logos").upload(newLogoPath, orgSelectedFile.value, {
+        upsert: true,
+        contentType: orgSelectedFile.value.type,
+      });
+    }
+
+    if (orgRemoveLogo.value) newLogoPath = "";
+
+    await updateOrganization({
+      name: nextName,
+      logoPath: newLogoPath,
+    });
+
+    if (oldLogoPath && oldLogoPath !== newLogoPath) {
+      await supabase.storage.from("org-logos").remove([oldLogoPath]);
+    }
+
+    initialOrgLogoPath.value = newLogoPath;
+    orgForm.logoPath = newLogoPath;
+    resetOrgTransient();
+    toast.success("Organizasyon güncellendi.");
+  } catch (error: any) {
+    const message = error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.";
+    toast.error(message);
+  } finally {
+    orgSaving.value = false;
+  }
+};
+
+const canSubmitOrganization = computed(() => {
+  if (!orgForm.name.trim()) return false;
+  if (!data.value?.organization) return false;
+
+  const originalName = data.value.organization.name ?? "";
+  const originalLogo = data.value.organization.logo_path ?? "";
+
+  const hasNameChange = orgForm.name.trim() !== originalName;
+  const hasLogoChange = originalLogo !== orgForm.logoPath || !!orgSelectedFile.value || orgRemoveLogo.value;
+
+  return hasNameChange || hasLogoChange;
 });
 
 const userAvatarUrl = (avatarPath?: string | null) => {
@@ -44,57 +155,98 @@ const userAvatarUrl = (avatarPath?: string | null) => {
 
 <template>
   <UModal :open="props.open" title="Ayarlar" @update:open="emit('update:open', $event)">
-    <template #body>
-      <Transition name="page" mode="out-in">
-        <div v-if="!data" class="space-y-2 p-3 h-80 items-center justify-center flex">Yükleniyor...</div>
+    <template #content>
+      <div v-if="data" class="p-3 space-y-5">
+        <div class="space-y-4">
+          <p class="font-semibold">Organizasyon</p>
 
-        <div v-else class="p-3 space-y-5">
-          <!-- Organization -->
-          <div class="flex flex-col justify-center items-center space-y-2 relative">
-            <UAvatar :src="orgLogoUrl" :alt="data.organization.name" size="3xl" />
-            <div class="flex items-center space-x-3">
-              <span class="text-center">{{ data.organization.name }}</span>
+          <div class="flex pt-2 flex-col gap-4 items-center">
+            <div class="relative group mb-2">
+              <UAvatar :src="orgLogoUrl" :alt="orgForm.name || data.organization.name" size="3xl" class="size-30 shadow-xl" />
+              <input ref="orgFileInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" @change="onOrgFileChange" />
+              <div class="absolute bottom-0 right-0">
+                <UPopover :content="{ side: 'bottom', align: 'start' }" :ui="{ content: 'rounded-xl ring-0 shadow-lg border border-black/10 bg-white p-1' }">
+                  <button type="button" class="shadow-md cursor-pointer inline-flex p-1.5 rounded-full bg-white">
+                    <UIcon name="i-akar-icons-pencil" class="size-3.5" />
+                  </button>
+
+                  <template #content="{ close }">
+                    <div class="flex flex-col min-w-40">
+                      <button
+                        type="button"
+                        class="flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-black/5 transition"
+                        @click="
+                          chooseOrgLogo();
+                          close();
+                        "
+                      >
+                        <UIcon name="i-akar-icons-camera" class="size-3" />
+                        <span>Logo sec</span>
+                      </button>
+                      <button
+                        v-if="orgLogoUrl"
+                        type="button"
+                        class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-red-600 hover:bg-red-50 transition"
+                        @click="
+                          markOrgLogoForRemoval();
+                          close();
+                        "
+                      >
+                        <UIcon name="i-akar-icons-trash-can" class="size-3" />
+                        <span>Logoyu kaldir</span>
+                      </button>
+                    </div>
+                  </template>
+                </UPopover>
+              </div>
             </div>
-            <button class="absolute top-1 right-7 cursor-pointer" @click="orgUpdateOpen = true">
-              <UIcon name="i-akar-icons-edit" />
-            </button>
-            <OrgUpdateModal v-model:open="orgUpdateOpen" :organization="data.organization" />
-          </div>
 
-          <!-- Users -->
-          <div class="flex flex-col space-y-2">
-            <div class="flex items-center justify-between">
-              <div>{{ data.users.length }} kullanıcı</div>
+            <div class="border border-black/15 p-2.5 flex flex-col space-y-1 rounded-lg w-full">
+              <label class="text-black/40">Organizasyon adı</label>
+              <UInput v-model="orgForm.name" variant="none" :ui="{ base: 'p-0 rounded-none' }" placeholder="Organizasyon adı" class="w-full" />
             </div>
 
-            <div class="flex flex-col bg-black/5 p-2 rounded-xl">
-              <button @click="openUserCreate" class="flex cursor-pointer items-center p-3 rounded-lg hover:bg-black/5 space-x-2">
-                <div class="flex size-7 text-2xl items-center justify-center rounded-full bg-[#e1e1e1] text-[#a3a3a3]" aria-hidden="true"><span class="mt-0.5">+</span></div>
-                <div class="">Kullanıcı ekle</div>
-              </button>
-
-              <button
-                v-for="user in data.users"
-                :key="user.auth_user_id"
-                type="button"
-                class="flex space-x-7 p-3 rounded-lg hover:bg-black/5 justify-between w-full text-left cursor-pointer"
-                @click="openUserEdit(user.auth_user_id)"
-              >
-                <div class="flex space-x-2">
-                  <UAvatar :src="userAvatarUrl(user.avatar_path)" :alt="[user.first_name, user.last_name].filter(Boolean).join(' ')" size="sm" />
-
-                  <div class="flex flex-col">
-                    <span>{{ user.first_name }} {{ user.last_name }}</span>
-                    <span class="text-[9px] text-black/60">{{ user.description }}</span>
-                  </div>
-                </div>
-
-                <span v-if="user.role === 'manager'" class="text-[9px] text-black/60">admin</span>
-              </button>
+            <div class="w-full flex justify-end">
+              <UButton :loading="orgSaving" :disabled="orgSaving || !canSubmitOrganization" @click="saveOrganizationInfo" class="font-bold text-xs cursor-pointer transition">
+                <span class="mt-0.5">{{ orgSaving ? "Kaydediliyor…" : "Kaydet" }}</span>
+              </UButton>
             </div>
           </div>
         </div>
-      </Transition>
+
+        <!-- Users -->
+        <div class="flex flex-col space-y-2">
+          <div class="flex items-center justify-between">
+            <div>{{ data.users.length }} kullanıcı</div>
+          </div>
+
+          <div class="flex flex-col bg-black/5 p-2 rounded-xl">
+            <button @click="openUserCreate" class="flex cursor-pointer items-center p-3 rounded-lg hover:bg-black/5 space-x-2">
+              <div class="flex size-7 text-2xl items-center justify-center rounded-full bg-[#e1e1e1] text-[#a3a3a3]" aria-hidden="true"><span class="mt-0.5">+</span></div>
+              <div class="">Kullanıcı ekle</div>
+            </button>
+
+            <button
+              v-for="user in data.users"
+              :key="user.auth_user_id"
+              type="button"
+              class="flex space-x-7 p-3 rounded-lg hover:bg-black/5 justify-between w-full text-left cursor-pointer"
+              @click="openUserEdit(user.auth_user_id)"
+            >
+              <div class="flex space-x-2">
+                <UAvatar :src="userAvatarUrl(user.avatar_path)" :alt="[user.first_name, user.last_name].filter(Boolean).join(' ')" size="sm" />
+
+                <div class="flex flex-col">
+                  <span>{{ user.first_name }} {{ user.last_name }}</span>
+                  <span class="text-[9px] text-black/60">{{ user.description }}</span>
+                </div>
+              </div>
+
+              <span v-if="user.role === 'manager'" class="text-[9px] text-black/60">admin</span>
+            </button>
+          </div>
+        </div>
+      </div>
 
       <AppProfileModal v-model="profileOpen" :mode="profileMode" :user-id="profileUserId" :users="data?.users" :org-id="data?.organization?.id" />
     </template>

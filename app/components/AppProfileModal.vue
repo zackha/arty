@@ -150,7 +150,7 @@ const save = async () => {
     if (selectedFile.value && props.mode !== "create") {
       if (targetUserId && targetOrgId) {
         const ext = selectedFile.value.name.split(".").pop()?.toLowerCase() || "png";
-        newAvatarPath = `${targetOrgId}/${targetUserId}/avatar.${ext}`;
+        newAvatarPath = `${targetOrgId}/${targetUserId}/avatar-${Date.now()}.${ext}`;
 
         await supabase.storage.from("user-avatars").upload(newAvatarPath, selectedFile.value, { upsert: true });
       }
@@ -169,7 +169,7 @@ const save = async () => {
 
       if (fileForCreate && createdUserId && targetOrgId) {
         const ext = fileForCreate.name.split(".").pop()?.toLowerCase() || "png";
-        const createdAvatarPath = `${targetOrgId}/${createdUserId}/avatar.${ext}`;
+        const createdAvatarPath = `${targetOrgId}/${createdUserId}/avatar-${Date.now()}.${ext}`;
 
         await supabase.storage.from("user-avatars").upload(createdAvatarPath, fileForCreate, {
           upsert: true,

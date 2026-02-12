@@ -1,7 +1,9 @@
 // server/utils/ai.ts
-import { bad } from "~~/server/lib/app";
+import { createError } from "h3";
 
 const MAX = 90;
+
+const bad = (statusCode: number, statusMessage: string) => createError({ statusCode, statusMessage });
 
 const norm = (s: string) =>
   s

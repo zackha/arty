@@ -20,6 +20,8 @@ const profileMode = ref<"create" | "edit">("edit");
 const profileUserId = ref<string | null>(null);
 
 const orgSaving = ref(false);
+const orgSaveQueued = ref(false);
+let orgNameDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 const orgFileInput = ref<HTMLInputElement | null>(null);
 const orgSelectedFile = ref<File | null>(null);
 const orgPreviewUrl = ref("");
@@ -82,18 +84,29 @@ const onOrgFileChange = (e: Event) => {
   orgPreviewUrl.value && URL.revokeObjectURL(orgPreviewUrl.value);
   orgPreviewUrl.value = URL.createObjectURL(file);
   (e.target as HTMLInputElement).value = "";
+
+  void saveOrganizationInfo();
 };
 
 const markOrgLogoForRemoval = () => {
   orgSelectedFile.value = null;
   orgPreviewUrl.value = "";
   orgRemoveLogo.value = true;
+
+  void saveOrganizationInfo();
 };
 
 const saveOrganizationInfo = async () => {
-  if (orgSaving.value || !data.value?.organization?.id || !orgForm.name.trim()) return;
+  if (!data.value?.organization?.id || !orgForm.name.trim()) return;
+
+  if (orgSaving.value) {
+    orgSaveQueued.value = true;
+    return;
+  }
 
   orgSaving.value = true;
+  const previousName = data.value.organization.name ?? "";
+  const previousLogoPath = data.value.organization.logo_path ?? "";
 
   try {
     const orgId = data.value.organization.id;
@@ -113,6 +126,14 @@ const saveOrganizationInfo = async () => {
 
     if (orgRemoveLogo.value) newLogoPath = "";
 
+    if (organization.value) {
+      organization.value = {
+        ...organization.value,
+        name: nextName,
+        logo_path: newLogoPath || null,
+      };
+    }
+
     await updateOrganization({
       name: nextName,
       logoPath: newLogoPath,
@@ -125,26 +146,46 @@ const saveOrganizationInfo = async () => {
     initialOrgLogoPath.value = newLogoPath;
     orgForm.logoPath = newLogoPath;
     resetOrgTransient();
-    toast.success("Organizasyon güncellendi.");
   } catch (error: any) {
+    if (organization.value) {
+      organization.value = {
+        ...organization.value,
+        name: previousName,
+        logo_path: previousLogoPath || null,
+      };
+    }
+
     const message = error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.";
     toast.error(message);
   } finally {
     orgSaving.value = false;
+
+    if (orgSaveQueued.value) {
+      orgSaveQueued.value = false;
+      void saveOrganizationInfo();
+    }
   }
 };
 
-const canSubmitOrganization = computed(() => {
-  if (!orgForm.name.trim()) return false;
-  if (!data.value?.organization) return false;
+watch(
+  () => orgForm.name,
+  (nextName) => {
+    if (!props.open || !data.value?.organization) return;
+    if (orgNameDebounceTimer) clearTimeout(orgNameDebounceTimer);
 
-  const originalName = data.value.organization.name ?? "";
-  const originalLogo = data.value.organization.logo_path ?? "";
+    orgNameDebounceTimer = setTimeout(() => {
+      if (!props.open || !data.value?.organization) return;
 
-  const hasNameChange = orgForm.name.trim() !== originalName;
-  const hasLogoChange = originalLogo !== orgForm.logoPath || !!orgSelectedFile.value || orgRemoveLogo.value;
+      const currentName = data.value.organization.name ?? "";
+      if (!nextName.trim() || nextName.trim() === currentName) return;
 
-  return hasNameChange || hasLogoChange;
+      void saveOrganizationInfo();
+    }, 450);
+  },
+);
+
+onBeforeUnmount(() => {
+  if (orgNameDebounceTimer) clearTimeout(orgNameDebounceTimer);
 });
 
 const userAvatarUrl = (avatarPath?: string | null) => {
@@ -158,7 +199,28 @@ const userAvatarUrl = (avatarPath?: string | null) => {
     <template #content>
       <div v-if="data" class="p-3 space-y-5">
         <div class="space-y-4">
-          <p class="font-semibold">Organizasyon</p>
+          <div class="flex items-center justify-between">
+            <p class="font-semibold">Organizasyon</p>
+            <svg v-if="orgSaving" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" class="size-4">
+              <g>
+                <rect width="2" height="5" x="11" y="1" fill="currentColor" opacity=".14" />
+                <rect width="2" height="5" x="11" y="1" fill="currentColor" opacity=".29" transform="rotate(30 12 12)" />
+                <rect width="2" height="5" x="11" y="1" fill="currentColor" opacity=".43" transform="rotate(60 12 12)" />
+                <rect width="2" height="5" x="11" y="1" fill="currentColor" opacity=".57" transform="rotate(90 12 12)" />
+                <rect width="2" height="5" x="11" y="1" fill="currentColor" opacity=".71" transform="rotate(120 12 12)" />
+                <rect width="2" height="5" x="11" y="1" fill="currentColor" opacity=".86" transform="rotate(150 12 12)" />
+                <rect width="2" height="5" x="11" y="1" fill="currentColor" transform="rotate(180 12 12)" />
+                <animateTransform
+                  attributeName="transform"
+                  calcMode="discrete"
+                  dur="0.75s"
+                  repeatCount="indefinite"
+                  type="rotate"
+                  values="0 12 12;30 12 12;60 12 12;90 12 12;120 12 12;150 12 12;180 12 12;210 12 12;240 12 12;270 12 12;300 12 12;330 12 12;360 12 12"
+                />
+              </g>
+            </svg>
+          </div>
 
           <div class="flex pt-2 flex-col gap-4 items-center">
             <div class="relative group mb-2">
@@ -204,12 +266,6 @@ const userAvatarUrl = (avatarPath?: string | null) => {
             <div class="border border-black/15 p-2.5 flex flex-col space-y-1 rounded-lg w-full">
               <label class="text-black/40">Organizasyon adı</label>
               <UInput v-model="orgForm.name" variant="none" :ui="{ base: 'p-0 rounded-none' }" placeholder="Organizasyon adı" class="w-full" />
-            </div>
-
-            <div class="w-full flex justify-end">
-              <UButton :loading="orgSaving" :disabled="orgSaving || !canSubmitOrganization" @click="saveOrganizationInfo" class="font-bold text-xs cursor-pointer transition">
-                <span class="mt-0.5">{{ orgSaving ? "Kaydediliyor…" : "Kaydet" }}</span>
-              </UButton>
             </div>
           </div>
         </div>

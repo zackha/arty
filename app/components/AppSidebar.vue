@@ -1,7 +1,7 @@
 <!-- app/components/AppSidebar.vue -->
 <script setup lang="ts">
 import { toast } from "vue-sonner";
-
+const { signOut } = useAuth();
 const supabase = useSupabaseClient();
 const rightPane = useState("right-pane", () => "tickets");
 
@@ -34,8 +34,7 @@ const openTicketModal = () => (ticketCreateOpen.value = true);
 const settingsOpen = ref(false);
 const openSettingsModal = () => (settingsOpen.value = true);
 
-const profileOpen = ref(false);
-const openProfileModal = () => (profileOpen.value = true);
+const profileOpen = useState("profile-open", () => false);
 
 const isTickets = computed(() => rightPane.value === "tickets");
 const showTickets = () => (rightPane.value = "tickets");
@@ -273,16 +272,50 @@ const sendMessageTo = (user: DepartmentUser, departmentName: string) => {
       </div>
     </div>
 
-    <button
-      type="button"
-      class="flex w-full border border-dotted border-black/0 items-center gap-2 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded-lg transition p-1.5 text-left"
-      @click="openProfileModal"
-    >
-      <UAvatar :src="myAvatarUrl" :alt="[data?.first_name, data?.last_name].filter(Boolean).join(' ')" size="2xs" />
-      <span class="mt-0.5">{{ [data?.first_name, data?.last_name].filter(Boolean).join(" ") }}</span>
-    </button>
+    <UPopover :content="{ side: 'top', align: 'start' }" :ui="{ content: 'rounded-xl ring-0 ring-black overflow-hidden' }">
+      <button
+        type="button"
+        class="flex w-full border border-dotted border-black/0 items-center gap-2 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded-lg transition p-1.5 text-left"
+      >
+        <UAvatar :src="myAvatarUrl" :alt="[data?.first_name, data?.last_name].filter(Boolean).join(' ')" size="2xs" />
+        <span class="mt-0.5">{{ [data?.first_name, data?.last_name].filter(Boolean).join(" ") }}</span>
+      </button>
+
+      <template #content="{ close }">
+        <div class="p-1">
+          <button
+            type="button"
+            class="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-zinc-800/10 transition"
+            @click="
+              profileOpen = true;
+              close();
+            "
+          >
+            <UAvatar :src="myAvatarUrl" :alt="[data?.first_name, data?.last_name].filter(Boolean).join(' ')" size="md" />
+            <div class="min-w-0">
+              <p class="truncate font-medium">{{ [data?.first_name, data?.last_name].filter(Boolean).join(" ") }}</p>
+              <p v-if="data?.description" class="truncate text-black/50">{{ data.description }}</p>
+            </div>
+          </button>
+        </div>
+        <div class="border-t border-black/10" />
+        <div class="p-1">
+          <button
+            type="button"
+            class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-red-600 hover:bg-red-500/10 transition"
+            @click="
+              signOut();
+              close();
+            "
+          >
+            <UIcon name="i-akar-icons-sign-out" class="size-4" />
+            <span>Çıkış yap</span>
+          </button>
+        </div>
+      </template>
+    </UPopover>
   </aside>
   <TicketCreateModal :open="ticketCreateOpen" @update:open="ticketCreateOpen = $event" />
   <AppSettingsModal :open="settingsOpen" @update:open="settingsOpen = $event" />
-  <AppProfileModal :open="profileOpen" @update:open="profileOpen = $event" />
+  <AppProfileModal v-model="profileOpen" />
 </template>

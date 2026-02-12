@@ -574,18 +574,6 @@ export type Database = {
         Args: { p_thread_id: string; p_user_id?: string }
         Returns: boolean
       }
-      storage_delete_object: {
-        Args: { p_bucket: string; p_object_path: string }
-        Returns: undefined
-      }
-      storage_delete_prefix: {
-        Args: { p_bucket: string; p_prefix: string }
-        Returns: undefined
-      }
-      storage_resolve_object_name: {
-        Args: { p_bucket: string; p_object_path: string }
-        Returns: string
-      }
     }
     Enums: {
       [_ in never]: never

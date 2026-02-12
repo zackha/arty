@@ -9,6 +9,7 @@ const saving = ref(false);
 const fileInput = ref<HTMLInputElement | null>(null);
 const selectedFile = ref<File | null>(null);
 const previewUrl = ref("");
+const removeAvatar = ref(false);
 
 const MAX_SIZE = 5 * 1024 * 1024;
 const VALID_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
@@ -25,14 +26,17 @@ watch(
     form.avatarPath = me.value?.avatar_path ?? "";
     selectedFile.value = null;
     previewUrl.value = "";
+    removeAvatar.value = false;
   },
   { immediate: true },
 );
 
 const avatarUrl = computed(() => {
   if (previewUrl.value) return previewUrl.value;
-  if (!form.avatarPath) return "";
-  return supabase.storage.from("user-avatars").getPublicUrl(form.avatarPath).data.publicUrl;
+  if (!removeAvatar.value && form.avatarPath) {
+    return supabase.storage.from("user-avatars").getPublicUrl(form.avatarPath).data.publicUrl;
+  }
+  return "";
 });
 
 const chooseAvatar = () => fileInput.value?.click();
@@ -43,9 +47,16 @@ const onFileChange = (e: Event) => {
   if (!VALID_TYPES.includes(file.type) || file.size > MAX_SIZE) return;
 
   selectedFile.value = file;
+  removeAvatar.value = false;
   previewUrl.value && URL.revokeObjectURL(previewUrl.value);
   previewUrl.value = URL.createObjectURL(file);
   (e.target as HTMLInputElement).value = "";
+};
+
+const markAvatarForRemoval = () => {
+  selectedFile.value = null;
+  previewUrl.value = "";
+  removeAvatar.value = true;
 };
 
 const save = async () => {
@@ -56,6 +67,7 @@ const save = async () => {
     let newAvatarPath = form.avatarPath;
     const oldAvatar = me.value?.avatar_path ?? "";
 
+    // Yeni avatar seçildiyse upload
     if (selectedFile.value) {
       const uid = me.value?.auth_user_id;
       const orgId = me.value?.org_id;
@@ -63,11 +75,12 @@ const save = async () => {
         const ext = selectedFile.value.name.split(".").pop()?.toLowerCase() || "png";
         newAvatarPath = `${orgId}/${uid}/avatar.${ext}`;
 
-        const { error: uploadError } = await supabase.storage.from("user-avatars").upload(newAvatarPath, selectedFile.value, { upsert: true });
-
-        if (uploadError) throw uploadError;
+        await supabase.storage.from("user-avatars").upload(newAvatarPath, selectedFile.value, { upsert: true });
       }
     }
+
+    // Avatar silme işaretliyse path boş
+    if (removeAvatar.value) newAvatarPath = "";
 
     await updateMe({
       firstName: form.firstName.trim(),
@@ -76,7 +89,8 @@ const save = async () => {
       avatarPath: newAvatarPath,
     });
 
-    if (selectedFile.value && oldAvatar && oldAvatar !== newAvatarPath) {
+    // Eski avatarı sil
+    if (oldAvatar && oldAvatar !== newAvatarPath) {
       await supabase.storage.from("user-avatars").remove([oldAvatar]);
     }
 
@@ -88,35 +102,67 @@ const save = async () => {
 </script>
 
 <template>
-  <UModal :open="modelValue" @update:open="$emit('update:modelValue', $event)" :ui="{ content: 'rounded-xl ring-0', overlay: 'backdrop-blur-sm bg-elevated/10' }">
+  <UModal :open="modelValue" @update:open="$emit('update:modelValue', $event)" :ui="{ content: 'rounded-3xl ring-0 w-72', overlay: 'backdrop-blur-sm bg-elevated/10' }">
     <template #content>
-      <div class="p-6 space-y-6">
-        <h2 class="text-sm font-semibold">Profili düzenle</h2>
-
-        <div class="flex gap-4 items-center">
-          <div class="w-16 h-16 rounded-full bg-black/10 overflow-hidden">
-            <img v-if="avatarUrl" :src="avatarUrl" class="w-full h-full object-cover" />
-          </div>
-
-          <div>
+      <div class="p-6 pt-12 space-y-6">
+        <!-- Avatar -->
+        <div class="flex flex-col gap-4 items-center">
+          <div class="relative group mb-6">
+            <UAvatar :src="avatarUrl" :alt="`${form.firstName} ${form.lastName}`" size="3xl" class="size-30 shadow-xl" />
             <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" @change="onFileChange" />
-            <button class="px-3 py-1.5 border rounded text-xs" @click="chooseAvatar">Avatar Seç</button>
-            <p class="text-xs text-black/40 mt-1">JPG/PNG/WEBP/GIF · Max 5MB</p>
+            <div class="absolute bottom-0 right-0">
+              <UPopover :content="{ side: 'bottom', align: 'start' }" :ui="{ content: 'rounded-xl ring-0 shadow-lg border border-black/10 bg-white p-1' }">
+                <button type="button" class="shadow-md cursor-pointer inline-flex p-1.5 rounded-full bg-white">
+                  <UIcon name="i-akar-icons-pencil" class="size-3.5" />
+                </button>
+
+                <template #content="{ close }">
+                  <div class="flex flex-col min-w-40">
+                    <button
+                      type="button"
+                      class="flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-black/5 transition"
+                      @click="
+                        chooseAvatar();
+                        close();
+                      "
+                    >
+                      <UIcon name="i-akar-icons-camera" class="size-3" />
+                      <span>Avatar sec</span>
+                    </button>
+                    <button
+                      v-if="avatarUrl"
+                      type="button"
+                      class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-red-600 hover:bg-red-50 transition"
+                      @click="
+                        markAvatarForRemoval();
+                        close();
+                      "
+                    >
+                      <UIcon name="i-akar-icons-trash-can" class="size-3" />
+                      <span>Avatari kaldir</span>
+                    </button>
+                  </div>
+                </template>
+              </UPopover>
+            </div>
           </div>
         </div>
 
-        <div class="space-y-3">
-          <input v-model="form.firstName" placeholder="Ad" class="w-full border rounded px-3 py-2 text-sm" />
-          <input v-model="form.lastName" placeholder="Soyad" class="w-full border rounded px-3 py-2 text-sm" />
-          <textarea v-model="form.description" placeholder="Açıklama" rows="3" class="w-full border rounded px-3 py-2 text-sm resize-none" />
+        <div class="flex gap-4">
+          <UInput v-model="form.firstName" placeholder="Ad" />
+          <UInput v-model="form.lastName" placeholder="Soyad" />
         </div>
+        <UInput v-model="form.description" class="w-full" placeholder="İş Tanımı" />
 
+        <!-- Footer -->
         <div class="flex justify-end gap-2">
-          <button class="px-4 py-2 border rounded text-sm" :disabled="saving" @click="$emit('update:modelValue', false)">İptal</button>
+          <UButton loading-auto :disabled="saving" variant="outline" color="neutral" @click="$emit('update:modelValue', false)" class="text-xs cursor-pointer transition">
+            <span class="mt-0.5"> İptal </span>
+          </UButton>
 
-          <button class="px-4 py-2 bg-black text-white rounded text-sm" :disabled="saving" @click="save">
-            {{ saving ? "Kaydediliyor…" : "Kaydet" }}
-          </button>
+          <UButton loading-auto :disabled="saving" @click="save" class="font-bold text-xs cursor-pointer transition">
+            <span class="mt-0.5"> {{ saving ? "Kaydediliyor…" : "Kaydet" }} </span>
+          </UButton>
         </div>
       </div>
     </template>

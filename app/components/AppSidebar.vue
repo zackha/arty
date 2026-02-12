@@ -272,7 +272,7 @@ const sendMessageTo = (user: DepartmentUser, departmentName: string) => {
       </div>
     </div>
 
-    <UPopover :content="{ side: 'top', align: 'start' }" :ui="{ content: 'rounded-xl ring-0 ring-black overflow-hidden' }">
+    <UPopover :content="{ side: 'top', align: 'start' }" :ui="{ content: 'rounded-xl ring-0 shadow-lg border border-black/15 bg-white' }">
       <button
         type="button"
         class="flex w-full border border-dotted border-black/0 items-center gap-2 hover:bg-zinc-800/10 hover:border-zinc-500/5 rounded-lg transition p-1.5 text-left"
@@ -298,7 +298,7 @@ const sendMessageTo = (user: DepartmentUser, departmentName: string) => {
             </div>
           </button>
         </div>
-        <div class="border-t border-black/10" />
+        <div class="border-t border-black/15" />
         <div class="p-1">
           <button
             type="button"

@@ -102,11 +102,13 @@ const save = async () => {
 </script>
 
 <template>
-  <UModal :open="modelValue" @update:open="$emit('update:modelValue', $event)" :ui="{ content: 'rounded-3xl ring-0 w-72', overlay: 'backdrop-blur-sm bg-elevated/10' }">
+  <UModal :open="modelValue" @update:open="$emit('update:modelValue', $event)" :ui="{ content: 'rounded-3xl ring-0 w-96', overlay: 'backdrop-blur-sm bg-elevated/10' }">
     <template #content>
-      <div class="p-6 pt-12 space-y-6">
+      <div class="p-6 space-y-6">
+        <p class="font-semibold">Profil düzenle</p>
+
         <!-- Avatar -->
-        <div class="flex flex-col gap-4 items-center">
+        <div class="flex pt-2 flex-col gap-4 items-center">
           <div class="relative group mb-6">
             <UAvatar :src="avatarUrl" :alt="`${form.firstName} ${form.lastName}`" size="3xl" class="size-30 shadow-xl" />
             <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" @change="onFileChange" />
@@ -148,20 +150,34 @@ const save = async () => {
           </div>
         </div>
 
-        <div class="flex gap-4">
-          <UInput v-model="form.firstName" placeholder="Ad" />
-          <UInput v-model="form.lastName" placeholder="Soyad" />
+        <div class="space-y-4">
+          <!-- Name Row -->
+          <div class="border border-black/15 p-2.5 flex flex-col space-y-1 rounded-lg">
+            <label class="text-black/40"> Ad </label>
+            <UInput v-model="form.firstName" variant="none" :ui="{ base: 'p-0 rounded-none' }" placeholder="Adınız" class="w-full" />
+          </div>
+
+          <div class="border border-black/15 p-2.5 flex flex-col space-y-1 rounded-lg">
+            <label class="text-black/40"> Soyad </label>
+            <UInput v-model="form.lastName" variant="none" :ui="{ base: 'p-0 rounded-none' }" placeholder="Soyadınız" class="w-full" />
+          </div>
+
+          <!-- Description -->
+          <div class="border border-black/15 p-2.5 flex flex-col space-y-1 rounded-lg">
+            <label class="text-black/40"> İş Tanımı </label>
+            <UInput v-model="form.description" variant="none" :ui="{ base: 'p-0 rounded-none' }" placeholder="İş ünvanınız" class="w-full" />
+          </div>
+
+          <p class="text-black/30 text-center">Kullanıcı bilgileriniz sistem genelinde ticket ve mesajlarda görünür.</p>
         </div>
-        <UInput v-model="form.description" class="w-full" placeholder="İş Tanımı" />
 
         <!-- Footer -->
-        <div class="flex justify-end gap-2">
-          <UButton loading-auto :disabled="saving" variant="outline" color="neutral" @click="$emit('update:modelValue', false)" class="text-xs cursor-pointer transition">
+        <div class="flex gap-3 justify-end">
+          <UButton variant="ghost" color="neutral" :disabled="saving" @click="$emit('update:modelValue', false)" class="text-xs cursor-pointer transition">
             <span class="mt-0.5"> İptal </span>
           </UButton>
-
-          <UButton loading-auto :disabled="saving" @click="save" class="font-bold text-xs cursor-pointer transition">
-            <span class="mt-0.5"> {{ saving ? "Kaydediliyor…" : "Kaydet" }} </span>
+          <UButton :loading="saving" :disabled="saving" @click="save" class="font-bold text-xs cursor-pointer transition">
+            <span class="mt-0.5">{{ saving ? "Kaydediliyor…" : "Kaydet" }}</span>
           </UButton>
         </div>
       </div>

@@ -14,14 +14,20 @@ const { organization, users } = useWorkspace();
 const data = computed(() => (organization.value ? { organization: organization.value, users: users.value } : null));
 
 const orgUpdateOpen = ref(false);
-const userCreateOpen = ref(false);
+const profileOpen = ref(false);
+const profileMode = ref<"create" | "edit">("edit");
+const profileUserId = ref<string | null>(null);
 
-const userEditOpen = ref(false);
-const userEditId = ref<string | null>(null);
+const openUserCreate = () => {
+  profileMode.value = "create";
+  profileUserId.value = null;
+  profileOpen.value = true;
+};
 
-const openUser = (id: string) => {
-  userEditId.value = id;
-  userEditOpen.value = true;
+const openUserEdit = (id: string) => {
+  profileMode.value = "edit";
+  profileUserId.value = id;
+  profileOpen.value = true;
 };
 
 const orgLogoUrl = computed(() => {
@@ -62,18 +68,17 @@ const userAvatarUrl = (avatarPath?: string | null) => {
             </div>
 
             <div class="flex flex-col bg-black/5 p-2 rounded-xl">
-              <button @click="userCreateOpen = true" class="flex cursor-pointer items-center p-3 rounded-lg hover:bg-black/5 space-x-2">
+              <button @click="openUserCreate" class="flex cursor-pointer items-center p-3 rounded-lg hover:bg-black/5 space-x-2">
                 <div class="flex size-7 text-2xl items-center justify-center rounded-full bg-[#e1e1e1] text-[#a3a3a3]" aria-hidden="true"><span class="mt-0.5">+</span></div>
                 <div class="">Kullanıcı ekle</div>
               </button>
-              <UserCreateModal v-model:open="userCreateOpen" />
 
               <button
                 v-for="user in data.users"
                 :key="user.auth_user_id"
                 type="button"
                 class="flex space-x-7 p-3 rounded-lg hover:bg-black/5 justify-between w-full text-left cursor-pointer"
-                @click="openUser(user.auth_user_id)"
+                @click="openUserEdit(user.auth_user_id)"
               >
                 <div class="flex space-x-2">
                   <UAvatar :src="userAvatarUrl(user.avatar_path)" :alt="[user.first_name, user.last_name].filter(Boolean).join(' ')" size="sm" />
@@ -86,11 +91,12 @@ const userAvatarUrl = (avatarPath?: string | null) => {
 
                 <span v-if="user.role === 'manager'" class="text-[9px] text-black/60">admin</span>
               </button>
-              <UserUpdateModal v-model:open="userEditOpen" :user-id="userEditId" :users="data?.users" :org-id="data?.organization?.id" />
             </div>
           </div>
         </div>
       </Transition>
+
+      <AppProfileModal v-model="profileOpen" :mode="profileMode" :user-id="profileUserId" :users="data?.users" :org-id="data?.organization?.id" />
     </template>
   </UModal>
 </template>

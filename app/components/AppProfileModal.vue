@@ -1,9 +1,42 @@
 <script setup lang="ts">
 const supabase = useSupabaseClient();
-const { me, updateMe } = useWorkspace();
+const { me, updateMe, createOrgUser, updateOrgUser } = useWorkspace();
 
-const props = defineProps<{ modelValue: boolean }>();
-const emit = defineEmits<{ (e: "update:modelValue", v: boolean): void }>();
+type Role = "staff" | "manager";
+type Mode = "self" | "edit" | "create";
+
+type ModalUser = {
+  auth_user_id: string;
+  first_name?: string;
+  last_name?: string;
+  email?: string;
+  role?: Role;
+  org_id?: string;
+  avatar_path?: string | null;
+  description?: string | null;
+};
+
+const props = withDefaults(
+  defineProps<{
+    modelValue: boolean;
+    mode?: Mode;
+    userId?: string | null;
+    users?: ModalUser[] | null;
+    orgId?: string;
+  }>(),
+  {
+    mode: "self",
+    userId: null,
+    users: null,
+    orgId: undefined,
+  },
+);
+
+const emit = defineEmits<{
+  (e: "update:modelValue", v: boolean): void;
+  (e: "saved"): void;
+  (e: "created"): void;
+}>();
 
 const saving = ref(false);
 const fileInput = ref<HTMLInputElement | null>(null);
@@ -14,19 +47,60 @@ const removeAvatar = ref(false);
 const MAX_SIZE = 5 * 1024 * 1024;
 const VALID_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
-const form = reactive({ firstName: "", lastName: "", description: "", avatarPath: "" });
+const form = reactive({ firstName: "", lastName: "", email: "", role: "staff" as Role, description: "", avatarPath: "" });
+
+const selectedUser = computed(() => {
+  if (props.mode !== "edit" || !props.userId) return null;
+  return props.users?.find((u) => u.auth_user_id === props.userId) ?? null;
+});
+
+const initialAvatarPath = ref("");
+
+const resetTransient = () => {
+  selectedFile.value = null;
+  if (previewUrl.value) URL.revokeObjectURL(previewUrl.value);
+  previewUrl.value = "";
+  removeAvatar.value = false;
+};
 
 watch(
-  () => props.modelValue,
+  () => [props.modelValue, props.mode, props.userId, selectedUser.value?.auth_user_id] as const,
   (open) => {
-    if (!open) return;
+    if (!open[0]) return;
+
+    if (props.mode === "create") {
+      form.firstName = "";
+      form.lastName = "";
+      form.email = "";
+      form.role = "staff";
+      form.description = "";
+      form.avatarPath = "";
+      initialAvatarPath.value = "";
+      resetTransient();
+      return;
+    }
+
+    if (props.mode === "edit") {
+      const user = selectedUser.value;
+      form.firstName = user?.first_name ?? "";
+      form.lastName = user?.last_name ?? "";
+      form.email = user?.email ?? "";
+      form.role = user?.role ?? "staff";
+      form.description = user?.description ?? "";
+      form.avatarPath = user?.avatar_path ?? "";
+      initialAvatarPath.value = form.avatarPath;
+      resetTransient();
+      return;
+    }
+
     form.firstName = me.value?.first_name ?? "";
     form.lastName = me.value?.last_name ?? "";
+    form.email = me.value?.email ?? "";
+    form.role = (me.value?.role as Role | undefined) ?? "staff";
     form.description = me.value?.description ?? "";
     form.avatarPath = me.value?.avatar_path ?? "";
-    selectedFile.value = null;
-    previewUrl.value = "";
-    removeAvatar.value = false;
+    initialAvatarPath.value = form.avatarPath;
+    resetTransient();
   },
   { immediate: true },
 );
@@ -65,32 +139,71 @@ const save = async () => {
 
   try {
     let newAvatarPath = form.avatarPath;
-    const oldAvatar = me.value?.avatar_path ?? "";
+    const oldAvatar = initialAvatarPath.value;
+    const fileForCreate = selectedFile.value;
 
-    // Yeni avatar seçildiyse upload
-    if (selectedFile.value) {
-      const uid = me.value?.auth_user_id;
-      const orgId = me.value?.org_id;
-      if (uid && orgId) {
+    const targetUserId = props.mode === "self" ? me.value?.auth_user_id : props.userId;
+    const targetOrgId = props.mode === "self" ? me.value?.org_id : props.orgId || selectedUser.value?.org_id || me.value?.org_id;
+
+    if (selectedFile.value && props.mode !== "create") {
+      if (targetUserId && targetOrgId) {
         const ext = selectedFile.value.name.split(".").pop()?.toLowerCase() || "png";
-        newAvatarPath = `${orgId}/${uid}/avatar.${ext}`;
+        newAvatarPath = `${targetOrgId}/${targetUserId}/avatar.${ext}`;
 
         await supabase.storage.from("user-avatars").upload(newAvatarPath, selectedFile.value, { upsert: true });
       }
     }
 
-    // Avatar silme işaretliyse path boş
     if (removeAvatar.value) newAvatarPath = "";
 
-    await updateMe({
-      firstName: form.firstName.trim(),
-      lastName: form.lastName.trim(),
-      description: form.description.trim(),
-      avatarPath: newAvatarPath,
-    });
+    if (props.mode === "create") {
+      const createdUserId = await createOrgUser({
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        email: form.email.trim(),
+        description: form.description.trim(),
+        role: form.role,
+      });
 
-    // Eski avatarı sil
-    if (oldAvatar && oldAvatar !== newAvatarPath) {
+      if (fileForCreate && createdUserId && targetOrgId) {
+        const ext = fileForCreate.name.split(".").pop()?.toLowerCase() || "png";
+        const createdAvatarPath = `${targetOrgId}/${createdUserId}/avatar.${ext}`;
+
+        await supabase.storage.from("user-avatars").upload(createdAvatarPath, fileForCreate, {
+          upsert: true,
+          contentType: fileForCreate.type,
+        });
+
+        await updateOrgUser(createdUserId, {
+          firstName: form.firstName.trim(),
+          lastName: form.lastName.trim(),
+          role: form.role,
+          description: form.description.trim(),
+          avatarPath: createdAvatarPath,
+        });
+      }
+
+      emit("created");
+    } else if (props.mode === "edit" && props.userId) {
+      await updateOrgUser(props.userId, {
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        role: form.role,
+        description: form.description.trim(),
+        avatarPath: newAvatarPath,
+      });
+      emit("saved");
+    } else {
+      await updateMe({
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        description: form.description.trim(),
+        avatarPath: newAvatarPath,
+      });
+      emit("saved");
+    }
+
+    if (props.mode !== "create" && oldAvatar && oldAvatar !== newAvatarPath) {
       await supabase.storage.from("user-avatars").remove([oldAvatar]);
     }
 
@@ -99,15 +212,30 @@ const save = async () => {
     saving.value = false;
   }
 };
+
+const canSubmit = computed(() => {
+  const firstName = form.firstName.trim();
+  const lastName = form.lastName.trim();
+
+  if (!firstName || !lastName) return false;
+  if (props.mode === "create") return !!form.email.trim();
+  if (props.mode === "edit") return !!props.userId;
+  return true;
+});
+
+const title = computed(() => {
+  if (props.mode === "create") return "Kullanıcı ekle";
+  if (props.mode === "edit") return "Kullanıcı düzenle";
+  return "Profil düzenle";
+});
 </script>
 
 <template>
   <UModal :open="modelValue" @update:open="$emit('update:modelValue', $event)" :ui="{ content: 'rounded-3xl ring-0 w-96', overlay: 'backdrop-blur-sm bg-elevated/10' }">
     <template #content>
       <div class="p-6 space-y-6">
-        <p class="font-semibold">Profil düzenle</p>
+        <p class="font-semibold">{{ title }}</p>
 
-        <!-- Avatar -->
         <div class="flex pt-2 flex-col gap-4 items-center">
           <div class="relative group mb-6">
             <UAvatar :src="avatarUrl" :alt="`${form.firstName} ${form.lastName}`" size="3xl" class="size-30 shadow-xl" />
@@ -151,7 +279,6 @@ const save = async () => {
         </div>
 
         <div class="space-y-4">
-          <!-- Name Row -->
           <div class="border border-black/15 p-2.5 flex flex-col space-y-1 rounded-lg">
             <label class="text-black/40"> Ad </label>
             <UInput v-model="form.firstName" variant="none" :ui="{ base: 'p-0 rounded-none' }" placeholder="Adınız" class="w-full" />
@@ -162,22 +289,30 @@ const save = async () => {
             <UInput v-model="form.lastName" variant="none" :ui="{ base: 'p-0 rounded-none' }" placeholder="Soyadınız" class="w-full" />
           </div>
 
-          <!-- Description -->
+          <div v-if="mode === 'create'" class="border border-black/15 p-2.5 flex flex-col space-y-1 rounded-lg">
+            <label class="text-black/40"> E-posta </label>
+            <UInput v-model="form.email" type="email" variant="none" :ui="{ base: 'p-0 rounded-none' }" placeholder="ornek@firma.com" class="w-full" />
+          </div>
+
+          <div v-if="mode !== 'self'" class="border border-black/15 p-2.5 flex flex-col space-y-1 rounded-lg">
+            <label class="text-black/40"> Rol </label>
+            <USelect v-model="form.role" :items="['staff', 'manager']" variant="none" :ui="{ base: 'p-0 rounded-none' }" class="w-full" />
+          </div>
+
           <div class="border border-black/15 p-2.5 flex flex-col space-y-1 rounded-lg">
             <label class="text-black/40"> İş Tanımı </label>
             <UInput v-model="form.description" variant="none" :ui="{ base: 'p-0 rounded-none' }" placeholder="İş ünvanınız" class="w-full" />
           </div>
 
-          <p class="text-black/30 text-center">Kullanıcı bilgileriniz sistem genelinde ticket ve mesajlarda görünür.</p>
+          <p v-if="mode === 'self'" class="text-black/30 text-center">Kullanıcı bilgileriniz sistem genelinde ticket ve mesajlarda görünür.</p>
         </div>
 
-        <!-- Footer -->
         <div class="flex gap-3 justify-end">
           <UButton variant="ghost" color="neutral" :disabled="saving" @click="$emit('update:modelValue', false)" class="text-xs cursor-pointer transition">
             <span class="mt-0.5"> İptal </span>
           </UButton>
-          <UButton :loading="saving" :disabled="saving" @click="save" class="font-bold text-xs cursor-pointer transition">
-            <span class="mt-0.5">{{ saving ? "Kaydediliyor…" : "Kaydet" }}</span>
+          <UButton :loading="saving" :disabled="saving || !canSubmit" @click="save" class="font-bold text-xs cursor-pointer transition">
+            <span class="mt-0.5">{{ saving ? "Kaydediliyor…" : mode === "create" ? "Kullanıcı ekle" : "Kaydet" }}</span>
           </UButton>
         </div>
       </div>

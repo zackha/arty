@@ -34,5 +34,5 @@ export default defineEventHandler(async (event) => {
     throw bad(400, error.message);
   }
 
-  return { ok: true };
+  return { ok: true, userId: uid };
 });

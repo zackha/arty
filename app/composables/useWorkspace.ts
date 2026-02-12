@@ -49,6 +49,11 @@ type CreateOrgUserInput = {
   role?: Role;
 };
 
+type CreateOrgUserResult = {
+  ok: boolean;
+  userId: string;
+};
+
 type UpdateOrgUserInput = {
   firstName: string;
   lastName: string;
@@ -171,8 +176,9 @@ export const useWorkspace = () => {
   };
 
   const createOrgUser = async (body: CreateOrgUserInput) => {
-    await apiFetch("/api/org/users", { method: "POST", body });
+    const created = await apiFetch<CreateOrgUserResult>("/api/org/users", { method: "POST", body });
     await refreshOrganization();
+    return created.userId;
   };
 
   const updateOrgUser = async (userId: string, body: UpdateOrgUserInput) => {

@@ -34,7 +34,7 @@ const openTicketModal = () => (ticketCreateOpen.value = true);
 const settingsOpen = ref(false);
 const openSettingsModal = () => (settingsOpen.value = true);
 
-const profileOpen = useState("profile-open", () => false);
+const profileOpen = ref(false);
 
 const isTickets = computed(() => rightPane.value === "tickets");
 const showTickets = () => (rightPane.value = "tickets");

@@ -3,9 +3,9 @@
 import type { SelectItem } from "@nuxt/ui";
 
 // --- Props & Emits ---
-const props = defineProps<{ open: boolean }>();
+const props = defineProps<{ modelValue: boolean }>();
 const emit = defineEmits<{
-  (e: "update:open", v: boolean): void;
+  (e: "update:modelValue", v: boolean): void;
 }>();
 
 // --- State ---
@@ -145,7 +145,7 @@ const create = async () => {
     ...tickets.value.filter((t) => t.id !== tempId),
   ];
 
-  emit("update:open", false);
+  emit("update:modelValue", false);
 
   try {
     const res = await $fetch<{ ok: true; id: string; title: string }>("/api/tickets", {
@@ -191,7 +191,7 @@ const create = async () => {
 </script>
 
 <template>
-  <UModal :open="open" @update:open="emit('update:open', $event)" :ui="{ content: 'rounded-xl ring-0', overlay: 'backdrop-blur-sm bg-elevated/10' }">
+  <UModal :open="modelValue" @update:open="emit('update:modelValue', $event)" :ui="{ content: 'rounded-xl ring-0', overlay: 'backdrop-blur-sm bg-elevated/10' }">
     <template #content>
       <div>
         <div class="p-3 w-full flex gap-3 pb-0 flex-col">

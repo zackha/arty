@@ -315,7 +315,7 @@ const sendMessageTo = (user: DepartmentUser, departmentName: string) => {
       </template>
     </UPopover>
   </aside>
-  <TicketCreateModal :open="ticketCreateOpen" @update:open="ticketCreateOpen = $event" />
-  <AppSettingsModal :open="settingsOpen" @update:open="settingsOpen = $event" />
+  <TicketCreateModal v-model="ticketCreateOpen" />
+  <AppSettingsModal v-model="settingsOpen" />
   <AppProfileModal v-model="profileOpen" />
 </template>

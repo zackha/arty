@@ -5,11 +5,11 @@ import { toast } from "vue-sonner";
 const supabase = useSupabaseClient();
 
 const props = defineProps<{
-  open: boolean;
+  modelValue: boolean;
 }>();
 
 const emit = defineEmits<{
-  (e: "update:open", value: boolean): void;
+  (e: "update:modelValue", value: boolean): void;
 }>();
 
 const { organization, users, updateOrganization } = useWorkspace();
@@ -40,7 +40,7 @@ const resetOrgTransient = () => {
 };
 
 watch(
-  () => [props.open, data.value?.organization?.id] as const,
+  () => [props.modelValue, data.value?.organization?.id] as const,
   (open) => {
     if (!open[0] || !data.value?.organization) return;
 
@@ -170,11 +170,11 @@ const saveOrganizationInfo = async () => {
 watch(
   () => orgForm.name,
   (nextName) => {
-    if (!props.open || !data.value?.organization) return;
+    if (!props.modelValue || !data.value?.organization) return;
     if (orgNameDebounceTimer) clearTimeout(orgNameDebounceTimer);
 
     orgNameDebounceTimer = setTimeout(() => {
-      if (!props.open || !data.value?.organization) return;
+      if (!props.modelValue || !data.value?.organization) return;
 
       const currentName = data.value.organization.name ?? "";
       if (!nextName.trim() || nextName.trim() === currentName) return;
@@ -195,7 +195,7 @@ const userAvatarUrl = (avatarPath?: string | null) => {
 </script>
 
 <template>
-  <UModal :open="props.open" title="Ayarlar" @update:open="emit('update:open', $event)" :ui="{ content: 'rounded-3xl ring-0 w-96', overlay: 'backdrop-blur-sm bg-elevated/10' }">
+  <UModal :open="modelValue" @update:open="emit('update:modelValue', $event)" :ui="{ content: 'rounded-3xl ring-0 w-96', overlay: 'backdrop-blur-sm bg-elevated/10' }">
     <template #content>
       <div v-if="data" class="p-6 space-y-6">
         <div class="space-y-4">

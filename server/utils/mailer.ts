@@ -54,7 +54,7 @@ export const sendTicketAssignedEmail = (event: H3Event, payload: TicketMailPaylo
       </div>`;
 
   return resend.emails.send({
-    from: process.env.MAIL_FROM!,
+    from: `${fullName} <${process.env.MAIL_FROM!}>`,
     to: payload.to,
     subject: title,
     html: `<div style="${bodyStyle}">

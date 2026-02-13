@@ -71,10 +71,11 @@ export default defineEventHandler(async (event) => {
   });
   try {
     if (assignee.email) {
-      await sendTicketAssignedEmail({
+      await sendTicketAssignedEmail(event, {
         to: assignee.email,
-        firstName: assignee.first_name,
-        avatarPath: assignee.avatar_path,
+        firstName: me.first_name,
+        lastName: me.last_name,
+        avatarPath: me.avatar_path,
         ticket: {
           id: ticket.id,
           title: ticket.title,

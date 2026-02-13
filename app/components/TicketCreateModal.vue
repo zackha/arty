@@ -191,7 +191,13 @@ const create = async () => {
 </script>
 
 <template>
-  <UModal :open="modelValue" @update:open="emit('update:modelValue', $event)" :ui="{ content: 'rounded-xl ring-0', overlay: 'backdrop-blur-sm bg-elevated/10' }">
+  <UModal
+    :open="modelValue"
+    title="Yeni Talep Oluştur"
+    description="Yeni bir destek talebi oluşturun"
+    @update:open="emit('update:modelValue', $event)"
+    :ui="{ content: 'rounded-xl ring-0', overlay: 'backdrop-blur-sm bg-elevated/10' }"
+  >
     <template #content>
       <div>
         <div class="p-3 w-full flex gap-3 pb-0 flex-col">

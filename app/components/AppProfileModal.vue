@@ -247,7 +247,13 @@ const title = computed(() => {
 </script>
 
 <template>
-  <UModal :open="modelValue" @update:open="emit('update:modelValue', $event)" :ui="{ content: 'rounded-3xl ring-0 w-96', overlay: 'backdrop-blur-sm bg-elevated/10' }">
+  <UModal
+    :open="modelValue"
+    :title="title"
+    :description="`${form.firstName} ${form.lastName}`.trim() || 'Profil'"
+    @update:open="emit('update:modelValue', $event)"
+    :ui="{ content: 'rounded-3xl ring-0 w-96', overlay: 'backdrop-blur-sm bg-elevated/10' }"
+  >
     <template #content>
       <div class="p-6 space-y-6">
         <p class="font-semibold">{{ title }}</p>

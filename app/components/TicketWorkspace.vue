@@ -206,7 +206,9 @@ const filteredTickets = computed(() => {
 
             <div class="flex flex-col space-y-2 flex-1 min-w-0">
               <div class="flex items-start justify-between gap-2">
-                <span v-if="!t.__creating" class="line-clamp-2 min-w-0">{{ t.title }}</span>
+                <span v-if="!t.__creating" class="line-clamp-2 min-w-0">
+                  {{ t.title }} <span class="text-black/50">#{{ t.number }}</span>
+                </span>
                 <div v-else class="flex flex-1 flex-col gap-1">
                   <span class="h-3.5 w-full rounded bg-black/10 animate-pulse"></span>
                   <span class="h-3.5 w-1/2 rounded bg-black/10 animate-pulse"></span>

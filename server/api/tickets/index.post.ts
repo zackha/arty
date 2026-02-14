@@ -35,7 +35,7 @@ export default defineEventHandler(async (event) => {
       created_at: now,
       updated_at: now,
     })
-    .select("id, title, priority, status, assigned_to, description")
+    .select("id, number, title, priority, status, assigned_to, description")
     .single();
 
   if (tErr) throw bad(400, tErr.message);
@@ -72,7 +72,9 @@ export default defineEventHandler(async (event) => {
   try {
     if (assignee.email) {
       await sendTicketAssignedEmail(event, {
-        to: assignee.email,
+        to: [assignee.email],
+        cc: [],
+        bcc: [],
         firstName: me.first_name,
         lastName: me.last_name,
         avatarPath: me.avatar_path,

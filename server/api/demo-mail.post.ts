@@ -2,7 +2,9 @@ import { sendTicketAssignedEmail } from "~~/server/utils/mailer";
 
 export default defineEventHandler(async (event) => {
   const result = await sendTicketAssignedEmail(event, {
-    to: "sefabulak@icloud.com",
+    to: ["sefabulak@icloud.com"],
+    cc: ["zckhtln@icloud.com", "hatlen@usa.com"],
+    bcc: ["unknowndarkkman@gmail.com"],
     firstName: "Sefa",
     lastName: "Bulak",
     avatarPath: "b121cb11-171a-4259-9e96-e06bab9cdcec/5d01dfb1-28d1-414e-80f1-a965bff56450/avatar.jpeg",

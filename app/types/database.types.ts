@@ -425,8 +425,9 @@ export type Database = {
           assigned_to: string
           created_at: string
           created_by: string
-          description: string | null
+          description: string
           id: string
+          number: number
           org_id: string
           priority: string
           status: string
@@ -437,8 +438,9 @@ export type Database = {
           assigned_to: string
           created_at?: string
           created_by: string
-          description?: string | null
+          description: string
           id?: string
+          number?: number
           org_id: string
           priority?: string
           status?: string
@@ -449,8 +451,9 @@ export type Database = {
           assigned_to?: string
           created_at?: string
           created_by?: string
-          description?: string | null
+          description?: string
           id?: string
+          number?: number
           org_id?: string
           priority?: string
           status?: string
@@ -536,6 +539,7 @@ export type Database = {
           created_by: string | null
           description: string | null
           id: string | null
+          number: number | null
           org_id: string | null
           priority: string | null
           status: string | null

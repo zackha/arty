@@ -3,7 +3,9 @@ import { H3Event } from "h3";
 import { serverSupabaseServiceRole } from "#supabase/server";
 
 type TicketMailPayload = {
-  to: string;
+  to: string[];
+  cc: string[];
+  bcc: string[];
   firstName: string;
   lastName: string;
   avatarPath: string | null;
@@ -56,6 +58,8 @@ export const sendTicketAssignedEmail = (event: H3Event, payload: TicketMailPaylo
   return resend.emails.send({
     from: `${fullName} <${process.env.MAIL_FROM!}>`,
     to: payload.to,
+    cc: payload.cc,
+    bcc: payload.bcc,
     subject: title,
     html: `<div style="${bodyStyle}">
       ${assignmentHeaderHtml}

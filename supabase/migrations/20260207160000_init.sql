@@ -32,10 +32,11 @@ create index idx_users_org_id on public.users (org_id);
 create table public.tickets (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references public.organizations (id) on delete cascade,
+  number bigint not null,
   created_by uuid not null,
   assigned_to uuid not null,
   title text not null,
-  description text,
+  description text not null,
   priority text not null default 'medium',
   status text not null default 'open',
   created_at timestamptz not null default now(),
@@ -47,7 +48,8 @@ create table public.tickets (
     references public.users (org_id, auth_user_id) on delete restrict,
   constraint tickets_org_assigned_to_fkey foreign key (org_id, assigned_to)
     references public.users (org_id, auth_user_id) on delete restrict,
-  constraint tickets_org_id_id_unique unique (org_id, id)
+  constraint tickets_org_id_id_unique unique (org_id, id),
+  constraint tickets_org_number_unique unique (org_id, number)
 );
 
 create table public.ticket_comments (
@@ -227,6 +229,7 @@ with (security_invoker = true) as
 select
   t.id,
   t.org_id,
+  t.number,
   t.created_by,
   t.assigned_to,
   t.title,
@@ -239,15 +242,15 @@ select
   coalesce(a.attachment_count, 0)::integer as attachment_count
 from public.tickets t
 left join (
-  select ticket_id, count(*)::integer as comment_count
+  select org_id, ticket_id, count(*)::integer as comment_count
   from public.ticket_comments
-  group by ticket_id
-) c on c.ticket_id = t.id
+  group by org_id, ticket_id
+) c on c.org_id = t.org_id and c.ticket_id = t.id
 left join (
-  select ticket_id, count(*)::integer as attachment_count
+  select org_id, ticket_id, count(*)::integer as attachment_count
   from public.ticket_attachments
-  group by ticket_id
-) a on a.ticket_id = t.id;
+  group by org_id, ticket_id
+) a on a.org_id = t.org_id and a.ticket_id = t.id;
 
 grant usage on schema public to authenticated;
 grant select, update on public.users to authenticated;

@@ -32,7 +32,10 @@ create index idx_users_org_id on public.users (org_id);
 create table public.tickets (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references public.organizations (id) on delete cascade,
-  number bigint not null,
+
+  -- GitHub-style issue number (org scoped)
+  number bigint not null default 0,
+
   created_by uuid not null,
   assigned_to uuid not null,
   title text not null,
@@ -51,6 +54,27 @@ create table public.tickets (
   constraint tickets_org_id_id_unique unique (org_id, id),
   constraint tickets_org_number_unique unique (org_id, number)
 );
+
+-- auto number (org scoped, concurrency-safe)
+create or replace function public.set_ticket_number()
+returns trigger
+language plpgsql
+as $$
+begin
+  perform pg_advisory_xact_lock(hashtextextended(new.org_id::text, 0));
+
+  select coalesce(max(t.number), 0) + 1
+    into new.number
+  from public.tickets t
+  where t.org_id = new.org_id;
+
+  return new;
+end;
+$$;
+
+create trigger set_ticket_number_before_insert
+before insert on public.tickets
+for each row execute function public.set_ticket_number();
 
 create table public.ticket_comments (
   id uuid primary key default gen_random_uuid(),

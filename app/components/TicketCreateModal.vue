@@ -10,7 +10,7 @@ const emit = defineEmits<{
 
 // --- State ---
 const supabase = useSupabaseClient();
-const { tickets } = useTickets();
+const { tickets, createTicket } = useTickets();
 const { me, users: workspaceUsers, ensure } = useWorkspace();
 await ensure();
 const users = computed(() => workspaceUsers.value.filter((u: any) => u.auth_user_id !== me.value?.auth_user_id));
@@ -60,7 +60,6 @@ const assigneeAvatar = computed(() => assigneeItems.value.find((x: any) => x.val
 const MAX = 1024 * 1024;
 const tooBig = (f: File) => f.size > MAX;
 const hasTooBig = computed(() => files.value.some(tooBig));
-const safeName = (s: string) => s.replace(/[^\w.\-() ]+/g, "_");
 
 const onFiles = (e: Event) => {
   const input = e.target as HTMLInputElement;
@@ -84,24 +83,6 @@ const reset = () => {
   Object.assign(form, { description: "", priority: "medium", assignedTo: "" });
   files.value = [];
   fileInputKey.value += 1;
-};
-
-// --- Upload Logic ---
-type Uploaded = { path: string; name: string; size: number; mime?: string };
-
-const uploadFiles = async (ticketId: string, list: File[]): Promise<Uploaded[]> => {
-  if (!list.length) return [];
-  for (const f of list) if (f.size > MAX) throw new Error(`1MB üstü dosya: ${f.name}`);
-
-  const bucket = supabase.storage.from("ticket-attachments");
-  return Promise.all(
-    list.map(async (f) => {
-      const path = `tickets/${ticketId}/${crypto.randomUUID()}-${safeName(f.name)}`;
-      const { error } = await bucket.upload(path, f, { upsert: false, contentType: f.type || undefined });
-      if (error) throw new Error(error.message);
-      return { path, name: f.name, size: f.size, mime: f.type || undefined } satisfies Uploaded;
-    }),
-  );
 };
 
 // --- Submission Logic ---
@@ -148,42 +129,39 @@ const create = async () => {
   emit("update:modelValue", false);
 
   try {
-    const res = await $fetch<{ ok: true; id: string; title: string }>("/api/tickets", {
-      method: "POST",
-      body: payload,
+    const created = await createTicket({
+      ...payload,
+      files: list,
+      onCreated: (res) => {
+        tickets.value = [
+          {
+            id: res.id,
+            title: res.title,
+            number: res.number,
+            description: payload.description,
+            priority: payload.priority,
+            status: "open",
+            created_at: now,
+            updated_at: new Date().toISOString(),
+            created_by: me.value?.auth_user_id ?? me.value?.id ?? null,
+            assigned_to: payload.assignedTo,
+            created_by_user: me.value ?? null,
+            assigned_to_user: assigned,
+            comment_count: 0,
+            attachment_count: list.length,
+          },
+          ...tickets.value.filter((t) => t.id !== tempId && t.id !== res.id),
+        ];
+      },
     });
 
-    const uploaded = await uploadFiles(res.id, list);
-
-    if (uploaded.length) {
-      await $fetch(`/api/tickets/${res.id}/attachments`, {
-        method: "POST",
-        body: { attachments: uploaded },
-      });
-    }
-
-    tickets.value = [
-      {
-        id: res.id,
-        title: res.title,
-        description: payload.description,
-        priority: payload.priority,
-        status: "open",
-        created_at: now,
-        updated_at: new Date().toISOString(),
-        created_by: me.value?.auth_user_id ?? me.value?.id ?? null,
-        assigned_to: payload.assignedTo,
-        created_by_user: me.value ?? null,
-        assigned_to_user: assigned,
-        comment_count: 0,
-        attachment_count: uploaded.length,
-      },
-      ...tickets.value.filter((t) => t.id !== tempId && t.id !== res.id),
-    ];
+    tickets.value = tickets.value.map((t) => (t.id === created.id ? { ...t, attachment_count: created.uploadedCount } : t));
 
     reset();
   } catch (e: any) {
-    tickets.value = tickets.value.filter((t) => t.id !== tempId);
+    if (tickets.value.some((t) => t.id === tempId)) {
+      tickets.value = tickets.value.filter((t) => t.id !== tempId);
+    }
   } finally {
     isSubmitting.value = false;
   }

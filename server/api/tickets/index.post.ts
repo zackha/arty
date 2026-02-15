@@ -22,10 +22,17 @@ export default defineEventHandler(async (event) => {
   const title = await makeTicketTitle(b.description);
   const now = new Date().toISOString();
 
+  const { data: last, error: nErr } = await a.from("tickets").select("number").eq("org_id", me.org_id).order("number", { ascending: false }).limit(1).maybeSingle();
+
+  if (nErr) throw bad(400, nErr.message);
+
+  const number = (last?.number ?? 0) + 1;
+
   const { data: ticket, error: tErr } = await a
     .from("tickets")
     .insert({
       org_id: me.org_id,
+      number,
       created_by: uid,
       assigned_to: b.assignedTo,
       title,
@@ -80,6 +87,7 @@ export default defineEventHandler(async (event) => {
         avatarPath: me.avatar_path,
         ticket: {
           id: ticket.id,
+          number: ticket.number,
           title: ticket.title,
           priority: ticket.priority,
           status: ticket.status,
@@ -91,5 +99,5 @@ export default defineEventHandler(async (event) => {
     console.error("sendTicketAssignedEmail failed:", e);
   }
 
-  return { ok: true, id: ticket.id, title: ticket.title };
+  return { ok: true, id: ticket.id, title: ticket.title, number: ticket.number };
 });

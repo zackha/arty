@@ -11,6 +11,7 @@ type TicketMailPayload = {
   avatarPath: string | null;
   ticket: {
     id: string;
+    number: number;
     title: string;
     description: string | null;
     priority: string;
@@ -23,7 +24,7 @@ const resend = new Resend(process.env.RESEND_API_KEY!);
 export const sendTicketAssignedEmail = (event: H3Event, payload: TicketMailPayload) => {
   const ticketUrl = `${process.env.APP_URL}/?ticket=${payload.ticket.id}`;
   const fullName = `${payload.firstName} ${payload.lastName}`;
-  const title = payload.ticket.title;
+  const title = `${payload.ticket.title} #${payload.ticket.number}`;
   const description = (payload.ticket.description ?? "").replace(/^\s+/, "");
 
   const avatarUrl = payload.avatarPath ? serverSupabaseServiceRole(event).storage.from("user-avatars").getPublicUrl(payload.avatarPath).data.publicUrl : null;
@@ -45,14 +46,14 @@ export const sendTicketAssignedEmail = (event: H3Event, payload: TicketMailPaylo
           <td valign="middle" style="${headerStyle}">
             <strong style="font-weight:600;">${fullName}</strong>
             size bir talep atadı
-            <a href="${ticketUrl}" style="${linkStyle}">(${title})</a>
+            <a href="${ticketUrl}" style="${linkStyle}">(ticket#${payload.ticket.number})</a>
           </td>
         </tr>
       </table>`
     : `<div style="${headerStyle}">
         <strong style="font-weight:600;">${fullName}</strong>
         size bir talep atadı
-        <a href="${ticketUrl}" style="${linkStyle}">(${title})</a>
+        <a href="${ticketUrl}" style="${linkStyle}">(ticket#${payload.ticket.number})</a>
       </div>`;
 
   return resend.emails.send({

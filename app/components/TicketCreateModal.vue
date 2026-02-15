@@ -10,7 +10,7 @@ const emit = defineEmits<{
 
 // --- State ---
 const supabase = useSupabaseClient();
-const { tickets, createTicket } = useTickets();
+const { tickets, createTicket, uploadTicketAttachments } = useTickets();
 const { me, users: workspaceUsers, ensure } = useWorkspace();
 await ensure();
 const users = computed(() => workspaceUsers.value.filter((u: any) => u.auth_user_id !== me.value?.auth_user_id));
@@ -128,43 +128,40 @@ const create = async () => {
 
   emit("update:modelValue", false);
 
-  try {
-    const created = await createTicket({
-      ...payload,
-      files: list,
-      onCreated: (res) => {
-        tickets.value = [
-          {
-            id: res.id,
-            title: res.title,
-            number: res.number,
-            description: payload.description,
-            priority: payload.priority,
-            status: "open",
-            created_at: now,
-            updated_at: new Date().toISOString(),
-            created_by: me.value?.auth_user_id ?? me.value?.id ?? null,
-            assigned_to: payload.assignedTo,
-            created_by_user: me.value ?? null,
-            assigned_to_user: assigned,
-            comment_count: 0,
-            attachment_count: list.length,
-          },
-          ...tickets.value.filter((t) => t.id !== tempId && t.id !== res.id),
-        ];
-      },
+  await createTicket(payload)
+    .then(async (created) => {
+      tickets.value = [
+        {
+          id: created.id,
+          title: created.title,
+          number: created.number,
+          description: payload.description,
+          priority: payload.priority,
+          status: "open",
+          created_at: now,
+          updated_at: new Date().toISOString(),
+          created_by: me.value?.auth_user_id ?? me.value?.id ?? null,
+          assigned_to: payload.assignedTo,
+          created_by_user: me.value ?? null,
+          assigned_to_user: assigned,
+          comment_count: 0,
+          attachment_count: list.length,
+        },
+        ...tickets.value.filter((t) => t.id !== tempId && t.id !== created.id),
+      ];
+
+      const uploaded = await uploadTicketAttachments(created.id, list);
+      tickets.value = tickets.value.map((t) => (t.id === created.id ? { ...t, attachment_count: uploaded.length } : t));
+      reset();
+    })
+    .catch(() => {
+      if (tickets.value.some((t) => t.id === tempId)) {
+        tickets.value = tickets.value.filter((t) => t.id !== tempId);
+      }
+    })
+    .finally(() => {
+      isSubmitting.value = false;
     });
-
-    tickets.value = tickets.value.map((t) => (t.id === created.id ? { ...t, attachment_count: created.uploadedCount } : t));
-
-    reset();
-  } catch (e: any) {
-    if (tickets.value.some((t) => t.id === tempId)) {
-      tickets.value = tickets.value.filter((t) => t.id !== tempId);
-    }
-  } finally {
-    isSubmitting.value = false;
-  }
 };
 </script>
 

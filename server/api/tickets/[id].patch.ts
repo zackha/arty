@@ -110,7 +110,7 @@ export default defineEventHandler(async (event) => {
           };
 
           if (statusChanged) {
-            await sendTicketStatusUpdatedEmail(event, {
+            await sendTicketStatusUpdatedEmail({
               ...ticketPayload,
               statusFrom: old.status,
               statusTo: b.status!,
@@ -118,7 +118,7 @@ export default defineEventHandler(async (event) => {
           }
 
           if (priorityChanged) {
-            await sendTicketPriorityUpdatedEmail(event, {
+            await sendTicketPriorityUpdatedEmail({
               ...ticketPayload,
               priorityFrom: old.priority,
               priorityTo: b.priority!,

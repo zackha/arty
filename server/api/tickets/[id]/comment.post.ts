@@ -1,4 +1,5 @@
 import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
+import { sendTicketCommentEmail } from "~~/server/utils/mailer";
 import { CreateTicketCommentSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {
@@ -9,10 +10,24 @@ export default defineEventHandler(async (event) => {
 
   const id = event.context.params?.id as string;
 
-  const { data: ticket, error: tErr } = await a.from("tickets").select("id, created_by, assigned_to").eq("org_id", me.org_id).eq("id", id).maybeSingle();
+  const { data: ticket, error: tErr } = await a
+    .from("tickets")
+    .select("id, number, title, description, priority, status, created_by, assigned_to")
+    .eq("org_id", me.org_id)
+    .eq("id", id)
+    .maybeSingle();
 
   if (tErr) throw bad(400, tErr.message);
   if (!ticket) throw bad(404, "Ticket not found");
+
+  const { data: assignee, error: assErr } = await a
+    .from("users")
+    .select("email")
+    .eq("org_id", me.org_id)
+    .eq("auth_user_id", ticket.assigned_to)
+    .maybeSingle();
+
+  if (assErr) throw bad(400, assErr.message);
 
   // const isMember = ticket.created_by === uid || ticket.assigned_to === uid;
   // if (!isMember) throw bad(403, "Forbidden");
@@ -57,6 +72,30 @@ export default defineEventHandler(async (event) => {
   });
 
   await a.from("tickets").update({ updated_at: new Date().toISOString() }).eq("org_id", me.org_id).eq("id", id);
+
+  try {
+    if (assignee?.email) {
+      await sendTicketCommentEmail(event, {
+        to: [assignee.email],
+        cc: [],
+        bcc: [],
+        firstName: me.first_name,
+        lastName: me.last_name,
+        avatarPath: me.avatar_path,
+        ticket: {
+          id: ticket.id,
+          number: ticket.number,
+          title: ticket.title,
+          priority: ticket.priority,
+          status: ticket.status,
+          description: ticket.description,
+        },
+        comment: b.body,
+      });
+    }
+  } catch (e) {
+    console.error("sendTicketCommentEmail failed:", e);
+  }
 
   return { ok: true, commentId: c.id };
 });

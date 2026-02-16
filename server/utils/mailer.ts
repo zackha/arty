@@ -34,6 +34,8 @@ type TicketPriorityUpdatedMailPayload = TicketMailPayload & {
 };
 
 const resend = new Resend(process.env.RESEND_API_KEY!);
+const STATUS_LABEL_TR: Record<string, string> = { open: "Açık", in_progress: "İşleniyor", resolved: "Tamamlandı", closed: "Kapandı" };
+const PRIORITY_LABEL_TR: Record<string, string> = { low: "Düşük", medium: "Normal", high: "Yüksek", urgent: "Acil" };
 
 export const sendTicketAssignedEmail = (event: H3Event, payload: TicketMailPayload) => {
   const ticketUrl = `${process.env.APP_URL}/?ticket=${payload.ticket.id}`;
@@ -149,6 +151,7 @@ export const sendTicketStatusUpdatedEmail = (payload: TicketStatusUpdatedMailPay
   const ticketUrl = `${process.env.APP_URL}/?ticket=${payload.ticket.id}`;
   const fullName = `${payload.firstName} ${payload.lastName}`;
   const title = `${payload.ticket.title} #${payload.ticket.number}`;
+  const statusToLabel = STATUS_LABEL_TR[payload.statusTo] ?? payload.statusTo;
   const baseFont = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
   const bodyStyle = `${baseFont}font-size:14px;line-height:1.5;color:#111;-webkit-text-size-adjust:100%;`;
   const linkStyle = "color:#0969da;text-decoration:none;";
@@ -160,7 +163,7 @@ export const sendTicketStatusUpdatedEmail = (payload: TicketStatusUpdatedMailPay
     subject: `Re: ${title}`,
     html: `<div style="${bodyStyle}">
       <div style="margin-top:12px;white-space:pre-line;word-break:break-word;">
-        <a href="${ticketUrl}" style="${linkStyle}">(ticket#${payload.ticket.number})</a> ${payload.statusTo} olarak güncellendi.
+        <a href="${ticketUrl}" style="${linkStyle}">(ticket#${payload.ticket.number})</a> ${statusToLabel} olarak güncellendi.
       </div>
 
       <div style="margin-top:12px;font-size:12px;line-height:1.5;color:#666;">
@@ -176,6 +179,7 @@ export const sendTicketPriorityUpdatedEmail = (payload: TicketPriorityUpdatedMai
   const ticketUrl = `${process.env.APP_URL}/?ticket=${payload.ticket.id}`;
   const fullName = `${payload.firstName} ${payload.lastName}`;
   const title = `${payload.ticket.title} #${payload.ticket.number}`;
+  const priorityToLabel = PRIORITY_LABEL_TR[payload.priorityTo] ?? payload.priorityTo;
   const baseFont = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
   const bodyStyle = `${baseFont}font-size:14px;line-height:1.5;color:#111;-webkit-text-size-adjust:100%;`;
   const linkStyle = "color:#0969da;text-decoration:none;";
@@ -188,7 +192,7 @@ export const sendTicketPriorityUpdatedEmail = (payload: TicketPriorityUpdatedMai
     subject: `Re: ${title}`,
     html: `<div style="${bodyStyle}">
       <div style="margin-top:12px;white-space:pre-line;word-break:break-word;">
-        <a href="${ticketUrl}" style="${linkStyle}">(ticket#${payload.ticket.number})</a> ${payload.priorityTo} olarak güncellendi.
+        <a href="${ticketUrl}" style="${linkStyle}">(ticket#${payload.ticket.number})</a> ${priorityToLabel} olarak güncellendi.
       </div>
 
       <div style="margin-top:12px;font-size:12px;line-height:1.5;color:#666;">

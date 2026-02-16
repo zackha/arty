@@ -1,4 +1,5 @@
 import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
+import { sendTicketPriorityUpdatedEmail, sendTicketStatusUpdatedEmail } from "~~/server/utils/mailer";
 import { UpdateTicketSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {
@@ -11,7 +12,7 @@ export default defineEventHandler(async (event) => {
 
   const { data: old, error: tErr } = await a
     .from("tickets")
-    .select("id, title, description, priority, status, created_by, assigned_to")
+    .select("id, number, title, description, priority, status, created_by, assigned_to")
     .eq("org_id", me.org_id)
     .eq("id", id)
     .maybeSingle();
@@ -78,6 +79,56 @@ export default defineEventHandler(async (event) => {
         payload: e.payload,
       })),
     );
+  }
+
+  const priorityChanged = b.priority !== undefined && b.priority !== old.priority;
+  const statusChanged = b.status !== undefined && b.status !== old.status;
+
+  if (priorityChanged || statusChanged) {
+    const assigneeId = b.assignedTo ?? old.assigned_to;
+
+    if (assigneeId) {
+      try {
+        const { data: assignee } = await a.from("users").select("email").eq("org_id", me.org_id).eq("auth_user_id", assigneeId).maybeSingle();
+
+        if (assignee?.email) {
+          const ticketPayload = {
+            to: [assignee.email],
+            cc: [],
+            bcc: [],
+            firstName: me.first_name,
+            lastName: me.last_name,
+            avatarPath: me.avatar_path,
+            ticket: {
+              id: old.id,
+              number: old.number,
+              title: b.title ?? old.title,
+              priority: b.priority ?? old.priority,
+              status: b.status ?? old.status,
+              description: b.description !== undefined ? (b.description ?? null) : old.description,
+            },
+          };
+
+          if (statusChanged) {
+            await sendTicketStatusUpdatedEmail(event, {
+              ...ticketPayload,
+              statusFrom: old.status,
+              statusTo: b.status!,
+            });
+          }
+
+          if (priorityChanged) {
+            await sendTicketPriorityUpdatedEmail(event, {
+              ...ticketPayload,
+              priorityFrom: old.priority,
+              priorityTo: b.priority!,
+            });
+          }
+        }
+      } catch (e) {
+        console.error("sendTicketStatus/PriorityUpdatedEmail failed:", e);
+      }
+    }
   }
 
   return { ok: true };

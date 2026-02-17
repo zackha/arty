@@ -47,8 +47,8 @@ export const sendTicketAssignedEmail = (event: H3Event, payload: TicketMailPaylo
 
   const baseFont = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
 
-  const headerStyle = `${baseFont}font-size:14px;line-height:1.5;color:#111;`;
-  const bodyStyle = `${baseFont}font-size:14px;line-height:1.5;color:#111;-webkit-text-size-adjust:100%;`;
+  const headerStyle = `${baseFont}font-size:12px;line-height:1.5;color:#111;`;
+  const bodyStyle = `${baseFont}font-size:12px;line-height:1.5;color:#111;-webkit-text-size-adjust:100%;`;
 
   const linkStyle = "color:#0969da;text-decoration:none;";
 
@@ -102,8 +102,8 @@ export const sendTicketCommentEmail = (event: H3Event, payload: TicketCommentMai
 
   const baseFont = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
 
-  const headerStyle = `${baseFont}font-size:14px;line-height:1.5;color:#111;`;
-  const bodyStyle = `${baseFont}font-size:14px;line-height:1.5;color:#111;-webkit-text-size-adjust:100%;`;
+  const headerStyle = `${baseFont}font-size:12px;line-height:1.5;color:#111;`;
+  const bodyStyle = `${baseFont}font-size:12px;line-height:1.5;color:#111;-webkit-text-size-adjust:100%;`;
 
   const linkStyle = "color:#0969da;text-decoration:none;";
 
@@ -153,7 +153,7 @@ export const sendTicketStatusUpdatedEmail = (payload: TicketStatusUpdatedMailPay
   const title = `${payload.ticket.title} #${payload.ticket.number}`;
   const statusToLabel = STATUS_LABEL_TR[payload.statusTo] ?? payload.statusTo;
   const baseFont = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
-  const bodyStyle = `${baseFont}font-size:14px;line-height:1.5;color:#111;-webkit-text-size-adjust:100%;`;
+  const bodyStyle = `${baseFont}font-size:12px;line-height:1.5;color:#111;-webkit-text-size-adjust:100%;`;
   const linkStyle = "color:#0969da;text-decoration:none;";
   return resend.emails.send({
     from: `${fullName} <${process.env.MAIL_FROM!}>`,
@@ -162,14 +162,12 @@ export const sendTicketStatusUpdatedEmail = (payload: TicketStatusUpdatedMailPay
     bcc: payload.bcc,
     subject: `Re: ${title}`,
     html: `<div style="${bodyStyle}">
-      <div style="margin-top:12px;white-space:pre-line;word-break:break-word;">
-        <a href="${ticketUrl}" style="${linkStyle}">(ticket#${payload.ticket.number})</a> ${statusToLabel} olarak güncellendi.
-      </div>
+      <a href="${ticketUrl}" style="${linkStyle}">(ticket#${payload.ticket.number})</a> Talep durumu <strong>${statusToLabel}</strong> olarak güncellendi.
 
       <div style="margin-top:12px;font-size:12px;line-height:1.5;color:#666;">
         —<br>
         Bu e-postayı <a href="${ticketUrl}" style="${linkStyle}">Raysdesk</a> üzerinden görüntüleyebilirsiniz.<br>
-        Bu bildirimi, size atanmış bu talebin durumu veya önceliği güncellendiği için alıyorsunuz.
+        Bu bildirimi, size atanmış bu talebin durumu güncellendiği için alıyorsunuz.
       </div>
     </div>`,
   });
@@ -181,7 +179,7 @@ export const sendTicketPriorityUpdatedEmail = (payload: TicketPriorityUpdatedMai
   const title = `${payload.ticket.title} #${payload.ticket.number}`;
   const priorityToLabel = PRIORITY_LABEL_TR[payload.priorityTo] ?? payload.priorityTo;
   const baseFont = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
-  const bodyStyle = `${baseFont}font-size:14px;line-height:1.5;color:#111;-webkit-text-size-adjust:100%;`;
+  const bodyStyle = `${baseFont}font-size:12px;line-height:1.5;color:#111;-webkit-text-size-adjust:100%;`;
   const linkStyle = "color:#0969da;text-decoration:none;";
 
   return resend.emails.send({
@@ -191,14 +189,12 @@ export const sendTicketPriorityUpdatedEmail = (payload: TicketPriorityUpdatedMai
     bcc: payload.bcc,
     subject: `Re: ${title}`,
     html: `<div style="${bodyStyle}">
-      <div style="margin-top:12px;white-space:pre-line;word-break:break-word;">
-        <a href="${ticketUrl}" style="${linkStyle}">(ticket#${payload.ticket.number})</a> ${priorityToLabel} olarak güncellendi.
-      </div>
+      <a href="${ticketUrl}" style="${linkStyle}">(ticket#${payload.ticket.number})</a> Talep önceliği <strong>${priorityToLabel}</strong> olarak güncellendi.
 
       <div style="margin-top:12px;font-size:12px;line-height:1.5;color:#666;">
         —<br>
         Bu e-postayı <a href="${ticketUrl}" style="${linkStyle}">Raysdesk</a> üzerinden görüntüleyebilirsiniz.<br>
-        Bu bildirimi, size atanmış bu talebin durumu veya önceliği güncellendiği için alıyorsunuz.
+        Bu bildirimi, size atanmış bu talebin önceliği güncellendiği için alıyorsunuz.
       </div>
     </div>`,
   });

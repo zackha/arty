@@ -271,8 +271,6 @@ const sendMessageTo = (user: DepartmentUser, departmentName: string) => {
         </div>
       </div>
     </div>
-
-    <DemoMailer />
     <UPopover :content="{ side: 'top', align: 'start' }" :ui="{ content: 'rounded-xl ring-0 shadow-lg border border-black/15 bg-white' }">
       <button
         type="button"

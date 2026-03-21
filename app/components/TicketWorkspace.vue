@@ -35,6 +35,9 @@ const selectTicket = (id: string | number) => {
   router.replace({ query: { ...route.query, ticket: next } });
 };
 
+const ticketCreateOpen = useState<boolean>("ticket-create-open", () => false);
+const openTicketModal = () => (ticketCreateOpen.value = true);
+
 /* ---------------- helpers ---------------- */
 const PRIORITY_LABEL: Record<Priority, string> = { low: "Düşük", medium: "Normal", high: "Yüksek", urgent: "Acil" };
 const PRIORITY_ORDER: Priority[] = ["low", "medium", "high", "urgent"];
@@ -131,11 +134,18 @@ const filteredTickets = computed(() => {
                 <UButton color="neutral" variant="link" size="xs" icon="i-akar-icons-x-small" aria-label="Clear input" @click="q = ''" />
               </template>
             </UInput>
+            <button
+              type="button"
+              class="size-7 shrink-0 rounded-full inline-flex items-center justify-center text-black/30 hover:bg-emerald-600 hover:text-white cursor-pointer transition"
+              @click="openTicketModal"
+            >
+              <UIcon name="i-akar-icons-circle-plus" class="size-4" />
+            </button>
             <div class="relative">
               <UPopover :content="{ side: 'bottom', align: 'end', sideOffset: 6 }">
                 <button
                   type="button"
-                  class="border border-black/15 size-7 shrink-0 rounded-full inline-flex items-center justify-center text-black/30 hover:bg-emerald-600 hover:text-white cursor-pointer transition"
+                  class="size-7 shrink-0 rounded-full inline-flex items-center justify-center text-black/30 hover:bg-emerald-600 hover:text-white cursor-pointer transition"
                   :class="hasFilters ? 'bg-emerald-600 text-white' : ''"
                 >
                   <UIcon name="i-akar-icons-settings-horizontal" class="size-4" />

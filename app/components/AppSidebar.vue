@@ -28,7 +28,7 @@ const myAvatarUrl = computed(() => {
   return supabase.storage.from("user-avatars").getPublicUrl(p).data.publicUrl;
 });
 
-const ticketCreateOpen = ref(false);
+const ticketCreateOpen = useState<boolean>("ticket-create-open", () => false);
 const openTicketModal = () => (ticketCreateOpen.value = true);
 
 const settingsOpen = ref(false);
@@ -130,14 +130,6 @@ const sendMessageTo = (user: DepartmentUser, departmentName: string) => {
       </button>
 
       <div class="space-y-2">
-        <button
-          type="button"
-          class="flex cursor-pointer mb-3 shadow hover:shadow-emerald-600/30 w-full bg-white items-center gap-2 p-1.5 hover:bg-emerald-600 hover:text-white rounded-lg transition text-left"
-          @click="openTicketModal"
-        >
-          <UIcon name="i-akar-icons-circle-plus" class="size-3" />
-          <span class="mt-0.5">Yeni Talep</span>
-        </button>
         <button
           type="button"
           class="flex w-full cursor-pointer items-center gap-2 p-1.5 hover:bg-zinc-800/10 rounded-lg transition text-left"

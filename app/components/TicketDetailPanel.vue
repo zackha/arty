@@ -570,7 +570,7 @@ const deleteTicket = () => {
 </script>
 
 <template>
-  <main class="flex-1 overflow-auto bg-black/5 bg-[radial-gradient(#00000014_1px,transparent_1px)] bg-size-[12px_12px]">
+  <main class="flex-1 overflow-auto bg-desert-storm-50 bg-[radial-gradient(#e0e0e0_1px,transparent_1px)] bg-size-[12px_12px]">
     <Transition name="page" mode="out-in">
       <div v-if="pending" key="loading" class="h-full flex items-center justify-center">Yükleniyor...</div>
       <div v-else-if="!ticket" key="empty" class="h-full flex items-center justify-center">Talep seçin</div>
@@ -644,7 +644,7 @@ const deleteTicket = () => {
                   size="xs"
                   class="mt-2 border border-black/10"
                 />
-                <div class="flex-1 border border-black/15 bg-zinc-50/40 rounded-lg overflow-auto">
+                <div class="flex-1 border border-black/15 bg-white rounded-lg overflow-auto">
                   <header class="bg-black/5 px-3 py-2 flex border-b border-black/10 items-center justify-between gap-2">
                     <p class="space-x-2">
                       <span class="font-semibold">{{ ticket.created_by_user?.first_name }} {{ ticket.created_by_user?.last_name }}</span>
@@ -693,7 +693,7 @@ const deleteTicket = () => {
                       class="mt-2 border border-black/10"
                     />
 
-                    <div class="flex-1 rounded-lg bg-zinc-50/40 border border-black/15 overflow-auto">
+                    <div class="flex-1 rounded-lg bg-white border border-black/15 overflow-auto">
                       <header class="bg-black/5 px-3 py-2 flex border-b border-black/10 items-center justify-between gap-2">
                         <p class="space-x-2">
                           <span class="font-semibold">{{ ticket.user_map?.[item.actor_id]?.first_name }} {{ ticket.user_map?.[item.actor_id]?.last_name }}</span>
@@ -844,7 +844,7 @@ const deleteTicket = () => {
               <div class="flex-1 flex flex-col space-y-2 pt-3.5">
                 <p class="font-semibold">Yorum yaz</p>
 
-                <div class="border border-black/15 p-3 rounded-lg bg-zinc-50/40 overflow-auto">
+                <div class="border border-black/15 p-3 rounded-lg bg-white overflow-auto">
                   <UTextarea
                     v-model="comment"
                     placeholder="ek bilgi, güncelleme veya not paylaşın..."

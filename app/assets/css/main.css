@@ -5,10 +5,36 @@
 
 @theme {
   --font-courier-prime: "Courier Prime", monospace;
+
+  --color-desert-storm-50: #f7f5f3;
+  --color-desert-storm-75: #f6f1eb;
+  --color-desert-storm-100: #eeeae6;
+  --color-desert-storm-150: #e4d9d1;
+  --color-desert-storm-200: #dcd4cc;
+  --color-desert-storm-300: #c6b7ab;
+  --color-desert-storm-400: #af9788;
+  --color-desert-storm-500: #9e8171;
+  --color-desert-storm-600: #917265;
+  --color-desert-storm-700: #795d55;
+  --color-desert-storm-800: #644d48;
+  --color-desert-storm-900: #52403c;
+  --color-desert-storm-950: #2b211f;
+
+  --color-snowy-mint-50: #f2feef;
+  --color-snowy-mint-100: #d9fdd3;
+  --color-snowy-mint-200: #c1fab8;
+  --color-snowy-mint-300: #90f382;
+  --color-snowy-mint-400: #57e444;
+  --color-snowy-mint-500: #30cc1b;
+  --color-snowy-mint-600: #22a910;
+  --color-snowy-mint-700: #1d8510;
+  --color-snowy-mint-800: #1c6813;
+  --color-snowy-mint-900: #175611;
+  --color-snowy-mint-950: #063003;
 }
 
 body {
-  @apply font-courier-prime text-xs text-zinc-900 bg-black/10;
+  @apply font-courier-prime text-xs text-zinc-900 bg-desert-storm-50;
 }
 
 *::-webkit-scrollbar {

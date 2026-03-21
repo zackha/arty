@@ -877,12 +877,12 @@ onBeforeUnmount(async () => {
     </aside>
 
     <!-- RIGHT: Chat -->
-    <main class="flex-1 min-w-0 min-h-0 flex flex-col bg-black/5 bg-[radial-gradient(#00000014_1px,transparent_1px)] bg-size-[12px_12px]">
+    <main class="flex-1 min-w-0 min-h-0 flex flex-col bg-desert-storm-75 bg-[radial-gradient(var(--color-desert-storm-150)_1px,transparent_1px)] bg-size-[12px_12px]">
       <div v-if="!activeId && !draft" class="flex-1 flex items-center justify-center text-gray-400">rA9 Chat</div>
 
       <template v-else>
         <!-- Header -->
-        <header class="px-3 py-2 border-b border-black/10 flex items-center justify-between gap-3 bg-[#e6e6e6]">
+        <header class="px-3 py-2 border-b border-black/10 flex items-center justify-between gap-3 bg-white">
           <div class="min-w-0 flex items-center gap-3">
             <UAvatarGroup v-if="headerGroupAvatars.length" size="sm" class="shrink-0">
               <UAvatar v-for="u in headerGroupAvatars" :key="u.auth_user_id" :src="avatarUrl(u.avatar_path)" :alt="fullName(u)" />
@@ -921,7 +921,7 @@ onBeforeUnmount(async () => {
                 <div class="max-w-[78%]">
                   <div
                     class="group relative shadow-sm backdrop-blur-2xl rounded-lg px-3 py-2"
-                    :class="it.msg.author_id === me?.auth_user_id ? 'bg-green-200 rounded-br-sm' : 'bg-white rounded-bl-sm'"
+                    :class="it.msg.author_id === me?.auth_user_id ? 'bg-snowy-mint-100 rounded-br-sm' : 'bg-white rounded-bl-sm'"
                   >
                     <div v-if="activeThread?.type === 'group' && it.msg.author_id !== me?.auth_user_id" class="font-bold text-[11px] text-black/30">
                       ~{{ nameOf(it.msg.author_id) }}

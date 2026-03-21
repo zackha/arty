@@ -118,13 +118,62 @@ const filteredTickets = computed(() => {
     <div v-else class="flex h-full w-full">
       <!-- LEFT -->
       <aside class="w-80 flex flex-col border-r overflow-auto border-black/15">
-        <div class="p-3 space-y-3 flex flex-col">
+        <div class="p-3 flex flex-col">
           <!-- Top Bar -->
-          <div class="flex space-x-2">
+          <div class="flex space-x-2 mb-3 items-center justify-between">
+            <div class="">Gelen Kutusu</div>
+            <div class="flex space-x-2">
+              <button
+                type="button"
+                class="size-5 shrink-0 rounded-full inline-flex items-center justify-center hover:bg-emerald-600 hover:text-white cursor-pointer transition"
+                @click="openTicketModal"
+              >
+                <UIcon name="i-akar-icons-circle-plus" class="size-3" />
+              </button>
+              <div class="relative">
+                <UPopover :content="{ side: 'bottom', align: 'end', sideOffset: 6 }">
+                  <button
+                    type="button"
+                    class="size-5 shrink-0 rounded-full inline-flex items-center justify-center hover:bg-emerald-600 hover:text-white cursor-pointer transition"
+                    :class="hasFilters ? 'bg-emerald-600 text-white' : ''"
+                  >
+                    <UIcon name="i-akar-icons-more-vertical" class="size-3" />
+                  </button>
+
+                  <template #content>
+                    <div class="min-w-44 space-y-2 p-2">
+                      <div class="flex items-center justify-between px-1">
+                        <span class="text-[10px] uppercase tracking-wide text-black/40">Öncelik</span>
+                        <select v-model="pr" class="text-[11px] border border-black/10 rounded px-1.5 py-0.5">
+                          <option value="">Hepsi</option>
+                          <option v-for="p in priorities" :key="p" :value="p">{{ labelPriority(p) }}</option>
+                        </select>
+                      </div>
+
+                      <label class="flex items-center justify-between px-2 py-1 cursor-pointer">
+                        <span class="text-[11px]">Benim taleplerim</span>
+                        <USwitch v-model="mineOnly" size="xs" />
+                      </label>
+                    </div>
+                  </template>
+                </UPopover>
+
+                <button
+                  v-if="hasFilters"
+                  type="button"
+                  class="absolute -right-1 -top-1 inline-flex items-center justify-center rounded-full text-red-600 bg-white hover:text-red-400"
+                  @click="clearFilters"
+                >
+                  <UIcon name="i-akar-icons-circle-x-fill" class="size-3" />
+                </button>
+              </div>
+            </div>
+          </div>
+          <div class="space-y-3">
             <UInput
               v-model="q"
               placeholder="Talep ara…"
-              class="border border-black/15 w-full rounded-full"
+              class="bg-black/5 w-full rounded-full"
               :ui="{ trailing: 'pe-1', leadingIcon: 'size-3', base: 'mt-0.5 py-1' }"
               icon="i-akar-icons-search"
               size="sm"
@@ -134,69 +183,24 @@ const filteredTickets = computed(() => {
                 <UButton color="neutral" variant="link" size="xs" icon="i-akar-icons-x-small" aria-label="Clear input" @click="q = ''" />
               </template>
             </UInput>
-            <button
-              type="button"
-              class="size-7 shrink-0 rounded-full inline-flex items-center justify-center text-black/30 hover:bg-emerald-600 hover:text-white cursor-pointer transition"
-              @click="openTicketModal"
-            >
-              <UIcon name="i-akar-icons-circle-plus" class="size-4" />
-            </button>
-            <div class="relative">
-              <UPopover :content="{ side: 'bottom', align: 'end', sideOffset: 6 }">
-                <button
-                  type="button"
-                  class="size-7 shrink-0 rounded-full inline-flex items-center justify-center text-black/30 hover:bg-emerald-600 hover:text-white cursor-pointer transition"
-                  :class="hasFilters ? 'bg-emerald-600 text-white' : ''"
-                >
-                  <UIcon name="i-akar-icons-settings-horizontal" class="size-4" />
-                </button>
-
-                <template #content>
-                  <div class="min-w-44 space-y-2 p-2">
-                    <div class="flex items-center justify-between px-1">
-                      <span class="text-[10px] uppercase tracking-wide text-black/40">Öncelik</span>
-                      <select v-model="pr" class="text-[11px] border border-black/10 rounded px-1.5 py-0.5">
-                        <option value="">Hepsi</option>
-                        <option v-for="p in priorities" :key="p" :value="p">{{ labelPriority(p) }}</option>
-                      </select>
-                    </div>
-
-                    <label class="flex items-center justify-between px-2 py-1 cursor-pointer">
-                      <span class="text-[11px]">Benim taleplerim</span>
-                      <USwitch v-model="mineOnly" size="xs" />
-                    </label>
-                  </div>
-                </template>
-              </UPopover>
-
+            <div class="flex space-x-2">
+              <!--Tabs-->
               <button
-                v-if="hasFilters"
+                v-for="x in tabs"
+                :key="x.k"
                 type="button"
-                class="absolute -right-1 -top-1 inline-flex items-center justify-center rounded-full text-red-600 bg-white hover:text-red-400"
-                @click="clearFilters"
+                class="status-tab px-1.5 py-1.25 border border-black/5 rounded-full inline-flex items-center justify-center cursor-pointer duration-200"
+                :class="`${tabBg(x.k)} ${tab === x.k ? 'is-active' : ''}`"
+                @click="tab = tab === x.k ? null : x.k"
               >
-                <UIcon name="i-akar-icons-circle-x-fill" class="size-3" />
+                <span class="inline-flex items-center text-white">
+                  <UIcon :name="tabIcon(x.k)" class="size-3.5" />
+                  <span class="tab-label"
+                    ><span class="px-1.25 pr-0.5 flex relative top-px">{{ x.label }}</span></span
+                  >
+                </span>
               </button>
             </div>
-          </div>
-
-          <div class="flex space-x-2">
-            <!--Tabs-->
-            <button
-              v-for="x in tabs"
-              :key="x.k"
-              type="button"
-              class="status-tab px-1.5 py-1.25 border border-black/5 rounded-full inline-flex items-center justify-center cursor-pointer duration-200"
-              :class="`${tabBg(x.k)} ${tab === x.k ? 'is-active' : ''}`"
-              @click="tab = tab === x.k ? null : x.k"
-            >
-              <span class="inline-flex items-center text-white">
-                <UIcon :name="tabIcon(x.k)" class="size-3.5" />
-                <span class="tab-label"
-                  ><span class="px-1.25 pr-0.5 flex relative top-px">{{ x.label }}</span></span
-                >
-              </span>
-            </button>
           </div>
         </div>
 

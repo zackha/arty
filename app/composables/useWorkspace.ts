@@ -1,68 +1,3 @@
-type Role = "staff" | "manager";
-
-type WorkspaceOrganization = {
-  id?: string;
-  name?: string;
-  logo_path?: string | null;
-  created_at?: string;
-};
-
-type WorkspaceUser = {
-  auth_user_id: string;
-  id?: string;
-  first_name?: string;
-  last_name?: string;
-  email?: string;
-  role?: Role;
-  org_id?: string;
-  avatar_path?: string | null;
-  description?: string | null;
-  created_at?: string;
-};
-
-type WorkspaceMe = WorkspaceUser & {
-  organization?: WorkspaceOrganization | null;
-};
-
-type OrgPayload = {
-  organization: WorkspaceOrganization | null;
-  users: WorkspaceUser[];
-};
-
-type UpdateMeInput = {
-  firstName: string;
-  lastName: string;
-  avatarPath?: string;
-  description?: string;
-};
-
-type UpdateOrganizationInput = {
-  name: string;
-  logoPath?: string;
-};
-
-type CreateOrgUserInput = {
-  firstName: string;
-  lastName: string;
-  email: string;
-  description?: string;
-  role?: Role;
-};
-
-type CreateOrgUserResult = {
-  ok: boolean;
-  userId: string;
-};
-
-type UpdateOrgUserInput = {
-  firstName: string;
-  lastName: string;
-  email: string;
-  role: Role;
-  avatarPath?: string;
-  description?: string;
-};
-
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const statusOf = (error: any) => Number(error?.statusCode ?? error?.status ?? error?.response?.status ?? 0);
 
@@ -94,16 +29,16 @@ export const useWorkspace = () => {
     users.value[index] = { ...current, ...patch };
   };
 
-  const applyWorkspace = (meData: WorkspaceMe, orgData: OrgPayload) => {
+  const applyWorkspace = (meData: WorkspaceMe, orgData: WorkspaceOrgPayload) => {
     me.value = meData;
     organization.value = orgData.organization ?? meData.organization ?? null;
     users.value = orgData.users ?? [];
   };
 
-  const readWorkspace = () => Promise.all([apiFetch<WorkspaceMe>("/api/me"), apiFetch<OrgPayload>("/api/org")]);
+  const readWorkspace = () => Promise.all([apiFetch<WorkspaceMe>("/api/me"), apiFetch<WorkspaceOrgPayload>("/api/org")]);
 
   const refreshOrganization = async () => {
-    const data = await apiFetch<OrgPayload>("/api/org");
+    const data = await apiFetch<WorkspaceOrgPayload>("/api/org");
     organization.value = data.organization ?? null;
     users.value = data.users ?? [];
 

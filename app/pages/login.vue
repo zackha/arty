@@ -13,9 +13,7 @@ const newPassword = ref("");
 const pending = ref(false);
 const message = ref<string | null>(null);
 
-type Result = { ok: boolean; message?: string };
-
-const run = async (fn: () => Promise<Result>) => {
+const run = async (fn: () => Promise<AuthResult>) => {
   if (pending.value) return;
   pending.value = true;
   message.value = null;

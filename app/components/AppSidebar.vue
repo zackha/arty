@@ -2,31 +2,17 @@
 <script setup lang="ts">
 import { toast } from "vue-sonner";
 const { signOut } = useAuth();
-const supabase = useSupabaseClient();
 const rightPane = useState("right-pane", () => "tickets");
 
-const props = defineProps<{
+defineProps<{
   data?: {
     first_name?: string;
     last_name?: string;
     avatar_path?: string | null;
     description?: string | null;
-    organization?: { name?: string; logo_path?: string | null } | null;
     role?: string;
   };
 }>();
-
-const orgLogoUrl = computed(() => {
-  const p = props.data?.organization?.logo_path;
-  if (!p) return "";
-  return supabase.storage.from("org-logos").getPublicUrl(p).data.publicUrl;
-});
-
-const myAvatarUrl = computed(() => {
-  const p = props.data?.avatar_path;
-  if (!p) return "";
-  return supabase.storage.from("user-avatars").getPublicUrl(p).data.publicUrl;
-});
 
 const ticketCreateOpen = useState<boolean>("ticket-create-open", () => false);
 const openTicketModal = () => (ticketCreateOpen.value = true);
@@ -42,48 +28,8 @@ const showTickets = () => (rightPane.value = "tickets");
 const isMessages = computed(() => rightPane.value === "messages");
 const showMessages = () => (rightPane.value = "messages");
 
-type DepartmentUser = {
-  id: string;
-  name: string;
-  title: string;
-  online: boolean;
-  role: "manager" | "staff";
-  openedTickets: number;
-  closedTickets: number;
-};
-
-type SidebarUser = DepartmentUser & {
-  departmentName: string;
-};
-
-const avatarColorClasses = [
-  "bg-rose-500",
-  "bg-orange-500",
-  "bg-yellow-500",
-  "bg-lime-500",
-  "bg-emerald-500",
-  "bg-cyan-500",
-  "bg-sky-500",
-  "bg-blue-500",
-  "bg-indigo-500",
-  "bg-violet-500",
-  "bg-fuchsia-500",
-  "bg-slate-500",
-  "bg-stone-500",
-] as const;
-
-const avatarOff = (name: string) => {
-  const index = Array.from(name).reduce((sum, char) => sum + char.charCodeAt(0), 0) % avatarColorClasses.length;
-
-  return {
-    root: `${avatarColorClasses[index]}`,
-    fallback: `text-white mt-px`,
-  };
-};
-
 const departments = [
   {
-    id: "product",
     name: "Ürün",
     users: [
       { id: "u1", name: "Selin Kaya", title: "Product Manager", online: true, role: "manager", openedTickets: 34, closedTickets: 29 },
@@ -92,7 +38,6 @@ const departments = [
     ],
   },
   {
-    id: "engineering",
     name: "Yazılım",
     users: [
       { id: "u4", name: "Ece Demir", title: "Frontend Developer", online: true, role: "staff", openedTickets: 26, closedTickets: 21 },
@@ -100,7 +45,6 @@ const departments = [
     ],
   },
   {
-    id: "operations",
     name: "Operasyon",
     users: [{ id: "u7", name: "Ayşe Çetin", title: "Operations Lead", online: true, role: "manager", openedTickets: 41, closedTickets: 37 }],
   },
@@ -120,11 +64,11 @@ const setDraft = (userId: string, value: string) => {
   messageDrafts.value[userId] = value;
 };
 
-const sendMessageTo = (user: DepartmentUser, departmentName: string) => {
+const sendMessageTo = (user: SidebarUser) => {
   const message = draftOf(user.id).trim();
   if (!message) return;
 
-  toast.success(`${user.name} (${departmentName}) için demo mesaj gönderildi.`, {
+  toast.success(`${user.name} (${user.departmentName}) için demo mesaj gönderildi.`, {
     description: message,
   });
   setDraft(user.id, "");
@@ -155,21 +99,13 @@ const sendMessageTo = (user: DepartmentUser, departmentName: string) => {
         <div class="space-y-1">
           <UPopover v-for="user in sidebarUsers" :key="user.id" :content="{ side: 'right', align: 'start' }" :ui="{ content: 'rounded-xl ring-3 ring-white overflow-hidden' }">
             <button type="button" class="flex w-full items-center gap-2 p-1.5 hover:bg-zinc-800/10 rounded-lg cursor-pointer transition text-left">
-              <UAvatar src="" :ui="avatarOff(user.name)" loading="lazy" :class="user.online ? '' : 'opacity-20'" :alt="user.name" size="2xs" />
+              <AppAvatar :name="user.name" loading="lazy" :class="user.online ? '' : 'opacity-20'" size="2xs" />
             </button>
 
             <template #content="{ close }">
               <!-- cover -->
               <div class="relative h-20 bg-center bg-cover bg-[#d8d9dd]">
-                <!-- edit icon (top-right) -->
                 <div class="absolute top-3 right-3 flex items-center gap-2">
-                  <button
-                    type="button"
-                    class="shadow grid size-6 place-items-center rounded-full bg-white/70 hover:bg-white transition cursor-pointer backdrop-blur"
-                    aria-label="Edit"
-                  >
-                    <UIcon name="i-akar-icons-pencil" />
-                  </button>
                   <!-- create ticket -->
                   <button
                     @click="
@@ -178,7 +114,7 @@ const sendMessageTo = (user: DepartmentUser, departmentName: string) => {
                     "
                     type="button"
                     class="shadow grid size-6 place-items-center rounded-full bg-white/70 hover:bg-white transition cursor-pointer backdrop-blur"
-                    aria-label="Edit"
+                    aria-label="Create ticket"
                   >
                     <UIcon name="i-akar-icons-paper-airplane" />
                   </button>
@@ -187,7 +123,7 @@ const sendMessageTo = (user: DepartmentUser, departmentName: string) => {
                 <!-- avatar overlap -->
                 <div class="absolute -bottom-5 left-5">
                   <div class="rounded-full ring-3 ring-white shadow-xl">
-                    <UAvatar src="" loading="lazy" :ui="avatarOff(user.name)" :alt="user.name" size="3xl" :chip="user.online" />
+                    <AppAvatar :name="user.name" loading="lazy" size="3xl" :chip="user.online" />
                   </div>
                 </div>
               </div>
@@ -236,7 +172,7 @@ const sendMessageTo = (user: DepartmentUser, departmentName: string) => {
                 </dl>
 
                 <!-- message form -->
-                <form class="space-x-2" @submit.prevent="sendMessageTo(user, user.departmentName)">
+                <form class="space-x-2" @submit.prevent="sendMessageTo(user)">
                   <UInput class="w-full" :model-value="draftOf(user.id)" placeholder="Mesaj gönder..." size="md" @update:model-value="setDraft(user.id, String($event ?? ''))" />
                 </form>
               </div>
@@ -256,7 +192,7 @@ const sendMessageTo = (user: DepartmentUser, departmentName: string) => {
       </button>
       <UPopover :content="{ side: 'top', align: 'start' }" :ui="{ content: 'rounded-xl ring-0 shadow-lg border border-black/15 bg-white' }">
         <button type="button" class="flex cursor-pointer w-full items-center gap-2 hover:bg-zinc-800/10 rounded-lg transition p-1.5 text-left">
-          <UAvatar :src="myAvatarUrl" :alt="[data?.first_name, data?.last_name].filter(Boolean).join(' ')" size="2xs" />
+          <AppAvatar :path="data?.avatar_path" :name="[data?.first_name, data?.last_name].filter(Boolean).join(' ')" size="2xs" />
         </button>
 
         <template #content="{ close }">
@@ -269,7 +205,7 @@ const sendMessageTo = (user: DepartmentUser, departmentName: string) => {
                 close();
               "
             >
-              <UAvatar :src="myAvatarUrl" :alt="[data?.first_name, data?.last_name].filter(Boolean).join(' ')" size="md" />
+              <AppAvatar :path="data?.avatar_path" :name="[data?.first_name, data?.last_name].filter(Boolean).join(' ')" size="md" />
               <div class="min-w-0">
                 <p class="truncate font-medium">{{ [data?.first_name, data?.last_name].filter(Boolean).join(" ") }}</p>
                 <p v-if="data?.description" class="truncate text-black/50">{{ data.description }}</p>

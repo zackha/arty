@@ -2,19 +2,13 @@
 import { serverSupabaseClient, serverSupabaseServiceRole } from "#supabase/server";
 import { bad, mustUid } from "~~/server/lib/app";
 
-type Body = {
-  type?: "dm" | "group";
-  title?: string;
-  participantIds: string[]; // karşı taraf(lar) - auth.users.id
-};
-
 const uniq = (arr: string[]) => Array.from(new Set(arr));
 
 export default defineEventHandler(async (event) => {
   const uid = await mustUid(event);
-  const body = (await readBody(event)) as Body;
+  const body = (await readBody(event)) as CreateChatThreadBody;
 
-  const type: "dm" | "group" = body.type ?? "dm";
+  const type: ChatThreadType = body.type ?? "dm";
   const otherIds = uniq((body.participantIds ?? []).filter(Boolean).filter((x) => x !== uid));
 
   if (type === "dm" && otherIds.length !== 1) throw bad(400, "DM için 1 kullanıcı seç");

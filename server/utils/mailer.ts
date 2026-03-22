@@ -2,37 +2,6 @@ import { Resend } from "resend";
 import { H3Event } from "h3";
 import { serverSupabaseServiceRole } from "#supabase/server";
 
-type TicketMailPayload = {
-  to: string[];
-  cc: string[];
-  bcc: string[];
-  firstName: string;
-  lastName: string;
-  avatarPath: string | null;
-  ticket: {
-    id: string;
-    number: number;
-    title: string;
-    description: string | null;
-    priority: string;
-    status: string;
-  };
-};
-
-type TicketCommentMailPayload = TicketMailPayload & {
-  comment: string;
-};
-
-type TicketStatusUpdatedMailPayload = TicketMailPayload & {
-  statusFrom: string;
-  statusTo: string;
-};
-
-type TicketPriorityUpdatedMailPayload = TicketMailPayload & {
-  priorityFrom: string;
-  priorityTo: string;
-};
-
 const resend = new Resend(process.env.RESEND_API_KEY!);
 const STATUS_LABEL_TR: Record<string, string> = { open: "Açık", in_progress: "İşleniyor", resolved: "Tamamlandı", closed: "Kapandı" };
 const PRIORITY_LABEL_TR: Record<string, string> = { low: "Düşük", medium: "Normal", high: "Yüksek", urgent: "Acil" };

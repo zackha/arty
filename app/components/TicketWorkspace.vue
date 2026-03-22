@@ -1,9 +1,5 @@
 <script setup lang="ts">
-type Tab = "all" | "open" | "in_progress" | "resolved" | "closed";
-type Priority = "low" | "medium" | "high" | "urgent";
-
 const { me } = useWorkspace();
-const supabase = useSupabaseClient();
 const { tickets, selectedId, detail, setSelectedId, useTicketsList, useTicketDetail } = useTickets();
 const route = useRoute();
 const router = useRouter();
@@ -39,21 +35,20 @@ const ticketCreateOpen = useState<boolean>("ticket-create-open", () => false);
 const openTicketModal = () => (ticketCreateOpen.value = true);
 
 /* ---------------- helpers ---------------- */
-const PRIORITY_LABEL: Record<Priority, string> = { low: "Düşük", medium: "Normal", high: "Yüksek", urgent: "Acil" };
-const PRIORITY_ORDER: Priority[] = ["low", "medium", "high", "urgent"];
+const PRIORITY_LABEL: Record<TicketPriority, string> = { low: "Düşük", medium: "Normal", high: "Yüksek", urgent: "Acil" };
+const PRIORITY_ORDER: TicketPriority[] = ["low", "medium", "high", "urgent"];
 
-const labelPriority = (v: string) => PRIORITY_LABEL[v as Priority] ?? v;
-const STATUS_LABEL: Record<Tab, string> = {
+const labelPriority = (v: string) => PRIORITY_LABEL[v as TicketPriority] ?? v;
+const STATUS_LABEL: Record<TicketWorkspaceTab, string> = {
   all: "Tüm talepler",
   open: "Açık",
   in_progress: "İşleniyor",
   resolved: "Tamamlandı",
   closed: "Kapalı",
 };
-const STATUS_KEYS: Tab[] = ["open", "in_progress", "resolved", "closed"];
-const avatarUrl = (p?: string | null) => (p ? supabase.storage.from("user-avatars").getPublicUrl(p).data.publicUrl : "");
+const STATUS_KEYS: TicketStatus[] = ["open", "in_progress", "resolved", "closed"];
 
-const prPill = (p: Priority) =>
+const prPill = (p: TicketPriority) =>
   p === "urgent"
     ? "border-red-500 bg-red-200 text-red-700"
     : p === "high"
@@ -65,13 +60,13 @@ const prPill = (p: Priority) =>
 const stDot = (s: string) => (s === "open" ? "bg-green-600" : s === "in_progress" ? "bg-yellow-600" : s === "resolved" ? "bg-blue-600" : "bg-purple-600");
 const stIcon = (s: string) =>
   s === "closed" ? "i-akar-icons-check" : s === "in_progress" ? "i-akar-icons-bell" : s === "resolved" ? "i-akar-icons-triangle-right-fill" : "i-akar-icons-radio";
-const tabIcon = (s: Tab) => (s === "all" ? "i-akar-icons-inbox" : stIcon(s));
-const tabBg = (s: Tab) =>
+const tabIcon = (s: TicketWorkspaceTab) => (s === "all" ? "i-akar-icons-inbox" : stIcon(s));
+const tabBg = (s: TicketWorkspaceTab) =>
   s === "all" ? "bg-zinc-600" : s === "open" ? "bg-green-600" : s === "in_progress" ? "bg-yellow-600" : s === "resolved" ? "bg-blue-600" : "bg-purple-600";
 
 /* ---------------- filters ---------------- */
-const tab = ref<Tab | null>("all");
-const pr = ref<Priority | "">("");
+const tab = ref<TicketWorkspaceTab | null>("all");
+const pr = ref<TicketPriority | "">("");
 const q = ref("");
 const mineOnly = ref(false);
 const hasFilters = computed(() => Boolean(pr.value) || mineOnly.value);
@@ -93,14 +88,14 @@ const base = computed(() => {
 
 const tabs = computed(() =>
   ["all", ...STATUS_KEYS].map((k) => ({
-    k: k as Tab,
-    label: STATUS_LABEL[k as Tab],
+    k: k as TicketWorkspaceTab,
+    label: STATUS_LABEL[k as TicketWorkspaceTab],
   })),
 );
 
 const priorities = computed(() => {
-  const s = new Set<Priority>();
-  for (const t of tickets.value) if (PRIORITY_ORDER.includes(t.priority as Priority)) s.add(t.priority as Priority);
+  const s = new Set<TicketPriority>();
+  for (const t of tickets.value) if (PRIORITY_ORDER.includes(t.priority as TicketPriority)) s.add(t.priority as TicketPriority);
   return PRIORITY_ORDER.filter((p) => s.has(p));
 });
 
@@ -234,11 +229,11 @@ const filteredTickets = computed(() => {
 
               <div class="flex items-center justify-between gap-4 text-black/50">
                 <div class="flex items-center gap-2 whitespace-nowrap">
-                  <UAvatar
-                    :src="avatarUrl(t.created_by_user?.avatar_path)"
-                    :alt="`${t.created_by_user?.first_name} ${t.created_by_user?.last_name}`"
+                  <AppAvatar
+                    :path="t.created_by_user?.avatar_path"
+                    :name="`${t.created_by_user?.first_name ?? ''} ${t.created_by_user?.last_name ?? ''}`.trim()"
                     size="3xs"
-                    class="border border-black/5 shrink-0"
+                    class="shrink-0"
                   />
                   <div class="text-[11px] top-px relative">{{ t.created_by_user?.first_name }} {{ t.created_by_user?.last_name }}</div>
                   <span class="text-[7px] top-px relative">●</span>

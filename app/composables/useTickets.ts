@@ -62,12 +62,8 @@ export const useTickets = () => {
   const MAX_ATTACHMENT_SIZE = 1024 * 1024;
   const safeName = (s: string) => s.replace(/[^\w.\-() ]+/g, "_");
 
-  type Uploaded = { path: string; name: string; size: number; mime?: string };
-  type NewTicketPayload = { description: string; priority: string; assignedTo: string };
-  type NewTicket = { id: string; title: string; number: number };
-
   const uploadTicketAttachments = async (ticketId: string, files: File[]) => {
-    if (!files.length) return [] as Uploaded[];
+    if (!files.length) return [] as TicketAttachmentUpload[];
     for (const f of files) if (f.size > MAX_ATTACHMENT_SIZE) throw new Error(`1MB üstü dosya: ${f.name}`);
 
     const uploaded = await Promise.all(
@@ -75,7 +71,7 @@ export const useTickets = () => {
         const path = `tickets/${ticketId}/${crypto.randomUUID()}-${safeName(f.name)}`;
         const { error } = await supabase.storage.from("ticket-attachments").upload(path, f, { upsert: false, contentType: f.type || undefined });
         if (error) throw new Error(error.message);
-        return { path, name: f.name, size: f.size, mime: f.type || undefined } satisfies Uploaded;
+        return { path, name: f.name, size: f.size, mime: f.type || undefined } satisfies TicketAttachmentUpload;
       }),
     );
 

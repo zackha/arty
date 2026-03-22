@@ -2,16 +2,6 @@
 import { admin, bad, body, mustUid } from "~~/server/lib/app";
 import { CompleteOnboardingSchema } from "~~/server/utils/schemas";
 
-type Role = "staff" | "manager";
-type CreatedUser = {
-  auth_user_id: string;
-  email: string;
-  first_name: string;
-  last_name: string;
-  role: Role;
-  description: string | null;
-};
-
 export default defineEventHandler(async (event) => {
   const uid = await mustUid(event);
   const b = await body(event, CompleteOnboardingSchema);
@@ -38,7 +28,7 @@ export default defineEventHandler(async (event) => {
     });
     if (error) throw bad(400, error.message);
 
-    return { ok: true, orgId, ownerUserId: uid, createdUsers: [] as CreatedUser[] };
+    return { ok: true, orgId, ownerUserId: uid, createdUsers: [] as OnboardingCreatedUser[] };
   };
 
   const { data: existing, error: existingErr } = await a.from("users").select("org_id").eq("auth_user_id", uid).maybeSingle();
@@ -62,7 +52,7 @@ export default defineEventHandler(async (event) => {
     throw bad(400, ownerErr.message);
   }
 
-  const createdUsers: CreatedUser[] = [];
+  const createdUsers: OnboardingCreatedUser[] = [];
   const seen = new Set([ownerEmail]);
 
   for (const row of b.users ?? []) {
@@ -77,7 +67,7 @@ export default defineEventHandler(async (event) => {
     const userId = created?.user?.id;
     if (createErr || !userId) continue;
 
-    const role: Role = row.role ?? "staff";
+    const role: AppRole = row.role ?? "staff";
     const description = row.description ?? null;
 
     const { error: insertErr } = await a.from("users").insert({

@@ -9,7 +9,7 @@ const emit = defineEmits<{
 }>();
 
 // --- State ---
-const supabase = useSupabaseClient();
+const { avatarUrl } = useAvatar();
 const { tickets, createTicket, uploadTicketAttachments } = useTickets();
 const { me, users: workspaceUsers, ensure } = useWorkspace();
 await ensure();
@@ -34,11 +34,6 @@ const priorityItems = [
 ] satisfies SelectItem[];
 
 const getPriorityChip = (v: string) => priorityItems.find((x) => x.value === v)?.chip;
-
-const avatarUrl = (p?: string | null) => {
-  if (!p) return "";
-  return supabase.storage.from("user-avatars").getPublicUrl(p).data.publicUrl;
-};
 
 const assigneeItems = computed(() =>
   (users.value ?? []).map(

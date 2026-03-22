@@ -2,15 +2,6 @@
 import { serverSupabaseClient } from "#supabase/server";
 import { mustUid, bad } from "~~/server/lib/app";
 
-type ThreadRow = {
-  id: string;
-  org_id: string;
-  type: "dm" | "group";
-  title: string | null;
-  last_message_at: string | null;
-  created_at: string;
-};
-
 export default defineEventHandler(async (event) => {
   const uid = await mustUid(event);
   const supa = await serverSupabaseClient(event);
@@ -32,7 +23,7 @@ export default defineEventHandler(async (event) => {
 
   if (partsErr) throw bad(400, partsErr.message);
 
-  const threadRows = (parts ?? []).map((x: any) => ({ thread: x.chat_threads as ThreadRow, last_read_at: x.last_read_at as string | null })).filter((x) => x.thread?.id);
+  const threadRows = (parts ?? []).map((x: any) => ({ thread: x.chat_threads as ChatThreadRow, last_read_at: x.last_read_at as string | null })).filter((x) => x.thread?.id);
 
   const threadIds = threadRows.map((x) => x.thread.id);
   if (!threadIds.length) return [];
@@ -62,7 +53,7 @@ export default defineEventHandler(async (event) => {
     avatarMap.set(u.auth_user_id, u.avatar_path ?? null);
   }
 
-  const displayTitle = (t: ThreadRow) => {
+  const displayTitle = (t: ChatThreadRow) => {
     // title varsa direkt kullan
     if (t.title?.trim()) return t.title.trim();
 

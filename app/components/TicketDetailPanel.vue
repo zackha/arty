@@ -65,11 +65,6 @@ useSeoMeta({
   title: computed(() => (ticket.value ? ticket.value.title : "")),
 });
 
-const avatarUrl = (p?: string | null) => {
-  if (!p) return "";
-  return supabase.storage.from("user-avatars").getPublicUrl(p).data.publicUrl;
-};
-
 const downloadUrl = (path: string) => supabase.storage.from("ticket-attachments").getPublicUrl(path).data.publicUrl;
 
 const updateTicket = (partial: Record<string, any>) => {
@@ -172,8 +167,6 @@ const clearSelected = () => {
   clearList(newFiles);
 };
 
-type NewAttachment = { path: string; name: string; size: number; mime?: string };
-
 const commentKeyMap = ref<Record<string, string>>({});
 
 const timelineKey = (item: any) => {
@@ -256,7 +249,7 @@ const addComment = async () => {
     }
 
     // 2) commentId ile upload (paralel)
-    const uploaded: NewAttachment[] = await Promise.all(
+    const uploaded: TicketAttachmentUpload[] = await Promise.all(
       files.map(async (f) => {
         if (f.size > 1048576) throw new Error(`1MB üstü dosya: ${f.name}`);
         const path = `tickets/${id.value}/comments/${res.commentId}/${crypto.randomUUID()}-${safeName(f.name)}`;
@@ -638,11 +631,11 @@ const deleteTicket = () => {
             <section>
               <!-- Comment -->
               <article class="flex space-x-3">
-                <UAvatar
-                  :src="avatarUrl(ticket.created_by_user?.avatar_path)"
-                  :alt="`${ticket.created_by_user?.first_name} ${ticket.created_by_user?.last_name}`"
+                <AppAvatar
+                  :path="ticket.created_by_user?.avatar_path"
+                  :name="`${ticket.created_by_user?.first_name ?? ''} ${ticket.created_by_user?.last_name ?? ''}`.trim()"
                   size="xs"
-                  class="mt-2 border border-black/10"
+                  class="mt-2"
                 />
                 <div class="flex-1 border border-black/15 bg-white rounded-lg overflow-auto">
                   <header class="bg-black/5 px-3 py-2 flex border-b border-black/10 items-center justify-between gap-2">
@@ -686,11 +679,11 @@ const deleteTicket = () => {
                   <div v-if="i !== ticket.timeline.length" class="w-px h-5 border-r border-black/15 pl-16"></div>
                   <!-- Comment -->
                   <article v-if="item.type === `comment`" class="flex space-x-3">
-                    <UAvatar
-                      :src="avatarUrl(ticket.user_map?.[item.actor_id]?.avatar_path)"
-                      :alt="`${ticket.user_map?.[item.actor_id]?.first_name} ${ticket.user_map?.[item.actor_id]?.last_name}`"
+                    <AppAvatar
+                      :path="ticket.user_map?.[item.actor_id]?.avatar_path"
+                      :name="`${ticket.user_map?.[item.actor_id]?.first_name ?? ''} ${ticket.user_map?.[item.actor_id]?.last_name ?? ''}`.trim()"
                       size="xs"
-                      class="mt-2 border border-black/10"
+                      class="mt-2"
                     />
 
                     <div class="flex-1 rounded-lg bg-white border border-black/15 overflow-auto">
@@ -840,7 +833,7 @@ const deleteTicket = () => {
             </section>
             <!-- Add Comment -->
             <section class="flex space-x-3">
-              <UAvatar :src="avatarUrl(me?.avatar_path)" :alt="`${me?.first_name} ${me?.last_name}`" size="xs" class="mt-2 border border-black/10" />
+              <AppAvatar :path="me?.avatar_path" :name="`${me?.first_name ?? ''} ${me?.last_name ?? ''}`.trim()" size="xs" class="mt-2" />
               <div class="flex-1 flex flex-col space-y-2 pt-3.5">
                 <p class="font-semibold">Yorum yaz</p>
 
@@ -989,7 +982,7 @@ const deleteTicket = () => {
                 <UPopover mode="hover" v-for="x in ticket.ticket_seen_by" :key="x.user.auth_user_id">
                   <template #content>
                     <div class="px-3 py-2.5 text-[11px] flex items-center gap-2">
-                      <UAvatar :src="avatarUrl(x.user.avatar_path)" :alt="`${x.user.first_name} ${x.user.last_name}`" size="sm" class="border border-black/5" />
+                      <AppAvatar :path="x.user.avatar_path" :name="`${x.user.first_name ?? ''} ${x.user.last_name ?? ''}`.trim()" size="sm" />
                       <div class="flex-1">
                         <p class="font-medium text-black/90 leading-tight">{{ x.user.first_name }} {{ x.user.last_name }}</p>
                         <div class="flex items-center gap-1.5 text-[10px] text-black/45">
@@ -999,7 +992,7 @@ const deleteTicket = () => {
                       </div>
                     </div>
                   </template>
-                  <UAvatar :src="avatarUrl(x.user.avatar_path)" :alt="`${x.user.first_name} ${x.user.last_name}`" size="xs" class="cursor-pointer border border-black/15" />
+                  <AppAvatar :path="x.user.avatar_path" :name="`${x.user.first_name ?? ''} ${x.user.last_name ?? ''}`.trim()" size="xs" class="cursor-pointer" />
                 </UPopover>
               </div>
             </section>

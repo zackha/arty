@@ -2,28 +2,15 @@
 import { toast } from "vue-sonner";
 
 const supabase = useSupabaseClient();
+const { avatarUrl } = useAvatar();
 const { me, updateMe, createOrgUser, updateOrgUser } = useWorkspace();
-
-type Role = "staff" | "manager";
-type Mode = "self" | "edit" | "create";
-
-type ModalUser = {
-  auth_user_id: string;
-  first_name?: string;
-  last_name?: string;
-  email?: string;
-  role?: Role;
-  org_id?: string;
-  avatar_path?: string | null;
-  description?: string | null;
-};
 
 const props = withDefaults(
   defineProps<{
     modelValue: boolean;
-    mode?: Mode;
+    mode?: AppProfileMode;
     userId?: string | null;
-    users?: ModalUser[] | null;
+    users?: AppProfileModalUser[] | null;
     orgId?: string;
   }>(),
   {
@@ -49,7 +36,7 @@ const removeAvatar = ref(false);
 const MAX_SIZE = 5 * 1024 * 1024;
 const VALID_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
-const form = reactive({ firstName: "", lastName: "", email: "", role: "staff" as Role, description: "", avatarPath: "" });
+const form = reactive({ firstName: "", lastName: "", email: "", role: "staff" as AppRole, description: "", avatarPath: "" });
 
 const selectedUser = computed(() => {
   if (props.mode !== "edit" || !props.userId) return null;
@@ -98,7 +85,7 @@ watch(
     form.firstName = me.value?.first_name ?? "";
     form.lastName = me.value?.last_name ?? "";
     form.email = me.value?.email ?? "";
-    form.role = (me.value?.role as Role | undefined) ?? "staff";
+    form.role = (me.value?.role as AppRole | undefined) ?? "staff";
     form.description = me.value?.description ?? "";
     form.avatarPath = me.value?.avatar_path ?? "";
     initialAvatarPath.value = form.avatarPath;
@@ -107,10 +94,10 @@ watch(
   { immediate: true },
 );
 
-const avatarUrl = computed(() => {
+const avatarSrc = computed(() => {
   if (previewUrl.value) return previewUrl.value;
   if (!removeAvatar.value && form.avatarPath) {
-    return supabase.storage.from("user-avatars").getPublicUrl(form.avatarPath).data.publicUrl;
+    return avatarUrl(form.avatarPath);
   }
   return "";
 });
@@ -260,7 +247,7 @@ const title = computed(() => {
 
         <div class="flex pt-2 flex-col gap-4 items-center">
           <div class="relative group mb-6">
-            <UAvatar :src="avatarUrl" :alt="`${form.firstName} ${form.lastName}`" size="3xl" class="size-30 shadow-xl" />
+            <AppAvatar :src="avatarSrc" :name="`${form.firstName} ${form.lastName}`.trim()" size="3xl" class="size-30 shadow-xl" />
             <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" @change="onFileChange" />
             <div class="absolute bottom-0 right-0">
               <UPopover :content="{ side: 'bottom', align: 'start' }" :ui="{ content: 'rounded-xl ring-0 shadow-lg border border-black/10 bg-white p-1' }">
@@ -282,7 +269,7 @@ const title = computed(() => {
                       <span>Avatar sec</span>
                     </button>
                     <button
-                      v-if="avatarUrl"
+                      v-if="avatarSrc"
                       type="button"
                       class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-red-600 hover:bg-red-50 transition"
                       @click="

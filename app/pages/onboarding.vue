@@ -1,9 +1,5 @@
 <!-- app/pages/onboarding.vue -->
 <script setup lang="ts">
-type Role = "staff" | "manager";
-type CreatedUser = { auth_user_id: string; email: string; first_name: string; last_name: string; role: Role; description: string | null };
-type Invite = { firstName: string; lastName: string; email: string; description: string; role: Role; avatarFile: File | null; avatarPreview: string };
-
 const supabase = useSupabaseClient();
 const user = useSupabaseUser();
 const { updateMe, updateOrganization, updateOrgUser } = useWorkspace();
@@ -34,8 +30,8 @@ const org = reactive({
   logoPreview: "",
 });
 
-const newInvite = (): Invite => ({ firstName: "", lastName: "", email: "", description: "", role: "staff", avatarFile: null, avatarPreview: "" });
-const invites = ref<Invite[]>([newInvite()]);
+const newInvite = (): OnboardingInvite => ({ firstName: "", lastName: "", email: "", description: "", role: "staff", avatarFile: null, avatarPreview: "" });
+const invites = ref<OnboardingInvite[]>([newInvite()]);
 
 /* ---------------- computed ---------------- */
 const inviteRows = computed(() =>
@@ -111,7 +107,7 @@ const submit = async () => {
     const description = me.description.trim() || undefined;
     const orgName = org.name.trim();
 
-    const res = await $fetch<{ orgId: string; ownerUserId: string; createdUsers: CreatedUser[] }>("/api/onboarding/complete", {
+    const res = await $fetch<{ orgId: string; ownerUserId: string; createdUsers: OnboardingCreatedUser[] }>("/api/onboarding/complete", {
       method: "POST",
       body: { firstName, lastName, description, organizationName: orgName, users: inviteRows.value },
     });

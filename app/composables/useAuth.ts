@@ -1,8 +1,6 @@
 // app/composables/useAuth.ts
 const origin = () => (process.client ? window.location.origin : useRequestURL().origin);
 
-type Result = { ok: true; message?: string } | { ok: false; message: string };
-
 const redirectAfterAuth = async (u?: any) => {
   const su = useSupabaseUser(); // reactive fallback
   const meta = u?.user_metadata ?? su.value?.user_metadata;
@@ -13,7 +11,7 @@ export const useAuth = () => {
   const supabase = useSupabaseClient();
   const workspace = useWorkspace();
 
-  const signInWithPassword = async (email: string, password: string): Promise<Result> => {
+  const signInWithPassword = async (email: string, password: string): Promise<AuthResult> => {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (!error) {
       await redirectAfterAuth(data.user);
@@ -34,7 +32,7 @@ export const useAuth = () => {
     return { ok: true };
   };
 
-  const sendMagicLink = async (email: string): Promise<Result> => {
+  const sendMagicLink = async (email: string): Promise<AuthResult> => {
     const { error } = await supabase.auth.signInWithOtp({
       email,
       options: { shouldCreateUser: true, emailRedirectTo: `${origin()}/confirm` },
@@ -42,12 +40,12 @@ export const useAuth = () => {
     return error ? { ok: false, message: error.message } : { ok: true, message: "Magic link gönderildi. Email kutunu kontrol et." };
   };
 
-  const sendResetLink = async (email: string): Promise<Result> => {
+  const sendResetLink = async (email: string): Promise<AuthResult> => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${origin()}/confirm?mode=recovery` });
     return error ? { ok: false, message: error.message } : { ok: true, message: "Şifre sıfırlama linki gönderildi. Email kutunu kontrol et." };
   };
 
-  const updatePassword = async (password: string): Promise<Result> => {
+  const updatePassword = async (password: string): Promise<AuthResult> => {
     const { data, error } = await supabase.auth.updateUser({ password });
     if (error) return { ok: false, message: error.message };
     await redirectAfterAuth(data.user);

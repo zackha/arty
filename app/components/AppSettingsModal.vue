@@ -187,11 +187,6 @@ watch(
 onBeforeUnmount(() => {
   if (orgNameDebounceTimer) clearTimeout(orgNameDebounceTimer);
 });
-
-const userAvatarUrl = (avatarPath?: string | null) => {
-  if (!avatarPath) return "";
-  return supabase.storage.from("user-avatars").getPublicUrl(avatarPath).data.publicUrl;
-};
 </script>
 
 <template>
@@ -296,7 +291,7 @@ const userAvatarUrl = (avatarPath?: string | null) => {
               @click="openUserEdit(user.auth_user_id)"
             >
               <div class="flex space-x-2">
-                <UAvatar :src="userAvatarUrl(user.avatar_path)" :alt="[user.first_name, user.last_name].filter(Boolean).join(' ')" size="sm" />
+                <AppAvatar :path="user.avatar_path" :name="[user.first_name, user.last_name].filter(Boolean).join(' ')" size="sm" />
 
                 <div class="flex flex-col">
                   <span>{{ user.first_name }} {{ user.last_name }}</span>

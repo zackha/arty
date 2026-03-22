@@ -1,47 +1,6 @@
 <script setup lang="ts">
 useSeoMeta({ title: "Mesajlar" });
 
-type ThreadType = "dm" | "group";
-
-type Person = {
-  auth_user_id: string;
-  first_name: string;
-  last_name: string;
-  description: string;
-  avatar_path: string | null;
-};
-
-type Thread = {
-  id: string;
-  type: ThreadType;
-  title: string | null;
-  display_title?: string | null;
-  last_message_at: string | null;
-  last_message_body?: string;
-  created_at: string;
-  unread?: number;
-};
-
-type Msg = {
-  id: string;
-  author_id: string;
-  body: string;
-  created_at: string;
-  pending?: boolean;
-};
-
-type OrgUser = Person;
-type Participant = Person;
-
-type DraftUser = Pick<Person, "auth_user_id" | "first_name" | "last_name" | "description" | "avatar_path">;
-
-type Draft = {
-  type: ThreadType;
-  title: string; // group title optional (trim)
-  participantIds: string[];
-  users: DraftUser[];
-};
-
 // -------------------- deps --------------------
 const supabase = useSupabaseClient();
 const { me, users: workspaceUsers, ensure } = useWorkspace();
@@ -51,13 +10,8 @@ const meId = computed(() => me.value?.auth_user_id || "");
 const orgId = computed(() => me.value?.org_id || "");
 
 const asArray = <T,>(data: unknown) => (Array.isArray(data) ? (data as T[]) : []);
-const fullName = (u?: Pick<Person, "first_name" | "last_name"> | null) => `${u?.first_name ?? ""} ${u?.last_name ?? ""}`.trim();
+const fullName = (u?: Pick<ChatPerson, "first_name" | "last_name"> | null) => `${u?.first_name ?? ""} ${u?.last_name ?? ""}`.trim();
 const formatHm = (iso?: string | null) => (iso ? new Date(iso).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "");
-
-const avatarUrl = (p?: string | null) => {
-  if (!p) return "";
-  return supabase.storage.from("user-avatars").getPublicUrl(p).data.publicUrl;
-};
 
 // -------------------- UI / DOM --------------------
 const q = ref(""); // search threads
@@ -72,22 +26,22 @@ const scrollToBottom = async () => {
 };
 
 // -------------------- Threads --------------------
-const threads = ref<Thread[]>([]);
+const threads = ref<ChatThread[]>([]);
 const threadsLoading = ref(false);
 
 const activeId = ref("");
 const activeThread = computed(() => threads.value.find((t) => t.id === activeId.value) ?? null);
 
 // Draft: thread only created when first message is sent
-const draft = ref<Draft | null>(null);
+const draft = ref<ChatDraft | null>(null);
 
-const hydrateThreadParticipants = async (items: Thread[]) => {
+const hydrateThreadParticipants = async (items: ChatThread[]) => {
   const ids = items.map((t) => t.id).filter(Boolean);
   await Promise.all(
     ids.map(async (id) => {
       if (threadParticipants.value[id]) return;
       try {
-        const data = await $fetch<Participant[]>(`/api/chat/threads/${id}/participants`);
+        const data = await $fetch<ChatParticipant[]>(`/api/chat/threads/${id}/participants`);
         threadParticipants.value = { ...threadParticipants.value, [id]: Array.isArray(data) ? data : [] };
       } catch {
         threadParticipants.value = { ...threadParticipants.value, [id]: [] };
@@ -99,8 +53,8 @@ const hydrateThreadParticipants = async (items: Thread[]) => {
 const fetchThreads = async () => {
   threadsLoading.value = true;
   try {
-    const data = await $fetch<Thread[]>("/api/chat/threads");
-    const incoming = asArray<Thread>(data);
+    const data = await $fetch<ChatThread[]>("/api/chat/threads");
+    const incoming = asArray<ChatThread>(data);
     const prevById = new Map(threads.value.map((t) => [t.id, t] as const));
     threads.value = incoming.map((t) => {
       const prev = prevById.get(t.id);
@@ -137,14 +91,12 @@ const refreshThreadsSoon = () => {
 };
 
 // Local fast patch for list, WhatsApp-like behavior (move to top, unread)
-type ThreadMeta = { type: ThreadType; title?: string | null; display_title?: string | null };
-
-const touchThread = (threadId: string, body: string, at: string, meta?: ThreadMeta, isOutgoing = false) => {
+const touchThread = (threadId: string, body: string, at: string, meta?: ChatThreadMeta, isOutgoing = false) => {
   const idx = threads.value.findIndex((t) => t.id === threadId);
   if (idx === -1) {
     if (!meta) return refreshThreadsSoon();
     const unread = isOutgoing || activeId.value === threadId ? 0 : 1;
-    const t: Thread = {
+    const t: ChatThread = {
       id: threadId,
       type: meta.type,
       title: meta.title ?? null,
@@ -188,11 +140,11 @@ const filteredThreads = computed(() => {
 });
 
 // -------------------- Messages --------------------
-const messages = ref<Msg[]>([]);
+const messages = ref<ChatMessage[]>([]);
 const messagesLoading = ref(false);
-const threadParticipants = ref<Record<string, Participant[]>>({});
+const threadParticipants = ref<Record<string, ChatParticipant[]>>({});
 
-const setThreadParticipants = (threadId: string, ps: Participant[]) => {
+const setThreadParticipants = (threadId: string, ps: ChatParticipant[]) => {
   threadParticipants.value = { ...threadParticipants.value, [threadId]: ps };
 };
 
@@ -207,8 +159,8 @@ const fetchMessages = async (threadId: string) => {
   if (!threadId) return;
   messagesLoading.value = true;
   try {
-    const data = await $fetch<Msg[]>(`/api/chat/threads/${threadId}/messages`);
-    messages.value = asArray<Msg>(data);
+    const data = await $fetch<ChatMessage[]>(`/api/chat/threads/${threadId}/messages`);
+    messages.value = asArray<ChatMessage>(data);
   } finally {
     messagesLoading.value = false;
   }
@@ -243,10 +195,8 @@ const dayLabel = (iso: string) => {
   });
 };
 
-type TimelineItem = { kind: "day"; key: string; label: string } | { kind: "msg"; key: string; msg: Msg };
-
-const timeline = computed<TimelineItem[]>(() => {
-  const out: TimelineItem[] = [];
+const timeline = computed<ChatTimelineItem[]>(() => {
+  const out: ChatTimelineItem[] = [];
   let lastDay = "";
 
   for (const m of messages.value) {
@@ -264,7 +214,7 @@ const timeline = computed<TimelineItem[]>(() => {
 // -------------------- Participants / Header helpers --------------------
 
 const participantsOfThread = (threadId: string) => {
-  if (!threadId) return [] as Participant[];
+  if (!threadId) return [] as ChatParticipant[];
   return threadParticipants.value[threadId] ?? [];
 };
 
@@ -273,8 +223,8 @@ const activeParticipants = computed(() => participantsOfThread(activeId.value));
 const fetchParticipants = async (threadId: string) => {
   if (!threadId) return;
   try {
-    const data = await $fetch<Participant[]>(`/api/chat/threads/${threadId}/participants`);
-    setThreadParticipants(threadId, asArray<Participant>(data));
+    const data = await $fetch<ChatParticipant[]>(`/api/chat/threads/${threadId}/participants`);
+    setThreadParticipants(threadId, asArray<ChatParticipant>(data));
   } catch {
     setThreadParticipants(threadId, []);
   }
@@ -291,7 +241,7 @@ const avatarPathOf = (userId: string) => {
   return u?.avatar_path ?? null;
 };
 
-const displayName = (p: Participant) => (p.auth_user_id === meId.value ? "Sen" : fullName(p));
+const displayName = (p: ChatParticipant) => (p.auth_user_id === meId.value ? "Sen" : fullName(p));
 
 const dmOtherOfThread = (threadId: string) => participantsOfThread(threadId).find((p) => p.auth_user_id && p.auth_user_id !== meId.value) ?? null;
 
@@ -362,7 +312,7 @@ const headerSubtitle = computed(() => {
 const headerGroupAvatars = computed(() => {
   if (isDraftView.value && draft.value?.type === "group") return draft.value.users.slice(0, 3);
   if (activeThread.value?.type === "group" && activeThread.value.id) return groupAvatarsOfThread(activeThread.value.id);
-  return [] as Array<DraftUser | Participant>;
+  return [] as Array<ChatDraftUser | ChatParticipant>;
 });
 
 const headerSingleAvatar = computed(() => {
@@ -383,13 +333,13 @@ const headerSingleAvatar = computed(() => {
   };
 });
 
-const threadTitle = (t: Thread) => {
+const threadTitle = (t: ChatThread) => {
   if (t.display_title || t.title) return (t.display_title || t.title) as string;
   if (t.type === "dm") return fullName(dmOtherOfThread(t.id)) || "DM";
   return "Grup";
 };
 
-const threadPreview = (t: Thread) => t.last_message_body || (t.type === "dm" ? "DM" : "Grup");
+const threadPreview = (t: ChatThread) => t.last_message_body || (t.type === "dm" ? "DM" : "Grup");
 
 // -------------------- Active selection --------------------
 const resetRightPane = () => {
@@ -436,7 +386,7 @@ const send = async () => {
   const draftMeta = draft.value;
   const threadId = await ensureThread();
 
-  const optimistic: Msg = {
+  const optimistic: ChatMessage = {
     id: crypto.randomUUID(),
     author_id: meId.value,
     body: text,
@@ -449,7 +399,7 @@ const send = async () => {
   touchThread(threadId, optimistic.body, optimistic.created_at, draftMeta ? { type: draftMeta.type, title: draftMeta.type === "group" ? draftMeta.title : null } : undefined, true);
 
   try {
-    const real = await $fetch<Msg>(`/api/chat/threads/${threadId}/messages`, {
+    const real = await $fetch<ChatMessage>(`/api/chat/threads/${threadId}/messages`, {
       method: "POST",
       body: { body: text },
     });
@@ -512,13 +462,13 @@ const deleteThread = async (threadId: string) => {
 
 // -------------------- New chat (draft) --------------------
 const showNewChat = ref(false);
-const newType = computed<ThreadType>(() => (selectedIds.value.length > 1 ? "group" : "dm"));
+const newType = computed<ChatThreadType>(() => (selectedIds.value.length > 1 ? "group" : "dm"));
 const newTitle = ref("");
 const newChatQuery = ref("");
 const selectedIds = ref<string[]>([]);
 const newStep = ref<1 | 2>(1);
 
-const orgUsers = computed<OrgUser[]>(() =>
+const orgUsers = computed<ChatPerson[]>(() =>
   (workspaceUsers.value || [])
     .filter((u) => u.auth_user_id !== me.value?.auth_user_id)
     .map((u) => ({
@@ -563,7 +513,7 @@ const filteredOrgUsers = computed(() => {
 });
 
 const createDraft = () => {
-  const users: DraftUser[] = orgUsers.value
+  const users: ChatDraftUser[] = orgUsers.value
     .filter((u) => selectedIds.value.includes(u.auth_user_id))
     .map((u) => ({
       auth_user_id: u.auth_user_id,
@@ -661,7 +611,7 @@ const subscribeActiveThread = (threadId: string) => {
     .channel(`chat:${threadId}`)
 
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: `thread_id=eq.${threadId}` }, async (payload) => {
-      const msg = payload.new as Msg;
+      const msg = payload.new as ChatMessage;
       if (!msg?.id) return;
 
       // ignore duplicates (optimistic replaced or already in list)
@@ -839,9 +789,9 @@ onBeforeUnmount(async () => {
           >
             <div class="flex items-center gap-3">
               <UAvatarGroup v-if="t.type === 'group'" size="sm" class="shrink-0">
-                <UAvatar v-for="u in groupAvatarsOfThread(t.id)" :key="u.auth_user_id" :src="avatarUrl(u.avatar_path)" :alt="(u.first_name + ' ' + u.last_name).trim()" />
+                <AppAvatar v-for="u in groupAvatarsOfThread(t.id)" :key="u.auth_user_id" :path="u.avatar_path" :name="(u.first_name + ' ' + u.last_name).trim()" />
               </UAvatarGroup>
-              <UAvatar v-else :src="avatarUrl(dmAvatarPathOfThread(t.id))" :alt="fullName(dmOtherOfThread(t.id)) || 'DM'" size="sm" class="shrink-0" />
+              <AppAvatar v-else :path="dmAvatarPathOfThread(t.id)" :name="fullName(dmOtherOfThread(t.id)) || 'DM'" size="sm" class="shrink-0" />
 
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-2">
@@ -885,9 +835,9 @@ onBeforeUnmount(async () => {
         <header class="px-3 py-2 border-b border-black/10 flex items-center justify-between gap-3 bg-white">
           <div class="min-w-0 flex items-center gap-3">
             <UAvatarGroup v-if="headerGroupAvatars.length" size="sm" class="shrink-0">
-              <UAvatar v-for="u in headerGroupAvatars" :key="u.auth_user_id" :src="avatarUrl(u.avatar_path)" :alt="fullName(u)" />
+              <AppAvatar v-for="u in headerGroupAvatars" :key="u.auth_user_id" :path="u.avatar_path" :name="fullName(u)" />
             </UAvatarGroup>
-            <UAvatar v-else :src="avatarUrl(headerSingleAvatar.avatar_path)" :alt="headerSingleAvatar.alt" size="sm" class="shrink-0" />
+            <AppAvatar v-else :path="headerSingleAvatar.avatar_path" :name="headerSingleAvatar.alt" size="sm" class="shrink-0" />
 
             <div class="min-w-0">
               <div class="truncate font-medium">{{ headerTitle }}</div>
@@ -915,7 +865,7 @@ onBeforeUnmount(async () => {
               <!-- Message -->
               <div v-else class="flex items-end gap-2" :class="it.msg.author_id === me?.auth_user_id ? 'justify-end' : 'justify-start'">
                 <div v-if="activeThread?.type === 'group' && it.msg.author_id !== me?.auth_user_id" class="shrink-0 self-end">
-                  <UAvatar :src="avatarUrl(avatarPathOf(it.msg.author_id))" :alt="nameOf(it.msg.author_id)" size="xs" />
+                  <AppAvatar :path="avatarPathOf(it.msg.author_id)" :name="nameOf(it.msg.author_id)" size="xs" />
                 </div>
 
                 <div class="max-w-[78%]">
@@ -1002,7 +952,7 @@ onBeforeUnmount(async () => {
                       @click="toggleUser(u.auth_user_id)"
                     >
                       <div class="flex items-center gap-3">
-                        <UAvatar :src="avatarUrl(u.avatar_path)" :alt="(u.first_name + ' ' + u.last_name).trim()" size="sm" class="shrink-0" />
+                        <AppAvatar :path="u.avatar_path" :name="(u.first_name + ' ' + u.last_name).trim()" size="sm" class="shrink-0" />
                         <div class="min-w-0 flex-1">
                           <div class="truncate font-medium">{{ (u.first_name + " " + u.last_name).trim() }}</div>
                           <div class="truncate text-black/60">{{ u.description }}</div>
@@ -1067,7 +1017,7 @@ onBeforeUnmount(async () => {
                 <TransitionGroup name="list" tag="div">
                   <div v-for="u in activeParticipants" :key="u.auth_user_id" class="flex items-center justify-between px-3 py-2">
                     <div class="min-w-0 flex items-center gap-2">
-                      <UAvatar :src="avatarUrl(u.avatar_path)" :alt="fullName(u)" size="xs" />
+                      <AppAvatar :path="u.avatar_path" :name="fullName(u)" size="xs" />
                       <div class="min-w-0">
                         <div class="truncate font-medium">
                           {{ fullName(u) }}

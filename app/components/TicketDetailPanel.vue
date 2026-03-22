@@ -58,8 +58,7 @@ const queueTitleSave = () => {
 };
 
 const supabase = useSupabaseClient();
-const { me, users: workspaceUsers, ensure } = useWorkspace();
-await ensure();
+const { me, users: workspaceUsers } = useWorkspace();
 
 useSeoMeta({
   title: computed(() => (ticket.value ? ticket.value.title : "")),

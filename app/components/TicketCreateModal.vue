@@ -11,8 +11,7 @@ const emit = defineEmits<{
 // --- State ---
 const { avatarUrl } = useAvatar();
 const { tickets, createTicket, uploadTicketAttachments } = useTickets();
-const { me, users: workspaceUsers, ensure } = useWorkspace();
-await ensure();
+const { me, users: workspaceUsers } = useWorkspace();
 const users = computed(() => workspaceUsers.value.filter((u: any) => u.auth_user_id !== me.value?.auth_user_id));
 
 const form = reactive({

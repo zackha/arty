@@ -3,8 +3,7 @@ useSeoMeta({ title: "Mesajlar" });
 
 // -------------------- deps --------------------
 const supabase = useSupabaseClient();
-const { me, users: workspaceUsers, ensure } = useWorkspace();
-await ensure();
+const { me, users: workspaceUsers } = useWorkspace();
 
 const meId = computed(() => me.value?.auth_user_id || "");
 const orgId = computed(() => me.value?.org_id || "");

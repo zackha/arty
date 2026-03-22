@@ -1,4 +1,3 @@
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const statusOf = (error: any) => Number(error?.statusCode ?? error?.status ?? error?.response?.status ?? 0);
 
 export const useWorkspace = () => {
@@ -51,22 +50,17 @@ export const useWorkspace = () => {
     if (loaded.value) return;
     if (inflight.value) return inflight.value;
 
-    inflight.value = (async () => {
-      for (const delay of [0, 120, 240]) {
-        if (delay) await sleep(delay);
-
-        try {
-          const [meData, orgData] = await readWorkspace();
-          applyWorkspace(meData, orgData);
-          loaded.value = true;
-          return;
-        } catch (error: any) {
-          if (statusOf(error) !== 401) throw error;
-        }
-      }
-    })().finally(() => {
-      inflight.value = null;
-    });
+    inflight.value = readWorkspace()
+      .then(([meData, orgData]) => {
+        applyWorkspace(meData, orgData);
+        loaded.value = true;
+      })
+      .catch((error: any) => {
+        if (statusOf(error) !== 401) throw error;
+      })
+      .finally(() => {
+        inflight.value = null;
+      });
 
     return inflight.value;
   };

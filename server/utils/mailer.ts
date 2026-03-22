@@ -5,11 +5,11 @@ import { serverSupabaseServiceRole } from "#supabase/server";
 const resend = new Resend(process.env.RESEND_API_KEY!);
 const STATUS_LABEL_TR: Record<string, string> = { open: "Açık", in_progress: "İşleniyor", resolved: "Tamamlandı", closed: "Kapandı" };
 const PRIORITY_LABEL_TR: Record<string, string> = { low: "Düşük", medium: "Normal", high: "Yüksek", urgent: "Acil" };
+const MAIL_FROM = `Skarp <${process.env.MAIL_FROM!}>`;
 
 export const sendTicketAssignedEmail = (event: H3Event, payload: TicketMailPayload) => {
   const ticketUrl = `${process.env.APP_URL}/?ticket=${payload.ticket.id}`;
   const fullName = `${payload.firstName} ${payload.lastName}`;
-  const title = `${payload.ticket.title} #${payload.ticket.number}`;
   const description = (payload.ticket.description ?? "").replace(/^\s+/, "");
 
   const avatarUrl = payload.avatarPath ? serverSupabaseServiceRole(event).storage.from("user-avatars").getPublicUrl(payload.avatarPath).data.publicUrl : null;
@@ -42,11 +42,11 @@ export const sendTicketAssignedEmail = (event: H3Event, payload: TicketMailPaylo
       </div>`;
 
   return resend.emails.send({
-    from: `${fullName} <${process.env.MAIL_FROM!}>`,
+    from: MAIL_FROM,
     to: payload.to,
     cc: payload.cc,
     bcc: payload.bcc,
-    subject: title,
+    subject: `${payload.ticket.title} #${payload.ticket.number}`,
     html: `<div style="${bodyStyle}">
       ${assignmentHeaderHtml}
 
@@ -64,7 +64,6 @@ export const sendTicketAssignedEmail = (event: H3Event, payload: TicketMailPaylo
 export const sendTicketCommentEmail = (event: H3Event, payload: TicketCommentMailPayload) => {
   const ticketUrl = `${process.env.APP_URL}/?ticket=${payload.ticket.id}`;
   const fullName = `${payload.firstName} ${payload.lastName}`;
-  const title = `${payload.ticket.title} #${payload.ticket.number}`;
   const comment = payload.comment.replace(/^\s+/, "");
 
   const avatarUrl = payload.avatarPath ? serverSupabaseServiceRole(event).storage.from("user-avatars").getPublicUrl(payload.avatarPath).data.publicUrl : null;
@@ -97,11 +96,11 @@ export const sendTicketCommentEmail = (event: H3Event, payload: TicketCommentMai
       </div>`;
 
   return resend.emails.send({
-    from: `${fullName} <${process.env.MAIL_FROM!}>`,
+    from: MAIL_FROM,
     to: payload.to,
     cc: payload.cc,
     bcc: payload.bcc,
-    subject: `Re: ${title}`,
+    subject: `Re: ${payload.ticket.title} #${payload.ticket.number}`,
     html: `<div style="${bodyStyle}">
       ${commentHeaderHtml}
 
@@ -118,18 +117,16 @@ export const sendTicketCommentEmail = (event: H3Event, payload: TicketCommentMai
 
 export const sendTicketStatusUpdatedEmail = (payload: TicketStatusUpdatedMailPayload) => {
   const ticketUrl = `${process.env.APP_URL}/?ticket=${payload.ticket.id}`;
-  const fullName = `${payload.firstName} ${payload.lastName}`;
-  const title = `${payload.ticket.title} #${payload.ticket.number}`;
   const statusToLabel = STATUS_LABEL_TR[payload.statusTo] ?? payload.statusTo;
   const baseFont = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
   const bodyStyle = `${baseFont}font-size:12px;line-height:1.5;color:#111;-webkit-text-size-adjust:100%;`;
   const linkStyle = "color:#0969da;text-decoration:none;";
   return resend.emails.send({
-    from: `${fullName} <${process.env.MAIL_FROM!}>`,
+    from: MAIL_FROM,
     to: payload.to,
     cc: payload.cc,
     bcc: payload.bcc,
-    subject: `Re: ${title}`,
+    subject: `Re: ${payload.ticket.title} #${payload.ticket.number}`,
     html: `<div style="${bodyStyle}">
       <a href="${ticketUrl}" style="${linkStyle}">(ticket#${payload.ticket.number})</a> Talep durumu <strong>${statusToLabel}</strong> olarak güncellendi.
 
@@ -144,19 +141,17 @@ export const sendTicketStatusUpdatedEmail = (payload: TicketStatusUpdatedMailPay
 
 export const sendTicketPriorityUpdatedEmail = (payload: TicketPriorityUpdatedMailPayload) => {
   const ticketUrl = `${process.env.APP_URL}/?ticket=${payload.ticket.id}`;
-  const fullName = `${payload.firstName} ${payload.lastName}`;
-  const title = `${payload.ticket.title} #${payload.ticket.number}`;
   const priorityToLabel = PRIORITY_LABEL_TR[payload.priorityTo] ?? payload.priorityTo;
   const baseFont = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
   const bodyStyle = `${baseFont}font-size:12px;line-height:1.5;color:#111;-webkit-text-size-adjust:100%;`;
   const linkStyle = "color:#0969da;text-decoration:none;";
 
   return resend.emails.send({
-    from: `${fullName} <${process.env.MAIL_FROM!}>`,
+    from: MAIL_FROM,
     to: payload.to,
     cc: payload.cc,
     bcc: payload.bcc,
-    subject: `Re: ${title}`,
+    subject: `Re: ${payload.ticket.title} #${payload.ticket.number}`,
     html: `<div style="${bodyStyle}">
       <a href="${ticketUrl}" style="${linkStyle}">(ticket#${payload.ticket.number})</a> Talep önceliği <strong>${priorityToLabel}</strong> olarak güncellendi.
 

@@ -563,10 +563,28 @@ const deleteTicket = () => {
 </script>
 
 <template>
-  <main class="flex-1 overflow-auto bg-desert-storm-50 bg-[radial-gradient(#e0e0e0_1px,transparent_1px)] bg-size-[12px_12px]">
+  <main class="flex-1 overflow-auto bg-desert-storm-50 bg-size-[12px_12px]">
     <Transition name="page" mode="out-in">
-      <div v-if="pending" key="loading" class="h-full flex items-center justify-center">Yükleniyor...</div>
-      <div v-else-if="!ticket" key="empty" class="h-full flex items-center justify-center">Talep seçin</div>
+      <div v-if="pending" key="loading" class="h-full flex items-center justify-center">
+        <AppSpinner class="text-black/40 size-5" />
+      </div>
+      <div v-else-if="!ticket" key="empty" class="flex h-full flex-col items-center justify-between px-6 py-10 text-center">
+        <div />
+
+        <div class="flex max-w-sm flex-col items-center gap-4">
+          <img src="/eye.png" alt="Raysdesk" class="size-24 rounded-full object-cover" />
+
+          <div class="space-y-2">
+            <p class="text-xl font-semibold tracking-tight text-zinc-900">Skarp Web</p>
+            <p class="leading-6 text-black/55">Talepleri yönetin, öncelikleri belirleyin, ekip akışını düzenleyin.</p>
+          </div>
+        </div>
+
+        <div class="flex items-center text-xs text-black/35 gap-2">
+          <UIcon name="i-akar-icons-lock-on" />
+          <p class="mt-0.5">Talepleriniz, ekip içinde güvenli şekilde görüntülenir.</p>
+        </div>
+      </div>
       <div v-else key="detail" class="space-y-5 max-w-4xl mx-auto py-6">
         <!-- Header -->
         <header class="flex-1 flex flex-col">

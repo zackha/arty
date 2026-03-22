@@ -1,5 +1,3 @@
-const statusOf = (error: any) => Number(error?.statusCode ?? error?.status ?? error?.response?.status ?? 0);
-
 export const useWorkspace = () => {
   const apiFetch = useRequestFetch();
 
@@ -21,20 +19,8 @@ export const useWorkspace = () => {
   const patchUser = (userId: string, patch: Partial<WorkspaceUser>) => {
     const index = users.value.findIndex((u) => u.auth_user_id === userId);
     if (index < 0) return;
-
-    const current = users.value[index];
-    if (!current) return;
-
-    users.value[index] = { ...current, ...patch };
+    users.value[index] = { ...users.value[index]!, ...patch };
   };
-
-  const applyWorkspace = (meData: WorkspaceMe, orgData: WorkspaceOrgPayload) => {
-    me.value = meData;
-    organization.value = orgData.organization ?? meData.organization ?? null;
-    users.value = orgData.users ?? [];
-  };
-
-  const readWorkspace = () => Promise.all([apiFetch<WorkspaceMe>("/api/me"), apiFetch<WorkspaceOrgPayload>("/api/org")]);
 
   const refreshOrganization = async () => {
     const data = await apiFetch<WorkspaceOrgPayload>("/api/org");
@@ -50,13 +36,15 @@ export const useWorkspace = () => {
     if (loaded.value) return;
     if (inflight.value) return inflight.value;
 
-    inflight.value = readWorkspace()
+    inflight.value = Promise.all([apiFetch<WorkspaceMe>("/api/me"), apiFetch<WorkspaceOrgPayload>("/api/org")])
       .then(([meData, orgData]) => {
-        applyWorkspace(meData, orgData);
+        me.value = meData;
+        organization.value = orgData.organization ?? meData.organization ?? null;
+        users.value = orgData.users ?? [];
         loaded.value = true;
       })
       .catch((error: any) => {
-        if (statusOf(error) !== 401) throw error;
+        if (Number(error?.statusCode ?? error?.status ?? error?.response?.status ?? 0) !== 401) throw error;
       })
       .finally(() => {
         inflight.value = null;

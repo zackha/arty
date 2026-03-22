@@ -63,19 +63,6 @@ export default defineEventHandler(async (event) => {
     if (attErr) throw bad(400, attErr.message);
   }
 
-  await a.from("ticket_events").insert({
-    org_id: me.org_id,
-    ticket_id: ticket.id,
-    actor_id: uid,
-    type: "created",
-    payload: {
-      title: ticket.title,
-      priority: ticket.priority,
-      assignee: ticket.assigned_to,
-      statusTo: ticket.status,
-      description: ticket.description,
-    },
-  });
   try {
     if (assignee.email) {
       await sendTicketAssignedEmail(event, {

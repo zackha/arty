@@ -79,7 +79,6 @@ create table public.ticket_events (
   constraint ticket_events_type_check check (
     type = any (
       array[
-        'created'::text,
         'comment'::text,
         'comment_updated'::text,
         'updated'::text,

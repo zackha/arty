@@ -689,7 +689,7 @@ const deleteTicket = () => {
               </article>
               <!-- Timeline  -->
               <TransitionGroup name="timeline" tag="div">
-                <div v-for="(item, i) in ticket.timeline.filter((x: any) => !['comment_updated', 'updated', 'created'].includes(x.type))" :key="timelineKey(item)">
+                <div v-for="(item, i) in ticket.timeline.filter((x: any) => !['comment_updated', 'updated'].includes(x.type))" :key="timelineKey(item)">
                   <div v-if="i !== ticket.timeline.length" class="w-px h-5 border-r border-black/15 pl-16"></div>
                   <!-- Comment -->
                   <article v-if="item.type === `comment`" class="flex space-x-3">

@@ -31,7 +31,7 @@ export default defineEventHandler(async (event) => {
 
   if (eErr) throw bad(400, eErr.message);
 
-  // --- collect all user ids we might need for UI (created_by, assigned_to, actor_id, payload.from/to/assignee)
+  // --- collect all user ids we might need for UI (created_by, assigned_to, actor_id, payload.from/to)
   const ids = new Set<string>();
   const isUuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 
@@ -43,7 +43,6 @@ export default defineEventHandler(async (event) => {
 
     const p: any = ev.payload || {};
     // common payload user fields
-    if (typeof p.assignee === "string" && isUuid(p.assignee)) ids.add(p.assignee);
     if (typeof p.from === "string" && isUuid(p.from)) ids.add(p.from);
     if (typeof p.to === "string" && isUuid(p.to)) ids.add(p.to);
     if (typeof p.actor_id === "string" && isUuid(p.actor_id)) ids.add(p.actor_id);

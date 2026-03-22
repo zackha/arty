@@ -105,6 +105,24 @@ const filteredTickets = computed(() => {
   if (tab.value === "all") return q.value.trim() ? base.value : base.value.filter((t) => t.status !== "closed");
   return base.value.filter((t) => t.status === tab.value);
 });
+
+const hasTickets = computed(() => tickets.value.length > 0);
+
+const emptyTitle = computed(() => {
+  if (!tickets.value.length) return "Henüz talep yok";
+  if (q.value.trim() || hasFilters.value) return "Eşleşen talep bulunamadı";
+  if (tab.value === "all") return "Aktif talep yok";
+  if (tab.value) return `${STATUS_LABEL[tab.value]} talep yok`;
+  return "Gösterilecek talep yok";
+});
+
+const emptyDescription = computed(() => {
+  if (!tickets.value.length) return "İlk talep oluşturulduğunda burada listelenecek.";
+  if (q.value.trim() || hasFilters.value) return "Arama veya filtreleri değiştirip tekrar deneyin.";
+  if (tab.value === "all") return "Açık veya devam eden talepler burada görünecek.";
+  if (tab.value) return "Bu durumdaki talepler burada listelenecek.";
+  return "Bu görünümde listelenecek kayıt bulunmuyor.";
+});
 </script>
 
 <template>
@@ -115,23 +133,23 @@ const filteredTickets = computed(() => {
         <div class="p-3 flex flex-col">
           <!-- Top Bar -->
           <div class="flex space-x-2 mb-3 items-center justify-between">
-            <div class="">Gelen Kutusu</div>
+            <div class="text-sm">Talepler</div>
             <div class="flex space-x-2">
               <button
                 type="button"
-                class="size-5 shrink-0 rounded-full inline-flex items-center justify-center hover:bg-emerald-600 hover:text-white cursor-pointer transition"
+                class="size-6 shrink-0 rounded-full inline-flex items-center justify-center hover:bg-emerald-600 hover:text-white cursor-pointer transition"
                 @click="openTicketModal"
               >
-                <UIcon name="i-akar-icons-circle-plus" class="size-3" />
+                <UIcon name="i-akar-icons-circle-plus" class="size-4" />
               </button>
-              <div class="relative">
+              <div v-if="hasTickets" class="relative">
                 <UPopover :content="{ side: 'bottom', align: 'end', sideOffset: 6 }">
                   <button
                     type="button"
-                    class="size-5 shrink-0 rounded-full inline-flex items-center justify-center hover:bg-emerald-600 hover:text-white cursor-pointer transition"
+                    class="size-6 shrink-0 rounded-full inline-flex items-center justify-center hover:bg-emerald-600 hover:text-white cursor-pointer transition"
                     :class="hasFilters ? 'bg-emerald-600 text-white' : ''"
                   >
-                    <UIcon name="i-akar-icons-more-vertical" class="size-3" />
+                    <UIcon name="i-akar-icons-more-vertical" class="size-4" />
                   </button>
 
                   <template #content>
@@ -163,7 +181,7 @@ const filteredTickets = computed(() => {
               </div>
             </div>
           </div>
-          <div class="space-y-3">
+          <div v-if="hasTickets" class="space-y-3">
             <UInput
               v-model="q"
               placeholder="Talep ara…"
@@ -225,6 +243,12 @@ const filteredTickets = computed(() => {
               </div>
             </div>
           </div>
+        </div>
+
+        <div v-else-if="!filteredTickets.length" class="flex flex-col items-center justify-center px-6 py-10 text-center">
+          <UIcon name="i-akar-icons-inbox" class="size-7 text-black/20 mb-3" />
+          <p class="text-sm text-zinc-900">{{ emptyTitle }}</p>
+          <p class="leading-5 text-black/45 max-w-52 mt-1">{{ emptyDescription }}</p>
         </div>
 
         <TransitionGroup v-else name="shrink" tag="div" class="flex flex-col relative">

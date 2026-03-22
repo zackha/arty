@@ -56,7 +56,30 @@ type SidebarUser = DepartmentUser & {
   departmentName: string;
 };
 
-const avatarOf = (seed: string) => `https://testingbot.com/free-online-tools/random-avatar/200?u=${encodeURIComponent(seed)}`;
+const avatarColorClasses = [
+  "bg-rose-500",
+  "bg-orange-500",
+  "bg-yellow-500",
+  "bg-lime-500",
+  "bg-emerald-500",
+  "bg-cyan-500",
+  "bg-sky-500",
+  "bg-blue-500",
+  "bg-indigo-500",
+  "bg-violet-500",
+  "bg-fuchsia-500",
+  "bg-slate-500",
+  "bg-stone-500",
+] as const;
+
+const avatarOff = (name: string) => {
+  const index = Array.from(name).reduce((sum, char) => sum + char.charCodeAt(0), 0) % avatarColorClasses.length;
+
+  return {
+    root: `${avatarColorClasses[index]}`,
+    fallback: `text-white mt-px`,
+  };
+};
 
 const departments = [
   {
@@ -132,7 +155,7 @@ const sendMessageTo = (user: DepartmentUser, departmentName: string) => {
         <div class="space-y-1">
           <UPopover v-for="user in sidebarUsers" :key="user.id" :content="{ side: 'right', align: 'start' }" :ui="{ content: 'rounded-xl ring-3 ring-white overflow-hidden' }">
             <button type="button" class="flex w-full items-center gap-2 p-1.5 hover:bg-zinc-800/10 rounded-lg cursor-pointer transition text-left">
-              <UAvatar :src="avatarOf(user.id + user.name)" :class="user.online ? '' : 'opacity-20'" :alt="user.name" size="2xs" :chip="user.online" />
+              <UAvatar src="" :ui="avatarOff(user.name)" loading="lazy" :class="user.online ? '' : 'opacity-20'" :alt="user.name" size="2xs" />
             </button>
 
             <template #content="{ close }">
@@ -164,7 +187,7 @@ const sendMessageTo = (user: DepartmentUser, departmentName: string) => {
                 <!-- avatar overlap -->
                 <div class="absolute -bottom-5 left-5">
                   <div class="rounded-full ring-3 ring-white shadow-xl">
-                    <UAvatar :src="avatarOf(user.id)" :alt="user.name" size="3xl" :chip="user.online" />
+                    <UAvatar src="" loading="lazy" :ui="avatarOff(user.name)" :alt="user.name" size="3xl" :chip="user.online" />
                   </div>
                 </div>
               </div>

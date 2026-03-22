@@ -62,8 +62,7 @@ export default defineEventHandler(async (event) => {
 
   const updatedFields: any = {};
   if (b.title !== undefined && b.title !== old.title) updatedFields.title = { from: old.title, to: b.title };
-  if (b.description !== undefined && (b.description ?? null) !== (old.description ?? null))
-    updatedFields.description = { from: old.description ?? null };
+  if (b.description !== undefined && (b.description ?? null) !== (old.description ?? null)) updatedFields.description = { from: old.description ?? null };
 
   if (Object.keys(updatedFields).length) {
     events.push({ type: "updated", payload: updatedFields });

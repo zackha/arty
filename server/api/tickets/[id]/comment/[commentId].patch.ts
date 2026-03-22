@@ -66,7 +66,6 @@ export default defineEventHandler(async (event) => {
     payload: {
       commentId,
       from,
-      to,
       updatedAt,
     },
   });

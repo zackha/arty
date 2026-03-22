@@ -381,16 +381,15 @@ const saveEdit = async (commentId: string) => {
   const current = ticket.value?.timeline?.find((x: any) => x.type === "comment" && x.data?.commentId === commentId);
   const from = current?.data?.message ?? "";
   const to = editingBody.value;
-  const payload = to;
 
   if (current?.data) current.data.message = to;
-  pushEvent("comment_updated", { commentId, from, to, updatedAt: nowIso() }, "comment-updated");
+  pushEvent("comment_updated", { commentId, from, updatedAt: nowIso() }, "comment-updated");
 
   cancelEdit();
 
   await $fetch(`${url.value}/comment/${commentId}`, {
     method: "PATCH",
-    body: { body: payload },
+    body: { body: to },
   });
 };
 
@@ -458,7 +457,7 @@ const commentMenuItems = (commentId: string, message: string) => [
 ];
 
 const commentUpdatedMap = computed(() => {
-  const map: Record<string, { from?: string; to?: string; updatedAt?: string }> = {};
+  const map: Record<string, { from?: string; updatedAt?: string }> = {};
   const tl = ticket.value?.timeline ?? [];
 
   for (const item of tl) {
@@ -468,7 +467,6 @@ const commentUpdatedMap = computed(() => {
 
     const next = {
       from: item.data?.from ?? "",
-      to: item.data?.to ?? "",
       updatedAt: item.data?.updatedAt ?? item.created_at ?? "",
     };
 
@@ -501,7 +499,7 @@ const saveDescription = async () => {
   const to = editDescription.value;
 
   updateTicket({ description: to });
-  pushEvent("updated", { description: { from, to } }, "description");
+  pushEvent("updated", { description: { from } }, "description");
 
   isEditingDescription.value = false;
   await patchTicket({ description: to });
@@ -509,7 +507,7 @@ const saveDescription = async () => {
 
 const descriptionUpdated = computed(() => {
   const evs = ticket.value?.timeline ?? [];
-  let last: { from?: string | null; to?: string | null; updatedAt?: string; actorId?: string | null } | null = null;
+  let last: { from?: string | null; updatedAt?: string } | null = null;
 
   for (const ev of evs) {
     if (ev.type !== "updated") continue;
@@ -518,9 +516,7 @@ const descriptionUpdated = computed(() => {
 
     last = {
       from: d.from ?? null,
-      to: d.to ?? null,
       updatedAt: ev.created_at ?? "",
-      actorId: ev.actor_id ?? null,
     };
   }
 

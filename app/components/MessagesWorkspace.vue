@@ -828,7 +828,23 @@ onBeforeUnmount(async () => {
 
     <!-- RIGHT: Chat -->
     <main class="flex-1 min-w-0 min-h-0 flex flex-col bg-desert-storm-75 bg-[radial-gradient(var(--color-desert-storm-150)_1px,transparent_1px)] bg-size-[12px_12px]">
-      <div v-if="!activeId && !draft" class="flex-1 flex items-center justify-center text-gray-400">rA9 Chat</div>
+      <div v-if="!activeId && !draft" key="empty" class="flex h-full flex-col items-center justify-between px-6 py-10 text-center">
+        <div />
+
+        <div class="flex max-w-sm flex-col items-center gap-4">
+          <UIcon name="i-akar-icons-chat-dots" class="size-16 text-black/20" />
+
+          <div class="space-y-2">
+            <p class="text-xl font-semibold tracking-tight text-zinc-900">Mesajlaşmaya Başla</p>
+            <p class="leading-6 text-black/55">Ekibinizle doğrudan yazışın, grup sohbetleri oluşturun ve konuşmaları tek yerde takip edin.</p>
+          </div>
+        </div>
+
+        <div class="flex items-center text-xs text-black/35 gap-2">
+          <UIcon name="i-akar-icons-lock-on" />
+          <p class="mt-0.5">Mesajlarınız, ekip içinde güvenli şekilde görüntülenir.</p>
+        </div>
+      </div>
 
       <template v-else>
         <!-- Header -->

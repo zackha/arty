@@ -5,7 +5,8 @@ const route = useRoute();
 const router = useRouter();
 
 /* ---------------- list ---------------- */
-const { pending: listPending } = useTicketsList();
+const ticketsList = useTicketsList();
+const listPending = computed(() => ticketsList.pending.value);
 
 const routeTicketId = computed(() => {
   const raw = route.query.ticket;
@@ -108,9 +109,7 @@ const filteredTickets = computed(() => {
 
 <template>
   <Transition name="page" mode="out-in">
-    <div v-if="listPending" class="flex items-center justify-center w-full">Yükleniyor...</div>
-    <div v-else-if="!tickets.length" class="flex items-center justify-center w-full">Henüz talep yok</div>
-    <div v-else class="flex h-full w-full">
+    <div class="flex h-full w-full">
       <!-- LEFT -->
       <aside class="w-80 flex flex-col border-r overflow-auto border-black/15">
         <div class="p-3 flex flex-col">
@@ -200,7 +199,35 @@ const filteredTickets = computed(() => {
         </div>
 
         <!-- Ticket List -->
-        <TransitionGroup name="shrink" tag="div" class="flex flex-col relative">
+        <div v-if="listPending && !tickets.length" class="flex flex-col relative">
+          <div v-for="i in 5" :key="i" class="p-3 border-t last:border-b border-black/15 flex gap-2.5">
+            <span class="size-4 rounded-full shrink-0 bg-black/10 animate-pulse"></span>
+
+            <div class="flex flex-1 flex-col gap-2 min-w-0">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex flex-1 flex-col gap-1.5">
+                  <span class="h-3.5 w-full rounded bg-black/10 animate-pulse"></span>
+                  <span class="h-3.5 w-2/3 rounded bg-black/10 animate-pulse"></span>
+                </div>
+                <span class="h-5 w-12 rounded-full bg-black/10 animate-pulse shrink-0"></span>
+              </div>
+
+              <div class="flex items-center justify-between gap-4">
+                <div class="flex items-center gap-2 w-40">
+                  <span class="size-5 rounded-full shrink-0 bg-black/10 animate-pulse"></span>
+                  <span class="h-3 w-full rounded bg-black/10 animate-pulse"></span>
+                </div>
+
+                <div class="flex items-center gap-2 w-14 justify-end">
+                  <span class="h-3 w-5 rounded bg-black/10 animate-pulse"></span>
+                  <span class="h-3 w-5 rounded bg-black/10 animate-pulse"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <TransitionGroup v-else name="shrink" tag="div" class="flex flex-col relative">
           <button
             v-for="t in filteredTickets"
             :key="t.id"

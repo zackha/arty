@@ -50,6 +50,15 @@ export const UpdateOrgUserSchema = z.object({
   description: z.string().trim().max(500).optional(),
 });
 
+/* ---------- Teams ---------- */
+export const CreateTeamSchema = z.object({
+  name: z.string().trim().min(1).max(200),
+});
+
+export const AddTeamMemberSchema = z.object({
+  userId: z.string().uuid(),
+});
+
 /* ---------- Tickets ---------- */
 const AttachmentSchema = z.object({
   path: z.string().min(1),

@@ -29,13 +29,17 @@ export type WorkspaceUser = {
   created_at?: string;
 };
 
-export type WorkspaceMe = WorkspaceUser & {
-  organization?: WorkspaceOrganization | null;
+export type WorkspaceTeamMember = WorkspaceUser;
+
+export type WorkspaceTeam = {
+  id: string;
+  name: string;
+  created_at: string;
+  members: WorkspaceTeamMember[];
 };
 
-export type WorkspaceOrgPayload = {
-  organization: WorkspaceOrganization | null;
-  users: WorkspaceUser[];
+export type WorkspaceMe = WorkspaceUser & {
+  organization?: WorkspaceOrganization | null;
 };
 
 export type UpdateMeInput = {
@@ -60,6 +64,14 @@ export type CreateOrgUserInput = {
 
 export type CreateOrgUserResult = {
   ok: boolean;
+  userId: string;
+};
+
+export type CreateTeamInput = {
+  name: string;
+};
+
+export type AddTeamMemberInput = {
   userId: string;
 };
 

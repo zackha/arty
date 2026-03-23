@@ -3,7 +3,7 @@ import { toast } from "vue-sonner";
 
 const supabase = useSupabaseClient();
 const { avatarUrl } = useAvatar();
-const { me, updateMe, createOrgUser, updateOrgUser } = useWorkspace();
+const { me, teams, updateMe, createOrgUser, updateOrgUser, addTeamMember, removeTeamMember } = useWorkspace();
 
 const props = withDefaults(
   defineProps<{
@@ -28,6 +28,9 @@ const emit = defineEmits<{
 }>();
 
 const saving = ref(false);
+const createTeamIds = ref<string[]>([]);
+const teamSelection = ref("");
+const teamSavingKey = ref("");
 const fileInput = ref<HTMLInputElement | null>(null);
 const selectedFile = ref<File | null>(null);
 const previewUrl = ref("");
@@ -41,6 +44,37 @@ const form = reactive({ firstName: "", lastName: "", email: "", role: "staff" as
 const selectedUser = computed(() => {
   if (props.mode !== "edit" || !props.userId) return null;
   return props.users?.find((u) => u.auth_user_id === props.userId) ?? null;
+});
+
+const selectedUserTeams = computed(() => {
+  if (props.mode !== "edit" || !props.userId) return [];
+  return teams.value.filter((team) => team.members.some((member) => member.auth_user_id === props.userId));
+});
+
+const selfTeams = computed(() => {
+  if (props.mode !== "self" || !me.value?.auth_user_id) return [];
+  return teams.value.filter((team) => team.members.some((member) => member.auth_user_id === me.value?.auth_user_id));
+});
+
+const createUserTeams = computed(() => {
+  if (props.mode !== "create") return [];
+  const selectedTeamIds = new Set(createTeamIds.value);
+  return teams.value.filter((team) => selectedTeamIds.has(team.id));
+});
+
+const visibleTeams = computed(() => {
+  if (props.mode === "create") return createUserTeams.value;
+  if (props.mode === "edit") return selectedUserTeams.value;
+  if (props.mode === "self") return selfTeams.value;
+  return [];
+});
+
+const availableTeams = computed(() => {
+  if (props.mode === "self") return [];
+  if (props.mode === "edit" && !props.userId) return [];
+
+  const selectedTeamIds = new Set(visibleTeams.value.map((team) => team.id));
+  return teams.value.filter((team) => !selectedTeamIds.has(team.id));
 });
 
 const initialAvatarPath = ref("");
@@ -65,6 +99,8 @@ watch(
       form.description = "";
       form.avatarPath = "";
       initialAvatarPath.value = "";
+      createTeamIds.value = [];
+      teamSelection.value = "";
       resetTransient();
       return;
     }
@@ -78,6 +114,8 @@ watch(
       form.description = user?.description ?? "";
       form.avatarPath = user?.avatar_path ?? "";
       initialAvatarPath.value = form.avatarPath;
+      createTeamIds.value = [];
+      teamSelection.value = "";
       resetTransient();
       return;
     }
@@ -89,6 +127,8 @@ watch(
     form.description = me.value?.description ?? "";
     form.avatarPath = me.value?.avatar_path ?? "";
     initialAvatarPath.value = form.avatarPath;
+    createTeamIds.value = [];
+    teamSelection.value = "";
     resetTransient();
   },
   { immediate: true },
@@ -173,6 +213,10 @@ const save = async () => {
         });
       }
 
+      for (const teamId of createTeamIds.value) {
+        await addTeamMember(teamId, { userId: createdUserId });
+      }
+
       toast.success("Davet maili gönderildi.");
       emit("created");
     } else if (props.mode === "edit" && props.userId) {
@@ -213,6 +257,50 @@ const save = async () => {
     toast.error(message);
   } finally {
     saving.value = false;
+  }
+};
+
+const addSelectedUserToTeam = async () => {
+  if (!teamSelection.value) return;
+
+  if (props.mode === "create") {
+    createTeamIds.value = [...createTeamIds.value, teamSelection.value];
+    teamSelection.value = "";
+    return;
+  }
+
+  if (props.mode !== "edit" || !props.userId) return;
+
+  teamSavingKey.value = `${teamSelection.value}:${props.userId}:add`;
+
+  try {
+    await addTeamMember(teamSelection.value, { userId: props.userId });
+    teamSelection.value = "";
+  } catch (error: any) {
+    const message = error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.";
+    toast.error(message);
+  } finally {
+    teamSavingKey.value = "";
+  }
+};
+
+const removeSelectedUserFromTeam = async (teamId: string) => {
+  if (props.mode === "create") {
+    createTeamIds.value = createTeamIds.value.filter((id) => id !== teamId);
+    return;
+  }
+
+  if (props.mode !== "edit" || !props.userId) return;
+
+  teamSavingKey.value = `${teamId}:${props.userId}:remove`;
+
+  try {
+    await removeTeamMember(teamId, props.userId);
+  } catch (error: any) {
+    const message = error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.";
+    toast.error(message);
+  } finally {
+    teamSavingKey.value = "";
   }
 };
 
@@ -320,6 +408,46 @@ const title = computed(() => {
           <div class="border border-black/15 p-2.5 flex flex-col space-y-1 rounded-lg">
             <label class="text-black/40"> İş Tanımı </label>
             <input v-model="form.description" placeholder="İş ünvanınız" class="w-full outline-none" />
+          </div>
+
+          <div class="border border-black/15 p-2.5 flex flex-col space-y-3 rounded-lg">
+            <label class="text-black/40"> Takımlar </label>
+
+            <div v-if="visibleTeams.length" class="flex flex-wrap gap-2">
+              <div v-for="team in visibleTeams" :key="team.id" class="inline-flex items-center gap-2 rounded-full bg-black/5 px-2.5 py-1">
+                <span class="text-xs">{{ team.name }}</span>
+                <span class="text-[10px] text-black/45">{{ team.members.length }} üye</span>
+                <button
+                  v-if="mode !== 'self'"
+                  type="button"
+                  class="text-black/40 transition hover:text-red-600"
+                  :disabled="mode === 'edit' && teamSavingKey === `${team.id}:${userId}:remove`"
+                  @click="removeSelectedUserFromTeam(team.id)"
+                >
+                  <UIcon name="i-akar-icons-cross" class="size-3" />
+                </button>
+              </div>
+            </div>
+
+            <p v-else class="text-xs text-black/45">
+              {{ mode === "create" ? "Henüz takım seçilmedi." : mode === "self" ? "Henüz bir takıma dahil değilsin." : "Henüz takımı yok." }}
+            </p>
+
+            <div v-if="mode !== 'self' && availableTeams.length" class="flex items-center gap-2">
+              <select v-model="teamSelection" class="min-w-0 flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 text-sm outline-none">
+                <option value="">Takım seç</option>
+                <option v-for="team in availableTeams" :key="team.id" :value="team.id">{{ team.name }}</option>
+              </select>
+
+              <button
+                type="button"
+                class="rounded-lg border border-black/10 px-3 py-2 text-sm disabled:opacity-50"
+                :disabled="!teamSelection || (mode === 'edit' && teamSavingKey === `${teamSelection}:${userId}:add`)"
+                @click="addSelectedUserToTeam"
+              >
+                Takıma ekle
+              </button>
+            </div>
           </div>
 
           <p v-if="mode === 'self'" class="text-black/30 text-center">Kullanıcı bilgileriniz sistem genelinde ticket ve mesajlarda görünür.</p>

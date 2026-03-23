@@ -12,12 +12,19 @@ const emit = defineEmits<{
   (e: "update:modelValue", value: boolean): void;
 }>();
 
-const { organization, users, updateOrganization } = useWorkspace();
-const data = computed(() => (organization.value ? { organization: organization.value, users: users.value } : null));
+const { me, organization, users, teams, updateOrganization, createTeam, deleteTeam, addTeamMember, removeTeamMember } = useWorkspace();
+const data = computed(() => (organization.value ? { organization: organization.value, users: users.value, teams: teams.value } : null));
+const canManageTeams = computed(() => me.value?.role === "manager");
 
 const profileOpen = ref(false);
 const profileMode = ref<"create" | "edit">("edit");
 const profileUserId = ref<string | null>(null);
+
+const teamName = ref("");
+const teamSaving = ref(false);
+const teamDeletingId = ref("");
+const memberSavingKey = ref("");
+const teamSelections = reactive<Record<string, string>>({});
 
 const orgSaving = ref(false);
 const orgSaveQueued = ref(false);
@@ -187,6 +194,77 @@ watch(
 onBeforeUnmount(() => {
   if (orgNameDebounceTimer) clearTimeout(orgNameDebounceTimer);
 });
+
+const availableUsersForTeam = (teamId: string) => {
+  const team = teams.value.find((entry) => entry.id === teamId);
+  const memberIds = new Set((team?.members ?? []).map((member: { auth_user_id: string }) => member.auth_user_id));
+  return users.value.filter((user: { auth_user_id: string }) => !memberIds.has(user.auth_user_id));
+};
+
+const submitTeam = async () => {
+  if (!teamName.value.trim()) return;
+
+  teamSaving.value = true;
+
+  try {
+    await createTeam({ name: teamName.value.trim() });
+    teamName.value = "";
+  } catch (error: any) {
+    const message = error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.";
+    toast.error(message);
+  } finally {
+    teamSaving.value = false;
+  }
+};
+
+const requestDeleteCurrentTeam = async (teamId: string) => {
+  if (!confirm("Takımı silmek istiyor musun?")) return;
+  await deleteCurrentTeam(teamId);
+};
+
+const deleteCurrentTeam = async (teamId: string) => {
+  teamDeletingId.value = teamId;
+
+  try {
+    await deleteTeam(teamId);
+    delete teamSelections[teamId];
+  } catch (error: any) {
+    const message = error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.";
+    toast.error(message);
+  } finally {
+    teamDeletingId.value = "";
+  }
+};
+
+const submitTeamMember = async (teamId: string) => {
+  const userId = teamSelections[teamId];
+  if (!userId) return;
+
+  memberSavingKey.value = `${teamId}:${userId}`;
+
+  try {
+    await addTeamMember(teamId, { userId });
+    teamSelections[teamId] = "";
+  } catch (error: any) {
+    const message = error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.";
+    toast.error(message);
+  } finally {
+    memberSavingKey.value = "";
+  }
+};
+
+const deleteTeamMember = async (teamId: string, userId: string) => {
+  memberSavingKey.value = `${teamId}:${userId}`;
+
+  try {
+    await removeTeamMember(teamId, userId);
+  } catch (error: any) {
+    const message = error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.";
+    toast.error(message);
+  } finally {
+    memberSavingKey.value = "";
+  }
+};
 </script>
 
 <template>
@@ -283,6 +361,76 @@ onBeforeUnmount(() => {
 
               <span v-if="user.role === 'manager'" class="text-[9px] text-black/60">admin</span>
             </button>
+          </div>
+        </div>
+
+        <div class="flex flex-col space-y-3">
+          <div class="flex items-center justify-between">
+            <div>{{ data.teams.length }} takım</div>
+          </div>
+
+          <div v-if="canManageTeams" class="flex items-center gap-2 rounded-xl border border-black/10 p-2">
+            <UInput v-model="teamName" class="flex-1" placeholder="Takım adı" :disabled="teamSaving" @keydown.enter.prevent="submitTeam" />
+            <button type="button" class="rounded-lg bg-black px-3 py-2 text-sm text-white disabled:opacity-50" :disabled="teamSaving || !teamName.trim()" @click="submitTeam">
+              Ekle
+            </button>
+          </div>
+
+          <div class="flex flex-col gap-3">
+            <div v-for="team in data.teams" :key="team.id" class="rounded-xl border border-black/10 p-3 space-y-3">
+              <div class="flex items-center justify-between gap-3">
+                <div>
+                  <p class="font-medium">{{ team.name }}</p>
+                  <p class="text-xs text-black/50">{{ team.members.length }} üye</p>
+                </div>
+
+                <button
+                  v-if="canManageTeams"
+                  type="button"
+                  class="rounded-lg px-2 py-1 text-xs text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                  :disabled="teamDeletingId === team.id"
+                  @click="requestDeleteCurrentTeam(team.id)"
+                >
+                  Sil
+                </button>
+              </div>
+
+              <div v-if="team.members.length" class="flex flex-wrap gap-2">
+                <div v-for="member in team.members" :key="member.auth_user_id" class="inline-flex items-center gap-2 rounded-full bg-black/5 px-2.5 py-1">
+                  <AppAvatar :path="member.avatar_path" :name="[member.first_name, member.last_name].filter(Boolean).join(' ')" size="xs" />
+                  <span class="text-xs">{{ member.first_name }} {{ member.last_name }}</span>
+                  <button
+                    v-if="canManageTeams"
+                    type="button"
+                    class="text-black/40 transition hover:text-red-600"
+                    :disabled="memberSavingKey === `${team.id}:${member.auth_user_id}`"
+                    @click="deleteTeamMember(team.id, member.auth_user_id)"
+                  >
+                    <UIcon name="i-akar-icons-cross" class="size-3" />
+                  </button>
+                </div>
+              </div>
+
+              <p v-else class="text-xs text-black/45">Henüz üye yok.</p>
+
+              <div v-if="canManageTeams && availableUsersForTeam(team.id).length" class="flex items-center gap-2">
+                <select v-model="teamSelections[team.id]" class="min-w-0 flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 text-sm outline-none">
+                  <option value="">Kullanıcı seç</option>
+                  <option v-for="user in availableUsersForTeam(team.id)" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
+                </select>
+
+                <button
+                  type="button"
+                  class="rounded-lg border border-black/10 px-3 py-2 text-sm disabled:opacity-50"
+                  :disabled="!teamSelections[team.id] || memberSavingKey === `${team.id}:${teamSelections[team.id]}`"
+                  @click="submitTeamMember(team.id)"
+                >
+                  Üye ekle
+                </button>
+              </div>
+            </div>
+
+            <p v-if="!data.teams.length" class="rounded-xl border border-dashed border-black/10 px-3 py-4 text-sm text-black/45">Henüz takım yok.</p>
           </div>
         </div>
       </div>

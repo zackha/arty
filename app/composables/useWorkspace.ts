@@ -1,9 +1,11 @@
 export const useWorkspace = () => {
   const apiFetch = useRequestFetch();
+  const teamApiFetch = apiFetch as <T>(request: string, options?: { method?: string; body?: unknown }) => Promise<T>;
 
   const me = useState<WorkspaceMe | null>("workspace:me", () => null);
   const organization = useState<WorkspaceOrganization | null>("workspace:organization", () => null);
   const users = useState<WorkspaceUser[]>("workspace:users", () => []);
+  const teams = useState<WorkspaceTeam[]>("workspace:teams", () => []);
 
   const loaded = useState<boolean>("workspace:loaded", () => false);
   const inflight = useState<Promise<void> | null>("workspace:inflight", () => null);
@@ -12,6 +14,7 @@ export const useWorkspace = () => {
     me.value = null;
     organization.value = null;
     users.value = [];
+    teams.value = [];
     loaded.value = false;
     inflight.value = null;
   };
@@ -23,7 +26,7 @@ export const useWorkspace = () => {
   };
 
   const refreshOrganization = async () => {
-    const data = await apiFetch<WorkspaceOrgPayload>("/api/org");
+    const data = await apiFetch<{ organization: WorkspaceOrganization | null; users: WorkspaceUser[] }>("/api/org");
     organization.value = data.organization ?? null;
     users.value = data.users ?? [];
 
@@ -32,15 +35,24 @@ export const useWorkspace = () => {
     }
   };
 
+  const refreshTeams = async () => {
+    teams.value = await teamApiFetch<WorkspaceTeam[]>("/api/org/teams");
+  };
+
   const ensure = async () => {
     if (loaded.value) return;
     if (inflight.value) return inflight.value;
 
-    inflight.value = Promise.all([apiFetch<WorkspaceMe>("/api/me"), apiFetch<WorkspaceOrgPayload>("/api/org")])
-      .then(([meData, orgData]) => {
+    inflight.value = Promise.all([
+      apiFetch<WorkspaceMe>("/api/me"),
+      apiFetch<{ organization: WorkspaceOrganization | null; users: WorkspaceUser[] }>("/api/org"),
+      teamApiFetch<WorkspaceTeam[]>("/api/org/teams"),
+    ])
+      .then(([meData, orgData, teamData]) => {
         me.value = meData;
         organization.value = orgData.organization ?? meData.organization ?? null;
         users.value = orgData.users ?? [];
+        teams.value = teamData ?? [];
         loaded.value = true;
       })
       .catch((error: any) => {
@@ -99,6 +111,26 @@ export const useWorkspace = () => {
     return created.userId;
   };
 
+  const createTeam = async (body: CreateTeamInput) => {
+    await teamApiFetch("/api/org/teams", { method: "POST", body });
+    await refreshTeams();
+  };
+
+  const deleteTeam = async (teamId: string) => {
+    await teamApiFetch(`/api/org/teams/${teamId}`, { method: "DELETE" });
+    await refreshTeams();
+  };
+
+  const addTeamMember = async (teamId: string, body: AddTeamMemberInput) => {
+    await teamApiFetch(`/api/org/teams/${teamId}/members`, { method: "POST", body });
+    await refreshTeams();
+  };
+
+  const removeTeamMember = async (teamId: string, userId: string) => {
+    await teamApiFetch(`/api/org/teams/${teamId}/members/${userId}`, { method: "DELETE" });
+    await refreshTeams();
+  };
+
   const updateOrgUser = async (userId: string, body: UpdateOrgUserInput) => {
     await apiFetch(`/api/org/users/${userId}`, { method: "PATCH", body });
 
@@ -128,11 +160,16 @@ export const useWorkspace = () => {
     me,
     organization,
     users,
+    teams,
     reset,
     ensure,
     updateMe,
     updateOrganization,
     createOrgUser,
+    createTeam,
+    deleteTeam,
+    addTeamMember,
+    removeTeamMember,
     updateOrgUser,
   };
 };

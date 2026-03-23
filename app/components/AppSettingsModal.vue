@@ -428,7 +428,7 @@ const settingsSections = [
 
                   <div class="rounded-xl border border-red-200 bg-red-50/40 p-4">
                     <div class="flex items-center justify-between gap-3">
-                      <div>
+                      <div class="flex flex-col gap-1">
                         <p class="font-semibold text-red-700">Hesabı Sil</p>
                         <p class="text-red-600/80">Bu demo alandır. Hesap silme işlemi şu anda altyapıya bağlı değil.</p>
                       </div>

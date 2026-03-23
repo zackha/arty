@@ -19,6 +19,7 @@ const canManageTeams = computed(() => me.value?.role === "manager");
 const profileOpen = ref(false);
 const profileMode = ref<"create" | "edit">("edit");
 const profileUserId = ref<string | null>(null);
+const activeSection = ref<"organization" | "users" | "teams">("organization");
 
 const teamName = ref("");
 const teamSaving = ref(false);
@@ -48,8 +49,10 @@ const resetOrgTransient = () => {
 
 watch(
   () => [props.modelValue, data.value?.organization?.id] as const,
-  (open) => {
-    if (!open[0] || !data.value?.organization) return;
+  ([isOpen]) => {
+    if (!isOpen || !data.value?.organization) return;
+
+    activeSection.value = "organization";
 
     orgForm.name = data.value.organization.name ?? "";
     orgForm.logoPath = data.value.organization.logo_path ?? "";
@@ -197,17 +200,18 @@ onBeforeUnmount(() => {
 
 const availableUsersForTeam = (teamId: string) => {
   const team = teams.value.find((entry) => entry.id === teamId);
-  const memberIds = new Set((team?.members ?? []).map((member: { auth_user_id: string }) => member.auth_user_id));
-  return users.value.filter((user: { auth_user_id: string }) => !memberIds.has(user.auth_user_id));
+  const memberIds = new Set((team?.members ?? []).map((member) => member.auth_user_id));
+  return users.value.filter((user) => !memberIds.has(user.auth_user_id));
 };
 
 const submitTeam = async () => {
-  if (!teamName.value.trim()) return;
+  const name = teamName.value.trim();
+  if (!name) return;
 
   teamSaving.value = true;
 
   try {
-    await createTeam({ name: teamName.value.trim() });
+    await createTeam({ name });
     teamName.value = "";
   } catch (error: any) {
     const message = error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.";
@@ -218,8 +222,7 @@ const submitTeam = async () => {
 };
 
 const requestDeleteCurrentTeam = async (teamId: string) => {
-  if (!confirm("Takımı silmek istiyor musun?")) return;
-  await deleteCurrentTeam(teamId);
+  if (confirm("Takımı silmek istiyor musun?")) await deleteCurrentTeam(teamId);
 };
 
 const deleteCurrentTeam = async (teamId: string) => {
@@ -265,177 +268,229 @@ const deleteTeamMember = async (teamId: string, userId: string) => {
     memberSavingKey.value = "";
   }
 };
+
+const userTeams = (userId: string) => teams.value.filter((team) => team.members.some((member) => member.auth_user_id === userId));
+
+const settingsSections = [
+  { key: "users", label: "Kullanıcılar", icon: "i-akar-icons-person" },
+  { key: "teams", label: "Takımlar", icon: "i-akar-icons-people-group" },
+] as const;
 </script>
 
 <template>
   <UModal
     :open="modelValue"
-    title="Ayarlar"
-    description="Organizasyon ayarları"
     @update:open="emit('update:modelValue', $event)"
-    :ui="{ content: 'rounded-3xl ring-0 w-96', overlay: 'backdrop-blur-sm bg-elevated/10' }"
+    :ui="{ content: 'rounded-3xl ring-0 w-[min(64rem,calc(100vw-2rem))] max-w-[min(64rem,calc(100vw-2rem))] overflow-hidden', overlay: 'backdrop-blur-sm bg-elevated/10' }"
   >
     <template #content>
-      <div v-if="data" class="p-6 space-y-6">
-        <div class="space-y-4">
-          <div class="flex items-center justify-between">
-            <p class="font-semibold">Organizasyon</p>
-            <AppSpinner v-if="orgSaving" class="text-black/40 size-4" />
-          </div>
-
-          <div class="flex pt-2 flex-col gap-4 items-center">
-            <div class="relative group mb-2">
-              <UAvatar :src="orgLogoUrl" :alt="orgForm.name || data.organization.name" size="3xl" class="size-30 shadow-xl" />
-              <input ref="orgFileInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" @change="onOrgFileChange" />
-              <div class="absolute bottom-0 right-0">
-                <UPopover :content="{ side: 'bottom', align: 'start' }" :ui="{ content: 'rounded-xl ring-0 shadow-lg border border-black/10 bg-white p-1' }">
-                  <button type="button" class="shadow-md cursor-pointer inline-flex p-1.5 rounded-full bg-white">
-                    <UIcon name="i-akar-icons-pencil" class="size-3.5" />
-                  </button>
-
-                  <template #content="{ close }">
-                    <div class="flex flex-col min-w-40">
-                      <button
-                        type="button"
-                        class="flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-black/5 transition"
-                        @click="
-                          chooseOrgLogo();
-                          close();
-                        "
-                      >
-                        <UIcon name="i-akar-icons-camera" class="size-3" />
-                        <span>Logo seç</span>
-                      </button>
-                      <button
-                        v-if="orgLogoUrl"
-                        type="button"
-                        class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-red-600 hover:bg-red-50 transition"
-                        @click="
-                          markOrgLogoForRemoval();
-                          close();
-                        "
-                      >
-                        <UIcon name="i-akar-icons-trash-can" class="size-3" />
-                        <span>Logoyu kaldır</span>
-                      </button>
-                    </div>
-                  </template>
-                </UPopover>
-              </div>
-            </div>
-
-            <div class="border border-black/15 p-2.5 flex flex-col space-y-1 rounded-lg w-full">
-              <label class="text-black/40">Organizasyon adı</label>
-              <input v-model="orgForm.name" placeholder="Organizasyon adı" class="w-full outline-none" />
-            </div>
-          </div>
-        </div>
-
-        <!-- Users -->
-        <div class="flex flex-col space-y-2">
-          <div class="flex items-center justify-between">
-            <div>{{ data.users.length }} kullanıcı</div>
-          </div>
-
-          <div class="flex flex-col bg-black/5 p-2 rounded-xl">
-            <button @click="openUserCreate" class="flex cursor-pointer items-center p-3 rounded-lg hover:bg-black/5 space-x-2">
-              <div class="flex size-7 text-2xl items-center justify-center rounded-full bg-[#e1e1e1] text-[#a3a3a3]" aria-hidden="true"><span class="mt-0.5">+</span></div>
-              <div class="">Kullanıcı ekle</div>
+      <div class="h-168 bg-[#fcfcfb]">
+        <div v-if="data" class="grid h-full min-h-0 w-full grid-cols-[15rem_minmax(0,1fr)] gap-0">
+          <aside class="flex h-full min-h-0 flex-col border-r border-black/10 bg-[#f7f6f2] p-3">
+            <button
+              type="button"
+              class="mb-3 inline-flex size-9 items-center justify-center rounded-full bg-white text-black/55 shadow-sm ring-1 ring-black/8 transition hover:text-black"
+              aria-label="Ayarları kapat"
+              @click="emit('update:modelValue', false)"
+            >
+              <UIcon name="i-akar-icons-cross" class="size-4" />
             </button>
 
             <button
-              v-for="user in data.users"
-              :key="user.auth_user_id"
               type="button"
-              class="flex space-x-7 p-3 rounded-lg hover:bg-black/5 justify-between w-full text-left cursor-pointer"
-              @click="openUserEdit(user.auth_user_id)"
+              class="flex items-center gap-3 rounded-2xl px-3 py-3 text-left transition"
+              :class="activeSection === 'organization' ? 'bg-white shadow-sm ring-1 ring-black/8' : 'hover:bg-white/70'"
+              @click="activeSection = 'organization'"
             >
-              <div class="flex space-x-2">
-                <AppAvatar :path="user.avatar_path" :name="[user.first_name, user.last_name].filter(Boolean).join(' ')" size="sm" />
+              <UAvatar :src="orgLogoUrl" :alt="orgForm.name || data.organization.name" size="lg" class="shrink-0" />
+              <div class="min-w-0">
+                <p class="truncate text-sm font-medium text-black">{{ orgForm.name || data.organization.name }}</p>
+                <p class="text-[11px] text-black/35">Plus</p>
+              </div>
+            </button>
 
-                <div class="flex flex-col">
-                  <span>{{ user.first_name }} {{ user.last_name }}</span>
-                  <span class="text-[9px] text-black/60">{{ user.description }}</span>
-                </div>
+            <div class="mt-4 space-y-1">
+              <button
+                v-for="section in settingsSections"
+                :key="section.key"
+                type="button"
+                class="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition"
+                :class="activeSection === section.key ? 'bg-white text-black shadow-sm ring-1 ring-black/8' : 'text-black hover:bg-white/70'"
+                @click="activeSection = section.key"
+              >
+                <UIcon :name="section.icon" class="size-4 shrink-0" :class="activeSection === section.key ? 'text-black' : 'text-black/55'" />
+                <span class="text-sm font-medium">{{ section.label }}</span>
+              </button>
+            </div>
+          </aside>
+
+          <div class="min-h-0 overflow-y-auto p-6">
+            <div v-if="activeSection === 'organization'" class="space-y-4 rounded-3xl border border-black/10 bg-white p-5 shadow-sm">
+              <div class="flex items-center justify-between">
+                <p class="font-semibold">Organizasyon</p>
+                <AppSpinner v-if="orgSaving" class="size-4 text-black/40" />
               </div>
 
-              <span v-if="user.role === 'manager'" class="text-[9px] text-black/60">admin</span>
-            </button>
-          </div>
-        </div>
+              <div class="flex pt-2 flex-col gap-4 items-center">
+                <div class="relative group mb-2">
+                  <UAvatar :src="orgLogoUrl" :alt="orgForm.name || data.organization.name" size="3xl" class="size-30 shadow-xl" />
+                  <input ref="orgFileInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" @change="onOrgFileChange" />
+                  <div class="absolute bottom-0 right-0">
+                    <UPopover :content="{ side: 'bottom', align: 'start' }" :ui="{ content: 'rounded-xl ring-0 shadow-lg border border-black/10 bg-white p-1' }">
+                      <button type="button" class="shadow-md cursor-pointer inline-flex p-1.5 rounded-full bg-white">
+                        <UIcon name="i-akar-icons-pencil" class="size-3.5" />
+                      </button>
 
-        <div class="flex flex-col space-y-3">
-          <div class="flex items-center justify-between">
-            <div>{{ data.teams.length }} takım</div>
-          </div>
-
-          <div v-if="canManageTeams" class="flex items-center gap-2 rounded-xl border border-black/10 p-2">
-            <UInput v-model="teamName" class="flex-1" placeholder="Takım adı" :disabled="teamSaving" @keydown.enter.prevent="submitTeam" />
-            <button type="button" class="rounded-lg bg-black px-3 py-2 text-sm text-white disabled:opacity-50" :disabled="teamSaving || !teamName.trim()" @click="submitTeam">
-              Ekle
-            </button>
-          </div>
-
-          <div class="flex flex-col gap-3">
-            <div v-for="team in data.teams" :key="team.id" class="rounded-xl border border-black/10 p-3 space-y-3">
-              <div class="flex items-center justify-between gap-3">
-                <div>
-                  <p class="font-medium">{{ team.name }}</p>
-                  <p class="text-xs text-black/50">{{ team.members.length }} üye</p>
+                      <template #content="{ close }">
+                        <div class="flex flex-col min-w-40">
+                          <button
+                            type="button"
+                            class="flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-black/5 transition"
+                            @click="
+                              chooseOrgLogo();
+                              close();
+                            "
+                          >
+                            <UIcon name="i-akar-icons-camera" class="size-3" />
+                            <span>Logo seç</span>
+                          </button>
+                          <button
+                            v-if="orgLogoUrl"
+                            type="button"
+                            class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-red-600 hover:bg-red-50 transition"
+                            @click="
+                              markOrgLogoForRemoval();
+                              close();
+                            "
+                          >
+                            <UIcon name="i-akar-icons-trash-can" class="size-3" />
+                            <span>Logoyu kaldır</span>
+                          </button>
+                        </div>
+                      </template>
+                    </UPopover>
+                  </div>
                 </div>
 
-                <button
-                  v-if="canManageTeams"
-                  type="button"
-                  class="rounded-lg px-2 py-1 text-xs text-red-600 transition hover:bg-red-50 disabled:opacity-50"
-                  :disabled="teamDeletingId === team.id"
-                  @click="requestDeleteCurrentTeam(team.id)"
-                >
-                  Sil
+                <div class="flex w-full flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
+                  <label class="text-black/40">Organizasyon adı</label>
+                  <input v-model="orgForm.name" placeholder="Organizasyon adı" class="w-full outline-none" />
+                </div>
+              </div>
+            </div>
+
+            <div v-else-if="activeSection === 'users'" class="flex flex-col space-y-2 rounded-3xl border border-black/10 bg-white p-5 shadow-sm">
+              <div>{{ data.users.length }} kullanıcı</div>
+
+              <div class="flex flex-col bg-black/5 p-2 rounded-xl">
+                <button @click="openUserCreate" class="flex cursor-pointer items-center p-3 rounded-lg hover:bg-black/5 space-x-2">
+                  <div class="flex size-7 text-2xl items-center justify-center rounded-full bg-[#e1e1e1] text-[#a3a3a3]" aria-hidden="true"><span class="mt-0.5">+</span></div>
+                  <div>Kullanıcı ekle</div>
                 </button>
-              </div>
-
-              <div v-if="team.members.length" class="flex flex-wrap gap-2">
-                <div v-for="member in team.members" :key="member.auth_user_id" class="inline-flex items-center gap-2 rounded-full bg-black/5 px-2.5 py-1">
-                  <AppAvatar :path="member.avatar_path" :name="[member.first_name, member.last_name].filter(Boolean).join(' ')" size="xs" />
-                  <span class="text-xs">{{ member.first_name }} {{ member.last_name }}</span>
-                  <button
-                    v-if="canManageTeams"
-                    type="button"
-                    class="text-black/40 transition hover:text-red-600"
-                    :disabled="memberSavingKey === `${team.id}:${member.auth_user_id}`"
-                    @click="deleteTeamMember(team.id, member.auth_user_id)"
-                  >
-                    <UIcon name="i-akar-icons-cross" class="size-3" />
-                  </button>
-                </div>
-              </div>
-
-              <p v-else class="text-xs text-black/45">Henüz üye yok.</p>
-
-              <div v-if="canManageTeams && availableUsersForTeam(team.id).length" class="flex items-center gap-2">
-                <select v-model="teamSelections[team.id]" class="min-w-0 flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 text-sm outline-none">
-                  <option value="">Kullanıcı seç</option>
-                  <option v-for="user in availableUsersForTeam(team.id)" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
-                </select>
 
                 <button
+                  v-for="user in data.users"
+                  :key="user.auth_user_id"
                   type="button"
-                  class="rounded-lg border border-black/10 px-3 py-2 text-sm disabled:opacity-50"
-                  :disabled="!teamSelections[team.id] || memberSavingKey === `${team.id}:${teamSelections[team.id]}`"
-                  @click="submitTeamMember(team.id)"
+                  class="flex space-x-7 p-3 rounded-lg hover:bg-black/5 justify-between w-full text-left cursor-pointer"
+                  @click="openUserEdit(user.auth_user_id)"
                 >
-                  Üye ekle
+                  <div class="flex space-x-2">
+                    <AppAvatar :path="user.avatar_path" :name="[user.first_name, user.last_name].filter(Boolean).join(' ')" size="sm" />
+
+                    <div class="flex flex-col gap-1">
+                      <span>{{ user.first_name }} {{ user.last_name }}</span>
+                      <span class="text-[9px] text-black/60">{{ user.description }}</span>
+
+                      <div v-if="userTeams(user.auth_user_id).length" class="flex flex-wrap gap-1.5">
+                        <span
+                          v-for="team in userTeams(user.auth_user_id)"
+                          :key="team.id"
+                          class="inline-flex items-center rounded-full bg-white px-2 py-0.5 text-[10px] text-black/55 ring-1 ring-black/8"
+                        >
+                          {{ team.name }}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <span v-if="user.role === 'manager'" class="text-[9px] text-black/60">admin</span>
                 </button>
               </div>
             </div>
 
-            <p v-if="!data.teams.length" class="rounded-xl border border-dashed border-black/10 px-3 py-4 text-sm text-black/45">Henüz takım yok.</p>
+            <div v-else class="flex flex-col space-y-3 rounded-3xl border border-black/10 bg-white p-5 shadow-sm">
+              <div>{{ data.teams.length }} takım</div>
+
+              <div v-if="canManageTeams" class="flex items-center gap-2 rounded-xl border border-black/10 p-2">
+                <UInput v-model="teamName" class="flex-1" placeholder="Takım adı" :disabled="teamSaving" @keydown.enter.prevent="submitTeam" />
+                <button type="button" class="rounded-lg bg-black px-3 py-2 text-sm text-white disabled:opacity-50" :disabled="teamSaving || !teamName.trim()" @click="submitTeam">
+                  Ekle
+                </button>
+              </div>
+
+              <div class="flex flex-col gap-3">
+                <div v-for="team in data.teams" :key="team.id" class="rounded-xl border border-black/10 p-3 space-y-3">
+                  <div class="flex items-center justify-between gap-3">
+                    <div>
+                      <p class="font-medium">{{ team.name }}</p>
+                      <p class="text-xs text-black/50">{{ team.members.length }} üye</p>
+                    </div>
+
+                    <button
+                      v-if="canManageTeams"
+                      type="button"
+                      class="rounded-lg px-2 py-1 text-xs text-red-600 transition hover:bg-red-50 disabled:opacity-50"
+                      :disabled="teamDeletingId === team.id"
+                      @click="requestDeleteCurrentTeam(team.id)"
+                    >
+                      Sil
+                    </button>
+                  </div>
+
+                  <div v-if="team.members.length" class="flex flex-wrap gap-2">
+                    <div v-for="member in team.members" :key="member.auth_user_id" class="inline-flex items-center gap-2 rounded-full bg-black/5 px-2.5 py-1">
+                      <AppAvatar :path="member.avatar_path" :name="[member.first_name, member.last_name].filter(Boolean).join(' ')" size="xs" />
+                      <span class="text-xs">{{ member.first_name }} {{ member.last_name }}</span>
+                      <button
+                        v-if="canManageTeams"
+                        type="button"
+                        class="text-black/40 transition hover:text-red-600"
+                        :disabled="memberSavingKey === `${team.id}:${member.auth_user_id}`"
+                        @click="deleteTeamMember(team.id, member.auth_user_id)"
+                      >
+                        <UIcon name="i-akar-icons-cross" class="size-3" />
+                      </button>
+                    </div>
+                  </div>
+
+                  <p v-else class="text-xs text-black/45">Henüz üye yok.</p>
+
+                  <div v-if="canManageTeams && availableUsersForTeam(team.id).length" class="flex items-center gap-2">
+                    <select v-model="teamSelections[team.id]" class="min-w-0 flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 text-sm outline-none">
+                      <option value="">Kullanıcı seç</option>
+                      <option v-for="user in availableUsersForTeam(team.id)" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
+                    </select>
+
+                    <button
+                      type="button"
+                      class="rounded-lg border border-black/10 px-3 py-2 text-sm disabled:opacity-50"
+                      :disabled="!teamSelections[team.id] || memberSavingKey === `${team.id}:${teamSelections[team.id]}`"
+                      @click="submitTeamMember(team.id)"
+                    >
+                      Üye ekle
+                    </button>
+                  </div>
+                </div>
+
+                <p v-if="!data.teams.length" class="rounded-xl border border-dashed border-black/10 px-3 py-4 text-sm text-black/45">Henüz takım yok.</p>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
 
-      <AppProfileModal v-model="profileOpen" :mode="profileMode" :user-id="profileUserId" :users="data?.users" :org-id="data?.organization?.id" />
+        <AppProfileModal v-model="profileOpen" :mode="profileMode" :user-id="profileUserId" :users="data?.users" :org-id="data?.organization?.id" />
+      </div>
     </template>
   </UModal>
 </template>

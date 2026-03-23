@@ -19,7 +19,7 @@ const canManageTeams = computed(() => me.value?.role === "manager");
 const profileOpen = ref(false);
 const profileMode = ref<"create" | "edit">("edit");
 const profileUserId = ref<string | null>(null);
-const activeSection = ref<"organization" | "users" | "teams">("organization");
+const activeSection = ref<"organization" | "users" | "teams" | "help">("organization");
 
 const teamName = ref("");
 const teamSaving = ref(false);
@@ -274,6 +274,7 @@ const userTeams = (userId: string) => teams.value.filter((team) => team.members.
 const settingsSections = [
   { key: "users", label: "Kullanıcılar", icon: "i-akar-icons-person" },
   { key: "teams", label: "Takımlar", icon: "i-akar-icons-people-group" },
+  { key: "help", label: "Yardım", icon: "i-akar-icons-question" },
 ] as const;
 </script>
 
@@ -325,7 +326,7 @@ const settingsSections = [
           <div class="min-h-0 overflow-y-auto p-6">
             <div v-if="activeSection === 'organization'">
               <div class="flex items-center justify-between">
-                <p class="font-semibold">Organizasyon</p>
+                <p class="font-semibold">Hesap</p>
                 <AppSpinner v-if="orgSaving" class="size-4 text-black/40" />
               </div>
 
@@ -483,6 +484,32 @@ const settingsSections = [
 
                 <p v-if="!data.teams.length" class="rounded-xl border border-dashed border-black/10 px-3 py-4 text-black/45">Henüz takım yok.</p>
               </div>
+            </div>
+
+            <div v-else class="space-y-4">
+              <div class="flex flex-col items-center">
+                <p class="font-semibold text-black">Raysdesk</p>
+                <p class="text-black/40">v1.0</p>
+                <img src="/eye.png" alt="Raysdesk" class="size-66 rounded-xl object-cover" />
+              </div>
+
+              <div class="mt-4 flex flex-col gap-3">
+                <a
+                  href="mailto:zckhtln@icloud.com?subject=Raysdesk%20İletişim"
+                  class="rounded-md flex flex-col bg-desert-storm-50 border border-black/5 p-3 gap-1 hover:bg-black/5"
+                >
+                  <span class="font-semibold text-black/60">İletişim</span>
+                  <span class="text-black/40">Destek ve genel sorular için bize yaz.</span>
+                </a>
+                <a
+                  href="mailto:zckhtln@icloud.com?subject=Raysdesk%20Geri%20Bildirim&body=Geri%20bildiriminizi%20buraya%20yazabilirsiniz."
+                  class="rounded-md flex flex-col bg-desert-storm-50 border border-black/5 p-3 gap-1 hover:bg-black/5"
+                >
+                  <span class="font-semibold text-black/60">Geri bildirim</span>
+                  <span class="text-black/40">Öneri ve düşüncelerinizi bizimle paylaş.</span>
+                </a>
+              </div>
+              <p class="text-black/50 mx-3">© {{ new Date().getFullYear() }} Raysdesk LLC</p>
             </div>
           </div>
         </div>

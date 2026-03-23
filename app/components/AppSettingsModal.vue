@@ -276,6 +276,11 @@ const settingsSections = [
   { key: "teams", label: "Takımlar", icon: "i-akar-icons-people-group" },
   { key: "help", label: "Yardım", icon: "i-akar-icons-question" },
 ] as const;
+
+const subscriptionPlan = "Plus";
+const subscriptionSeats = 4;
+const subscriptionMonthlyPerUser = 12;
+const subscriptionAnnualTotal = subscriptionSeats * subscriptionMonthlyPerUser * 12;
 </script>
 
 <template>
@@ -305,7 +310,7 @@ const settingsSections = [
             >
               <UAvatar :src="orgLogoUrl" :alt="orgForm.name || data.organization.name" size="lg" class="shrink-0" />
               <div class="min-w-0">
-                <p class="truncate font-medium text-black">{{ orgForm.name || data.organization.name }}</p>
+                <p class="truncate font-semibold">{{ orgForm.name || data.organization.name }}</p>
                 <p class="text-[11px] text-black/35">Plus</p>
               </div>
             </button>
@@ -326,7 +331,7 @@ const settingsSections = [
           <div class="min-h-0 overflow-y-auto p-6">
             <div v-if="activeSection === 'organization'">
               <div class="flex items-center justify-between">
-                <p class="font-semibold">Hesap</p>
+                <p class="font-semibold">Hesap Bilgileri</p>
                 <AppSpinner v-if="orgSaving" class="size-4 text-black/40" />
               </div>
 
@@ -374,6 +379,86 @@ const settingsSections = [
                 <div class="flex w-full flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
                   <label class="text-black/40">Organizasyon adı</label>
                   <input v-model="orgForm.name" placeholder="Organizasyon adı" class="w-full outline-none" />
+                </div>
+
+                <div class="w-full space-y-4">
+                  <div class="rounded-xl bg-desert-storm-50 p-4">
+                    <div class="flex items-center justify-between">
+                      <div class="gap-1 flex flex-col">
+                        <p class="font-semibold">Raysdesk {{ subscriptionPlan }}</p>
+                        <p class="text-black/45">Planın 6 Nisan 2026 tarihinde otomatik yenilenecek</p>
+                      </div>
+                      <div class="text-right">
+                        <div class="text-black/50">Kullanıcı</div>
+                        <div class="text-2xl">{{ subscriptionSeats }}</div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="rounded-xl bg-desert-storm-50 p-4">
+                    <p class="font-semibold">Raysdesk Plus planına abone olduğun için teşekkürler!</p>
+                    <p class="mt-1 text-black/45">Bu plan ile şunlara erişebilirsin:</p>
+
+                    <div class="mt-4 space-y-2 text-black/65">
+                      <div class="flex items-center gap-2"><UIcon name="i-akar-icons-check" class="size-4 shrink-0" /><span>Ücretsiz plandaki tüm özellikler</span></div>
+                      <div class="flex items-center gap-2"><UIcon name="i-akar-icons-check" class="size-4 shrink-0" /><span>Sınırsız talep oluştur</span></div>
+                      <div class="flex items-center gap-2"><UIcon name="i-akar-icons-check" class="size-4 shrink-0" /><span>Ekibinle mesajlaş, grup mesajları oluştur</span></div>
+                      <div class="flex items-center gap-2"><UIcon name="i-akar-icons-check" class="size-4 shrink-0" /><span>Sınırsız dosya ekleri</span></div>
+                      <div class="flex items-center gap-2"><UIcon name="i-akar-icons-check" class="size-4 shrink-0" /><span>Öncelikli destek</span></div>
+                      <div class="flex items-center gap-2"><UIcon name="i-akar-icons-check" class="size-4 shrink-0" /><span>Yeni özelliklere erken erişim</span></div>
+                    </div>
+                  </div>
+
+                  <div class="rounded-xl bg-desert-storm-50 p-4 space-y-4">
+                    <div class="gap-1 flex flex-col">
+                      <p class="font-semibold">Ödeme Bilgileri</p>
+                      <div class="text-black/45">
+                        Fatura ve yenileme soruları için bizimle
+                        <strong class="cursor-pointer text-black/70 hover:underline font-semibold">iletişime geç</strong>
+                      </div>
+                    </div>
+
+                    <div class="overflow-hidden rounded-lg border border-black/10">
+                      <div class="flex items-center justify-between gap-3 border-b border-black/10 px-3 py-2.5">
+                        <p class="text-black/45">Durum</p>
+                        <p class="">Aktif</p>
+                      </div>
+                      <div class="flex items-center justify-between gap-3 border-b border-black/10 px-3 py-2.5">
+                        <p class="text-black/45">Plan</p>
+                        <p class="">{{ subscriptionPlan }}</p>
+                      </div>
+                      <div class="flex items-center justify-between gap-3 border-b border-black/10 px-3 py-2.5">
+                        <p class="text-black/45">Kullanıcı</p>
+                        <p class="">{{ subscriptionSeats }}</p>
+                      </div>
+                      <div class="flex items-center justify-between gap-3 border-b border-black/10 px-3 py-2.5">
+                        <p class="text-black/45">Faturalama dönemi</p>
+                        <p class="">Yıllık</p>
+                      </div>
+                      <div class="flex items-center justify-between gap-3 border-b border-black/10 px-3 py-2.5">
+                        <p class="text-black/45">Ücret</p>
+                        <p class="">${{ subscriptionMonthlyPerUser }} / kullanıcı / ay</p>
+                      </div>
+                      <div class="flex items-center justify-between gap-3 px-3 py-2.5">
+                        <p class="text-black/45">Toplam</p>
+                        <p class="">${{ subscriptionAnnualTotal }} / yıl</p>
+                      </div>
+                    </div>
+
+                    <div class="flex justify-end">
+                      <button type="button" class="rounded-lg border border-black/10 px-3 py-2">Yönet</button>
+                    </div>
+                  </div>
+
+                  <div class="rounded-xl border border-red-200 bg-red-50/40 p-4">
+                    <div class="flex items-center justify-between gap-3">
+                      <div>
+                        <p class="font-semibold text-red-700">Delete account</p>
+                        <p class="text-red-600/80">Bu demo alandır. Hesap silme işlemi şu anda altyapıya bağlı değil.</p>
+                      </div>
+                      <button type="button" class="rounded-lg border border-red-200 px-3 py-2 text-red-700">Delete</button>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -432,7 +517,7 @@ const settingsSections = [
                 <div v-for="team in data.teams" :key="team.id" class="rounded-xl border border-black/10 p-3">
                   <div class="flex items-center justify-between gap-3">
                     <div>
-                      <p class="font-medium">{{ team.name }}</p>
+                      <p class="font-semibold">{{ team.name }}</p>
                       <p class="text-xs text-black/50">{{ team.members.length }} üye</p>
                     </div>
 
@@ -488,7 +573,7 @@ const settingsSections = [
 
             <div v-else class="space-y-4">
               <div class="flex flex-col items-center">
-                <p class="font-semibold text-black">Raysdesk</p>
+                <p class="font-semibold">Raysdesk</p>
                 <p class="text-black/40">v1.0</p>
                 <img src="/eye.png" alt="Raysdesk" class="size-66 rounded-xl object-cover" />
               </div>

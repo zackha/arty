@@ -281,15 +281,15 @@ const settingsSections = [
   <UModal
     :open="modelValue"
     @update:open="emit('update:modelValue', $event)"
-    :ui="{ content: 'rounded-3xl ring-0 w-[min(64rem,calc(100vw-2rem))] max-w-[min(64rem,calc(100vw-2rem))] overflow-hidden', overlay: 'backdrop-blur-sm bg-elevated/10' }"
+    :ui="{ content: 'rounded-3xl  overflow-hidden max-h-[85vh] max-md:min-h-[60vh] md:h-150 md:max-w-170', overlay: 'backdrop-blur-sm bg-elevated/10' }"
   >
     <template #content>
       <div class="h-168 bg-[#fcfcfb]">
-        <div v-if="data" class="grid h-full min-h-0 w-full grid-cols-[15rem_minmax(0,1fr)] gap-0">
-          <aside class="flex h-full min-h-0 flex-col border-r border-black/10 bg-[#f7f6f2] p-3">
+        <div v-if="data" class="grid h-full min-h-0 w-full grid-cols-[12rem_minmax(0,1fr)] gap-0">
+          <aside class="flex h-full min-h-0 flex-col border-r border-black/10 bg-desert-storm-50 p-3">
             <button
               type="button"
-              class="mb-3 inline-flex size-9 items-center justify-center rounded-full bg-white text-black/55 shadow-sm ring-1 ring-black/8 transition hover:text-black"
+              class="mb-3 inline-flex size-9 items-center justify-center rounded-xl hover:bg-black/5 transition"
               aria-label="Ayarları kapat"
               @click="emit('update:modelValue', false)"
             >
@@ -298,34 +298,32 @@ const settingsSections = [
 
             <button
               type="button"
-              class="flex items-center gap-3 rounded-2xl px-3 py-3 text-left transition"
-              :class="activeSection === 'organization' ? 'bg-white shadow-sm ring-1 ring-black/8' : 'hover:bg-white/70'"
+              class="flex items-center gap-3 rounded-xl px-3 py-3 text-left transition"
+              :class="activeSection === 'organization' ? 'bg-black/5' : 'hover:bg-black/5'"
               @click="activeSection = 'organization'"
             >
               <UAvatar :src="orgLogoUrl" :alt="orgForm.name || data.organization.name" size="lg" class="shrink-0" />
               <div class="min-w-0">
-                <p class="truncate text-sm font-medium text-black">{{ orgForm.name || data.organization.name }}</p>
+                <p class="truncate font-medium text-black">{{ orgForm.name || data.organization.name }}</p>
                 <p class="text-[11px] text-black/35">Plus</p>
               </div>
             </button>
 
-            <div class="mt-4 space-y-1">
-              <button
-                v-for="section in settingsSections"
-                :key="section.key"
-                type="button"
-                class="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left transition"
-                :class="activeSection === section.key ? 'bg-white text-black shadow-sm ring-1 ring-black/8' : 'text-black hover:bg-white/70'"
-                @click="activeSection = section.key"
-              >
-                <UIcon :name="section.icon" class="size-4 shrink-0" :class="activeSection === section.key ? 'text-black' : 'text-black/55'" />
-                <span class="text-sm font-medium">{{ section.label }}</span>
-              </button>
-            </div>
+            <button
+              v-for="section in settingsSections"
+              :key="section.key"
+              type="button"
+              class="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition"
+              :class="activeSection === section.key ? 'bg-black/5' : ' hover:bg-black/5'"
+              @click="activeSection = section.key"
+            >
+              <UIcon :name="section.icon" class="size-3 shrink-0" />
+              <span class="mt-0.5">{{ section.label }}</span>
+            </button>
           </aside>
 
           <div class="min-h-0 overflow-y-auto p-6">
-            <div v-if="activeSection === 'organization'" class="space-y-4 rounded-3xl border border-black/10 bg-white p-5 shadow-sm">
+            <div v-if="activeSection === 'organization'">
               <div class="flex items-center justify-between">
                 <p class="font-semibold">Organizasyon</p>
                 <AppSpinner v-if="orgSaving" class="size-4 text-black/40" />
@@ -379,8 +377,8 @@ const settingsSections = [
               </div>
             </div>
 
-            <div v-else-if="activeSection === 'users'" class="flex flex-col space-y-2 rounded-3xl border border-black/10 bg-white p-5 shadow-sm">
-              <div>{{ data.users.length }} kullanıcı</div>
+            <div v-else-if="activeSection === 'users'">
+              <p class="font-semibold">{{ data.users.length }} kullanıcı</p>
 
               <div class="flex flex-col bg-black/5 p-2 rounded-xl">
                 <button @click="openUserCreate" class="flex cursor-pointer items-center p-3 rounded-lg hover:bg-black/5 space-x-2">
@@ -419,18 +417,18 @@ const settingsSections = [
               </div>
             </div>
 
-            <div v-else class="flex flex-col space-y-3 rounded-3xl border border-black/10 bg-white p-5 shadow-sm">
-              <div>{{ data.teams.length }} takım</div>
+            <div v-else-if="activeSection === 'teams'">
+              <p class="font-semibold">{{ data.teams.length }} takım</p>
 
               <div v-if="canManageTeams" class="flex items-center gap-2 rounded-xl border border-black/10 p-2">
                 <UInput v-model="teamName" class="flex-1" placeholder="Takım adı" :disabled="teamSaving" @keydown.enter.prevent="submitTeam" />
-                <button type="button" class="rounded-lg bg-black px-3 py-2 text-sm text-white disabled:opacity-50" :disabled="teamSaving || !teamName.trim()" @click="submitTeam">
+                <button type="button" class="rounded-lg bg-black px-3 py-2 text-white disabled:opacity-50" :disabled="teamSaving || !teamName.trim()" @click="submitTeam">
                   Ekle
                 </button>
               </div>
 
-              <div class="flex flex-col gap-3">
-                <div v-for="team in data.teams" :key="team.id" class="rounded-xl border border-black/10 p-3 space-y-3">
+              <div class="flex flex-col">
+                <div v-for="team in data.teams" :key="team.id" class="rounded-xl border border-black/10 p-3">
                   <div class="flex items-center justify-between gap-3">
                     <div>
                       <p class="font-medium">{{ team.name }}</p>
@@ -467,14 +465,14 @@ const settingsSections = [
                   <p v-else class="text-xs text-black/45">Henüz üye yok.</p>
 
                   <div v-if="canManageTeams && availableUsersForTeam(team.id).length" class="flex items-center gap-2">
-                    <select v-model="teamSelections[team.id]" class="min-w-0 flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 text-sm outline-none">
+                    <select v-model="teamSelections[team.id]" class="min-w-0 flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none">
                       <option value="">Kullanıcı seç</option>
                       <option v-for="user in availableUsersForTeam(team.id)" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
                     </select>
 
                     <button
                       type="button"
-                      class="rounded-lg border border-black/10 px-3 py-2 text-sm disabled:opacity-50"
+                      class="rounded-lg border border-black/10 px-3 py-2 disabled:opacity-50"
                       :disabled="!teamSelections[team.id] || memberSavingKey === `${team.id}:${teamSelections[team.id]}`"
                       @click="submitTeamMember(team.id)"
                     >
@@ -483,7 +481,7 @@ const settingsSections = [
                   </div>
                 </div>
 
-                <p v-if="!data.teams.length" class="rounded-xl border border-dashed border-black/10 px-3 py-4 text-sm text-black/45">Henüz takım yok.</p>
+                <p v-if="!data.teams.length" class="rounded-xl border border-dashed border-black/10 px-3 py-4 text-black/45">Henüz takım yok.</p>
               </div>
             </div>
           </div>

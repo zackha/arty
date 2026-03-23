@@ -285,9 +285,9 @@ const settingsSections = [
     :ui="{ content: 'rounded-3xl  overflow-hidden max-h-[85vh] max-md:min-h-[60vh] md:h-150 md:max-w-170', overlay: 'backdrop-blur-sm bg-elevated/10' }"
   >
     <template #content>
-      <div class="h-168 bg-[#fcfcfb]">
-        <div v-if="data" class="grid h-full min-h-0 w-full grid-cols-[12rem_minmax(0,1fr)] gap-0">
-          <aside class="flex h-full min-h-0 flex-col border-r border-black/10 bg-desert-storm-50 p-3">
+      <div class="overflow-y-auto h-168">
+        <div v-if="data" class="flex h-full flex-row">
+          <aside class="flex h-full flex-col border-r border-black/5 bg-desert-storm-50 p-3">
             <button
               type="button"
               class="mb-3 inline-flex size-9 items-center justify-center rounded-xl hover:bg-black/5 transition"
@@ -323,7 +323,7 @@ const settingsSections = [
             </button>
           </aside>
 
-          <div class="min-h-0 overflow-y-auto p-6">
+          <div class="flex w-full flex-col overflow-y-auto p-6">
             <div v-if="activeSection === 'organization'">
               <div class="flex items-center justify-between">
                 <p class="font-semibold">Hesap Bilgileri</p>

@@ -276,11 +276,6 @@ const settingsSections = [
   { key: "teams", label: "Takımlar", icon: "i-akar-icons-people-group" },
   { key: "help", label: "Yardım", icon: "i-akar-icons-question" },
 ] as const;
-
-const subscriptionPlan = "Plus";
-const subscriptionSeats = 4;
-const subscriptionMonthlyPerUser = 12;
-const subscriptionAnnualTotal = subscriptionSeats * subscriptionMonthlyPerUser * 12;
 </script>
 
 <template>
@@ -311,7 +306,7 @@ const subscriptionAnnualTotal = subscriptionSeats * subscriptionMonthlyPerUser *
               <UAvatar :src="orgLogoUrl" :alt="orgForm.name || data.organization.name" size="lg" class="shrink-0" />
               <div class="min-w-0">
                 <p class="truncate font-semibold">{{ orgForm.name || data.organization.name }}</p>
-                <p class="text-[11px] text-black/35">Plus</p>
+                <p class="text-[11px] text-black/35">Free</p>
               </div>
             </button>
 
@@ -382,81 +377,62 @@ const subscriptionAnnualTotal = subscriptionSeats * subscriptionMonthlyPerUser *
                 </div>
 
                 <div class="w-full space-y-4">
-                  <div class="rounded-xl bg-desert-storm-50 p-4">
-                    <div class="flex items-center justify-between">
+                  <div class="rounded-xl border border-black/10 bg-desert-storm-50 px-4 py-3">
+                    <div class="flex items-center justify-between gap-4">
                       <div class="gap-1 flex flex-col">
-                        <p class="font-semibold">Raysdesk {{ subscriptionPlan }}</p>
-                        <p class="text-black/45">Planın 6 Nisan 2026 tarihinde otomatik yenilenecek</p>
+                        <p class="font-semibold">Raysdesk Free</p>
+                        <p class="text-black/45">5 kullanıcıya kadar ücretsiz</p>
                       </div>
-                      <div class="text-right">
+                      <div class="text-right flex flex-col">
                         <div class="text-black/50">Kullanıcı</div>
-                        <div class="text-2xl">{{ subscriptionSeats }}</div>
+                        <div class="text-lg">{{ data.users.length }}</div>
                       </div>
                     </div>
                   </div>
 
-                  <div class="rounded-xl bg-desert-storm-50 p-4">
-                    <p class="font-semibold">Raysdesk Plus planına abone olduğun için teşekkürler!</p>
-                    <p class="mt-1 text-black/45">Bu plan ile şunlara erişebilirsin:</p>
-
-                    <div class="mt-4 space-y-2 text-black/65">
-                      <div class="flex items-center gap-2"><UIcon name="i-akar-icons-check" class="size-4 shrink-0" /><span>Ücretsiz plandaki tüm özellikler</span></div>
-                      <div class="flex items-center gap-2"><UIcon name="i-akar-icons-check" class="size-4 shrink-0" /><span>Sınırsız talep oluştur</span></div>
-                      <div class="flex items-center gap-2"><UIcon name="i-akar-icons-check" class="size-4 shrink-0" /><span>Ekibinle mesajlaş, grup mesajları oluştur</span></div>
-                      <div class="flex items-center gap-2"><UIcon name="i-akar-icons-check" class="size-4 shrink-0" /><span>Sınırsız dosya ekleri</span></div>
-                      <div class="flex items-center gap-2"><UIcon name="i-akar-icons-check" class="size-4 shrink-0" /><span>Öncelikli destek</span></div>
-                      <div class="flex items-center gap-2"><UIcon name="i-akar-icons-check" class="size-4 shrink-0" /><span>Yeni özelliklere erken erişim</span></div>
-                    </div>
-                  </div>
-
-                  <div class="rounded-xl bg-desert-storm-50 p-4 space-y-4">
-                    <div class="gap-1 flex flex-col">
-                      <p class="font-semibold">Ödeme Bilgileri</p>
-                      <div class="text-black/45">
-                        Fatura ve yenileme soruları için bizimle
-                        <strong class="cursor-pointer text-black/70 hover:underline font-semibold">iletişime geç</strong>
+                  <div class="rounded-xl border border-black/10 bg-desert-storm-50 p-4">
+                    <div class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
+                      <div class="flex flex-col gap-1">
+                        <p class="font-semibold">Raysdesk PRO planına geç</p>
+                        <p class="text-black/45">$12 kullanıcı/ay</p>
                       </div>
+
+                      <button type="button" class="rounded-full premium-button px-4 py-2 text-white font-semibold cursor-pointer">
+                        <p class="mt-0.5">Şimdi yükselt</p>
+                      </button>
                     </div>
 
-                    <div class="overflow-hidden rounded-lg border border-black/10">
-                      <div class="flex items-center justify-between gap-3 border-b border-black/10 px-3 py-2.5">
-                        <p class="text-black/45">Durum</p>
-                        <p class="">Aktif</p>
-                      </div>
-                      <div class="flex items-center justify-between gap-3 border-b border-black/10 px-3 py-2.5">
-                        <p class="text-black/45">Plan</p>
-                        <p class="">{{ subscriptionPlan }}</p>
-                      </div>
-                      <div class="flex items-center justify-between gap-3 border-b border-black/10 px-3 py-2.5">
-                        <p class="text-black/45">Kullanıcı</p>
-                        <p class="">{{ subscriptionSeats }}</p>
-                      </div>
-                      <div class="flex items-center justify-between gap-3 border-b border-black/10 px-3 py-2.5">
-                        <p class="text-black/45">Faturalama dönemi</p>
-                        <p class="">Yıllık</p>
-                      </div>
-                      <div class="flex items-center justify-between gap-3 border-b border-black/10 px-3 py-2.5">
-                        <p class="text-black/45">Ücret</p>
-                        <p class="">${{ subscriptionMonthlyPerUser }} / kullanıcı / ay</p>
-                      </div>
-                      <div class="flex items-center justify-between gap-3 px-3 py-2.5">
-                        <p class="text-black/45">Toplam</p>
-                        <p class="">${{ subscriptionAnnualTotal }} / yıl</p>
-                      </div>
-                    </div>
+                    <div class="my-4 h-px bg-black/10" />
 
-                    <div class="flex justify-end">
-                      <button type="button" class="rounded-lg border border-black/10 px-3 py-2">Yönet</button>
+                    <div class="mt-4 space-y-2 text-black/80">
+                      <div class="flex items-center gap-2">
+                        <UIcon name="i-akar-icons-check-box-fill" class="size-4 shrink-0 text-blue-500" /><span class="mt-0.5">Ücretsiz plandaki tüm özellikler</span>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <UIcon name="i-akar-icons-check-box-fill" class="size-4 shrink-0 text-blue-500" /><span class="mt-0.5">Sınırsız talep oluştur</span>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <UIcon name="i-akar-icons-check-box-fill" class="size-4 shrink-0 text-blue-500" /><span class="mt-0.5">Ekibinle mesajlaş, grup mesajları oluştur</span>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <UIcon name="i-akar-icons-check-box-fill" class="size-4 shrink-0 text-blue-500" /><span class="mt-0.5">Sınırsız dosya ekleri</span>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <UIcon name="i-akar-icons-check-box-fill" class="size-4 shrink-0 text-blue-500" /><span class="mt-0.5">Öncelikli destek</span>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <UIcon name="i-akar-icons-check-box-fill" class="size-4 shrink-0 text-blue-500" /><span class="mt-0.5">Yeni özelliklere erken erişim</span>
+                      </div>
                     </div>
                   </div>
 
                   <div class="rounded-xl border border-red-200 bg-red-50/40 p-4">
                     <div class="flex items-center justify-between gap-3">
                       <div>
-                        <p class="font-semibold text-red-700">Delete account</p>
+                        <p class="font-semibold text-red-700">Hesabı Sil</p>
                         <p class="text-red-600/80">Bu demo alandır. Hesap silme işlemi şu anda altyapıya bağlı değil.</p>
                       </div>
-                      <button type="button" class="rounded-lg border border-red-200 px-3 py-2 text-red-700">Delete</button>
+                      <button type="button" class="rounded-lg border border-red-200 px-3 py-2 text-red-700">Sil</button>
                     </div>
                   </div>
                 </div>
@@ -604,3 +580,28 @@ const subscriptionAnnualTotal = subscriptionSeats * subscriptionMonthlyPerUser *
     </template>
   </UModal>
 </template>
+
+<style>
+.premium-button {
+  box-shadow:
+    0 0 0 var(--button-outline, 0) var(--button-outline-color, #5c89de4d),
+    inset 0 -1px 1px 0 var(--button-inner-shadow, rgba(38, 38, 44, 0.15)),
+    inset 0 var(--button-shine-y, 1px) 0 0 var(--button-shine, hsla(0, 0%, 100%, 0.25)),
+    0 1px 2px 0 var(--button-shadow, rgba(38, 38, 44, 0.25));
+  background-color: var(--button-background, #0069fe);
+  transform: scale(var(--button-scale, 1));
+  transition-duration: 0.2s;
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.premium-button:hover {
+  --button-shadow: rgba(38, 38, 44, 0.5);
+  --button-background: #3d8cfc;
+}
+
+.premium-button:active {
+  --button-outline: 3px;
+  --button-scale: 0.975;
+}
+</style>

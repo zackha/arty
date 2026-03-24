@@ -669,7 +669,7 @@ const deleteTicket = () => {
                       </span>
                     </p>
                     <UDropdownMenu :items="descriptionMenuItems" :content="{ align: 'end', side: 'bottom', sideOffset: 6 }" size="xs">
-                      <UButton icon="i-akar-icons-more-horizontal" variant="ghost" color="neutral" size="xs" />
+                      <UButton icon="i-akar-icons-more-horizontal" class="cursor-pointer" variant="ghost" color="neutral" size="xs" />
                     </UDropdownMenu>
                   </header>
                   <div class="space-y-2">
@@ -725,7 +725,7 @@ const deleteTicket = () => {
                         </p>
 
                         <UDropdownMenu :items="commentMenuItems(item.data.commentId, item.data.message)" :content="{ align: 'end', side: 'bottom', sideOffset: 6 }" size="xs">
-                          <UButton icon="i-akar-icons-more-horizontal" variant="ghost" color="neutral" size="xs" />
+                          <UButton icon="i-akar-icons-more-horizontal" class="cursor-pointer" variant="ghost" color="neutral" size="xs" />
                         </UDropdownMenu>
                       </header>
 

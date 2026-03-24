@@ -1,8 +1,10 @@
 <!-- app/components/AppSettingsModal.vue -->
 <script setup lang="ts">
+import MarkdownIt from "markdown-it";
 import { toast } from "vue-sonner";
 
 const supabase = useSupabaseClient();
+const appVersion = useRuntimeConfig().public.version;
 
 const props = defineProps<{
   modelValue: boolean;
@@ -40,6 +42,7 @@ const initialOrgLogoPath = ref("");
 
 const MAX_SIZE = 5 * 1024 * 1024;
 const VALID_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+const markdown = new MarkdownIt({ breaks: true, linkify: true });
 
 const resetOrgTransient = () => {
   orgSelectedFile.value = null;
@@ -278,19 +281,14 @@ const settingsSections = [
   { key: "help", label: "Yardım", icon: "i-akar-icons-question" },
 ] as const;
 
-const {
-  data: releases,
-  pending: releasesPending,
-  refresh: refreshReleases,
-} = useFetch<GitHubRelease[]>("/api/releases", {
-  immediate: false,
-  default: () => [],
-});
+const { data: releases, pending: releasesPending, refresh: refreshReleases } = useFetch<GitHubRelease[]>("/api/releases");
 
 const openReleaseNotes = async () => {
   releaseNotesOpen.value = true;
   await refreshReleases();
 };
+
+const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
 </script>
 
 <template>
@@ -565,7 +563,7 @@ const openReleaseNotes = async () => {
             <div v-else class="space-y-4">
               <div class="flex flex-col items-center">
                 <p class="font-semibold">Raysdesk</p>
-                <p class="text-black/40">v1.0</p>
+                <p class="text-black/40">v{{ appVersion }}</p>
                 <img src="/eye.png" alt="Raysdesk" class="size-66 rounded-xl object-cover" />
               </div>
 
@@ -586,7 +584,7 @@ const openReleaseNotes = async () => {
                 </a>
                 <button type="button" class="rounded-md flex flex-col bg-desert-storm-50 border border-black/5 p-3 gap-1 hover:bg-black/5 text-left" @click="openReleaseNotes">
                   <span class="font-semibold text-black/60">Sürüm notları</span>
-                  <span class="text-black/40">GitHub release notlarını görüntüle.</span>
+                  <span class="text-black/40">Raysdesk'in en son güncellemelerinin sürüm notları</span>
                 </button>
               </div>
               <p class="text-black/50 mx-3">© {{ new Date().getFullYear() }} Raysdesk LLC</p>
@@ -599,35 +597,31 @@ const openReleaseNotes = async () => {
     </template>
   </UModal>
 
-  <UModal v-model:open="releaseNotesOpen" :ui="{ content: 'rounded-3xl overflow-hidden max-w-3xl', overlay: 'backdrop-blur-sm bg-elevated/10' }">
+  <UModal v-model:open="releaseNotesOpen" :ui="{ content: 'rounded-3xl overflow-hidden ', overlay: 'backdrop-blur-sm bg-elevated/10' }">
     <template #content>
-      <div class="max-h-[75vh] overflow-y-auto bg-[#fcfcfb] p-5">
-        <div class="flex items-center justify-between gap-3">
+      <div class="max-h-[75vh] overflow-y-auto p-5 space-y-5">
+        <div class="flex items-center justify-between gap-3 border-b border-black/10 pb-3">
           <div>
             <p class="font-semibold">Sürüm notları</p>
-            <p class="text-black/45">GitHub üzerinde yayınlanan release notları</p>
+            <p class="text-black/45">Raysdesk'in en son güncellemelerinin sürüm notları</p>
           </div>
-          <AppSpinner v-if="releasesPending" class="size-4 text-black/40" />
+          <button
+            type="button"
+            class="inline-flex size-9 items-center justify-center rounded-xl hover:bg-black/5 transition"
+            aria-label="Sürüm notlarını kapat"
+            @click="releaseNotesOpen = false"
+          >
+            <UIcon name="i-akar-icons-cross" class="size-4" />
+          </button>
         </div>
 
-        <div v-if="releases?.length" class="mt-4 space-y-3">
-          <div v-for="release in releases" :key="release.id" class="rounded-xl border border-black/10 bg-desert-storm-50 p-4">
-            <div class="flex items-start justify-between gap-3">
-              <div>
-                <p class="font-semibold">{{ release.name || release.tag_name }}</p>
-                <p class="text-sm text-black/45">
-                  {{ release.tag_name }} ·
-                  <NuxtTime v-if="release.published_at" :datetime="release.published_at" locale="tr-TR" year="numeric" month="short" day="2-digit" />
-                  <span v-else>Bilinmiyor</span>
-                </p>
-              </div>
-              <a :href="release.html_url" target="_blank" rel="noreferrer" class="rounded-lg border border-black/10 px-3 py-1.5 text-sm hover:bg-black/5"> GitHub </a>
-            </div>
-            <div class="mt-3 whitespace-pre-wrap text-sm text-black/65">{{ release.body || "Bu release için henüz açıklama yok." }}</div>
-          </div>
-        </div>
+        <AppSpinner v-if="releases?.length === 0 && releasesPending" class="size-4 text-black/40" />
 
-        <p v-else-if="!releasesPending" class="mt-4 text-sm text-black/45">Henüz yayınlanmış release bulunamadı.</p>
+        <div v-else-if="releases?.length" v-for="release in releases" :key="release.id" class="flex flex-col">
+          <NuxtTime v-if="release.published_at" :datetime="release.published_at" locale="tr-TR" year="numeric" month="long" day="2-digit" class="font-semibold" />
+          <p class="text-black/50">{{ release.name || release.tag_name }}</p>
+          <div class="release-body mt-3 overflow-x-auto wrap-break-word text-black/80" v-html="renderReleaseBody(release.body)"></div>
+        </div>
       </div>
     </template>
   </UModal>
@@ -655,5 +649,18 @@ const openReleaseNotes = async () => {
 .premium-button:active {
   --button-outline: 3px;
   --button-scale: 0.975;
+}
+
+.release-body a,
+.release-body h5 {
+  display: none;
+  font-size: 0px;
+}
+.release-body h3 {
+  font-weight: 600;
+}
+.release-body ul {
+  margin-top: 0.5rem;
+  padding-left: 2.5rem;
 }
 </style>

@@ -1,6 +1,7 @@
 import { Resend } from "resend";
 import { H3Event } from "h3";
 import { serverSupabaseServiceRole } from "#supabase/server";
+import type { TicketAssigneeUpdatedMailPayload } from "~~/shared/types";
 
 const resend = new Resend(process.env.RESEND_API_KEY!);
 const STATUS_LABEL_TR: Record<string, string> = { open: "Açık", in_progress: "İşleniyor", resolved: "Tamamlandı", closed: "Kapandı" };
@@ -30,14 +31,14 @@ export const sendTicketAssignedEmail = (event: H3Event, payload: TicketMailPaylo
           <td width="6"></td>
           <td valign="middle" style="${headerStyle}">
             <strong style="font-weight:600;">${fullName}</strong>
-            size bir talep atadı
+            bir talep oluşturdu
             <a href="${ticketUrl}" style="${linkStyle}">(ticket#${payload.ticket.number})</a>
           </td>
         </tr>
       </table>`
     : `<div style="${headerStyle}">
         <strong style="font-weight:600;">${fullName}</strong>
-        size bir talep atadı
+        bir talep oluşturdu
         <a href="${ticketUrl}" style="${linkStyle}">(ticket#${payload.ticket.number})</a>
       </div>`;
 
@@ -55,7 +56,7 @@ export const sendTicketAssignedEmail = (event: H3Event, payload: TicketMailPaylo
       <div style="margin-top:12px;font-size:12px;line-height:1.5;color:#666;">
         —<br>
         Bu e-postayı <a href="${ticketUrl}" style="${linkStyle}">Raysdesk</a> üzerinden görüntüleyebilirsiniz.<br>
-        Bu bildirimi, bu talebe atandığınız için alıyorsunuz.
+        Bu bildirimi, talep size veya sorumlusu olduğunuz bir takıma yönlendirildiği için alıyorsunuz.
       </div>
     </div>`,
   });
@@ -109,7 +110,7 @@ export const sendTicketCommentEmail = (event: H3Event, payload: TicketCommentMai
       <div style="margin-top:12px;font-size:12px;line-height:1.5;color:#666;">
         —<br>
         Bu e-postayı <a href="${ticketUrl}" style="${linkStyle}">Raysdesk</a> üzerinden görüntüleyebilirsiniz.<br>
-        Bu bildirimi, size atanmış bu talebe yorum yapıldığı için alıyorsunuz.
+        Bu bildirimi, talep size veya sorumlusu olduğunuz bir takıma yönlendirildiği için alıyorsunuz.
       </div>
     </div>`,
   });
@@ -133,7 +134,7 @@ export const sendTicketStatusUpdatedEmail = (payload: TicketStatusUpdatedMailPay
       <div style="margin-top:12px;font-size:12px;line-height:1.5;color:#666;">
         —<br>
         Bu e-postayı <a href="${ticketUrl}" style="${linkStyle}">Raysdesk</a> üzerinden görüntüleyebilirsiniz.<br>
-        Bu bildirimi, size atanmış bu talebin durumu güncellendiği için alıyorsunuz.
+        Bu bildirimi, talep size veya sorumlusu olduğunuz bir takıma yönlendirildiği için alıyorsunuz.
       </div>
     </div>`,
   });
@@ -158,7 +159,33 @@ export const sendTicketPriorityUpdatedEmail = (payload: TicketPriorityUpdatedMai
       <div style="margin-top:12px;font-size:12px;line-height:1.5;color:#666;">
         —<br>
         Bu e-postayı <a href="${ticketUrl}" style="${linkStyle}">Raysdesk</a> üzerinden görüntüleyebilirsiniz.<br>
-        Bu bildirimi, size atanmış bu talebin önceliği güncellendiği için alıyorsunuz.
+        Bu bildirimi, talep size veya sorumlusu olduğunuz bir takıma yönlendirildiği için alıyorsunuz.
+      </div>
+    </div>`,
+  });
+};
+
+export const sendTicketAssigneeUpdatedEmail = (payload: TicketAssigneeUpdatedMailPayload) => {
+  const ticketUrl = `${process.env.APP_URL}/?ticket=${payload.ticket.id}`;
+  const baseFont = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
+  const bodyStyle = `${baseFont}font-size:12px;line-height:1.5;color:#111;-webkit-text-size-adjust:100%;`;
+  const linkStyle = "color:#0969da;text-decoration:none;";
+  const assigneeFrom = payload.assigneeFromName ? `<strong>${payload.assigneeFromName}</strong>` : "atanmamış bir kullanıcı";
+  const assigneeTo = payload.assigneeToName ? `<strong>${payload.assigneeToName}</strong>` : "başka bir kullanıcı";
+
+  return resend.emails.send({
+    from: MAIL_FROM,
+    to: payload.to,
+    cc: payload.cc,
+    bcc: payload.bcc,
+    subject: `Re: ${payload.ticket.title} #${payload.ticket.number}`,
+    html: `<div style="${bodyStyle}">
+      <a href="${ticketUrl}" style="${linkStyle}">(ticket#${payload.ticket.number})</a> Talep sorumlusu ${assigneeFrom} kullanıcısından ${assigneeTo} kullanıcısına güncellendi.
+
+      <div style="margin-top:12px;font-size:12px;line-height:1.5;color:#666;">
+        —<br>
+        Bu e-postayı <a href="${ticketUrl}" style="${linkStyle}">Raysdesk</a> üzerinden görüntüleyebilirsiniz.<br>
+        Bu bildirimi, talep size veya sorumlusu olduğunuz bir takıma yönlendirildiği için alıyorsunuz.
       </div>
     </div>`,
   });

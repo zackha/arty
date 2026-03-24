@@ -1,4 +1,5 @@
 import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
+import { getTicketMailRecipients } from "~~/server/lib/ticket-access";
 import { CreateTicketSchema } from "~~/server/utils/schemas";
 import { makeTicketTitle } from "~~/server/utils/ai";
 import { sendTicketAssignedEmail } from "~~/server/utils/mailer";
@@ -64,11 +65,11 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    if (assignee.email) {
+    const recipients = await getTicketMailRecipients(a, me.org_id, b.assignedTo, uid);
+
+    if (recipients.to.length || recipients.cc.length) {
       await sendTicketAssignedEmail(event, {
-        to: [assignee.email],
-        cc: [],
-        bcc: [],
+        ...recipients,
         firstName: me.first_name,
         lastName: me.last_name,
         avatarPath: me.avatar_path,

@@ -1,5 +1,12 @@
 import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
-import { assertTicketAccess } from "~~/server/lib/ticket-access";
+import {
+  assertTicketAccess,
+  EMPTY_TICKET_MAIL_RECIPIENTS,
+  getTicketMailRecipients,
+  getUserAndSupervisorMailRecipients,
+  hasTicketMailRecipients,
+  mergeTicketMailRecipients,
+} from "~~/server/lib/ticket-access";
 import { sendTicketCommentEmail } from "~~/server/utils/mailer";
 import { CreateTicketCommentSchema } from "~~/server/utils/schemas";
 
@@ -23,9 +30,6 @@ export default defineEventHandler(async (event) => {
 
   await assertTicketAccess(a, me.org_id, uid, ticket);
 
-  const { data: assignee, error: assErr } = await a.from("users").select("email").eq("org_id", me.org_id).eq("auth_user_id", ticket.assigned_to).maybeSingle();
-
-  if (assErr) throw bad(400, assErr.message);
   const { data: c, error: cErr } = await a
     .from("ticket_comments")
     .insert({
@@ -68,11 +72,13 @@ export default defineEventHandler(async (event) => {
   await a.from("tickets").update({ updated_at: new Date().toISOString() }).eq("org_id", me.org_id).eq("id", id);
 
   try {
-    if (assignee?.email) {
+    const creatorRecipients = await getUserAndSupervisorMailRecipients(a, me.org_id, ticket.created_by, uid);
+    const assigneeRecipients = ticket.assigned_to ? await getTicketMailRecipients(a, me.org_id, ticket.assigned_to, uid) : EMPTY_TICKET_MAIL_RECIPIENTS;
+    const recipients = mergeTicketMailRecipients(creatorRecipients, assigneeRecipients);
+
+    if (hasTicketMailRecipients(recipients)) {
       await sendTicketCommentEmail(event, {
-        to: [assignee.email],
-        cc: [],
-        bcc: [],
+        ...recipients,
         firstName: me.first_name,
         lastName: me.last_name,
         avatarPath: me.avatar_path,

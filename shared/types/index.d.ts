@@ -265,6 +265,8 @@ export type TicketMailPayload = {
   };
 };
 
+export type TicketMailRecipients = Pick<TicketMailPayload, "to" | "cc" | "bcc">;
+
 export type TicketCommentMailPayload = TicketMailPayload & {
   comment: string;
 };
@@ -277,4 +279,9 @@ export type TicketStatusUpdatedMailPayload = TicketMailPayload & {
 export type TicketPriorityUpdatedMailPayload = TicketMailPayload & {
   priorityFrom: string;
   priorityTo: string;
+};
+
+export type TicketAssigneeUpdatedMailPayload = TicketMailPayload & {
+  assigneeFromName?: string | null;
+  assigneeToName?: string | null;
 };

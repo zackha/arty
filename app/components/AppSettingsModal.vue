@@ -63,8 +63,11 @@ const syncOrgForm = () => {
 };
 
 watch(
-  () => [props.modelValue, data.value?.organization?.id] as const,
-  ([isOpen]) => isOpen && syncOrgForm(),
+  [() => props.modelValue, () => organization.value?.id],
+  ([isOpen, orgId], [wasOpen, previousOrgId]) => {
+    if (!isOpen || (wasOpen && orgId === previousOrgId)) return;
+    syncOrgForm();
+  },
   { immediate: true },
 );
 

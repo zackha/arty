@@ -30,4 +30,10 @@ export default defineNuxtConfig({
   supabase: {
     redirect: false,
   },
+
+  vite: {
+    optimizeDeps: {
+      include: ["vue-sonner", "markdown-it"],
+    },
+  },
 });

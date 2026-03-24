@@ -9,7 +9,7 @@ import { Toaster } from "vue-sonner";
     <Toaster
       position="bottom-right"
       :toastOptions="{
-        class: 'font-courier-prime text-xs text-zinc-900',
+        class: 'text-xs text-zinc-900',
       }"
     />
   </UApp>

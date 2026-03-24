@@ -75,6 +75,15 @@ export type AddTeamMemberInput = {
   userId: string;
 };
 
+export type GitHubRelease = {
+  id: number;
+  name: string | null;
+  tag_name: string;
+  body: string | null;
+  published_at: string | null;
+  html_url: string;
+};
+
 export type UpdateOrgUserInput = {
   firstName: string;
   lastName: string;

@@ -19,6 +19,7 @@ const canManageTeams = computed(() => me.value?.role === "manager");
 const profileOpen = ref(false);
 const profileMode = ref<"create" | "edit">("edit");
 const profileUserId = ref<string | null>(null);
+const releaseNotesOpen = ref(false);
 const activeSection = ref<"organization" | "users" | "teams" | "help">("organization");
 
 const teamName = ref("");
@@ -276,6 +277,20 @@ const settingsSections = [
   { key: "teams", label: "Takımlar", icon: "i-akar-icons-people-group" },
   { key: "help", label: "Yardım", icon: "i-akar-icons-question" },
 ] as const;
+
+const {
+  data: releases,
+  pending: releasesPending,
+  refresh: refreshReleases,
+} = useFetch<GitHubRelease[]>("/api/releases", {
+  immediate: false,
+  default: () => [],
+});
+
+const openReleaseNotes = async () => {
+  releaseNotesOpen.value = true;
+  await refreshReleases();
+};
 </script>
 
 <template>
@@ -569,6 +584,10 @@ const settingsSections = [
                   <span class="font-semibold text-black/60">Geri bildirim</span>
                   <span class="text-black/40">Öneri ve düşüncelerinizi bizimle paylaş.</span>
                 </a>
+                <button type="button" class="rounded-md flex flex-col bg-desert-storm-50 border border-black/5 p-3 gap-1 hover:bg-black/5 text-left" @click="openReleaseNotes">
+                  <span class="font-semibold text-black/60">Sürüm notları</span>
+                  <span class="text-black/40">GitHub release notlarını görüntüle.</span>
+                </button>
               </div>
               <p class="text-black/50 mx-3">© {{ new Date().getFullYear() }} Raysdesk LLC</p>
             </div>
@@ -576,6 +595,39 @@ const settingsSections = [
         </div>
 
         <AppProfileModal v-model="profileOpen" :mode="profileMode" :user-id="profileUserId" :users="data?.users" :org-id="data?.organization?.id" />
+      </div>
+    </template>
+  </UModal>
+
+  <UModal v-model:open="releaseNotesOpen" :ui="{ content: 'rounded-3xl overflow-hidden max-w-3xl', overlay: 'backdrop-blur-sm bg-elevated/10' }">
+    <template #content>
+      <div class="max-h-[75vh] overflow-y-auto bg-[#fcfcfb] p-5">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <p class="font-semibold">Sürüm notları</p>
+            <p class="text-black/45">GitHub üzerinde yayınlanan release notları</p>
+          </div>
+          <AppSpinner v-if="releasesPending" class="size-4 text-black/40" />
+        </div>
+
+        <div v-if="releases?.length" class="mt-4 space-y-3">
+          <div v-for="release in releases" :key="release.id" class="rounded-xl border border-black/10 bg-desert-storm-50 p-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <p class="font-semibold">{{ release.name || release.tag_name }}</p>
+                <p class="text-sm text-black/45">
+                  {{ release.tag_name }} ·
+                  <NuxtTime v-if="release.published_at" :datetime="release.published_at" locale="tr-TR" year="numeric" month="short" day="2-digit" />
+                  <span v-else>Bilinmiyor</span>
+                </p>
+              </div>
+              <a :href="release.html_url" target="_blank" rel="noreferrer" class="rounded-lg border border-black/10 px-3 py-1.5 text-sm hover:bg-black/5"> GitHub </a>
+            </div>
+            <div class="mt-3 whitespace-pre-wrap text-sm text-black/65">{{ release.body || "Bu release için henüz açıklama yok." }}</div>
+          </div>
+        </div>
+
+        <p v-else-if="!releasesPending" class="mt-4 text-sm text-black/45">Henüz yayınlanmış release bulunamadı.</p>
       </div>
     </template>
   </UModal>

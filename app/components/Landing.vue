@@ -41,7 +41,7 @@ const landingCapabilities = [
 <template>
   <section class="mx-auto max-w-3xl px-6 py-16 text-zinc-900">
     <!-- Header -->
-    <header class="text-center space-y-5">
+    <header class="space-y-5 text-center">
       <div class="inline-flex items-center">
         <img src="/eye.png" alt="Eye" class="mx-auto size-24 rounded-full" />
       </div>
@@ -53,17 +53,15 @@ const landingCapabilities = [
         verimliliğini artırın. İş süreçlerini daha düzenli, hızlı ve ölçülebilir hale getirin; ilerlemeyi şeffaf şekilde takip edin.
       </p>
 
-      <div class="flex items-center justify-center gap-3 mt-9">
+      <div class="mt-9 flex items-center justify-center gap-3">
         <NuxtLink
           to="/login"
-          class="inline-flex rounded-full bg-zinc-900 px-6 py-2 font-semibold text-white transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-700 active:translate-y-0 active:scale-[0.99]"
-        >
+          class="inline-flex rounded-full bg-zinc-900 px-6 py-2 font-semibold text-white transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-700 active:translate-y-0 active:scale-[0.99]">
           Giriş Yap
         </NuxtLink>
         <NuxtLink
           to="/"
-          class="inline-flex rounded-full border border-zinc-300 bg-white px-6 py-2 font-semibold text-zinc-900 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-100 active:translate-y-0 active:scale-[0.99]"
-        >
+          class="inline-flex rounded-full border border-zinc-300 bg-white px-6 py-2 font-semibold text-zinc-900 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-100 active:translate-y-0 active:scale-[0.99]">
           İndir
         </NuxtLink>
       </div>
@@ -72,27 +70,24 @@ const landingCapabilities = [
     <!-- Product Preview -->
     <main class="mt-12 space-y-12">
       <div
-        class="group relative overflow-hidden rounded-2xl shadow-lg transition-all duration-500 ease-out hover:-translate-y-1 hover:shadow-2xl hover:shadow-zinc-900/10 transform-gpu"
-        style="aspect-ratio: 5 / 3; transition-delay: 160ms"
-      >
+        class="group relative transform-gpu overflow-hidden rounded-2xl shadow-lg transition-all duration-500 ease-out hover:-translate-y-1 hover:shadow-2xl hover:shadow-zinc-900/10"
+        style="aspect-ratio: 5 / 3; transition-delay: 160ms">
         <!-- Background (Light) -->
         <img
           src="https://s3.sql.studio/website/aqua.webp"
           alt=""
           aria-hidden="true"
-          class="absolute inset-0 block h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-        />
+          class="absolute inset-0 block h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]" />
 
         <!-- Blur + Ring Layer -->
-        <div class="absolute inset-0 size-full ring-1 ring-inset ring-white rounded-xl blur-xs"></div>
-        <div class="absolute inset-0 size-full ring-1 ring-inset ring-white/40 ring-foreground/10 rounded-2xl"></div>
+        <div class="absolute inset-0 size-full rounded-xl ring-1 ring-white blur-xs ring-inset"></div>
+        <div class="ring-foreground/10 absolute inset-0 size-full rounded-2xl ring-1 ring-white/40 ring-inset"></div>
 
         <!-- Screenshot (Light) -->
         <img
           src="https://s3.sql.studio/website/app.webp"
           alt="Raysdesk uygulama arayüzü"
-          class="relative block w-full transition-transform duration-700 ease-out group-hover:scale-[1.015]"
-        />
+          class="relative block w-full transition-transform duration-700 ease-out group-hover:scale-[1.015]" />
       </div>
 
       <!-- Özellikler -->
@@ -113,9 +108,9 @@ const landingCapabilities = [
       </section>
 
       <!-- Fiyatlandırma -->
-      <section id="fiyatlandırma" class="grid gap-5 md:grid-cols-2 mt-14">
+      <section id="fiyatlandırma" class="mt-14 grid gap-5 md:grid-cols-2">
         <!-- Ücretsiz Plan -->
-        <article class="rounded-2xl border bg-white/30 border-black/15 p-6">
+        <article class="rounded-2xl border border-black/15 bg-white/30 p-6">
           <h3 class="text-base font-semibold">Ücretsiz</h3>
 
           <p class="mt-3 text-xl font-semibold">
@@ -125,7 +120,7 @@ const landingCapabilities = [
 
           <p class="mt-3 text-black/60">Temel ticket operasyonu ve ekip içi iletişim için başlangıç planı.</p>
 
-          <ul class="mt-4 space-y-1 pl-4 list-disc">
+          <ul class="mt-4 list-disc space-y-1 pl-4">
             <li>200 Talep oluşturma</li>
             <li>Durum ve öncelik yönetimi</li>
             <li>Yorumlar ve talep zaman akışı</li>
@@ -136,14 +131,13 @@ const landingCapabilities = [
 
           <NuxtLink
             to="/login"
-            class="mt-6 inline-flex rounded-full bg-zinc-900 px-6 py-2 font-semibold text-white transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-700 active:translate-y-0 active:scale-[0.99]"
-          >
+            class="mt-6 inline-flex rounded-full bg-zinc-900 px-6 py-2 font-semibold text-white transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-700 active:translate-y-0 active:scale-[0.99]">
             Başla
           </NuxtLink>
         </article>
 
         <!-- Pro Plan -->
-        <article class="rounded-2xl border bg-white/30 border-black/15 p-6">
+        <article class="rounded-2xl border border-black/15 bg-white/30 p-6">
           <h3 class="text-base font-semibold">Pro</h3>
 
           <p class="mt-3 text-xl font-semibold">
@@ -153,7 +147,7 @@ const landingCapabilities = [
 
           <p class="mt-3 text-black/60">Büyüyen ekipler için ölçeklenmiş destek ve gelişmiş kullanım.</p>
 
-          <ul class="mt-4 space-y-1 pl-4 list-disc">
+          <ul class="mt-4 list-disc space-y-1 pl-4">
             <li>Ücretsiz plandaki tüm özellikler</li>
             <li>Sınırsız dosya ekleri</li>
             <li>DM ve grup mesajlaşması</li>
@@ -165,8 +159,7 @@ const landingCapabilities = [
 
           <NuxtLink
             to="/login"
-            class="mt-6 inline-flex rounded-full bg-zinc-900 px-6 py-2 font-semibold text-white transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-700 active:translate-y-0 active:scale-[0.99]"
-          >
+            class="mt-6 inline-flex rounded-full bg-zinc-900 px-6 py-2 font-semibold text-white transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-700 active:translate-y-0 active:scale-[0.99]">
             Pro'ya Geç
           </NuxtLink>
         </article>
@@ -174,19 +167,19 @@ const landingCapabilities = [
     </main>
 
     <!-- Footer -->
-    <footer class="text-center flex-col mt-20">
+    <footer class="mt-20 flex-col text-center">
       <nav class="flex flex-wrap items-center justify-center gap-4 text-zinc-600">
-        <a href="#özellikler" class="underline-offset-4 decoration-transparent transition-all duration-200 hover:text-zinc-900 hover:underline hover:decoration-current">
+        <a href="#özellikler" class="decoration-transparent underline-offset-4 transition-all duration-200 hover:text-zinc-900 hover:underline hover:decoration-current">
           Özellikler
         </a>
-        <a href="#fiyatlandırma" class="underline-offset-4 decoration-transparent transition-all duration-200 hover:text-zinc-900 hover:underline hover:decoration-current">
+        <a href="#fiyatlandırma" class="decoration-transparent underline-offset-4 transition-all duration-200 hover:text-zinc-900 hover:underline hover:decoration-current">
           Fiyatlandırma
         </a>
-        <a href="#" class="underline-offset-4 decoration-transparent transition-all duration-200 hover:text-zinc-900 hover:underline hover:decoration-current"> Changelog </a>
+        <a href="#" class="decoration-transparent underline-offset-4 transition-all duration-200 hover:text-zinc-900 hover:underline hover:decoration-current"> Changelog </a>
       </nav>
 
       <p class="mt-4 text-[11px] text-zinc-500">© {{ new Date().getFullYear() }} rA9 — Ekip verimliliği için temiz bir sistem</p>
-      <div class="a3-139 text-6xl py-20">
+      <div class="a3-139 py-20 text-6xl">
         Eğer <br />
         gerçekten <br />
         inanmışsanız <br />

@@ -76,35 +76,33 @@ const sendMessageTo = (user: SidebarUser) => {
 </script>
 
 <template>
-  <aside class="shrink-0 p-3 flex flex-col justify-between">
+  <aside class="flex shrink-0 flex-col justify-between p-3">
     <div class="flex flex-col gap-3">
       <div class="space-y-2">
         <button
           type="button"
-          class="flex w-full cursor-pointer items-center justify-center p-2 hover:bg-zinc-800/10 rounded-lg transition text-left"
+          class="flex w-full cursor-pointer items-center justify-center rounded-lg p-2 text-left transition hover:bg-zinc-800/10"
           :class="isTickets ? 'bg-zinc-800/10' : ''"
-          @click="showTickets"
-        >
+          @click="showTickets">
           <UIcon name="i-akar-icons-inbox" class="size-4" />
         </button>
         <button
           type="button"
-          class="flex w-full cursor-pointer items-center justify-center p-2 hover:bg-zinc-800/10 rounded-lg transition text-left"
+          class="flex w-full cursor-pointer items-center justify-center rounded-lg p-2 text-left transition hover:bg-zinc-800/10"
           :class="isMessages ? 'bg-zinc-800/10' : ''"
-          @click="showMessages"
-        >
+          @click="showMessages">
           <UIcon name="i-akar-icons-chat-dots" class="size-4" />
         </button>
-        <div class="w-full h-px bg-zinc-800/10"></div>
+        <div class="h-px w-full bg-zinc-800/10"></div>
         <div class="space-y-1">
           <UPopover v-for="user in sidebarUsers" :key="user.id" :content="{ side: 'right', align: 'start' }" :ui="{ content: 'rounded-xl ring-3 ring-white overflow-hidden' }">
-            <button type="button" class="flex w-full items-center gap-2 p-1.5 hover:bg-zinc-800/10 rounded-lg cursor-pointer transition text-left">
+            <button type="button" class="flex w-full cursor-pointer items-center gap-2 rounded-lg p-1.5 text-left transition hover:bg-zinc-800/10">
               <AppAvatar :name="user.name" loading="lazy" :class="user.online ? '' : 'opacity-20'" size="2xs" />
             </button>
 
             <template #content="{ close }">
               <!-- cover -->
-              <div class="relative h-20 bg-center bg-cover bg-[#d8d9dd]">
+              <div class="relative h-20 bg-[#d8d9dd] bg-cover bg-center">
                 <div class="absolute top-3 right-3 flex items-center gap-2">
                   <!-- create ticket -->
                   <button
@@ -113,59 +111,58 @@ const sendMessageTo = (user: SidebarUser) => {
                       close();
                     "
                     type="button"
-                    class="shadow grid size-6 place-items-center rounded-full bg-white/70 hover:bg-white transition cursor-pointer backdrop-blur"
-                    aria-label="Create ticket"
-                  >
+                    class="grid size-6 cursor-pointer place-items-center rounded-full bg-white/70 shadow backdrop-blur transition hover:bg-white"
+                    aria-label="Create ticket">
                     <UIcon name="i-akar-icons-paper-airplane" />
                   </button>
                 </div>
 
                 <!-- avatar overlap -->
                 <div class="absolute -bottom-5 left-5">
-                  <div class="rounded-full ring-3 ring-white shadow-xl">
+                  <div class="rounded-full shadow-xl ring-3 ring-white">
                     <AppAvatar :name="user.name" loading="lazy" size="3xl" :chip="user.online" />
                   </div>
                 </div>
               </div>
 
               <!-- body -->
-              <div class="px-5 pt-8 pb-5 space-y-3">
+              <div class="space-y-3 px-5 pt-8 pb-5">
                 <!-- name + title -->
                 <div class="space-y-1">
-                  <p class="font-semibold leading-tight truncate">{{ user.name }}</p>
-                  <p class="text-black/55 truncate">{{ user.title }}</p>
+                  <p class="truncate leading-tight font-semibold">{{ user.name }}</p>
+                  <p class="truncate text-black/55">{{ user.title }}</p>
                 </div>
 
                 <!-- info rows -->
                 <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-                  <h2 class="flex items-center gap-2 text-black/40 min-w-24">
+                  <h2 class="flex min-w-24 items-center gap-2 text-black/40">
                     <span class="whitespace-nowrap">Departman:</span>
                   </h2>
-                  <dd class="truncate text-black/65 space-x-1.5 items-center inline-flex">
+                  <dd class="inline-flex items-center space-x-1.5 truncate text-black/65">
                     <UIcon name="i-akar-icons-people-group" />
                     <span class="mt-0.5">{{ user.departmentName }}</span>
                   </dd>
 
-                  <h2 class="flex items-center gap-2 text-black/40 min-w-24">
+                  <h2 class="flex min-w-24 items-center gap-2 text-black/40">
                     <span class="whitespace-nowrap">İş tanımı:</span>
                   </h2>
-                  <dd class="truncate text-black/65 space-x-1.5 items-center inline-flex">
+                  <dd class="inline-flex items-center space-x-1.5 truncate text-black/65">
                     <UIcon name="i-akar-icons-crown" />
                     <span class="mt-0.5">{{ user.role }}</span>
                   </dd>
 
-                  <h2 class="flex items-center gap-2 text-black/40 min-w-24">
+                  <h2 class="flex min-w-24 items-center gap-2 text-black/40">
                     <span class="whitespace-nowrap">Açtığı talep:</span>
                   </h2>
-                  <dd class="truncate text-black/65 space-x-1.5 items-center inline-flex">
+                  <dd class="inline-flex items-center space-x-1.5 truncate text-black/65">
                     <UIcon name="i-akar-icons-paper-airplane" />
                     <span class="mt-0.5">{{ user.openedTickets }}</span>
                   </dd>
 
-                  <h2 class="flex items-center gap-2 text-black/40 min-w-24">
+                  <h2 class="flex min-w-24 items-center gap-2 text-black/40">
                     <span class="whitespace-nowrap">Kapattığı talep:</span>
                   </h2>
-                  <dd class="truncate text-black/65 space-x-1.5 items-center inline-flex">
+                  <dd class="inline-flex items-center space-x-1.5 truncate text-black/65">
                     <UIcon name="i-akar-icons-circle-check" />
                     <span class="mt-0.5">{{ user.closedTickets }}</span>
                   </dd>
@@ -185,13 +182,12 @@ const sendMessageTo = (user: SidebarUser) => {
       <button
         v-if="data?.role === 'manager'"
         type="button"
-        class="flex w-full cursor-pointer items-center justify-center p-2 hover:bg-zinc-800/10 rounded-lg transition text-left"
-        @click="openSettingsModal"
-      >
+        class="flex w-full cursor-pointer items-center justify-center rounded-lg p-2 text-left transition hover:bg-zinc-800/10"
+        @click="openSettingsModal">
         <UIcon name="i-akar-icons-gear" class="size-4" />
       </button>
       <UPopover :content="{ side: 'top', align: 'start' }" :ui="{ content: 'rounded-xl ring-0 shadow-lg border border-black/15 bg-white' }">
-        <button type="button" class="flex cursor-pointer w-full items-center gap-2 hover:bg-zinc-800/10 rounded-lg transition p-1.5 text-left">
+        <button type="button" class="flex w-full cursor-pointer items-center gap-2 rounded-lg p-1.5 text-left transition hover:bg-zinc-800/10">
           <AppAvatar :path="data?.avatar_path" :name="[data?.first_name, data?.last_name].filter(Boolean).join(' ')" size="2xs" />
         </button>
 
@@ -199,12 +195,11 @@ const sendMessageTo = (user: SidebarUser) => {
           <div class="p-1">
             <button
               type="button"
-              class="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-zinc-800/10 transition"
+              class="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left transition hover:bg-zinc-800/10"
               @click="
                 profileOpen = true;
                 close();
-              "
-            >
+              ">
               <AppAvatar :path="data?.avatar_path" :name="[data?.first_name, data?.last_name].filter(Boolean).join(' ')" size="md" />
               <div class="min-w-0">
                 <p class="truncate font-medium">{{ [data?.first_name, data?.last_name].filter(Boolean).join(" ") }}</p>
@@ -216,12 +211,11 @@ const sendMessageTo = (user: SidebarUser) => {
           <div class="p-1">
             <button
               type="button"
-              class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-red-600 hover:bg-red-500/10 transition"
+              class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-red-600 transition hover:bg-red-500/10"
               @click="
                 signOut();
                 close();
-              "
-            >
+              ">
               <UIcon name="i-akar-icons-sign-out" class="size-4" />
               <span>Çıkış yap</span>
             </button>

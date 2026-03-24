@@ -165,31 +165,28 @@ const create = async () => {
     title="Yeni Talep Oluştur"
     description="Yeni bir destek talebi oluşturun"
     @update:open="emit('update:modelValue', $event)"
-    :ui="{ content: 'rounded-xl ring-0', overlay: 'backdrop-blur-sm bg-elevated/10' }"
-  >
+    :ui="{ content: 'rounded-xl ring-0', overlay: 'backdrop-blur-sm bg-elevated/10' }">
     <template #content>
       <div>
-        <div class="p-3 w-full flex gap-3 pb-0 flex-col">
+        <div class="flex w-full flex-col gap-3 p-3 pb-0">
           <div v-if="files.length" class="flex flex-wrap gap-2 text-black/60">
             <div
               v-for="(f, i) in files"
               :key="`${f.name}-${f.size}-${i}`"
-              class="flex gap-2 border py-1 pl-2 px-1.5 rounded-full border-black/15 items-center hover:bg-black/5 transition"
-            >
+              class="flex items-center gap-2 rounded-full border border-black/15 px-1.5 py-1 pl-2 transition hover:bg-black/5">
               <span class="inline-flex items-center gap-1">
                 <UIcon name="i-akar-icons-file" class="size-2.5" />
-                <span class="mt-px text-[11px] truncate max-w-60">
+                <span class="mt-px max-w-60 truncate text-[11px]">
                   {{ f.name }}
                 </span>
-                <span v-if="f.size > 1048576" class="text-[11px] truncate text-red-600">(1MB üstü)</span>
+                <span v-if="f.size > 1048576" class="truncate text-[11px] text-red-600">(1MB üstü)</span>
               </span>
 
               <button
                 type="button"
-                class="bg-black/10 cursor-pointer hover:bg-black/15 transition rounded-full size-3.5 flex items-center justify-center"
+                class="flex size-3.5 cursor-pointer items-center justify-center rounded-full bg-black/10 transition hover:bg-black/15"
                 aria-label="Dosyayı kaldır"
-                @click.stop.prevent="removeFile(i)"
-              >
+                @click.stop.prevent="removeFile(i)">
                 <UIcon class="size-2.5 text-black/40" name="i-akar-icons-x-small" />
               </button>
             </div>
@@ -199,7 +196,7 @@ const create = async () => {
 
         <div class="flex items-center justify-between p-3">
           <div class="flex items-center gap-3">
-            <label class="cursor-pointer size-6 flex items-center justify-center text-black/50 hover:bg-black/5 hover:text-black rounded transition">
+            <label class="flex size-6 cursor-pointer items-center justify-center rounded text-black/50 transition hover:bg-black/5 hover:text-black">
               <UIcon name="i-akar-icons-attach" class="inline-flex size-3.5" />
               <input :key="fileInputKey" type="file" multiple class="hidden" @change="onFiles" />
             </label>
@@ -213,7 +210,7 @@ const create = async () => {
             </USelect>
           </div>
 
-          <UButton loading-auto :disabled="!canSubmit || isSubmitting" @click="create" class="font-bold text-xs cursor-pointer transition">
+          <UButton loading-auto :disabled="!canSubmit || isSubmitting" @click="create" class="cursor-pointer text-xs font-bold transition">
             <span class="mt-0.5">{{ isSubmitting ? "Talep oluşturuluyor" : "Talep oluştur" }}</span>
           </UButton>
         </div>

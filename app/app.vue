@@ -10,7 +10,6 @@ import { Toaster } from "vue-sonner";
       position="bottom-right"
       :toastOptions="{
         class: 'text-xs text-zinc-900',
-      }"
-    />
+      }" />
   </UApp>
 </template>

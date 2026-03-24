@@ -129,40 +129,38 @@ const emptyDescription = computed(() => {
   <Transition name="page" mode="out-in">
     <div class="flex h-full w-full">
       <!-- LEFT -->
-      <aside class="w-80 flex flex-col border-r overflow-auto border-black/15">
-        <div class="p-3 flex flex-col">
+      <aside class="flex w-80 flex-col overflow-auto border-r border-black/15">
+        <div class="flex flex-col p-3">
           <!-- Top Bar -->
-          <div class="flex space-x-2 mb-3 items-center justify-between">
+          <div class="mb-3 flex items-center justify-between space-x-2">
             <div class="text-sm">Talepler</div>
             <div class="flex space-x-2">
               <button
                 type="button"
-                class="size-6 shrink-0 rounded-full inline-flex items-center justify-center hover:bg-emerald-600 hover:text-white cursor-pointer transition"
-                @click="openTicketModal"
-              >
+                class="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full transition hover:bg-emerald-600 hover:text-white"
+                @click="openTicketModal">
                 <UIcon name="i-akar-icons-circle-plus" class="size-4" />
               </button>
               <div v-if="hasTickets" class="relative">
                 <UPopover :content="{ side: 'bottom', align: 'end', sideOffset: 6 }">
                   <button
                     type="button"
-                    class="size-6 shrink-0 rounded-full inline-flex items-center justify-center hover:bg-emerald-600 hover:text-white cursor-pointer transition"
-                    :class="hasFilters ? 'bg-emerald-600 text-white' : ''"
-                  >
+                    class="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full transition hover:bg-emerald-600 hover:text-white"
+                    :class="hasFilters ? 'bg-emerald-600 text-white' : ''">
                     <UIcon name="i-akar-icons-more-vertical" class="size-4" />
                   </button>
 
                   <template #content>
                     <div class="min-w-44 space-y-2 p-2">
                       <div class="flex items-center justify-between px-1">
-                        <span class="text-[10px] uppercase tracking-wide text-black/40">Öncelik</span>
-                        <select v-model="pr" class="text-[11px] border border-black/10 rounded px-1.5 py-0.5">
+                        <span class="text-[10px] tracking-wide text-black/40 uppercase">Öncelik</span>
+                        <select v-model="pr" class="rounded border border-black/10 px-1.5 py-0.5 text-[11px]">
                           <option value="">Hepsi</option>
                           <option v-for="p in priorities" :key="p" :value="p">{{ labelPriority(p) }}</option>
                         </select>
                       </div>
 
-                      <label class="flex items-center justify-between px-2 py-1 cursor-pointer">
+                      <label class="flex cursor-pointer items-center justify-between px-2 py-1">
                         <span class="text-[11px]">Benim taleplerim</span>
                         <USwitch v-model="mineOnly" size="xs" />
                       </label>
@@ -173,9 +171,8 @@ const emptyDescription = computed(() => {
                 <button
                   v-if="hasFilters"
                   type="button"
-                  class="absolute -right-1 -top-1 inline-flex items-center justify-center rounded-full text-red-600 bg-white hover:text-red-400"
-                  @click="clearFilters"
-                >
+                  class="absolute -top-1 -right-1 inline-flex items-center justify-center rounded-full bg-white text-red-600 hover:text-red-400"
+                  @click="clearFilters">
                   <UIcon name="i-akar-icons-circle-x-fill" class="size-3" />
                 </button>
               </div>
@@ -185,12 +182,11 @@ const emptyDescription = computed(() => {
             <UInput
               v-model="q"
               placeholder="Talep ara…"
-              class="bg-black/5 w-full rounded-full"
+              class="w-full rounded-full bg-black/5"
               :ui="{ trailing: 'pe-1', leadingIcon: 'size-3', base: 'mt-0.5 py-1' }"
               icon="i-akar-icons-search"
               size="sm"
-              variant="none"
-            >
+              variant="none">
               <template v-if="q" #trailing>
                 <UButton color="neutral" variant="link" size="xs" icon="i-akar-icons-x-small" aria-label="Clear input" @click="q = ''" />
               </template>
@@ -201,14 +197,13 @@ const emptyDescription = computed(() => {
                 v-for="x in tabs"
                 :key="x.k"
                 type="button"
-                class="status-tab px-1.5 py-1.25 border border-black/5 rounded-full inline-flex items-center justify-center cursor-pointer duration-200"
+                class="status-tab inline-flex cursor-pointer items-center justify-center rounded-full border border-black/5 px-1.5 py-1.25 duration-200"
                 :class="`${tabBg(x.k)} ${tab === x.k ? 'is-active' : ''}`"
-                @click="tab = tab === x.k ? null : x.k"
-              >
+                @click="tab = tab === x.k ? null : x.k">
                 <span class="inline-flex items-center text-white">
                   <UIcon :name="tabIcon(x.k)" class="size-3.5" />
                   <span class="tab-label"
-                    ><span class="px-1.25 pr-0.5 flex relative top-px">{{ x.label }}</span></span
+                    ><span class="relative top-px flex px-1.25 pr-0.5">{{ x.label }}</span></span
                   >
                 </span>
               </button>
@@ -217,28 +212,28 @@ const emptyDescription = computed(() => {
         </div>
 
         <!-- Ticket List -->
-        <div v-if="listPending && !tickets.length" class="flex flex-col relative">
-          <div v-for="i in 5" :key="i" class="p-3 border-t last:border-b border-black/15 flex gap-2.5">
-            <span class="size-4 rounded-full shrink-0 bg-black/10 animate-pulse"></span>
+        <div v-if="listPending && !tickets.length" class="relative flex flex-col">
+          <div v-for="i in 5" :key="i" class="flex gap-2.5 border-t border-black/15 p-3 last:border-b">
+            <span class="size-4 shrink-0 animate-pulse rounded-full bg-black/10"></span>
 
-            <div class="flex flex-1 flex-col gap-2 min-w-0">
+            <div class="flex min-w-0 flex-1 flex-col gap-2">
               <div class="flex items-start justify-between gap-2">
                 <div class="flex flex-1 flex-col gap-1.5">
-                  <span class="h-3.5 w-full rounded bg-black/10 animate-pulse"></span>
-                  <span class="h-3.5 w-2/3 rounded bg-black/10 animate-pulse"></span>
+                  <span class="h-3.5 w-full animate-pulse rounded bg-black/10"></span>
+                  <span class="h-3.5 w-2/3 animate-pulse rounded bg-black/10"></span>
                 </div>
-                <span class="h-5 w-12 rounded-full bg-black/10 animate-pulse shrink-0"></span>
+                <span class="h-5 w-12 shrink-0 animate-pulse rounded-full bg-black/10"></span>
               </div>
 
               <div class="flex items-center justify-between gap-4">
-                <div class="flex items-center gap-2 w-40">
-                  <span class="size-5 rounded-full shrink-0 bg-black/10 animate-pulse"></span>
-                  <span class="h-3 w-full rounded bg-black/10 animate-pulse"></span>
+                <div class="flex w-40 items-center gap-2">
+                  <span class="size-5 shrink-0 animate-pulse rounded-full bg-black/10"></span>
+                  <span class="h-3 w-full animate-pulse rounded bg-black/10"></span>
                 </div>
 
-                <div class="flex items-center gap-2 w-14 justify-end">
-                  <span class="h-3 w-5 rounded bg-black/10 animate-pulse"></span>
-                  <span class="h-3 w-5 rounded bg-black/10 animate-pulse"></span>
+                <div class="flex w-14 items-center justify-end gap-2">
+                  <span class="h-3 w-5 animate-pulse rounded bg-black/10"></span>
+                  <span class="h-3 w-5 animate-pulse rounded bg-black/10"></span>
                 </div>
               </div>
             </div>
@@ -246,35 +241,34 @@ const emptyDescription = computed(() => {
         </div>
 
         <div v-else-if="!filteredTickets.length" class="flex flex-col items-center justify-center px-6 py-10 text-center">
-          <UIcon name="i-akar-icons-inbox" class="size-7 text-black/20 mb-3" />
+          <UIcon name="i-akar-icons-inbox" class="mb-3 size-7 text-black/20" />
           <p class="text-sm text-zinc-900">{{ emptyTitle }}</p>
-          <p class="leading-5 text-black/45 max-w-52 mt-1">{{ emptyDescription }}</p>
+          <p class="mt-1 max-w-52 leading-5 text-black/45">{{ emptyDescription }}</p>
         </div>
 
-        <TransitionGroup v-else name="shrink" tag="div" class="flex flex-col relative">
+        <TransitionGroup v-else name="shrink" tag="div" class="relative flex flex-col">
           <button
             v-for="t in filteredTickets"
             :key="t.id"
             type="button"
-            class="p-3 border-t last:border-b border-black/15 hover:bg-black/5 transition flex gap-2.5 text-left"
+            class="flex gap-2.5 border-t border-black/15 p-3 text-left transition last:border-b hover:bg-black/5"
             :class="String(selectedId ?? '') === String(t.id) ? 'bg-black/5' : ''"
-            @click="!t.__creating && selectTicket(t.id)"
-          >
-            <div class="size-4 text-white rounded-full flex shrink-0 items-center justify-center" :class="stDot(t.status)">
+            @click="!t.__creating && selectTicket(t.id)">
+            <div class="flex size-4 shrink-0 items-center justify-center rounded-full text-white" :class="stDot(t.status)">
               <UIcon :name="stIcon(t.status)" class="size-2.5" />
             </div>
 
-            <div class="flex flex-col space-y-2 flex-1 min-w-0">
+            <div class="flex min-w-0 flex-1 flex-col space-y-2">
               <div class="flex items-start justify-between gap-2">
                 <span v-if="!t.__creating" class="line-clamp-2 min-w-0">
                   {{ t.title }} <span class="text-black/50">#{{ t.number }}</span>
                 </span>
                 <div v-else class="flex flex-1 flex-col gap-1">
-                  <span class="h-3.5 w-full rounded bg-black/10 animate-pulse"></span>
-                  <span class="h-3.5 w-1/2 rounded bg-black/10 animate-pulse"></span>
+                  <span class="h-3.5 w-full animate-pulse rounded bg-black/10"></span>
+                  <span class="h-3.5 w-1/2 animate-pulse rounded bg-black/10"></span>
                 </div>
-                <span class="inline-flex items-center px-1 text-[9px] rounded-full border shrink-0" :class="prPill(t.priority)">
-                  <span class="tracking-wide font-semibold top-px relative">{{ labelPriority(t.priority) }}</span>
+                <span class="inline-flex shrink-0 items-center rounded-full border px-1 text-[9px]" :class="prPill(t.priority)">
+                  <span class="relative top-px font-semibold tracking-wide">{{ labelPriority(t.priority) }}</span>
                 </span>
               </div>
 
@@ -284,21 +278,20 @@ const emptyDescription = computed(() => {
                     :path="t.created_by_user?.avatar_path"
                     :name="`${t.created_by_user?.first_name ?? ''} ${t.created_by_user?.last_name ?? ''}`.trim()"
                     size="3xs"
-                    class="shrink-0"
-                  />
-                  <div class="text-[11px] top-px relative">{{ t.created_by_user?.first_name }} {{ t.created_by_user?.last_name }}</div>
-                  <span class="text-[7px] top-px relative">●</span>
-                  <NuxtTime class="text-[11px] top-px relative" locale="tr-TR" :datetime="t.created_at" relative />
+                    class="shrink-0" />
+                  <div class="relative top-px text-[11px]">{{ t.created_by_user?.first_name }} {{ t.created_by_user?.last_name }}</div>
+                  <span class="relative top-px text-[7px]">●</span>
+                  <NuxtTime class="relative top-px text-[11px]" locale="tr-TR" :datetime="t.created_at" relative />
                 </div>
 
                 <div class="flex items-center gap-1.5">
                   <div v-if="t.comment_count > 0" class="inline-flex items-center gap-1">
                     <UIcon name="i-akar-icons-chat-bubble" class="size-2.5" />
-                    <span class="text-[11px] mt-0.5">{{ t.comment_count }}</span>
+                    <span class="mt-0.5 text-[11px]">{{ t.comment_count }}</span>
                   </div>
                   <div v-if="t.attachment_count > 0" class="inline-flex items-center gap-1">
                     <UIcon name="i-akar-icons-attach" class="size-2.5" />
-                    <span class="text-[11px] mt-0.5">{{ t.attachment_count }}</span>
+                    <span class="mt-0.5 text-[11px]">{{ t.attachment_count }}</span>
                   </div>
                 </div>
               </div>

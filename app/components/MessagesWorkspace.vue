@@ -770,22 +770,21 @@ onBeforeUnmount(async () => {
 <template>
   <section class="flex h-full w-full">
     <!-- LEFT: Chats (WhatsApp-like list) -->
-    <aside class="w-80 flex flex-col border-r overflow-auto border-black/15">
-      <div class="p-2 border-b border-black/10 flex items-center gap-2">
-        <input v-model="q" placeholder="Sohbet ara…" class="flex-1 w-full rounded-lg border border-black/10 px-3 py-2 outline-none" />
+    <aside class="flex w-80 flex-col overflow-auto border-r border-black/15">
+      <div class="flex items-center gap-2 border-b border-black/10 p-2">
+        <input v-model="q" placeholder="Sohbet ara…" class="w-full flex-1 rounded-lg border border-black/10 px-3 py-2 outline-none" />
         <button type="button" class="rounded-lg border border-black/10 px-3 py-2" @click="showNewChat = true" aria-label="Yeni sohbet">+</button>
       </div>
 
-      <div class="flex-1 min-h-0 overflow-auto">
+      <div class="min-h-0 flex-1 overflow-auto">
         <TransitionGroup name="list" tag="div">
           <button
             v-for="t in filteredThreads"
             :key="t.id"
             type="button"
-            class="group relative w-full text-left px-3 py-2 border-b border-black/10"
+            class="group relative w-full border-b border-black/10 px-3 py-2 text-left"
             :class="t.id === activeId ? 'bg-black/5' : 'bg-transparent'"
-            @click="setActive(t.id)"
-          >
+            @click="setActive(t.id)">
             <div class="flex items-center gap-3">
               <UAvatarGroup v-if="t.type === 'group'" size="sm" class="shrink-0">
                 <AppAvatar v-for="u in groupAvatarsOfThread(t.id)" :key="u.auth_user_id" :path="u.avatar_path" :name="(u.first_name + ' ' + u.last_name).trim()" />
@@ -797,8 +796,7 @@ onBeforeUnmount(async () => {
                   <div class="truncate font-medium">{{ threadTitle(t) }}</div>
                   <div
                     class="shrink-0 text-[11px] transition-transform duration-200"
-                    :class="[(t.unread || 0) > 0 ? 'text-green-600' : 'text-gray-500', t.type === 'dm' ? 'group-hover:-translate-x-6' : '']"
-                  >
+                    :class="[(t.unread || 0) > 0 ? 'text-green-600' : 'text-gray-500', t.type === 'dm' ? 'group-hover:-translate-x-6' : '']">
                     {{ formatHm(t.last_message_at) }}
                   </div>
                 </div>
@@ -815,9 +813,8 @@ onBeforeUnmount(async () => {
             <button
               v-if="t.type === 'dm'"
               type="button"
-              class="absolute right-2 top-2 text-[11px] text-gray-400 hover:text-gray-700 transition opacity-0 group-hover:opacity-100"
-              @click.stop="deleteThread(t.id)"
-            >
+              class="absolute top-2 right-2 text-[11px] text-gray-400 opacity-0 transition group-hover:opacity-100 hover:text-gray-700"
+              @click.stop="deleteThread(t.id)">
               sil
             </button>
           </button>
@@ -826,7 +823,7 @@ onBeforeUnmount(async () => {
     </aside>
 
     <!-- RIGHT: Chat -->
-    <main class="flex-1 min-w-0 min-h-0 flex flex-col bg-desert-storm-75 bg-[radial-gradient(var(--color-desert-storm-150)_1px,transparent_1px)] bg-size-[12px_12px]">
+    <main class="bg-desert-storm-75 flex min-h-0 min-w-0 flex-1 flex-col bg-[radial-gradient(var(--color-desert-storm-150)_1px,transparent_1px)] bg-size-[12px_12px]">
       <div v-if="!activeId && !draft" key="empty" class="flex h-full flex-col items-center justify-between px-6 py-10 text-center">
         <div />
 
@@ -839,7 +836,7 @@ onBeforeUnmount(async () => {
           </div>
         </div>
 
-        <div class="flex items-center text-xs text-black/35 gap-2">
+        <div class="flex items-center gap-2 text-xs text-black/35">
           <UIcon name="i-akar-icons-lock-on" />
           <p class="mt-0.5">Mesajlarınız, ekip içinde güvenli şekilde görüntülenir.</p>
         </div>
@@ -847,8 +844,8 @@ onBeforeUnmount(async () => {
 
       <template v-else>
         <!-- Header -->
-        <header class="px-3 py-2 border-b border-black/10 flex items-center justify-between gap-3 bg-white">
-          <div class="min-w-0 flex items-center gap-3">
+        <header class="flex items-center justify-between gap-3 border-b border-black/10 bg-white px-3 py-2">
+          <div class="flex min-w-0 items-center gap-3">
             <UAvatarGroup v-if="headerGroupAvatars.length" size="sm" class="shrink-0">
               <AppAvatar v-for="u in headerGroupAvatars" :key="u.auth_user_id" :path="u.avatar_path" :name="fullName(u)" />
             </UAvatarGroup>
@@ -860,19 +857,19 @@ onBeforeUnmount(async () => {
             </div>
           </div>
 
-          <div class="shrink-0 flex items-center gap-2">
+          <div class="flex shrink-0 items-center gap-2">
             <Transition name="fade"><div v-if="messagesLoading">Yükleniyor…</div></Transition>
             <UButton v-if="activeThread?.type === 'group'" icon="i-akar-icons-settings-horizontal" color="neutral" variant="link" size="sm" @click="openGroup" />
           </div>
         </header>
 
         <!-- Messages -->
-        <div ref="listEl" class="flex-1 min-h-0 overflow-auto px-3 py-4">
+        <div ref="listEl" class="min-h-0 flex-1 overflow-auto px-3 py-4">
           <div class="space-y-3">
             <template v-for="it in timeline" :key="it.key">
               <!-- Day separator -->
               <div v-if="it.kind === 'day'" class="flex justify-center py-2">
-                <div class="text-[11px] px-3 py-1 rounded-full bg-white shadow text-black/70">
+                <div class="rounded-full bg-white px-3 py-1 text-[11px] text-black/70 shadow">
                   {{ it.label }}
                 </div>
               </div>
@@ -885,13 +882,12 @@ onBeforeUnmount(async () => {
 
                 <div class="max-w-[78%]">
                   <div
-                    class="group relative shadow-sm backdrop-blur-2xl rounded-lg px-3 py-2"
-                    :class="it.msg.author_id === me?.auth_user_id ? 'bg-snowy-mint-100 rounded-br-sm' : 'bg-white rounded-bl-sm'"
-                  >
-                    <div v-if="activeThread?.type === 'group' && it.msg.author_id !== me?.auth_user_id" class="font-bold text-[11px] text-black/30">
+                    class="group relative rounded-lg px-3 py-2 shadow-sm backdrop-blur-2xl"
+                    :class="it.msg.author_id === me?.auth_user_id ? 'bg-snowy-mint-100 rounded-br-sm' : 'rounded-bl-sm bg-white'">
+                    <div v-if="activeThread?.type === 'group' && it.msg.author_id !== me?.auth_user_id" class="text-[11px] font-bold text-black/30">
                       ~{{ nameOf(it.msg.author_id) }}
                     </div>
-                    <div class="whitespace-pre-wrap wrap-break-word leading-relaxed">
+                    <div class="leading-relaxed wrap-break-word whitespace-pre-wrap">
                       {{ it.msg.body }}
                     </div>
 
@@ -902,9 +898,8 @@ onBeforeUnmount(async () => {
                     <button
                       v-if="it.msg.author_id === me?.auth_user_id"
                       type="button"
-                      class="absolute right-2 top-2 flex size-5 rounded bg-black/30 items-center justify-center transition opacity-0 group-hover:opacity-100"
-                      @click="deleteMessage(it.msg.id)"
-                    >
+                      class="absolute top-2 right-2 flex size-5 items-center justify-center rounded bg-black/30 opacity-0 transition group-hover:opacity-100"
+                      @click="deleteMessage(it.msg.id)">
                       <UIcon name="i-akar-icons-trash-can" class="size-2.5 text-white" />
                     </button>
                   </div>
@@ -928,15 +923,13 @@ onBeforeUnmount(async () => {
             :placeholder="draft ? 'İlk mesajı yaz…' : 'Mesaj yaz…'"
             class="w-full"
             :disabled="!activeId && !draft"
-            @keydown="onComposerKeydown"
-          />
+            @keydown="onComposerKeydown" />
 
           <button
             type="submit"
-            class="rounded-full flex items-center justify-center bg-green-300 w-8 h-8 hover:bg-green-400 transition disabled:opacity-20"
-            :disabled="(!activeId && !draft) || !input.trim()"
-          >
-            <UIcon name="i-akar-icons-send" class="size-3 ml-0.5 text-black" />
+            class="flex h-8 w-8 items-center justify-center rounded-full bg-green-300 transition hover:bg-green-400 disabled:opacity-20"
+            :disabled="(!activeId && !draft) || !input.trim()">
+            <UIcon name="i-akar-icons-send" class="ml-0.5 size-3 text-black" />
           </button>
         </form>
       </template>
@@ -952,7 +945,7 @@ onBeforeUnmount(async () => {
               <div v-if="newStep === 1" key="step-1">
                 <UInput v-model="newChatQuery" placeholder="Kullanıcı ara…" icon="i-akar-icons-search" />
 
-                <div class="rounded-xl border border-black/10 max-h-[55vh] overflow-auto">
+                <div class="max-h-[55vh] overflow-auto rounded-xl border border-black/10">
                   <Transition name="fade">
                     <div v-if="filteredOrgUsers.length === 0" class="p-3 text-black/60">Yükleniyor…</div>
                   </Transition>
@@ -962,10 +955,9 @@ onBeforeUnmount(async () => {
                       v-for="u in filteredOrgUsers"
                       :key="u.auth_user_id"
                       type="button"
-                      class="w-full p-3 text-left transition border-b border-black/10 last:border-0"
+                      class="w-full border-b border-black/10 p-3 text-left transition last:border-0"
                       :class="selectedIds.includes(u.auth_user_id) ? 'bg-black/5' : 'hover:bg-black/5'"
-                      @click="toggleUser(u.auth_user_id)"
-                    >
+                      @click="toggleUser(u.auth_user_id)">
                       <div class="flex items-center gap-3">
                         <AppAvatar :path="u.avatar_path" :name="(u.first_name + ' ' + u.last_name).trim()" size="sm" class="shrink-0" />
                         <div class="min-w-0 flex-1">
@@ -973,9 +965,8 @@ onBeforeUnmount(async () => {
                           <div class="truncate text-black/60">{{ u.description }}</div>
                         </div>
                         <div
-                          class="ml-2 size-5 rounded-full border border-black/20 flex items-center justify-center"
-                          :class="selectedIds.includes(u.auth_user_id) ? 'bg-black text-white' : 'bg-transparent text-transparent'"
-                        >
+                          class="ml-2 flex size-5 items-center justify-center rounded-full border border-black/20"
+                          :class="selectedIds.includes(u.auth_user_id) ? 'bg-black text-white' : 'bg-transparent text-transparent'">
                           <UIcon name="i-akar-icons-check" class="size-3" />
                         </div>
                       </div>
@@ -998,7 +989,7 @@ onBeforeUnmount(async () => {
         </template>
 
         <template #footer>
-          <div class="flex items-center justify-between w-full">
+          <div class="flex w-full items-center justify-between">
             <UButton v-if="newStep === 2" label="Geri" color="neutral" variant="subtle" @click="newStep = 1" />
 
             <div class="flex items-center gap-2">
@@ -1008,8 +999,7 @@ onBeforeUnmount(async () => {
                 color="neutral"
                 variant="solid"
                 :disabled="newType === 'dm' ? selectedIds.length !== 1 : selectedIds.length < 2"
-                @click="continueNewChat"
-              />
+                @click="continueNewChat" />
               <UButton v-else label="Grubu Oluştur" color="neutral" variant="solid" :disabled="selectedIds.length < 2" @click="createDraft" />
             </div>
           </div>
@@ -1028,10 +1018,10 @@ onBeforeUnmount(async () => {
             <div>
               <div class="mb-2">Üyeler ({{ activeParticipants.length }})</div>
 
-              <div class="rounded-xl border border-black/10 divide-y divide-black/5 max-h-56 overflow-auto">
+              <div class="max-h-56 divide-y divide-black/5 overflow-auto rounded-xl border border-black/10">
                 <TransitionGroup name="list" tag="div">
                   <div v-for="u in activeParticipants" :key="u.auth_user_id" class="flex items-center justify-between px-3 py-2">
-                    <div class="min-w-0 flex items-center gap-2">
+                    <div class="flex min-w-0 items-center gap-2">
                       <AppAvatar :path="u.avatar_path" :name="fullName(u)" size="xs" />
                       <div class="min-w-0">
                         <div class="truncate font-medium">
@@ -1049,7 +1039,7 @@ onBeforeUnmount(async () => {
         </template>
 
         <template #footer>
-          <div class="flex items-center justify-between gap-2 w-full">
+          <div class="flex w-full items-center justify-between gap-2">
             <div class="flex gap-2">
               <UButton label="Kaydet" color="neutral" variant="solid" :loading="groupBusy" :disabled="!groupTitle.trim()" @click="renameGroup" />
               <UButton label="Çık" color="neutral" variant="subtle" :loading="groupBusy" @click="leaveGroup" />

@@ -79,8 +79,7 @@ watchEffect(() => {
           minlength="8"
           autocomplete="new-password"
           placeholder="Yeni şifre"
-          class="w-full rounded-md border border-black/15 bg-white px-3 py-2 text-sm outline-none focus:border-black/40"
-        />
+          class="w-full rounded-md border border-black/15 bg-white px-3 py-2 text-sm outline-none focus:border-black/40" />
         <button type="button" class="w-full rounded-md bg-black px-3 py-2 text-[11px] font-semibold text-white disabled:opacity-50" :disabled="pending" @click="onUpdatePassword">
           Şifreyi güncelle
         </button>
@@ -95,16 +94,14 @@ watchEffect(() => {
           maxlength="255"
           autocomplete="email"
           placeholder="Email"
-          class="w-full rounded-md border border-black/15 bg-white px-3 py-2 text-sm outline-none focus:border-black/40"
-        />
+          class="w-full rounded-md border border-black/15 bg-white px-3 py-2 text-sm outline-none focus:border-black/40" />
         <input
           v-model="password"
           type="password"
           minlength="6"
           autocomplete="current-password"
           placeholder="Şifre"
-          class="w-full rounded-md border border-black/15 bg-white px-3 py-2 text-sm outline-none focus:border-black/40"
-        />
+          class="w-full rounded-md border border-black/15 bg-white px-3 py-2 text-sm outline-none focus:border-black/40" />
 
         <button type="submit" class="w-full rounded-md bg-black px-3 py-2 text-[11px] font-semibold text-white disabled:opacity-50" :disabled="pending">Giriş yap</button>
 

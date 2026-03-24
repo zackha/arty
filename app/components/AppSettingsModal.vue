@@ -450,17 +450,15 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
   <UModal
     :open="modelValue"
     @update:open="emit('update:modelValue', $event)"
-    :ui="{ content: 'rounded-3xl  overflow-hidden max-h-[85vh] max-md:min-h-[60vh] md:h-150 md:max-w-170', overlay: 'backdrop-blur-sm bg-elevated/10' }"
-  >
+    :ui="{ content: 'rounded-3xl  overflow-hidden max-h-[85vh] max-md:min-h-[60vh] md:h-150 md:max-w-170', overlay: 'backdrop-blur-sm bg-elevated/10' }">
     <template #content>
       <div v-if="data" class="flex h-168 overflow-y-auto">
-        <aside class="flex h-full flex-col border-r border-black/5 bg-desert-storm-50 p-3">
+        <aside class="bg-desert-storm-50 flex h-full flex-col border-r border-black/5 p-3">
           <button
             type="button"
             class="mb-3 inline-flex size-9 items-center justify-center rounded-xl transition hover:bg-black/5"
             aria-label="Ayarları kapat"
-            @click="emit('update:modelValue', false)"
-          >
+            @click="emit('update:modelValue', false)">
             <UIcon name="i-akar-icons-cross" class="size-4" />
           </button>
 
@@ -468,8 +466,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
             type="button"
             class="flex items-center gap-3 rounded-xl px-3 py-3 text-left transition"
             :class="activeSection === 'organization' ? 'bg-black/5' : 'hover:bg-black/5'"
-            @click="activeSection = 'organization'"
-          >
+            @click="activeSection = 'organization'">
             <UAvatar :src="orgLogoUrl" :alt="orgForm.name || data.organization.name" size="lg" class="shrink-0" />
             <div class="min-w-0">
               <p class="truncate font-semibold">{{ orgForm.name || data.organization.name }}</p>
@@ -483,8 +480,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
             type="button"
             class="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition"
             :class="activeSection === section.key ? 'bg-black/5' : 'hover:bg-black/5'"
-            @click="activeSection = section.key"
-          >
+            @click="activeSection = section.key">
             <UIcon :name="section.icon" class="size-3 shrink-0" />
             <span class="mt-0.5">{{ section.label }}</span>
           </button>
@@ -515,8 +511,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                           @click="
                             chooseOrgLogo();
                             close();
-                          "
-                        >
+                          ">
                           <UIcon name="i-akar-icons-camera" class="size-3" />
                           <span>Logo seç</span>
                         </button>
@@ -527,8 +522,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                           @click="
                             markOrgLogoForRemoval();
                             close();
-                          "
-                        >
+                          ">
                           <UIcon name="i-akar-icons-trash-can" class="size-3" />
                           <span>Logoyu kaldır</span>
                         </button>
@@ -544,7 +538,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
               </label>
 
               <section class="w-full space-y-4">
-                <article class="rounded-xl border border-black/10 bg-desert-storm-50 px-4 py-3">
+                <article class="bg-desert-storm-50 rounded-xl border border-black/10 px-4 py-3">
                   <div class="flex items-center justify-between gap-4">
                     <div class="flex flex-col gap-1">
                       <p class="font-semibold">Raysdesk Free</p>
@@ -557,7 +551,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                   </div>
                 </article>
 
-                <article class="rounded-xl border border-black/10 bg-desert-storm-50 p-4">
+                <article class="bg-desert-storm-50 rounded-xl border border-black/10 p-4">
                   <header class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
                     <div class="space-y-1">
                       <p class="font-semibold">Raysdesk PRO planına geç</p>
@@ -589,8 +583,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                       type="button"
                       class="rounded-lg border border-red-200 px-3 py-2 text-red-700 disabled:opacity-50"
                       :disabled="orgDeleting"
-                      @click="deleteOrgConfirmOpen = true"
-                    >
+                      @click="deleteOrgConfirmOpen = true">
                       Sil
                     </button>
                   </div>
@@ -615,8 +608,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                 :key="user.auth_user_id"
                 type="button"
                 class="flex w-full cursor-pointer justify-between rounded-lg p-3 text-left hover:bg-black/5"
-                @click="openUserEdit(user.auth_user_id)"
-              >
+                @click="openUserEdit(user.auth_user_id)">
                 <div class="flex gap-2">
                   <AppAvatar :path="user.avatar_path" :name="[user.first_name, user.last_name].filter(Boolean).join(' ')" size="sm" />
 
@@ -628,8 +620,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                       <span
                         v-for="team in userTeams(user.auth_user_id)"
                         :key="team.id"
-                        class="inline-flex items-center rounded-full bg-white px-2 py-0.5 text-[10px] text-black/55 ring-1 ring-black/8"
-                      >
+                        class="inline-flex items-center rounded-full bg-white px-2 py-0.5 text-[10px] text-black/55 ring-1 ring-black/8">
                         {{ team.name }}
                       </span>
                     </div>
@@ -657,8 +648,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                 :key="team.id"
                 type="button"
                 class="flex w-full cursor-pointer justify-between rounded-lg p-3 text-left hover:bg-black/5"
-                @click="openTeamEdit(team)"
-              >
+                @click="openTeamEdit(team)">
                 <div class="space-y-1">
                   <p>{{ team.name }}</p>
                   <p class="text-[9px] text-black/60">{{ team.members.length }} üye</p>
@@ -667,8 +657,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                     <span
                       v-for="supervisor in team.supervisors"
                       :key="supervisor.auth_user_id"
-                      class="inline-flex items-center rounded-full bg-desert-storm-50 px-2 py-0.5 text-[10px] text-black/55 ring-1 ring-black/8"
-                    >
+                      class="bg-desert-storm-50 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] text-black/55 ring-1 ring-black/8">
                       Sorumlu: {{ supervisor.first_name }} {{ supervisor.last_name }}
                     </span>
                   </div>
@@ -677,8 +666,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                     <span
                       v-for="member in team.members"
                       :key="member.auth_user_id"
-                      class="inline-flex items-center rounded-full bg-white px-2 py-0.5 text-[10px] text-black/55 ring-1 ring-black/8"
-                    >
+                      class="inline-flex items-center rounded-full bg-white px-2 py-0.5 text-[10px] text-black/55 ring-1 ring-black/8">
                       {{ member.first_name }} {{ member.last_name }}
                     </span>
                   </div>
@@ -699,12 +687,12 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
             </header>
 
             <nav class="mt-4 flex flex-col gap-3">
-              <a v-for="item in helpLinks" :key="item.title" :href="item.href" class="flex flex-col gap-1 rounded-md border border-black/5 bg-desert-storm-50 p-3 hover:bg-black/5">
+              <a v-for="item in helpLinks" :key="item.title" :href="item.href" class="bg-desert-storm-50 flex flex-col gap-1 rounded-md border border-black/5 p-3 hover:bg-black/5">
                 <span class="font-semibold text-black/60">{{ item.title }}</span>
                 <span class="text-black/40">{{ item.description }}</span>
               </a>
 
-              <button type="button" class="flex flex-col gap-1 rounded-md border border-black/5 bg-desert-storm-50 p-3 text-left hover:bg-black/5" @click="openReleaseNotes">
+              <button type="button" class="bg-desert-storm-50 flex flex-col gap-1 rounded-md border border-black/5 p-3 text-left hover:bg-black/5" @click="openReleaseNotes">
                 <span class="font-semibold text-black/60">Sürüm notları</span>
                 <span class="text-black/40">Raysdesk'in en son güncellemelerinin sürüm notları</span>
               </button>
@@ -731,8 +719,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
             type="button"
             class="inline-flex size-9 items-center justify-center rounded-xl transition hover:bg-black/5"
             aria-label="Takım modalını kapat"
-            @click="closeTeamModal"
-          >
+            @click="closeTeamModal">
             <UIcon name="i-akar-icons-cross" class="size-4" />
           </button>
         </header>
@@ -816,8 +803,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                     type="button"
                     class="text-black/40 transition hover:text-red-600 disabled:opacity-50"
                     :disabled="supervisorSavingKey === `${currentTeam.id}:${supervisor.auth_user_id}`"
-                    @click="deleteTeamSupervisor(currentTeam.id, supervisor.auth_user_id)"
-                  >
+                    @click="deleteTeamSupervisor(currentTeam.id, supervisor.auth_user_id)">
                     <UIcon name="i-akar-icons-cross" class="size-3" />
                   </button>
                 </div>
@@ -834,8 +820,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                   type="button"
                   class="rounded-lg border border-black/10 px-3 py-2 disabled:opacity-50"
                   :disabled="!supervisorSelections[currentTeam.id] || supervisorSavingKey === `${currentTeam.id}:${supervisorSelections[currentTeam.id]}`"
-                  @click="submitTeamSupervisor(currentTeam.id)"
-                >
+                  @click="submitTeamSupervisor(currentTeam.id)">
                   Ekle
                 </button>
               </div>
@@ -853,8 +838,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                     type="button"
                     class="text-black/40 transition hover:text-red-600"
                     :disabled="memberSavingKey === `${currentTeam.id}:${member.auth_user_id}`"
-                    @click="deleteTeamMember(currentTeam.id, member.auth_user_id)"
-                  >
+                    @click="deleteTeamMember(currentTeam.id, member.auth_user_id)">
                     <UIcon name="i-akar-icons-cross" class="size-3" />
                   </button>
                 </div>
@@ -874,8 +858,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                   type="button"
                   class="rounded-lg border border-black/10 px-3 py-2 disabled:opacity-50"
                   :disabled="!teamSelections[currentTeam.id] || memberSavingKey === `${currentTeam.id}:${teamSelections[currentTeam.id]}`"
-                  @click="submitTeamMember(currentTeam.id)"
-                >
+                  @click="submitTeamMember(currentTeam.id)">
                   Üye ekle
                 </button>
               </div>
@@ -885,8 +868,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                   type="button"
                   class="rounded-lg border border-red-200 px-3 py-2 text-red-700 disabled:opacity-50"
                   :disabled="teamDeletingId === currentTeam.id"
-                  @click="requestDeleteCurrentTeam(currentTeam.id)"
-                >
+                  @click="requestDeleteCurrentTeam(currentTeam.id)">
                   Takımı sil
                 </button>
               </div>
@@ -926,7 +908,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
   <UModal v-model:open="releaseNotesOpen" :ui="{ content: 'rounded-3xl overflow-hidden ', overlay: 'backdrop-blur-sm bg-elevated/10' }">
     <template #content>
       <section class="flex h-[50vh] flex-col">
-        <header class="shrink-0 bg-desert-storm-50 border-b border-black/10 p-5">
+        <header class="bg-desert-storm-50 shrink-0 border-b border-black/10 p-5">
           <div class="flex items-center justify-between gap-3">
             <div class="space-y-1">
               <p class="font-semibold">Sürüm notları</p>
@@ -941,8 +923,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
               type="button"
               class="inline-flex size-9 items-center justify-center rounded-xl transition hover:bg-black/5"
               aria-label="Sürüm notlarını kapat"
-              @click="releaseNotesOpen = false"
-            >
+              @click="releaseNotesOpen = false">
               <UIcon name="i-akar-icons-cross" class="size-4" />
             </button>
           </div>
@@ -953,9 +934,9 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
             <AppSpinner class="size-4 text-black/40" />
           </div>
 
-          <div v-else-if="releases?.length" class="py-5 px-4">
+          <div v-else-if="releases?.length" class="px-4 py-5">
             <article v-for="(release, index) in releases" :key="release.id" class="relative pl-6">
-              <div class="absolute mt-1 left-0 flex h-full w-8 justify-center">
+              <div class="absolute left-0 mt-1 flex h-full w-8 justify-center">
                 <span class="mt-1 size-3 shrink-0 rounded-full bg-black"></span>
                 <span v-if="index < releases.length - 1" class="absolute top-6 bottom-0 border-r border-dashed border-black/20"></span>
               </div>
@@ -964,7 +945,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                   <NuxtTime v-if="release.published_at" :datetime="release.published_at" locale="tr-TR" year="numeric" month="long" day="2-digit" class="font-semibold" />
                   <p class="text-black/50">{{ release.name || release.tag_name }}</p>
                 </div>
-                <div class="release-body pb-5 overflow-x-auto wrap-break-word text-black/50" v-html="renderReleaseBody(release.body)"></div>
+                <div class="release-body overflow-x-auto pb-5 wrap-break-word text-black/50" v-html="renderReleaseBody(release.body)"></div>
               </div>
             </article>
           </div>

@@ -327,44 +327,41 @@ const title = computed(() => {
     :title="title"
     :description="`${form.firstName} ${form.lastName}`.trim() || 'Profil'"
     @update:open="emit('update:modelValue', $event)"
-    :ui="{ content: 'rounded-3xl ring-0 w-96', overlay: 'backdrop-blur-sm bg-elevated/10' }"
-  >
+    :ui="{ content: 'rounded-3xl ring-0 w-96', overlay: 'backdrop-blur-sm bg-elevated/10' }">
     <template #content>
-      <div class="p-6 space-y-6">
+      <div class="space-y-6 p-6">
         <p class="font-semibold">{{ title }}</p>
 
-        <div class="flex pt-2 flex-col gap-4 items-center">
-          <div class="relative group mb-6">
+        <div class="flex flex-col items-center gap-4 pt-2">
+          <div class="group relative mb-6">
             <AppAvatar :src="avatarSrc" :name="`${form.firstName} ${form.lastName}`.trim()" size="3xl" class="size-30 shadow-xl" />
             <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" @change="onFileChange" />
-            <div class="absolute bottom-0 right-0">
+            <div class="absolute right-0 bottom-0">
               <UPopover :content="{ side: 'bottom', align: 'start' }" :ui="{ content: 'rounded-xl ring-0 shadow-lg border border-black/10 bg-white p-1' }">
-                <button type="button" class="shadow-md cursor-pointer inline-flex p-1.5 rounded-full bg-white">
+                <button type="button" class="inline-flex cursor-pointer rounded-full bg-white p-1.5 shadow-md">
                   <UIcon name="i-akar-icons-pencil" class="size-3.5" />
                 </button>
 
                 <template #content="{ close }">
-                  <div class="flex flex-col min-w-40">
+                  <div class="flex min-w-40 flex-col">
                     <button
                       type="button"
-                      class="flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-black/5 transition"
+                      class="flex items-center gap-2 rounded-lg px-2.5 py-2 transition hover:bg-black/5"
                       @click="
                         chooseAvatar();
                         close();
-                      "
-                    >
+                      ">
                       <UIcon name="i-akar-icons-camera" class="size-3" />
                       <span>Avatar sec</span>
                     </button>
                     <button
                       v-if="avatarSrc"
                       type="button"
-                      class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-red-600 hover:bg-red-50 transition"
+                      class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-red-600 transition hover:bg-red-50"
                       @click="
                         markAvatarForRemoval();
                         close();
-                      "
-                    >
+                      ">
                       <UIcon name="i-akar-icons-trash-can" class="size-3" />
                       <span>Avatari kaldir</span>
                     </button>
@@ -376,17 +373,17 @@ const title = computed(() => {
         </div>
 
         <div class="space-y-4">
-          <div class="border border-black/15 p-2.5 flex flex-col space-y-1 rounded-lg">
+          <div class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
             <label class="text-black/40"> Ad </label>
             <input v-model="form.firstName" placeholder="İsim" class="w-full outline-none" />
           </div>
 
-          <div class="border border-black/15 p-2.5 flex flex-col space-y-1 rounded-lg">
+          <div class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
             <label class="text-black/40"> Soyad </label>
             <input v-model="form.lastName" placeholder="Soyisim" class="w-full outline-none" />
           </div>
 
-          <div class="border border-black/15 p-2.5 flex flex-col space-y-1 rounded-lg">
+          <div class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
             <label class="text-black/40"> E-posta </label>
             <input
               v-model="form.email"
@@ -396,21 +393,20 @@ const title = computed(() => {
               variant="none"
               :ui="{ base: 'p-0 rounded-none' }"
               placeholder="ornek@firma.com"
-              class="w-full outline-none"
-            />
+              class="w-full outline-none" />
           </div>
 
-          <div v-if="mode !== 'self'" class="border border-black/15 p-2.5 flex flex-col space-y-1 rounded-lg">
+          <div v-if="mode !== 'self'" class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
             <label class="text-black/40"> Rol </label>
             <USelect v-model="form.role" :items="['staff', 'manager']" variant="none" :ui="{ base: 'p-0 rounded-none text-xs', item: 'text-xs' }" class="w-full" />
           </div>
 
-          <div class="border border-black/15 p-2.5 flex flex-col space-y-1 rounded-lg">
+          <div class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
             <label class="text-black/40"> İş Tanımı </label>
             <input v-model="form.description" placeholder="İş ünvanınız" class="w-full outline-none" />
           </div>
 
-          <div class="border border-black/15 p-2.5 flex flex-col space-y-3 rounded-lg">
+          <div class="flex flex-col space-y-3 rounded-lg border border-black/15 p-2.5">
             <label class="text-black/40"> Takımlar </label>
 
             <div v-if="visibleTeams.length" class="flex flex-wrap gap-2">
@@ -422,8 +418,7 @@ const title = computed(() => {
                   type="button"
                   class="text-black/40 transition hover:text-red-600"
                   :disabled="mode === 'edit' && teamSavingKey === `${team.id}:${userId}:remove`"
-                  @click="removeSelectedUserFromTeam(team.id)"
-                >
+                  @click="removeSelectedUserFromTeam(team.id)">
                   <UIcon name="i-akar-icons-cross" class="size-3" />
                 </button>
               </div>
@@ -443,21 +438,20 @@ const title = computed(() => {
                 type="button"
                 class="rounded-lg border border-black/10 px-3 py-2 text-sm disabled:opacity-50"
                 :disabled="!teamSelection || (mode === 'edit' && teamSavingKey === `${teamSelection}:${userId}:add`)"
-                @click="addSelectedUserToTeam"
-              >
+                @click="addSelectedUserToTeam">
                 Takıma ekle
               </button>
             </div>
           </div>
 
-          <p v-if="mode === 'self'" class="text-black/30 text-center">Kullanıcı bilgileriniz sistem genelinde ticket ve mesajlarda görünür.</p>
+          <p v-if="mode === 'self'" class="text-center text-black/30">Kullanıcı bilgileriniz sistem genelinde ticket ve mesajlarda görünür.</p>
         </div>
 
-        <div class="flex gap-3 justify-end">
-          <UButton variant="ghost" color="neutral" :disabled="saving" @click="$emit('update:modelValue', false)" class="text-xs cursor-pointer transition">
+        <div class="flex justify-end gap-3">
+          <UButton variant="ghost" color="neutral" :disabled="saving" @click="$emit('update:modelValue', false)" class="cursor-pointer text-xs transition">
             <span class="mt-0.5"> İptal </span>
           </UButton>
-          <UButton :loading="saving" :disabled="saving || !canSubmit" @click="save" class="font-bold text-xs cursor-pointer transition">
+          <UButton :loading="saving" :disabled="saving || !canSubmit" @click="save" class="cursor-pointer text-xs font-bold transition">
             <span class="mt-0.5">{{ saving ? "Kaydediliyor…" : mode === "create" ? "Kullanıcı ekle" : "Kaydet" }}</span>
           </UButton>
         </div>

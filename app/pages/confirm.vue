@@ -78,8 +78,8 @@ onBeforeUnmount(() => {
 
 <template>
   <Auth>
-    <section class="w-full max-w-sm mx-auto text-center flex flex-col items-center space-y-6">
-      <AppSpinner class="text-black/40 size-5" />
+    <section class="mx-auto flex w-full max-w-sm flex-col items-center space-y-6 text-center">
+      <AppSpinner class="size-5 text-black/40" />
 
       <div class="space-y-2">
         <h1 class="text-sm font-semibold tracking-tight">Doğrulanıyor…</h1>

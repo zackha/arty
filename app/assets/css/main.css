@@ -176,7 +176,7 @@
 }
 
 body {
-  @apply text-zinc-900 text-sm tracking-wide bg-desert-storm-50;
+  @apply bg-desert-storm-50 text-sm tracking-wide text-zinc-900;
 }
 
 *::-webkit-scrollbar {

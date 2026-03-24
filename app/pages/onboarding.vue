@@ -163,16 +163,16 @@ const submit = async () => {
 
 <template>
   <Auth>
-    <section class="w-full max-w-2xl border border-black/15 rounded-xl p-4 space-y-4">
+    <section class="w-full max-w-2xl space-y-4 rounded-xl border border-black/15 p-4">
       <div class="space-y-1">
         <h1 class="text-xl">Onboarding</h1>
         <p class="text-xs text-black/50">3 adımda hesabını tamamla.</p>
       </div>
 
       <div class="grid grid-cols-3 gap-2 text-[11px]">
-        <div class="rounded border px-2 py-1 text-center" :class="step >= 1 ? 'border-red-600 text-red-600 bg-red-50' : 'border-black/10 text-black/40'">1. Profil</div>
-        <div class="rounded border px-2 py-1 text-center" :class="step >= 2 ? 'border-red-600 text-red-600 bg-red-50' : 'border-black/10 text-black/40'">2. Organizasyon</div>
-        <div class="rounded border px-2 py-1 text-center" :class="step >= 3 ? 'border-red-600 text-red-600 bg-red-50' : 'border-black/10 text-black/40'">3. Kullanıcılar</div>
+        <div class="rounded border px-2 py-1 text-center" :class="step >= 1 ? 'border-red-600 bg-red-50 text-red-600' : 'border-black/10 text-black/40'">1. Profil</div>
+        <div class="rounded border px-2 py-1 text-center" :class="step >= 2 ? 'border-red-600 bg-red-50 text-red-600' : 'border-black/10 text-black/40'">2. Organizasyon</div>
+        <div class="rounded border px-2 py-1 text-center" :class="step >= 3 ? 'border-red-600 bg-red-50 text-red-600' : 'border-black/10 text-black/40'">3. Kullanıcılar</div>
       </div>
 
       <div v-if="step === 1" class="space-y-2">
@@ -185,12 +185,11 @@ const submit = async () => {
           <button
             v-if="me.avatarFile"
             type="button"
-            class="border border-black/20 px-2 py-2 cursor-pointer hover:bg-black/5"
+            class="cursor-pointer border border-black/20 px-2 py-2 hover:bg-black/5"
             @click="
               me.avatarFile = null;
               me.avatarPreview = '';
-            "
-          >
+            ">
             Sil
           </button>
         </div>
@@ -206,12 +205,11 @@ const submit = async () => {
           <button
             v-if="org.logoFile"
             type="button"
-            class="border border-black/20 px-2 py-2 cursor-pointer hover:bg-black/5"
+            class="cursor-pointer border border-black/20 px-2 py-2 hover:bg-black/5"
             @click="
               org.logoFile = null;
               org.logoPreview = '';
-            "
-          >
+            ">
             Sil
           </button>
         </div>
@@ -220,8 +218,8 @@ const submit = async () => {
       </div>
 
       <div v-else class="space-y-2">
-        <div v-for="(invite, i) in invites" :key="i" class="space-y-2 border border-black/10 rounded p-2">
-          <div class="grid md:grid-cols-5 gap-2">
+        <div v-for="(invite, i) in invites" :key="i" class="space-y-2 rounded border border-black/10 p-2">
+          <div class="grid gap-2 md:grid-cols-5">
             <input v-model="invite.firstName" placeholder="Ad" class="border border-black/20 px-3 py-2 outline-none md:col-span-1" />
             <input v-model="invite.lastName" placeholder="Soyad" class="border border-black/20 px-3 py-2 outline-none md:col-span-1" />
             <input v-model="invite.email" type="email" placeholder="Email" class="border border-black/20 px-3 py-2 outline-none md:col-span-2" />
@@ -231,7 +229,7 @@ const submit = async () => {
                 <option value="staff">staff</option>
                 <option value="manager">manager</option>
               </select>
-              <button type="button" class="border border-black/20 px-2 hover:bg-black/5 cursor-pointer" @click="invites.splice(i, 1)">Sil</button>
+              <button type="button" class="cursor-pointer border border-black/20 px-2 hover:bg-black/5" @click="invites.splice(i, 1)">Sil</button>
             </div>
           </div>
 
@@ -242,12 +240,11 @@ const submit = async () => {
             <button
               v-if="invite.avatarFile"
               type="button"
-              class="border border-black/20 px-2 py-2 cursor-pointer hover:bg-black/5"
+              class="cursor-pointer border border-black/20 px-2 py-2 hover:bg-black/5"
               @click="
                 invite.avatarFile = null;
                 invite.avatarPreview = '';
-              "
-            >
+              ">
               Sil
             </button>
           </div>
@@ -255,7 +252,7 @@ const submit = async () => {
           <img v-if="invite.avatarPreview" :src="invite.avatarPreview" alt="Avatar" class="h-10 w-10 border border-black/10 object-cover" />
         </div>
 
-        <button type="button" class="border border-black/20 px-2 py-1 hover:bg-black/5 cursor-pointer" @click="invites.push(newInvite())">Kullanıcı satırı ekle</button>
+        <button type="button" class="cursor-pointer border border-black/20 px-2 py-1 hover:bg-black/5" @click="invites.push(newInvite())">Kullanıcı satırı ekle</button>
       </div>
 
       <p v-if="errorMessage" class="text-sm text-red-600">{{ errorMessage }}</p>
@@ -263,24 +260,22 @@ const submit = async () => {
       <div class="flex items-center justify-between pt-1">
         <button
           type="button"
-          class="px-3 py-2 border border-black/20 hover:bg-black/5 disabled:opacity-50 cursor-pointer"
+          class="cursor-pointer border border-black/20 px-3 py-2 hover:bg-black/5 disabled:opacity-50"
           :disabled="step === 1 || loading"
-          @click="step = (step - 1) as 1 | 2 | 3"
-        >
+          @click="step = (step - 1) as 1 | 2 | 3">
           Geri
         </button>
 
         <button
           v-if="step < 3"
           type="button"
-          class="px-3 py-2 bg-red-600 text-white hover:bg-red-500 disabled:opacity-50 cursor-pointer"
+          class="cursor-pointer bg-red-600 px-3 py-2 text-white hover:bg-red-500 disabled:opacity-50"
           :disabled="(step === 1 && !canStep1) || (step === 2 && !canStep2) || loading"
-          @click="step = (step + 1) as 1 | 2 | 3"
-        >
+          @click="step = (step + 1) as 1 | 2 | 3">
           Devam
         </button>
 
-        <button v-else type="button" class="px-3 py-2 bg-red-600 text-white hover:bg-red-500 disabled:opacity-50 cursor-pointer" :disabled="!canSubmit" @click="submit">
+        <button v-else type="button" class="cursor-pointer bg-red-600 px-3 py-2 text-white hover:bg-red-500 disabled:opacity-50" :disabled="!canSubmit" @click="submit">
           {{ loading ? "Kaydediliyor..." : "Onboarding'i Tamamla" }}
         </button>
       </div>

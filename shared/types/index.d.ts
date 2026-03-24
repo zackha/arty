@@ -71,6 +71,10 @@ export type CreateTeamInput = {
   name: string;
 };
 
+export type UpdateTeamInput = {
+  name: string;
+};
+
 export type AddTeamMemberInput = {
   userId: string;
 };

@@ -116,6 +116,11 @@ export const useWorkspace = () => {
     await refreshTeams();
   };
 
+  const updateTeam = async (teamId: string, body: UpdateTeamInput) => {
+    await teamApiFetch(`/api/org/teams/${teamId}`, { method: "PATCH", body });
+    await refreshTeams();
+  };
+
   const deleteTeam = async (teamId: string) => {
     await teamApiFetch(`/api/org/teams/${teamId}`, { method: "DELETE" });
     await refreshTeams();
@@ -167,6 +172,7 @@ export const useWorkspace = () => {
     updateOrganization,
     createOrgUser,
     createTeam,
+    updateTeam,
     deleteTeam,
     addTeamMember,
     removeTeamMember,

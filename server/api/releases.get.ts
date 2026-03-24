@@ -1,7 +1,7 @@
-export default defineEventHandler(() => {
+export default defineEventHandler(async () => {
   const { githubRepo, githubToken } = useRuntimeConfig();
 
-  return $fetch<GitHubRelease[]>(`https://api.github.com/repos/${githubRepo}/releases`, {
+  return await $fetch<GitHubRelease[]>(`https://api.github.com/repos/${githubRepo}/releases`, {
     headers: {
       Authorization: `Bearer ${githubToken}`,
       Accept: "application/vnd.github+json",

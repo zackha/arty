@@ -857,30 +857,49 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
 
   <UModal v-model:open="releaseNotesOpen" :ui="{ content: 'rounded-3xl overflow-hidden ', overlay: 'backdrop-blur-sm bg-elevated/10' }">
     <template #content>
-      <section class="max-h-[75vh] space-y-5 overflow-y-auto p-5">
-        <header class="flex items-center justify-between gap-3 border-b border-black/10 pb-3">
-          <div>
-            <p class="font-semibold">Sürüm notları</p>
-            <p class="text-black/45">Raysdesk'in en son güncellemelerinin sürüm notları</p>
+      <section class="flex h-[50vh] flex-col">
+        <header class="shrink-0 bg-desert-storm-50 border-b border-black/10 p-5">
+          <div class="flex items-center justify-between gap-3">
+            <div class="space-y-1">
+              <p class="font-semibold">Sürüm notları</p>
+              <p class="text-black/45">
+                <template v-if="releases?.[0]?.published_at">
+                  <NuxtTime :datetime="releases[0].published_at" locale="tr-TR" relative numeric="always" />
+                  güncellendi
+                </template>
+              </p>
+            </div>
+            <button
+              type="button"
+              class="inline-flex size-9 items-center justify-center rounded-xl transition hover:bg-black/5"
+              aria-label="Sürüm notlarını kapat"
+              @click="releaseNotesOpen = false"
+            >
+              <UIcon name="i-akar-icons-cross" class="size-4" />
+            </button>
           </div>
-          <button
-            type="button"
-            class="inline-flex size-9 items-center justify-center rounded-xl hover:bg-black/5 transition"
-            aria-label="Sürüm notlarını kapat"
-            @click="releaseNotesOpen = false"
-          >
-            <UIcon name="i-akar-icons-cross" class="size-4" />
-          </button>
         </header>
 
-        <AppSpinner v-if="releases?.length === 0 && releasesPending" class="size-4 text-black/40" />
+        <div class="min-h-0 flex-1 overflow-y-auto">
+          <div v-if="releases?.length === 0 && releasesPending" class="flex h-full items-center justify-center">
+            <AppSpinner class="size-4 text-black/40" />
+          </div>
 
-        <div v-else-if="releases?.length" class="space-y-5">
-          <article v-for="release in releases" :key="release.id" class="flex flex-col">
-            <NuxtTime v-if="release.published_at" :datetime="release.published_at" locale="tr-TR" year="numeric" month="long" day="2-digit" class="font-semibold" />
-            <p class="text-black/50">{{ release.name || release.tag_name }}</p>
-            <div class="release-body mt-3 overflow-x-auto wrap-break-word text-black/80" v-html="renderReleaseBody(release.body)"></div>
-          </article>
+          <div v-else-if="releases?.length" class="py-5 px-4">
+            <article v-for="(release, index) in releases" :key="release.id" class="relative pl-6">
+              <div class="absolute mt-1 left-0 flex h-full w-8 justify-center">
+                <span class="mt-1 size-3 shrink-0 rounded-full bg-black"></span>
+                <span v-if="index < releases.length - 1" class="absolute top-6 bottom-0 border-r border-dashed border-black/20"></span>
+              </div>
+              <div>
+                <div class="px-5 pb-5">
+                  <NuxtTime v-if="release.published_at" :datetime="release.published_at" locale="tr-TR" year="numeric" month="long" day="2-digit" class="font-semibold" />
+                  <p class="text-black/50">{{ release.name || release.tag_name }}</p>
+                </div>
+                <div class="release-body pb-5 overflow-x-auto wrap-break-word text-black/50" v-html="renderReleaseBody(release.body)"></div>
+              </div>
+            </article>
+          </div>
         </div>
       </section>
     </template>
@@ -921,6 +940,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
 }
 .release-body ul {
   margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
   padding-left: 2.5rem;
 }
 </style>

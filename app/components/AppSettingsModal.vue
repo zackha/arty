@@ -14,8 +14,23 @@ const emit = defineEmits<{
   (e: "update:modelValue", value: boolean): void;
 }>();
 
-const { me, organization, users, teams, updateOrganization, createTeam, updateTeam, deleteTeam, addTeamMember, addTeamSupervisor, removeTeamMember, removeTeamSupervisor } =
-  useWorkspace();
+const { signOut } = useAuth();
+
+const {
+  me,
+  organization,
+  users,
+  teams,
+  updateOrganization,
+  deleteOrganization,
+  createTeam,
+  updateTeam,
+  deleteTeam,
+  addTeamMember,
+  addTeamSupervisor,
+  removeTeamMember,
+  removeTeamSupervisor,
+} = useWorkspace();
 const data = computed(() => (organization.value ? { organization: organization.value, users: users.value, teams: teams.value } : null));
 const canManageTeams = computed(() => me.value?.role === "manager");
 
@@ -25,6 +40,7 @@ const profileUserId = ref<string | null>(null);
 const teamOpen = ref(false);
 const teamMode = ref<"create" | "edit">("create");
 const teamId = ref("");
+const deleteOrgConfirmOpen = ref(false);
 const releaseNotesOpen = ref(false);
 const activeSection = ref<"organization" | "users" | "teams" | "help">("organization");
 
@@ -41,6 +57,7 @@ const createMemberId = ref("");
 const createMemberIds = ref<string[]>([]);
 
 const orgSaving = ref(false);
+const orgDeleting = ref(false);
 const orgSaveQueued = ref(false);
 let orgNameDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 const orgFileInput = ref<HTMLInputElement | null>(null);
@@ -231,6 +248,24 @@ const saveOrganizationInfo = async () => {
       orgSaveQueued.value = false;
       void saveOrganizationInfo();
     }
+  }
+};
+
+const deleteOrganizationAccount = async () => {
+  if (orgDeleting.value) return;
+
+  orgDeleting.value = true;
+
+  try {
+    await deleteOrganization();
+    await signOut();
+    deleteOrgConfirmOpen.value = false;
+    emit("update:modelValue", false);
+    await navigateTo("/login");
+  } catch (error: any) {
+    showError(error);
+  } finally {
+    orgDeleting.value = false;
   }
 };
 
@@ -548,9 +583,16 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                   <div class="flex items-center justify-between gap-3">
                     <div class="space-y-1">
                       <p class="font-semibold text-red-700">Hesabı Sil</p>
-                      <p class="text-red-600/80">Bu demo alandır. Hesap silme işlemi şu anda altyapıya bağlı değil.</p>
+                      <p class="text-red-600/80">Organizasyonu, kullanıcıları, talepleri, mesajları ve ilişkili dosyaları kalıcı olarak siler.</p>
                     </div>
-                    <button type="button" class="rounded-lg border border-red-200 px-3 py-2 text-red-700">Sil</button>
+                    <button
+                      type="button"
+                      class="rounded-lg border border-red-200 px-3 py-2 text-red-700 disabled:opacity-50"
+                      :disabled="orgDeleting"
+                      @click="deleteOrgConfirmOpen = true"
+                    >
+                      Sil
+                    </button>
                   </div>
                 </article>
               </section>
@@ -850,6 +892,32 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
               </div>
             </div>
           </template>
+        </div>
+      </section>
+    </template>
+  </UModal>
+
+  <UModal v-model:open="deleteOrgConfirmOpen" :ui="{ content: 'rounded-3xl overflow-hidden max-w-lg', overlay: 'backdrop-blur-sm bg-elevated/10' }">
+    <template #content>
+      <section class="space-y-5 p-5">
+        <header class="space-y-2 border-b border-black/10 pb-4">
+          <p class="font-semibold text-red-700">Organizasyonu sil</p>
+          <p class="text-black/55">
+            <strong>{{ orgForm.name || data?.organization?.name || "Bu organizasyon" }}</strong>
+            kalıcı olarak silinecek.
+          </p>
+          <p class="text-black/45">Bu işlem kullanıcıları, takımları, talepleri, mesajları ve ilişkili dosyaları geri alınamaz şekilde kaldırır.</p>
+        </header>
+
+        <div class="rounded-2xl border border-red-200 bg-red-50/60 px-4 py-3 text-red-700">Bu işlem geri alınamaz.</div>
+
+        <div class="flex justify-end gap-3">
+          <button type="button" class="rounded-lg border border-black/10 px-3 py-2 text-black/70 disabled:opacity-50" :disabled="orgDeleting" @click="deleteOrgConfirmOpen = false">
+            Vazgeç
+          </button>
+          <button type="button" class="rounded-lg bg-red-600 px-3 py-2 text-white disabled:opacity-50" :disabled="orgDeleting" @click="deleteOrganizationAccount">
+            {{ orgDeleting ? "Siliniyor" : "Kalıcı olarak sil" }}
+          </button>
         </div>
       </section>
     </template>

@@ -105,6 +105,11 @@ export const useWorkspace = () => {
     }
   };
 
+  const deleteOrganization = async () => {
+    await apiFetch("/api/org", { method: "DELETE" });
+    reset();
+  };
+
   const createOrgUser = async (body: CreateOrgUserInput) => {
     const created = await apiFetch<CreateOrgUserResult>("/api/org/users", { method: "POST", body });
     await refreshOrganization();
@@ -180,6 +185,7 @@ export const useWorkspace = () => {
     ensure,
     updateMe,
     updateOrganization,
+    deleteOrganization,
     createOrgUser,
     createTeam,
     updateTeam,

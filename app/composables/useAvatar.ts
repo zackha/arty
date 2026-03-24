@@ -29,7 +29,7 @@ export const useAvatar = () => {
     return {
       ...ui,
       root: [avatarColorClasses[index], ui.root].filter(Boolean).join(" "),
-      fallback: ["text-white mt-px", ui.fallback].filter(Boolean).join(" "),
+      fallback: ["text-white", ui.fallback].filter(Boolean).join(" "),
     } satisfies AvatarUi;
   };
 

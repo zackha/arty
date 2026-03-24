@@ -140,7 +140,7 @@ const sendMessageTo = (user: SidebarUser) => {
                   </h2>
                   <dd class="inline-flex items-center space-x-1.5 truncate text-black/65">
                     <UIcon name="i-akar-icons-people-group" />
-                    <span class="mt-0.5">{{ user.departmentName }}</span>
+                    <span>{{ user.departmentName }}</span>
                   </dd>
 
                   <h2 class="flex min-w-24 items-center gap-2 text-black/40">
@@ -148,7 +148,7 @@ const sendMessageTo = (user: SidebarUser) => {
                   </h2>
                   <dd class="inline-flex items-center space-x-1.5 truncate text-black/65">
                     <UIcon name="i-akar-icons-crown" />
-                    <span class="mt-0.5">{{ user.role }}</span>
+                    <span>{{ user.role }}</span>
                   </dd>
 
                   <h2 class="flex min-w-24 items-center gap-2 text-black/40">
@@ -156,7 +156,7 @@ const sendMessageTo = (user: SidebarUser) => {
                   </h2>
                   <dd class="inline-flex items-center space-x-1.5 truncate text-black/65">
                     <UIcon name="i-akar-icons-paper-airplane" />
-                    <span class="mt-0.5">{{ user.openedTickets }}</span>
+                    <span>{{ user.openedTickets }}</span>
                   </dd>
 
                   <h2 class="flex min-w-24 items-center gap-2 text-black/40">
@@ -164,7 +164,7 @@ const sendMessageTo = (user: SidebarUser) => {
                   </h2>
                   <dd class="inline-flex items-center space-x-1.5 truncate text-black/65">
                     <UIcon name="i-akar-icons-circle-check" />
-                    <span class="mt-0.5">{{ user.closedTickets }}</span>
+                    <span>{{ user.closedTickets }}</span>
                   </dd>
                 </dl>
 

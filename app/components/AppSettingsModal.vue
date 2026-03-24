@@ -482,7 +482,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
             :class="activeSection === section.key ? 'bg-black/5' : 'hover:bg-black/5'"
             @click="activeSection = section.key">
             <UIcon :name="section.icon" class="size-3 shrink-0" />
-            <span class="mt-0.5">{{ section.label }}</span>
+            <span>{{ section.label }}</span>
           </button>
         </aside>
 
@@ -559,7 +559,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                     </div>
 
                     <button type="button" class="premium-button cursor-pointer rounded-full px-4 py-2 font-semibold text-white">
-                      <p class="mt-0.5">Şimdi yükselt</p>
+                      <p>Şimdi yükselt</p>
                     </button>
                   </header>
 
@@ -568,7 +568,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                   <ul class="space-y-2 text-black/80">
                     <li v-for="feature in proFeatures" :key="feature" class="flex items-center gap-2">
                       <UIcon name="i-akar-icons-check-box-fill" class="size-4 shrink-0 text-blue-500" />
-                      <span class="mt-0.5">{{ feature }}</span>
+                      <span>{{ feature }}</span>
                     </li>
                   </ul>
                 </article>
@@ -599,7 +599,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
 
             <div class="flex flex-col rounded-xl bg-black/5 p-2">
               <button @click="openUserCreate" class="flex cursor-pointer items-center gap-2 rounded-lg p-3 hover:bg-black/5">
-                <div class="flex size-7 items-center justify-center rounded-full bg-[#e1e1e1] text-2xl text-[#a3a3a3]" aria-hidden="true"><span class="mt-0.5">+</span></div>
+                <div class="flex size-7 items-center justify-center rounded-full bg-[#e1e1e1] text-2xl text-[#a3a3a3]" aria-hidden="true"><span>+</span></div>
                 <div>Kullanıcı ekle</div>
               </button>
 
@@ -639,7 +639,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
 
             <div class="flex flex-col rounded-xl bg-black/5 p-2">
               <button v-if="canManageTeams" type="button" class="flex cursor-pointer items-center gap-2 rounded-lg p-3 hover:bg-black/5" @click="openTeamCreate">
-                <div class="flex size-7 items-center justify-center rounded-full bg-[#e1e1e1] text-2xl text-[#a3a3a3]" aria-hidden="true"><span class="mt-0.5">+</span></div>
+                <div class="flex size-7 items-center justify-center rounded-full bg-[#e1e1e1] text-2xl text-[#a3a3a3]" aria-hidden="true"><span>+</span></div>
                 <div>Takım oluştur</div>
               </button>
 

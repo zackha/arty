@@ -63,7 +63,7 @@ const stIcon = (s: string) =>
   s === "closed" ? "i-akar-icons-check" : s === "in_progress" ? "i-akar-icons-bell" : s === "resolved" ? "i-akar-icons-triangle-right-fill" : "i-akar-icons-radio";
 const tabIcon = (s: TicketWorkspaceTab) => (s === "all" ? "i-akar-icons-inbox" : stIcon(s));
 const tabBg = (s: TicketWorkspaceTab) =>
-  s === "all" ? "bg-zinc-600" : s === "open" ? "bg-green-600" : s === "in_progress" ? "bg-yellow-600" : s === "resolved" ? "bg-blue-600" : "bg-purple-600";
+  s === "all" ? "bg-zinc-600" : s === "open" ? "bg-green-600" : s === "in_progress" ? "bg-amber-600" : s === "resolved" ? "bg-blue-600" : "bg-purple-600";
 
 /* ---------------- filters ---------------- */
 const tab = ref<TicketWorkspaceTab | null>("all");
@@ -129,11 +129,11 @@ const emptyDescription = computed(() => {
   <Transition name="page" mode="out-in">
     <div class="flex h-full w-full">
       <!-- LEFT -->
-      <aside class="flex w-80 flex-col overflow-auto border-r border-black/15">
-        <div class="flex flex-col p-3">
+      <aside class="flex w-md flex-col overflow-auto border-r border-black/15">
+        <div class="flex flex-col p-5">
           <!-- Top Bar -->
           <div class="mb-3 flex items-center justify-between space-x-2">
-            <div class="text-sm">Talepler</div>
+            <div class="text-[22px] font-normal">Talepler</div>
             <div class="flex space-x-2">
               <button
                 type="button"
@@ -153,7 +153,7 @@ const emptyDescription = computed(() => {
                   <template #content>
                     <div class="min-w-44 space-y-2 p-2">
                       <div class="flex items-center justify-between px-1">
-                        <span class="text-[10px] tracking-wide text-black/40 uppercase">Öncelik</span>
+                        <span class="text-[10px] text-black/40 uppercase">Öncelik</span>
                         <select v-model="pr" class="rounded border border-black/10 px-1.5 py-0.5 text-[11px]">
                           <option value="">Hepsi</option>
                           <option v-for="p in priorities" :key="p" :value="p">{{ labelPriority(p) }}</option>
@@ -181,14 +181,14 @@ const emptyDescription = computed(() => {
           <div v-if="hasTickets" class="space-y-3">
             <UInput
               v-model="q"
-              placeholder="Talep ara…"
-              class="w-full rounded-full bg-black/5"
-              :ui="{ trailing: 'pe-1', leadingIcon: 'size-3', base: 'mt-0.5 py-1' }"
+              placeholder="Talep ara ya da yeni talep oluştur"
+              class="bg-desert-storm-50 w-full rounded-full"
+              :ui="{ trailing: 'pe-1', leadingIcon: 'size-4 text-black/60', leading: 'ps-4', base: 'py-2 placeholder:text-black/60 placeholder:text-sm' }"
               icon="i-akar-icons-search"
-              size="sm"
+              size="xl"
               variant="none">
               <template v-if="q" #trailing>
-                <UButton color="neutral" variant="link" size="xs" icon="i-akar-icons-x-small" aria-label="Clear input" @click="q = ''" />
+                <UButton color="neutral" variant="link" size="xl" icon="i-akar-icons-x-small" aria-label="Clear input" @click="q = ''" />
               </template>
             </UInput>
             <div class="flex space-x-2">
@@ -197,14 +197,14 @@ const emptyDescription = computed(() => {
                 v-for="x in tabs"
                 :key="x.k"
                 type="button"
-                class="status-tab inline-flex cursor-pointer items-center justify-center rounded-full border border-black/5 px-1.5 py-1.25 duration-200"
+                class="status-tab inline-flex cursor-pointer items-center justify-center rounded-full border border-black/20 px-2 py-1.25 duration-200"
                 :class="`${tabBg(x.k)} ${tab === x.k ? 'is-active' : ''}`"
                 @click="tab = tab === x.k ? null : x.k">
-                <span class="inline-flex items-center text-white">
+                <span class="inline-flex items-center font-semibold text-white">
                   <UIcon :name="tabIcon(x.k)" class="size-3.5" />
-                  <span class="tab-label"
-                    ><span class="relative top-px flex px-1.25 pr-0.5">{{ x.label }}</span></span
-                  >
+                  <span class="tab-label">
+                    <span class="flex pr-0.5 pl-1.5">{{ x.label }}</span>
+                  </span>
                 </span>
               </button>
             </div>
@@ -242,7 +242,7 @@ const emptyDescription = computed(() => {
 
         <div v-else-if="!filteredTickets.length" class="flex flex-col items-center justify-center px-6 py-10 text-center">
           <UIcon name="i-akar-icons-inbox" class="mb-3 size-7 text-black/20" />
-          <p class="text-sm text-zinc-900">{{ emptyTitle }}</p>
+          <p class="text-zinc-900">{{ emptyTitle }}</p>
           <p class="mt-1 max-w-52 leading-5 text-black/45">{{ emptyDescription }}</p>
         </div>
 
@@ -268,7 +268,7 @@ const emptyDescription = computed(() => {
                   <span class="h-3.5 w-1/2 animate-pulse rounded bg-black/10"></span>
                 </div>
                 <span class="inline-flex shrink-0 items-center rounded-full border px-1 text-[9px]" :class="prPill(t.priority)">
-                  <span class="relative top-px font-semibold tracking-wide">{{ labelPriority(t.priority) }}</span>
+                  <span class="font-semibold">{{ labelPriority(t.priority) }}</span>
                 </span>
               </div>
 
@@ -279,19 +279,19 @@ const emptyDescription = computed(() => {
                     :name="`${t.created_by_user?.first_name ?? ''} ${t.created_by_user?.last_name ?? ''}`.trim()"
                     size="3xs"
                     class="shrink-0" />
-                  <div class="relative top-px text-[11px]">{{ t.created_by_user?.first_name }} {{ t.created_by_user?.last_name }}</div>
-                  <span class="relative top-px text-[7px]">●</span>
-                  <NuxtTime class="relative top-px text-[11px]" locale="tr-TR" :datetime="t.created_at" relative />
+                  <div class="text-[11px]">{{ t.created_by_user?.first_name }} {{ t.created_by_user?.last_name }}</div>
+                  <span class="text-[7px]">●</span>
+                  <NuxtTime class="text-[11px]" locale="tr-TR" :datetime="t.created_at" relative />
                 </div>
 
                 <div class="flex items-center gap-1.5">
                   <div v-if="t.comment_count > 0" class="inline-flex items-center gap-1">
                     <UIcon name="i-akar-icons-chat-bubble" class="size-2.5" />
-                    <span class="mt-0.5 text-[11px]">{{ t.comment_count }}</span>
+                    <span class="text-[11px]">{{ t.comment_count }}</span>
                   </div>
                   <div v-if="t.attachment_count > 0" class="inline-flex items-center gap-1">
                     <UIcon name="i-akar-icons-attach" class="size-2.5" />
-                    <span class="mt-0.5 text-[11px]">{{ t.attachment_count }}</span>
+                    <span class="text-[11px]">{{ t.attachment_count }}</span>
                   </div>
                 </div>
               </div>

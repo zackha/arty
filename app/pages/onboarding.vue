@@ -255,7 +255,7 @@ const submit = async () => {
         <button type="button" class="cursor-pointer border border-black/20 px-2 py-1 hover:bg-black/5" @click="invites.push(newInvite())">Kullanıcı satırı ekle</button>
       </div>
 
-      <p v-if="errorMessage" class="text-sm text-red-600">{{ errorMessage }}</p>
+      <p v-if="errorMessage" class="text-red-600">{{ errorMessage }}</p>
 
       <div class="flex items-center justify-between pt-1">
         <button

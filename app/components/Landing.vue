@@ -48,7 +48,7 @@ const landingCapabilities = [
 
       <h1 id="landing-title" class="text-2xl font-semibold text-zinc-900">goodjob.app</h1>
 
-      <p class="text-sm text-black/60">
+      <p class="text-black/60">
         Ekip operasyonlarını düzenleyin, süreçleri hızlandırın, sonuçları netleştirin. Tüm talep ve proje akışlarını tek merkezden yönetin, öncelikleri netleştirin ve ekip
         verimliliğini artırın. İş süreçlerini daha düzenli, hızlı ve ölçülebilir hale getirin; ilerlemeyi şeffaf şekilde takip edin.
       </p>
@@ -96,7 +96,7 @@ const landingCapabilities = [
           <li v-for="item in landingCapabilities" :key="item.title" class="flex items-start gap-4">
             <UIcon :name="item.icon" class="size-4.5" aria-hidden="true" />
             <div>
-              <h3 class="text-sm font-semibold">
+              <h3 class="font-semibold">
                 {{ item.title }}
               </h3>
               <p class="mt-1 text-black/60">

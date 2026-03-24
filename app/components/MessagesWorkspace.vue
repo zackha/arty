@@ -770,7 +770,7 @@ onBeforeUnmount(async () => {
 <template>
   <section class="flex h-full w-full">
     <!-- LEFT: Chats (WhatsApp-like list) -->
-    <aside class="flex w-80 flex-col overflow-auto border-r border-black/15">
+    <aside class="flex w-md flex-col overflow-auto border-r border-black/15">
       <div class="flex items-center gap-2 border-b border-black/10 p-2">
         <input v-model="q" placeholder="Sohbet ara…" class="w-full flex-1 rounded-lg border border-black/10 px-3 py-2 outline-none" />
         <button type="button" class="rounded-lg border border-black/10 px-3 py-2" @click="showNewChat = true" aria-label="Yeni sohbet">+</button>
@@ -801,7 +801,7 @@ onBeforeUnmount(async () => {
                   </div>
                 </div>
 
-                <div class="mt-0.5 flex items-center justify-between gap-2">
+                <div class="flex items-center justify-between gap-2">
                   <div class="truncate">{{ threadPreview(t) }}</div>
                   <Transition name="scale">
                     <UKbd v-if="(t.unread || 0) > 0" class="rounded-full" variant="solid" color="success" size="sm">{{ t.unread }}</UKbd>
@@ -838,7 +838,7 @@ onBeforeUnmount(async () => {
 
         <div class="flex items-center gap-2 text-xs text-black/35">
           <UIcon name="i-akar-icons-lock-on" />
-          <p class="mt-0.5">Mesajlarınız, ekip içinde güvenli şekilde görüntülenir.</p>
+          <p>Mesajlarınız, ekip içinde güvenli şekilde görüntülenir.</p>
         </div>
       </div>
 

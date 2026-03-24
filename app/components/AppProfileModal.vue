@@ -429,14 +429,14 @@ const title = computed(() => {
             </p>
 
             <div v-if="mode !== 'self' && availableTeams.length" class="flex items-center gap-2">
-              <select v-model="teamSelection" class="min-w-0 flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 text-sm outline-none">
+              <select v-model="teamSelection" class="min-w-0 flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none">
                 <option value="">Takım seç</option>
                 <option v-for="team in availableTeams" :key="team.id" :value="team.id">{{ team.name }}</option>
               </select>
 
               <button
                 type="button"
-                class="rounded-lg border border-black/10 px-3 py-2 text-sm disabled:opacity-50"
+                class="rounded-lg border border-black/10 px-3 py-2 disabled:opacity-50"
                 :disabled="!teamSelection || (mode === 'edit' && teamSavingKey === `${teamSelection}:${userId}:add`)"
                 @click="addSelectedUserToTeam">
                 Takıma ekle
@@ -448,11 +448,9 @@ const title = computed(() => {
         </div>
 
         <div class="flex justify-end gap-3">
-          <UButton variant="ghost" color="neutral" :disabled="saving" @click="$emit('update:modelValue', false)" class="cursor-pointer text-xs transition">
-            <span class="mt-0.5"> İptal </span>
-          </UButton>
+          <UButton variant="ghost" color="neutral" :disabled="saving" @click="$emit('update:modelValue', false)" class="cursor-pointer text-xs transition"> İptal </UButton>
           <UButton :loading="saving" :disabled="saving || !canSubmit" @click="save" class="cursor-pointer text-xs font-bold transition">
-            <span class="mt-0.5">{{ saving ? "Kaydediliyor…" : mode === "create" ? "Kullanıcı ekle" : "Kaydet" }}</span>
+            {{ saving ? "Kaydediliyor…" : mode === "create" ? "Kullanıcı ekle" : "Kaydet" }}
           </UButton>
         </div>
       </div>

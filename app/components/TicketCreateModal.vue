@@ -176,7 +176,7 @@ const create = async () => {
               class="flex items-center gap-2 rounded-full border border-black/15 px-1.5 py-1 pl-2 transition hover:bg-black/5">
               <span class="inline-flex items-center gap-1">
                 <UIcon name="i-akar-icons-file" class="size-2.5" />
-                <span class="mt-px max-w-60 truncate text-[11px]">
+                <span class="max-w-60 truncate text-[11px]">
                   {{ f.name }}
                 </span>
                 <span v-if="f.size > 1048576" class="truncate text-[11px] text-red-600">(1MB üstü)</span>
@@ -205,13 +205,13 @@ const create = async () => {
 
             <USelect v-model="form.priority" :items="priorityItems" value-key="value" size="xs">
               <template #leading="{ modelValue }">
-                <UChip v-if="modelValue" v-bind="getPriorityChip(modelValue)" class="-mt-0.5" />
+                <UChip v-if="modelValue" v-bind="getPriorityChip(modelValue)" class="-" />
               </template>
             </USelect>
           </div>
 
           <UButton loading-auto :disabled="!canSubmit || isSubmitting" @click="create" class="cursor-pointer text-xs font-bold transition">
-            <span class="mt-0.5">{{ isSubmitting ? "Talep oluşturuluyor" : "Talep oluştur" }}</span>
+            {{ isSubmitting ? "Talep oluşturuluyor" : "Talep oluştur" }}
           </UButton>
         </div>
       </div>

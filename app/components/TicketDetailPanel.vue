@@ -577,7 +577,7 @@ const deleteTicket = () => {
 
         <div class="flex items-center gap-2 text-xs text-black/35">
           <UIcon name="i-akar-icons-lock-on" />
-          <p class="mt-0.5">Talepleriniz, ekip içinde güvenli şekilde görüntülenir.</p>
+          <p>Talepleriniz, ekip içinde güvenli şekilde görüntülenir.</p>
         </div>
       </div>
       <div v-else key="detail" class="mx-auto max-w-4xl space-y-5 py-6">
@@ -617,7 +617,7 @@ const deleteTicket = () => {
                         : 'i-akar-icons-radio-fill'
                 "
                 class="size-2.5 rounded-full" />
-              <span class="relative top-px text-[11px] font-semibold tracking-wide">{{ labelStatus(ticket.status) }}</span>
+              <span class="text-[11px] font-semibold">{{ labelStatus(ticket.status) }}</span>
             </p>
             <p
               class="inline-flex items-center rounded-full border px-2 py-1 pl-2.5"
@@ -630,7 +630,7 @@ const deleteTicket = () => {
                       ? 'border-blue-500 bg-blue-200 text-blue-700'
                       : 'border-slate-500 bg-slate-200 text-slate-700'
               ">
-              <span class="relative top-px text-[11px] font-semibold tracking-wide">{{ labelPriority(ticket.priority) }}</span>
+              <span class="text-[11px] font-semibold">{{ labelPriority(ticket.priority) }}</span>
             </p>
           </div>
         </header>
@@ -698,7 +698,7 @@ const deleteTicket = () => {
                         <p class="space-x-2">
                           <span class="font-semibold">{{ ticket.user_map?.[item.actor_id]?.first_name }} {{ ticket.user_map?.[item.actor_id]?.last_name }}</span>
                           <span class="text-black/40">
-                            <span><NuxtTime locale="tr-TR" :datetime="item.created_at" relative /></span>
+                            <NuxtTime locale="tr-TR" :datetime="item.created_at" relative />
                             <span v-if="commentUpdatedMap?.[item.data.commentId]?.from"> • </span>
                             <UPopover mode="hover" v-if="commentUpdatedMap?.[item.data.commentId]?.from">
                               <template #content>
@@ -744,7 +744,7 @@ const deleteTicket = () => {
                             class="flex items-center gap-2 rounded-full border border-black/15 px-1.5 py-1 pl-2 transition hover:bg-black/5">
                             <span class="inline-flex items-center gap-1">
                               <UIcon name="i-akar-icons-file" class="size-2.5" />
-                              <span class="mt-px max-w-80 truncate text-[11px]">
+                              <span class="max-w-80 truncate text-[11px]">
                                 {{ f.name }}
                               </span>
                             </span>
@@ -824,7 +824,7 @@ const deleteTicket = () => {
                         <template #content>
                           <NuxtTime locale="tr-TR" :datetime="item.created_at" relative />
                         </template>
-                        <span class="relative top-px cursor-pointer text-[10px] font-semibold tracking-wide"> {{ labelPriority(item.data.to) }}</span>
+                        <span class="cursor-pointer text-[10px] font-semibold"> {{ labelPriority(item.data.to) }}</span>
                       </UTooltip>
                     </p>
                     olarak güncelledi
@@ -858,7 +858,7 @@ const deleteTicket = () => {
                           class="flex items-center gap-2 rounded-full border border-black/15 px-1.5 py-1 pl-2 transition hover:bg-black/5">
                           <span class="inline-flex items-center gap-1">
                             <UIcon name="i-akar-icons-file" class="size-2.5" />
-                            <span class="mt-px max-w-60 truncate text-[11px]">
+                            <span class="max-w-60 truncate text-[11px]">
                               {{ f.name }}
                             </span>
                             <span v-if="f.size > 1048576" class="truncate text-[11px] text-red-600">(1MB üstü)</span>
@@ -926,7 +926,7 @@ const deleteTicket = () => {
                   <a class="inline-flex items-center gap-2 truncate" :href="downloadUrl(f)" target="_blank" rel="noreferrer" @click.stop>
                     <UIcon name="i-akar-icons-file" class="size-2.5 shrink-0" />
                     <p class="inline-flex items-center gap-1 truncate text-[11px]">
-                      <span class="mt-px truncate">{{ f.name }}</span>
+                      <span class="truncate">{{ f.name }}</span>
                     </p>
                   </a>
 
@@ -949,7 +949,7 @@ const deleteTicket = () => {
                   <div class="inline-flex items-center gap-2 truncate">
                     <UIcon name="i-akar-icons-file" class="size-2.5 shrink-0" />
                     <p class="inline-flex items-center gap-1 truncate text-[11px]">
-                      <span class="mt-px truncate">{{ f.name }}</span>
+                      <span class="truncate">{{ f.name }}</span>
                       <span v-if="f.size > 1048576" class="text-red-600">1MB üstü</span>
                     </p>
                   </div>
@@ -980,7 +980,7 @@ const deleteTicket = () => {
                         <p class="leading-tight font-medium text-black/90">{{ x.user.first_name }} {{ x.user.last_name }}</p>
                         <div class="flex items-center gap-1.5 text-[10px] text-black/45">
                           <span class="inline-block size-2 rounded-full bg-emerald-500/70" />
-                          <NuxtTime locale="tr-TR" :datetime="x.seen_at" relative class="mt-0.5" />
+                          <NuxtTime locale="tr-TR" :datetime="x.seen_at" relative />
                         </div>
                       </div>
                     </div>

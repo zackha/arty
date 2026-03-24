@@ -11,12 +11,7 @@ import { sendTicketAssigneeUpdatedEmail, sendTicketPriorityUpdatedEmail, sendTic
 import { UpdateTicketSchema } from "~~/server/utils/schemas";
 
 async function getUserDisplayName(adminClient: ReturnType<typeof admin>, orgId: string, userId: string) {
-  const { data, error } = await adminClient
-    .from("users")
-    .select("first_name, last_name")
-    .eq("org_id", orgId)
-    .eq("auth_user_id", userId)
-    .maybeSingle();
+  const { data, error } = await adminClient.from("users").select("first_name, last_name").eq("org_id", orgId).eq("auth_user_id", userId).maybeSingle();
 
   if (error) throw bad(400, error.message);
   if (!data) return null;

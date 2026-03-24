@@ -6,13 +6,13 @@ supabase gen types typescript \
 
 `Sorumlu`, ilgili kullanıcının dahil olduğu takımların sorumlularını ifade eder.
 
-| Olay | Ana alıcılar |
-| --- | --- |
-| Talep oluşturuldu | Yeni assignee + assignee'nin sorumluları |
-| Yorum eklendi | Talebi oluşturan kişi + oluşturan kişinin sorumluları + mevcut assignee + assignee'nin sorumluları |
-| Durum değişti | Talebi oluşturan kişi + oluşturan kişinin sorumluları + mevcut assignee + assignee'nin sorumluları |
-| Öncelik değişti | Talebi oluşturan kişi + oluşturan kişinin sorumluları + mevcut assignee + assignee'nin sorumluları |
-| Assignee değişti | Talebi oluşturan kişi + oluşturan kişinin sorumluları + eski assignee + eski assignee'nin sorumluları + yeni assignee + yeni assignee'nin sorumluları |
+| Olay              | Ana alıcılar                                                                                                                                          |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Talep oluşturuldu | Yeni assignee + assignee'nin sorumluları                                                                                                              |
+| Yorum eklendi     | Talebi oluşturan kişi + oluşturan kişinin sorumluları + mevcut assignee + assignee'nin sorumluları                                                    |
+| Durum değişti     | Talebi oluşturan kişi + oluşturan kişinin sorumluları + mevcut assignee + assignee'nin sorumluları                                                    |
+| Öncelik değişti   | Talebi oluşturan kişi + oluşturan kişinin sorumluları + mevcut assignee + assignee'nin sorumluları                                                    |
+| Assignee değişti  | Talebi oluşturan kişi + oluşturan kişinin sorumluları + eski assignee + eski assignee'nin sorumluları + yeni assignee + yeni assignee'nin sorumluları |
 
 Notlar:
 

@@ -1,5 +1,5 @@
 import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
-import { getTicketMailRecipients } from "~~/server/lib/ticket-access";
+import { getTicketMailRecipients, getUserAndSupervisorMailRecipients, hasTicketMailRecipients, mergeTicketMailRecipients } from "~~/server/lib/ticket-access";
 import { CreateTicketSchema } from "~~/server/utils/schemas";
 import { makeTicketTitle } from "~~/server/utils/ai";
 import { sendTicketAssignedEmail } from "~~/server/utils/mailer";
@@ -65,9 +65,11 @@ export default defineEventHandler(async (event) => {
   }
 
   try {
-    const recipients = await getTicketMailRecipients(a, me.org_id, b.assignedTo, uid);
+    const assigneeRecipients = await getTicketMailRecipients(a, me.org_id, b.assignedTo, uid);
+    const creatorSupervisorRecipients = await getUserAndSupervisorMailRecipients(a, me.org_id, uid, uid);
+    const recipients = mergeTicketMailRecipients(assigneeRecipients, creatorSupervisorRecipients);
 
-    if (recipients.to.length || recipients.cc.length) {
+    if (hasTicketMailRecipients(recipients)) {
       await sendTicketAssignedEmail(event, {
         ...recipients,
         firstName: me.first_name,

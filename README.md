@@ -8,7 +8,7 @@ supabase gen types typescript \
 
 | Olay              | Ana alıcılar                                                                                                                                          |
 | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Talep oluşturuldu | Yeni assignee + assignee'nin sorumluları                                                                                                              |
+| Talep oluşturuldu | Yeni assignee + assignee'nin sorumluları + talebi oluşturan kişinin sorumluları                                                                       |
 | Yorum eklendi     | Talebi oluşturan kişi + oluşturan kişinin sorumluları + mevcut assignee + assignee'nin sorumluları                                                    |
 | Durum değişti     | Talebi oluşturan kişi + oluşturan kişinin sorumluları + mevcut assignee + assignee'nin sorumluları                                                    |
 | Öncelik değişti   | Talebi oluşturan kişi + oluşturan kişinin sorumluları + mevcut assignee + assignee'nin sorumluları                                                    |
@@ -21,7 +21,7 @@ Notlar:
 
 Kısa örnekler:
 
-- Ayşe bir talebi Mehmet'e atayarak oluşturursa mail Mehmet'e ve Mehmet'in sorumlularına gider.
+- Ayşe bir talebi Mehmet'e atayarak oluşturursa mail Mehmet'e, Mehmet'in sorumlularına ve Ayşe'nin dahil olduğu takımların sorumlularına gider.
 - Zeynep, Ayşe'nin açtığı ve Mehmet'e atanmış talebe yorum yaparsa mail Ayşe'ye, Ayşe'nin sorumlularına, Mehmet'e ve Mehmet'in sorumlularına gider.
 - Mehmet kendi üstündeki talebin durumunu güncellerse mail Mehmet'e gitmez; Ayşe'ye ve ilgili diğer alıcılara gider.
 - Bir talep Mehmet'ten Elif'e yeniden atanırsa mail Ayşe'ye, Mehmet'e, Elif'e ve bu kullanıcıların ilgili sorumlularına gider.

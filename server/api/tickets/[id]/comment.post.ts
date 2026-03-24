@@ -23,12 +23,7 @@ export default defineEventHandler(async (event) => {
 
   await assertTicketAccess(a, me.org_id, uid, ticket);
 
-  const { data: assignee, error: assErr } = await a
-    .from("users")
-    .select("email")
-    .eq("org_id", me.org_id)
-    .eq("auth_user_id", ticket.assigned_to)
-    .maybeSingle();
+  const { data: assignee, error: assErr } = await a.from("users").select("email").eq("org_id", me.org_id).eq("auth_user_id", ticket.assigned_to).maybeSingle();
 
   if (assErr) throw bad(400, assErr.message);
   const { data: c, error: cErr } = await a

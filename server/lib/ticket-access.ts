@@ -18,11 +18,7 @@ export async function listUsersInSupervisedTeams(supa: any, orgId: string, super
   const teamIds = [...new Set(((supervisorTeams ?? []) as Array<{ team_id: string | null }>).map((row) => row.team_id).filter(Boolean))] as string[];
   if (!teamIds.length) return [];
 
-  const { data: users, error: usersErr } = await supa
-    .from("team_assignments")
-    .select("user_id")
-    .eq("org_id", orgId)
-    .in("team_id", teamIds);
+  const { data: users, error: usersErr } = await supa.from("team_assignments").select("user_id").eq("org_id", orgId).in("team_id", teamIds);
 
   if (usersErr) throw bad(400, usersErr.message);
 
@@ -59,9 +55,7 @@ export async function addSignedTicketAttachmentUrls<T extends { path?: string | 
   const { data, error } = await supa.storage.from("ticket-attachments").createSignedUrls(paths, 60 * 60);
   if (error) throw bad(400, error.message);
 
-  const urlByPath = new Map<string, string | null>(
-    ((data ?? []) as Array<{ path: string; signedUrl?: string | null }>).map((row) => [row.path, row.signedUrl ?? null] as const),
-  );
+  const urlByPath = new Map<string, string | null>(((data ?? []) as Array<{ path: string; signedUrl?: string | null }>).map((row) => [row.path, row.signedUrl ?? null] as const));
 
   return attachments.map((attachment) => ({
     ...attachment,

@@ -64,7 +64,7 @@ useSeoMeta({
   title: computed(() => (ticket.value ? ticket.value.title : "")),
 });
 
-const downloadUrl = (path: string) => supabase.storage.from("ticket-attachments").getPublicUrl(path).data.publicUrl;
+const downloadUrl = (file: { url?: string | null }) => file?.url ?? "";
 
 const updateTicket = (partial: Record<string, any>) => {
   if (!ticket.value) return;
@@ -743,7 +743,7 @@ const deleteTicket = () => {
                         <!-- yorum dosyaları -->
                         <div v-if="ticket.comment_attachments?.[item.data.commentId]?.length" class="mt-3 flex flex-wrap gap-2">
                           <a
-                            :href="f.url ?? downloadUrl(f.path)"
+                            :href="downloadUrl(f)"
                             target="_blank"
                             rel="noreferrer"
                             v-for="f in ticket.comment_attachments[item.data.commentId]"
@@ -940,7 +940,7 @@ const deleteTicket = () => {
                   :key="f.id"
                   class="flex gap-2 truncate border py-1 pl-2 px-1.5 rounded-full border-black/15 items-center hover:bg-black/5 transition"
                 >
-                  <a class="inline-flex items-center truncate gap-2" :href="downloadUrl(f.path)" target="_blank" rel="noreferrer" @click.stop>
+                  <a class="inline-flex items-center truncate gap-2" :href="downloadUrl(f)" target="_blank" rel="noreferrer" @click.stop>
                     <UIcon name="i-akar-icons-file" class="size-2.5 shrink-0" />
                     <p class="inline-flex items-center text-[11px] truncate gap-1">
                       <span class="truncate mt-px">{{ f.name }}</span>

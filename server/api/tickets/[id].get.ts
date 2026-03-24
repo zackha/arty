@@ -1,4 +1,5 @@
 import { admin, bad, meLite, mustUid } from "~~/server/lib/app";
+import { addSignedTicketAttachmentUrls, assertTicketAccess } from "~~/server/lib/ticket-access";
 
 export default defineEventHandler(async (event) => {
   const me = await meLite(event);
@@ -18,9 +19,7 @@ export default defineEventHandler(async (event) => {
 
   if (tErr) throw bad(400, tErr.message);
   if (!ticket) throw bad(404, "Ticket not found");
-
-  //const isMember = ticket.created_by === uid || ticket.assigned_to === uid;
-  //if (!isMember) throw bad(403, "Forbidden");
+  await assertTicketAccess(a, me.org_id, uid, ticket);
 
   const { data: events, error: eErr } = await a
     .from("ticket_events")
@@ -69,6 +68,8 @@ export default defineEventHandler(async (event) => {
 
   if (attErr) throw bad(400, attErr.message);
 
+  const attachmentsWithUrls = await addSignedTicketAttachmentUrls(a, attachments ?? []);
+
   const { data: commentAtts, error: caErr } = await a
     .from("ticket_comment_attachments")
     .select("id, comment_id, path, name, size, mime, created_at, uploader_id")
@@ -78,8 +79,10 @@ export default defineEventHandler(async (event) => {
 
   if (caErr) throw bad(400, caErr.message);
 
+  const commentAttsWithUrls = await addSignedTicketAttachmentUrls(a, commentAtts ?? []);
+
   const commentAttachments = Object.create(null) as Record<string, any[]>;
-  for (const f of commentAtts ?? []) {
+  for (const f of commentAttsWithUrls) {
     (commentAttachments[f.comment_id] ||= []).push({
       id: f.id,
       path: f.path,
@@ -88,6 +91,7 @@ export default defineEventHandler(async (event) => {
       mime: f.mime,
       created_at: f.created_at,
       uploader_id: f.uploader_id,
+      url: f.url,
     });
   }
 
@@ -119,7 +123,7 @@ export default defineEventHandler(async (event) => {
       created_by_user: ticket.created_by ? (userMap[ticket.created_by] ?? null) : null,
       assigned_to_user: ticket.assigned_to ? (userMap[ticket.assigned_to] ?? null) : null,
       user_map: userMap,
-      attachments: attachments ?? [],
+      attachments: attachmentsWithUrls,
       comment_attachments: commentAttachments,
       ticket_seen_by,
       timeline: (events ?? []).map((x) => ({

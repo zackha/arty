@@ -1,4 +1,5 @@
 import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
+import { addSignedTicketAttachmentUrls, assertTicketAccess } from "~~/server/lib/ticket-access";
 import { z } from "zod";
 
 const Schema = z.object({
@@ -22,9 +23,10 @@ export default defineEventHandler(async (event) => {
   const ticketId = String(event.context.params?.id || "");
   const b = await body(event, Schema);
 
-  const { data: t, error: tErr } = await a.from("tickets").select("id").eq("org_id", me.org_id).eq("id", ticketId).maybeSingle();
+  const { data: t, error: tErr } = await a.from("tickets").select("id, created_by, assigned_to").eq("org_id", me.org_id).eq("id", ticketId).maybeSingle();
   if (tErr) throw bad(400, tErr.message);
   if (!t) throw bad(404, "Ticket not found");
+  await assertTicketAccess(a, me.org_id, uid, t);
 
   const rows = b.attachments.map((f) => ({
     org_id: me.org_id,
@@ -44,5 +46,5 @@ export default defineEventHandler(async (event) => {
 
   if (iErr) throw bad(400, iErr.message);
 
-  return { ok: true, attachments: inserted ?? [] };
+  return { ok: true, attachments: await addSignedTicketAttachmentUrls(a, inserted ?? []) };
 });

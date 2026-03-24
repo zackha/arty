@@ -417,7 +417,7 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values
   ('user-avatars', 'user-avatars', true, 5242880, array['image/jpeg', 'image/png', 'image/webp', 'image/gif']),
   ('org-logos', 'org-logos', true, 5242880, array['image/jpeg', 'image/png', 'image/webp', 'image/gif']),
-  ('ticket-attachments', 'ticket-attachments', true, 1048576, null)
+  ('ticket-attachments', 'ticket-attachments', false, 1048576, null)
 on conflict (id) do update
 set
   name = excluded.name,
@@ -498,12 +498,6 @@ using (
   bucket_id = 'org-logos'
   and split_part(name, '/', 1) = coalesce(public.current_org_id()::text, '')
 );
-
-create policy storage_ticket_attachments_read_public
-on storage.objects
-for select
-to public
-using (bucket_id = 'ticket-attachments');
 
 create policy storage_ticket_attachments_insert_authenticated
 on storage.objects

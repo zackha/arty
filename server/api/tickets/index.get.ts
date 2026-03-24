@@ -1,4 +1,5 @@
 import { admin, bad, meLite, mustUid } from "~~/server/lib/app";
+import { buildTicketVisibilityOrFilter, listUsersInSupervisedTeams } from "~~/server/lib/ticket-access";
 
 const TICKET_SELECT = "id, number, title, description, priority, status, created_at, updated_at, created_by, assigned_to, comment_count, attachment_count";
 
@@ -7,9 +8,16 @@ const USER_SELECT = "auth_user_id, first_name, last_name, email, role, avatar_pa
 export default defineCachedEventHandler(
   async (event) => {
     const me = await meLite(event);
+    const uid = await mustUid(event);
     const a = admin(event);
+    const supervisedUserIds = await listUsersInSupervisedTeams(a, me.org_id, uid);
 
-    const q = a.from("tickets_with_counts").select(TICKET_SELECT).eq("org_id", me.org_id).order("updated_at", { ascending: false });
+    const q = a
+      .from("tickets_with_counts")
+      .select(TICKET_SELECT)
+      .eq("org_id", me.org_id)
+      .or(buildTicketVisibilityOrFilter(uid, supervisedUserIds))
+      .order("updated_at", { ascending: false });
 
     const { data, error } = await q;
     if (error) throw bad(400, error.message);

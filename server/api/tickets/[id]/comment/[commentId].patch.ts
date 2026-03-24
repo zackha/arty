@@ -1,4 +1,5 @@
 import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
+import { assertTicketAccess } from "~~/server/lib/ticket-access";
 import { UpdateTicketCommentSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {
@@ -15,10 +16,7 @@ export default defineEventHandler(async (event) => {
 
   if (tErr) throw bad(400, tErr.message);
   if (!ticket) throw bad(404, "Ticket not found");
-
-  // 2) Üye mi? (created_by veya assigned_to)
-  // const isMember = ticket.created_by === uid || ticket.assigned_to === uid;
-  // if (!isMember) throw bad(403, "Forbidden");
+  await assertTicketAccess(a, me.org_id, uid, ticket);
 
   // 3) Comment var mı + bu ticket'a mı ait?
   const { data: c, error: cErr } = await a.from("ticket_comments").select("id, body").eq("org_id", me.org_id).eq("ticket_id", ticketId).eq("id", commentId).maybeSingle();

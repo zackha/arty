@@ -1,4 +1,5 @@
 import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
+import { assertTicketAccess } from "~~/server/lib/ticket-access";
 import { sendTicketCommentEmail } from "~~/server/utils/mailer";
 import { CreateTicketCommentSchema } from "~~/server/utils/schemas";
 
@@ -20,6 +21,8 @@ export default defineEventHandler(async (event) => {
   if (tErr) throw bad(400, tErr.message);
   if (!ticket) throw bad(404, "Ticket not found");
 
+  await assertTicketAccess(a, me.org_id, uid, ticket);
+
   const { data: assignee, error: assErr } = await a
     .from("users")
     .select("email")
@@ -28,10 +31,6 @@ export default defineEventHandler(async (event) => {
     .maybeSingle();
 
   if (assErr) throw bad(400, assErr.message);
-
-  // const isMember = ticket.created_by === uid || ticket.assigned_to === uid;
-  // if (!isMember) throw bad(403, "Forbidden");
-
   const { data: c, error: cErr } = await a
     .from("ticket_comments")
     .insert({

@@ -1,4 +1,5 @@
 import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
+import { assertTicketAccess } from "~~/server/lib/ticket-access";
 import { sendTicketPriorityUpdatedEmail, sendTicketStatusUpdatedEmail } from "~~/server/utils/mailer";
 import { UpdateTicketSchema } from "~~/server/utils/schemas";
 
@@ -19,9 +20,7 @@ export default defineEventHandler(async (event) => {
 
   if (tErr) throw bad(400, tErr.message);
   if (!old) throw bad(404, "Ticket not found");
-
-  // const isMember = old.created_by === uid || old.assigned_to === uid;
-  // if (!isMember) throw bad(403, "Forbidden");
+  await assertTicketAccess(a, me.org_id, uid, old);
 
   // assignedTo değişiyorsa: aynı org’da mı?
   if (b.assignedTo) {

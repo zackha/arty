@@ -164,35 +164,38 @@ export type Database = {
         }
         Relationships: []
       }
-      team_members: {
+      team_assignments: {
         Row: {
           created_at: string
           org_id: string
+          relation: string
           team_id: string
           user_id: string
         }
         Insert: {
           created_at?: string
           org_id: string
+          relation: string
           team_id: string
           user_id: string
         }
         Update: {
           created_at?: string
           org_id?: string
+          relation?: string
           team_id?: string
           user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "team_members_team_fkey"
+            foreignKeyName: "team_assignments_team_fkey"
             columns: ["org_id", "team_id"]
             isOneToOne: false
             referencedRelation: "teams"
             referencedColumns: ["org_id", "id"]
           },
           {
-            foreignKeyName: "team_members_user_fkey"
+            foreignKeyName: "team_assignments_user_fkey"
             columns: ["org_id", "user_id"]
             isOneToOne: false
             referencedRelation: "users"

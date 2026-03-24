@@ -1,12 +1,12 @@
 import { admin, bad, body, mustManager } from "~~/server/lib/app";
-import { AddTeamMemberSchema } from "~~/server/utils/schemas";
+import { AddTeamAssignmentSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {
   const me = await mustManager(event);
   const teamId = event.context.params?.id;
   if (!teamId) throw bad(400, "Missing team id");
 
-  const b = await body(event, AddTeamMemberSchema);
+  const b = await body(event, AddTeamAssignmentSchema);
   const a = admin(event);
 
   const { data: team, error: teamErr } = await a.from("teams").select("id").eq("org_id", me.org_id).eq("id", teamId).maybeSingle();
@@ -17,12 +17,19 @@ export default defineEventHandler(async (event) => {
   if (userErr) throw bad(400, userErr.message);
   if (!user) throw bad(404, "User not found");
 
-  const { data: existing, error: existingErr } = await a.from("team_members").select("team_id").eq("org_id", me.org_id).eq("team_id", teamId).eq("user_id", b.userId).maybeSingle();
+  const { data: existing, error: existingErr } = await a
+    .from("team_assignments")
+    .select("team_id")
+    .eq("org_id", me.org_id)
+    .eq("team_id", teamId)
+    .eq("user_id", b.userId)
+    .eq("relation", b.relation)
+    .maybeSingle();
 
   if (existingErr) throw bad(400, existingErr.message);
 
   if (!existing) {
-    const { error } = await a.from("team_members").insert({ org_id: me.org_id, team_id: teamId, user_id: b.userId });
+    const { error } = await a.from("team_assignments").insert({ org_id: me.org_id, team_id: teamId, user_id: b.userId, relation: b.relation });
     if (error) throw bad(400, error.message);
   }
 

@@ -30,12 +30,14 @@ export type WorkspaceUser = {
 };
 
 export type WorkspaceTeamMember = WorkspaceUser;
+export type WorkspaceTeamSupervisor = WorkspaceUser;
 
 export type WorkspaceTeam = {
   id: string;
   name: string;
   created_at: string;
   members: WorkspaceTeamMember[];
+  supervisors: WorkspaceTeamSupervisor[];
 };
 
 export type WorkspaceMe = WorkspaceUser & {
@@ -69,14 +71,27 @@ export type CreateOrgUserResult = {
 
 export type CreateTeamInput = {
   name: string;
+  supervisorIds: string[];
+  memberIds: string[];
 };
 
 export type UpdateTeamInput = {
   name: string;
 };
 
+export type TeamAssignmentRelation = "member" | "supervisor";
+
 export type AddTeamMemberInput = {
   userId: string;
+};
+
+export type AddTeamSupervisorInput = {
+  userId: string;
+};
+
+export type AddTeamAssignmentInput = {
+  userId: string;
+  relation: TeamAssignmentRelation;
 };
 
 export type GitHubRelease = {

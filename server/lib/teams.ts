@@ -6,9 +6,10 @@ type TeamRow = {
   created_at: string;
 };
 
-type TeamMemberRow = {
+type TeamAssignmentRow = {
   team_id: string;
   user_id: string;
+  relation: "member" | "supervisor";
   created_at: string;
 };
 
@@ -30,16 +31,16 @@ export async function listTeamsWithMembers(supa: any, orgId: string) {
 
   const teamRows = (teams ?? []) as TeamRow[];
 
-  const { data: memberships, error: membersErr } = await supa
-    .from("team_members")
-    .select("team_id, user_id, created_at")
+  const { data: assignments, error: assignmentsErr } = await supa
+    .from("team_assignments")
+    .select("team_id, user_id, relation, created_at")
     .eq("org_id", orgId)
     .order("created_at", { ascending: true });
 
-  if (membersErr) throw bad(400, membersErr.message);
+  if (assignmentsErr) throw bad(400, assignmentsErr.message);
 
-  const memberRows = (memberships ?? []) as TeamMemberRow[];
-  const userIds = [...new Set(memberRows.map((membership) => membership.user_id))];
+  const assignmentRows = (assignments ?? []) as TeamAssignmentRow[];
+  const userIds = [...new Set(assignmentRows.map((relation) => relation.user_id))];
 
   let usersById = new Map<string, TeamUserRow>();
 
@@ -58,9 +59,13 @@ export async function listTeamsWithMembers(supa: any, orgId: string) {
 
   return teamRows.map((team) => ({
     ...team,
-    members: memberRows
-      .filter((membership) => membership.team_id === team.id)
-      .map((membership) => usersById.get(membership.user_id))
+    members: assignmentRows
+      .filter((assignment) => assignment.team_id === team.id && assignment.relation === "member")
+      .map((assignment) => usersById.get(assignment.user_id))
+      .filter(Boolean),
+    supervisors: assignmentRows
+      .filter((assignment) => assignment.team_id === team.id && assignment.relation === "supervisor")
+      .map((assignment) => usersById.get(assignment.user_id))
       .filter(Boolean),
   }));
 }

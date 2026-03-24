@@ -127,12 +127,22 @@ export const useWorkspace = () => {
   };
 
   const addTeamMember = async (teamId: string, body: AddTeamMemberInput) => {
-    await teamApiFetch(`/api/org/teams/${teamId}/members`, { method: "POST", body });
+    await teamApiFetch(`/api/org/teams/${teamId}/assignments`, { method: "POST", body: { ...body, relation: "member" } });
+    await refreshTeams();
+  };
+
+  const addTeamSupervisor = async (teamId: string, body: AddTeamSupervisorInput) => {
+    await teamApiFetch(`/api/org/teams/${teamId}/assignments`, { method: "POST", body: { ...body, relation: "supervisor" } });
     await refreshTeams();
   };
 
   const removeTeamMember = async (teamId: string, userId: string) => {
-    await teamApiFetch(`/api/org/teams/${teamId}/members/${userId}`, { method: "DELETE" });
+    await teamApiFetch(`/api/org/teams/${teamId}/assignments/member/${userId}`, { method: "DELETE" });
+    await refreshTeams();
+  };
+
+  const removeTeamSupervisor = async (teamId: string, userId: string) => {
+    await teamApiFetch(`/api/org/teams/${teamId}/assignments/supervisor/${userId}`, { method: "DELETE" });
     await refreshTeams();
   };
 
@@ -175,7 +185,9 @@ export const useWorkspace = () => {
     updateTeam,
     deleteTeam,
     addTeamMember,
+    addTeamSupervisor,
     removeTeamMember,
+    removeTeamSupervisor,
     updateOrgUser,
   };
 };

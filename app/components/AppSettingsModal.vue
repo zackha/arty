@@ -14,7 +14,7 @@ const emit = defineEmits<{
   (e: "update:modelValue", value: boolean): void;
 }>();
 
-const { me, organization, users, teams, updateOrganization, createTeam, updateTeam, deleteTeam, addTeamMember, removeTeamMember } = useWorkspace();
+const { me, organization, users, teams, updateOrganization, createTeam, updateTeam, deleteTeam, addTeamMember, addTeamSupervisor, removeTeamMember, removeTeamSupervisor } = useWorkspace();
 const data = computed(() => (organization.value ? { organization: organization.value, users: users.value, teams: teams.value } : null));
 const canManageTeams = computed(() => me.value?.role === "manager");
 
@@ -31,7 +31,13 @@ const teamForm = reactive({ name: "" });
 const teamSaving = ref(false);
 const teamDeletingId = ref("");
 const memberSavingKey = ref("");
+const supervisorSavingKey = ref("");
 const teamSelections = reactive<Record<string, string>>({});
+const supervisorSelections = reactive<Record<string, string>>({});
+const createSupervisorId = ref("");
+const createSupervisorIds = ref<string[]>([]);
+const createMemberId = ref("");
+const createMemberIds = ref<string[]>([]);
 
 const orgSaving = ref(false);
 const orgSaveQueued = ref(false);
@@ -93,6 +99,10 @@ const openTeamCreate = () => {
   teamMode.value = "create";
   teamId.value = "";
   teamForm.name = "";
+  createSupervisorId.value = "";
+  createSupervisorIds.value = [];
+  createMemberId.value = "";
+  createMemberIds.value = [];
   teamOpen.value = true;
 };
 const openTeamEdit = (team: WorkspaceTeam) => {
@@ -100,6 +110,11 @@ const openTeamEdit = (team: WorkspaceTeam) => {
   teamId.value = team.id;
   teamForm.name = team.name;
   teamSelections[team.id] ||= "";
+  supervisorSelections[team.id] ||= "";
+  createSupervisorId.value = "";
+  createSupervisorIds.value = [];
+  createMemberId.value = "";
+  createMemberIds.value = [];
   teamOpen.value = true;
 };
 const closeTeamModal = () => {
@@ -107,6 +122,10 @@ const closeTeamModal = () => {
   teamMode.value = "create";
   teamId.value = "";
   teamForm.name = "";
+  createSupervisorId.value = "";
+  createSupervisorIds.value = [];
+  createMemberId.value = "";
+  createMemberIds.value = [];
 };
 
 const orgLogoUrl = computed(() => orgPreviewUrl.value || (!orgRemoveLogo.value && orgForm.logoPath ? supabase.storage.from("org-logos").getPublicUrl(orgForm.logoPath).data.publicUrl : ""));
@@ -207,13 +226,59 @@ const availableUsersForTeam = (teamId: string) => {
   return users.value.filter((user) => !memberIds.has(user.auth_user_id));
 };
 
+const availableSupervisorsForCreate = computed(() => {
+  const ids = new Set(createSupervisorIds.value);
+  return users.value.filter((user) => !ids.has(user.auth_user_id));
+});
+
+const createSupervisors = computed(() => {
+  const ids = new Set(createSupervisorIds.value);
+  return users.value.filter((user) => ids.has(user.auth_user_id));
+});
+
+const availableMembersForCreate = computed(() => {
+  const ids = new Set(createMemberIds.value);
+  return users.value.filter((user) => !ids.has(user.auth_user_id));
+});
+
+const createMembers = computed(() => {
+  const ids = new Set(createMemberIds.value);
+  return users.value.filter((user) => ids.has(user.auth_user_id));
+});
+
+const availableSupervisorsForTeam = (teamId: string) => {
+  const team = teams.value.find((entry) => entry.id === teamId);
+  const supervisorIds = new Set((team?.supervisors ?? []).map((user) => user.auth_user_id));
+  return users.value.filter((user) => !supervisorIds.has(user.auth_user_id));
+};
+
+const addCreateSupervisor = () => {
+  if (!createSupervisorId.value || createSupervisorIds.value.includes(createSupervisorId.value)) return;
+  createSupervisorIds.value.push(createSupervisorId.value);
+  createSupervisorId.value = "";
+};
+
+const removeCreateSupervisor = (userId: string) => {
+  createSupervisorIds.value = createSupervisorIds.value.filter((id) => id !== userId);
+};
+
+const addCreateMember = () => {
+  if (!createMemberId.value || createMemberIds.value.includes(createMemberId.value)) return;
+  createMemberIds.value.push(createMemberId.value);
+  createMemberId.value = "";
+};
+
+const removeCreateMember = (userId: string) => {
+  createMemberIds.value = createMemberIds.value.filter((id) => id !== userId);
+};
+
 const submitTeam = () => {
   const name = teamForm.name.trim();
   if (!name) return;
 
   teamSaving.value = true;
 
-  (teamMode.value === "create" ? createTeam({ name }) : updateTeam(teamId.value, { name }))
+  (teamMode.value === "create" ? createTeam({ name, supervisorIds: createSupervisorIds.value, memberIds: createMemberIds.value }) : updateTeam(teamId.value, { name }))
     .then(closeTeamModal)
     .catch(showError)
     .finally(() => { teamSaving.value = false; });
@@ -253,6 +318,26 @@ const deleteTeamMember = (teamId: string, userId: string) => {
   removeTeamMember(teamId, userId)
     .catch(showError)
     .finally(() => { memberSavingKey.value = ""; });
+};
+
+const submitTeamSupervisor = (teamId: string) => {
+  const userId = supervisorSelections[teamId];
+  if (!userId) return;
+
+  supervisorSavingKey.value = `${teamId}:${userId}`;
+
+  addTeamSupervisor(teamId, { userId })
+    .then(() => { supervisorSelections[teamId] = ""; })
+    .catch(showError)
+    .finally(() => { supervisorSavingKey.value = ""; });
+};
+
+const deleteTeamSupervisor = (teamId: string, userId: string) => {
+  supervisorSavingKey.value = `${teamId}:${userId}`;
+
+  removeTeamSupervisor(teamId, userId)
+    .catch(showError)
+    .finally(() => { supervisorSavingKey.value = ""; });
 };
 
 const userTeams = (userId: string) => teams.value.filter((team) => team.members.some((member) => member.auth_user_id === userId));
@@ -501,6 +586,16 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                   <p>{{ team.name }}</p>
                   <p class="text-[9px] text-black/60">{{ team.members.length }} üye</p>
 
+                  <div v-if="team.supervisors.length" class="flex flex-wrap gap-1.5">
+                    <span
+                      v-for="supervisor in team.supervisors"
+                      :key="supervisor.auth_user_id"
+                      class="inline-flex items-center rounded-full bg-desert-storm-50 px-2 py-0.5 text-[10px] text-black/55 ring-1 ring-black/8"
+                    >
+                      Sorumlu: {{ supervisor.first_name }} {{ supervisor.last_name }}
+                    </span>
+                  </div>
+
                   <div v-if="team.members.length" class="flex flex-wrap gap-1.5">
                     <span
                       v-for="member in team.members"
@@ -571,6 +666,62 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
             <input v-model="teamForm.name" placeholder="Takım adı" class="w-full outline-none" @keydown.enter.prevent="submitTeam" />
           </label>
 
+          <div v-if="teamMode === 'create'" class="space-y-3 rounded-lg border border-black/10 p-3">
+            <div>
+              <p class="font-semibold">Takım sorumluları</p>
+              <p class="text-sm text-black/45">Takıma atanan kişilerin taleplerini daha sonra görebilecek kişiler. İstersen boş bırakabilirsin; takım üyesi olmaları gerekmez.</p>
+            </div>
+
+            <div v-if="createSupervisors.length" class="flex flex-wrap gap-2">
+              <div v-for="supervisor in createSupervisors" :key="supervisor.auth_user_id" class="inline-flex items-center gap-2 rounded-full bg-black/5 px-2.5 py-1">
+                <AppAvatar :path="supervisor.avatar_path" :name="[supervisor.first_name, supervisor.last_name].filter(Boolean).join(' ')" size="xs" />
+                <span class="text-xs">{{ supervisor.first_name }} {{ supervisor.last_name }}</span>
+                <button type="button" class="text-black/40 transition hover:text-red-600" @click="removeCreateSupervisor(supervisor.auth_user_id)">
+                  <UIcon name="i-akar-icons-cross" class="size-3" />
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <select v-model="createSupervisorId" class="min-w-0 flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none">
+                <option value="">Sorumlu seç</option>
+                <option v-for="user in availableSupervisorsForCreate" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
+              </select>
+
+              <button type="button" class="rounded-lg border border-black/10 px-3 py-2 disabled:opacity-50" :disabled="!createSupervisorId" @click="addCreateSupervisor">
+                Ekle
+              </button>
+            </div>
+          </div>
+
+          <div v-if="teamMode === 'create'" class="space-y-3 rounded-lg border border-black/10 p-3">
+            <div>
+              <p class="font-semibold">Takım üyeleri</p>
+              <p class="text-sm text-black/45">Takımı oluştururken başlangıç üyelerini ekleyebilirsin.</p>
+            </div>
+
+            <div v-if="createMembers.length" class="flex flex-wrap gap-2">
+              <div v-for="member in createMembers" :key="member.auth_user_id" class="inline-flex items-center gap-2 rounded-full bg-black/5 px-2.5 py-1">
+                <AppAvatar :path="member.avatar_path" :name="[member.first_name, member.last_name].filter(Boolean).join(' ')" size="xs" />
+                <span class="text-xs">{{ member.first_name }} {{ member.last_name }}</span>
+                <button type="button" class="text-black/40 transition hover:text-red-600" @click="removeCreateMember(member.auth_user_id)">
+                  <UIcon name="i-akar-icons-cross" class="size-3" />
+                </button>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <select v-model="createMemberId" class="min-w-0 flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none">
+                <option value="">Üye seç</option>
+                <option v-for="user in availableMembersForCreate" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
+              </select>
+
+              <button type="button" class="rounded-lg border border-black/10 px-3 py-2 disabled:opacity-50" :disabled="!createMemberId" @click="addCreateMember">
+                Ekle
+              </button>
+            </div>
+          </div>
+
           <div class="flex justify-end">
             <button type="button" class="rounded-lg bg-black px-3 py-2 text-white disabled:opacity-50" :disabled="teamSaving || !teamForm.name.trim()" @click="submitTeam">
               {{ teamSaving ? 'Kaydediliyor' : teamMode === 'create' ? 'Oluştur' : 'Kaydet' }}
@@ -579,6 +730,41 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
 
           <template v-if="teamMode === 'edit' && currentTeam">
             <div class="space-y-3 border-t border-black/10 pt-4">
+              <p class="font-semibold">Takım sorumluları</p>
+
+              <div v-if="currentTeam.supervisors.length" class="flex flex-wrap gap-2">
+                <div v-for="supervisor in currentTeam.supervisors" :key="supervisor.auth_user_id" class="inline-flex items-center gap-2 rounded-full bg-black/5 px-2.5 py-1">
+                  <AppAvatar :path="supervisor.avatar_path" :name="[supervisor.first_name, supervisor.last_name].filter(Boolean).join(' ')" size="xs" />
+                  <span class="text-xs">{{ supervisor.first_name }} {{ supervisor.last_name }}</span>
+                  <button
+                    v-if="canManageTeams"
+                    type="button"
+                    class="text-black/40 transition hover:text-red-600 disabled:opacity-50"
+                    :disabled="supervisorSavingKey === `${currentTeam.id}:${supervisor.auth_user_id}`"
+                    @click="deleteTeamSupervisor(currentTeam.id, supervisor.auth_user_id)"
+                  >
+                    <UIcon name="i-akar-icons-cross" class="size-3" />
+                  </button>
+                </div>
+              </div>
+              <div v-if="canManageTeams && availableSupervisorsForTeam(currentTeam.id).length" class="flex items-center gap-2">
+                <select v-model="supervisorSelections[currentTeam.id]" class="min-w-0 flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none">
+                  <option value="">Sorumlu seç</option>
+                  <option v-for="user in availableSupervisorsForTeam(currentTeam.id)" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
+                </select>
+
+                <button
+                  type="button"
+                  class="rounded-lg border border-black/10 px-3 py-2 disabled:opacity-50"
+                  :disabled="!supervisorSelections[currentTeam.id] || supervisorSavingKey === `${currentTeam.id}:${supervisorSelections[currentTeam.id]}`"
+                  @click="submitTeamSupervisor(currentTeam.id)"
+                >
+                  Ekle
+                </button>
+              </div>
+
+              <div class="border-t border-black/10 pt-4"></div>
+
               <p class="font-semibold">Üyeler</p>
 
               <div v-if="currentTeam.members.length" class="flex flex-wrap gap-2">

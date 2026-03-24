@@ -53,14 +53,17 @@ export const UpdateOrgUserSchema = z.object({
 /* ---------- Teams ---------- */
 export const CreateTeamSchema = z.object({
   name: z.string().trim().min(1).max(200),
+  supervisorIds: z.array(z.string().uuid()).default([]),
+  memberIds: z.array(z.string().uuid()).default([]),
 });
 
 export const UpdateTeamSchema = z.object({
   name: z.string().trim().min(1).max(200),
 });
 
-export const AddTeamMemberSchema = z.object({
+export const AddTeamAssignmentSchema = z.object({
   userId: z.string().uuid(),
+  relation: z.enum(["member", "supervisor"]),
 });
 
 /* ---------- Tickets ---------- */

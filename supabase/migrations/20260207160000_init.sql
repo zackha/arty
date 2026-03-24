@@ -38,15 +38,17 @@ create table public.teams (
   constraint teams_org_id_id_unique unique (org_id, id)
 );
 
-create table public.team_members (
+create table public.team_assignments (
   org_id uuid not null,
   team_id uuid not null,
   user_id uuid not null,
+  relation text not null,
   created_at timestamptz not null default now(),
-  primary key (team_id, user_id),
-  constraint team_members_team_fkey foreign key (org_id, team_id)
+  primary key (team_id, user_id, relation),
+  constraint team_assignments_relation_check check (relation = any (array['member'::text, 'supervisor'::text])),
+  constraint team_assignments_team_fkey foreign key (org_id, team_id)
     references public.teams (org_id, id) on delete cascade,
-  constraint team_members_user_fkey foreign key (org_id, user_id)
+  constraint team_assignments_user_fkey foreign key (org_id, user_id)
     references public.users (org_id, auth_user_id) on delete cascade
 );
 
@@ -204,8 +206,9 @@ create index idx_tickets_org_status on public.tickets (org_id, status);
 create index idx_tickets_org_priority on public.tickets (org_id, priority);
 create index idx_tickets_org_assigned_to on public.tickets (org_id, assigned_to);
 create index idx_teams_org_created_at on public.teams (org_id, created_at);
-create index idx_team_members_org_team on public.team_members (org_id, team_id);
-create index idx_team_members_org_user on public.team_members (org_id, user_id);
+create index idx_team_assignments_org_team on public.team_assignments (org_id, team_id);
+create index idx_team_assignments_org_user on public.team_assignments (org_id, user_id);
+create index idx_team_assignments_org_relation on public.team_assignments (org_id, relation);
 
 create index idx_ticket_comments_org_ticket_created_at on public.ticket_comments (org_id, ticket_id, created_at);
 create index idx_ticket_events_org_ticket_created_at on public.ticket_events (org_id, ticket_id, created_at);
@@ -279,7 +282,7 @@ grant usage on schema public to authenticated;
 grant select, update on public.users to authenticated;
 grant select on public.organizations to authenticated;
 grant select on public.teams to authenticated;
-grant select, insert, delete on public.team_members to authenticated;
+grant select, insert, delete on public.team_assignments to authenticated;
 grant select on public.tickets_with_counts to authenticated;
 grant select, update on public.chat_threads to authenticated;
 grant select, update, delete on public.chat_participants to authenticated;
@@ -335,7 +338,7 @@ grant execute on function public.is_thread_participant(uuid, uuid) to authentica
 alter table public.organizations enable row level security;
 alter table public.users enable row level security;
 alter table public.teams enable row level security;
-alter table public.team_members enable row level security;
+alter table public.team_assignments enable row level security;
 alter table public.tickets enable row level security;
 alter table public.ticket_comments enable row level security;
 alter table public.ticket_events enable row level security;

@@ -14,7 +14,8 @@ const emit = defineEmits<{
   (e: "update:modelValue", value: boolean): void;
 }>();
 
-const { me, organization, users, teams, updateOrganization, createTeam, updateTeam, deleteTeam, addTeamMember, addTeamSupervisor, removeTeamMember, removeTeamSupervisor } = useWorkspace();
+const { me, organization, users, teams, updateOrganization, createTeam, updateTeam, deleteTeam, addTeamMember, addTeamSupervisor, removeTeamMember, removeTeamSupervisor } =
+  useWorkspace();
 const data = computed(() => (organization.value ? { organization: organization.value, users: users.value, teams: teams.value } : null));
 const canManageTeams = computed(() => me.value?.role === "manager");
 
@@ -92,8 +93,16 @@ const queueOrganizationSave = () => {
   }, 450);
 };
 
-const openUserCreate = () => { profileMode.value = "create"; profileUserId.value = null; profileOpen.value = true; };
-const openUserEdit = (id: string) => { profileMode.value = "edit"; profileUserId.value = id; profileOpen.value = true; };
+const openUserCreate = () => {
+  profileMode.value = "create";
+  profileUserId.value = null;
+  profileOpen.value = true;
+};
+const openUserEdit = (id: string) => {
+  profileMode.value = "edit";
+  profileUserId.value = id;
+  profileOpen.value = true;
+};
 const currentTeam = computed(() => teams.value.find((team) => team.id === teamId.value) ?? null);
 const openTeamCreate = () => {
   teamMode.value = "create";
@@ -128,7 +137,9 @@ const closeTeamModal = () => {
   createMemberIds.value = [];
 };
 
-const orgLogoUrl = computed(() => orgPreviewUrl.value || (!orgRemoveLogo.value && orgForm.logoPath ? supabase.storage.from("org-logos").getPublicUrl(orgForm.logoPath).data.publicUrl : ""));
+const orgLogoUrl = computed(
+  () => orgPreviewUrl.value || (!orgRemoveLogo.value && orgForm.logoPath ? supabase.storage.from("org-logos").getPublicUrl(orgForm.logoPath).data.publicUrl : ""),
+);
 
 const chooseOrgLogo = () => orgFileInput.value?.click();
 
@@ -147,7 +158,12 @@ const onOrgFileChange = (e: Event) => {
   void saveOrganizationInfo();
 };
 
-const markOrgLogoForRemoval = () => { orgSelectedFile.value = null; orgPreviewUrl.value = ""; orgRemoveLogo.value = true; void saveOrganizationInfo(); };
+const markOrgLogoForRemoval = () => {
+  orgSelectedFile.value = null;
+  orgPreviewUrl.value = "";
+  orgRemoveLogo.value = true;
+  void saveOrganizationInfo();
+};
 
 const saveOrganizationInfo = async () => {
   const org = data.value?.organization;
@@ -281,7 +297,9 @@ const submitTeam = () => {
   (teamMode.value === "create" ? createTeam({ name, supervisorIds: createSupervisorIds.value, memberIds: createMemberIds.value }) : updateTeam(teamId.value, { name }))
     .then(closeTeamModal)
     .catch(showError)
-    .finally(() => { teamSaving.value = false; });
+    .finally(() => {
+      teamSaving.value = false;
+    });
 };
 
 const requestDeleteCurrentTeam = (teamId: string) => {
@@ -297,7 +315,9 @@ const deleteCurrentTeam = (teamIdValue: string) => {
       if (teamIdValue === teamId.value) closeTeamModal();
     })
     .catch(showError)
-    .finally(() => { teamDeletingId.value = ""; });
+    .finally(() => {
+      teamDeletingId.value = "";
+    });
 };
 
 const submitTeamMember = (teamId: string) => {
@@ -307,9 +327,13 @@ const submitTeamMember = (teamId: string) => {
   memberSavingKey.value = `${teamId}:${userId}`;
 
   addTeamMember(teamId, { userId })
-    .then(() => { teamSelections[teamId] = ""; })
+    .then(() => {
+      teamSelections[teamId] = "";
+    })
     .catch(showError)
-    .finally(() => { memberSavingKey.value = ""; });
+    .finally(() => {
+      memberSavingKey.value = "";
+    });
 };
 
 const deleteTeamMember = (teamId: string, userId: string) => {
@@ -317,7 +341,9 @@ const deleteTeamMember = (teamId: string, userId: string) => {
 
   removeTeamMember(teamId, userId)
     .catch(showError)
-    .finally(() => { memberSavingKey.value = ""; });
+    .finally(() => {
+      memberSavingKey.value = "";
+    });
 };
 
 const submitTeamSupervisor = (teamId: string) => {
@@ -327,9 +353,13 @@ const submitTeamSupervisor = (teamId: string) => {
   supervisorSavingKey.value = `${teamId}:${userId}`;
 
   addTeamSupervisor(teamId, { userId })
-    .then(() => { supervisorSelections[teamId] = ""; })
+    .then(() => {
+      supervisorSelections[teamId] = "";
+    })
     .catch(showError)
-    .finally(() => { supervisorSavingKey.value = ""; });
+    .finally(() => {
+      supervisorSavingKey.value = "";
+    });
 };
 
 const deleteTeamSupervisor = (teamId: string, userId: string) => {
@@ -337,7 +367,9 @@ const deleteTeamSupervisor = (teamId: string, userId: string) => {
 
   removeTeamSupervisor(teamId, userId)
     .catch(showError)
-    .finally(() => { supervisorSavingKey.value = ""; });
+    .finally(() => {
+      supervisorSavingKey.value = "";
+    });
 };
 
 const userTeams = (userId: string) => teams.value.filter((team) => team.members.some((member) => member.auth_user_id === userId));
@@ -372,7 +404,10 @@ const helpLinks = [
 
 const { data: releases, pending: releasesPending, refresh: refreshReleases } = useFetch<GitHubRelease[]>("/api/releases");
 
-const openReleaseNotes = () => { releaseNotesOpen.value = true; void refreshReleases(); };
+const openReleaseNotes = () => {
+  releaseNotesOpen.value = true;
+  void refreshReleases();
+};
 const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
 </script>
 
@@ -622,12 +657,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
             </header>
 
             <nav class="mt-4 flex flex-col gap-3">
-              <a
-                v-for="item in helpLinks"
-                :key="item.title"
-                :href="item.href"
-                class="flex flex-col gap-1 rounded-md border border-black/5 bg-desert-storm-50 p-3 hover:bg-black/5"
-              >
+              <a v-for="item in helpLinks" :key="item.title" :href="item.href" class="flex flex-col gap-1 rounded-md border border-black/5 bg-desert-storm-50 p-3 hover:bg-black/5">
                 <span class="font-semibold text-black/60">{{ item.title }}</span>
                 <span class="text-black/40">{{ item.description }}</span>
               </a>
@@ -652,10 +682,15 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
       <section class="max-h-[75vh] space-y-5 overflow-y-auto p-5">
         <header class="flex items-center justify-between gap-3 border-b border-black/10 pb-3">
           <div>
-            <p class="font-semibold">{{ teamMode === 'create' ? 'Takım oluştur' : 'Takımı düzenle' }}</p>
-            <p class="text-black/45">{{ teamMode === 'create' ? 'Yeni takım adını gir.' : 'Takım adını ve üyelerini buradan yönet.' }}</p>
+            <p class="font-semibold">{{ teamMode === "create" ? "Takım oluştur" : "Takımı düzenle" }}</p>
+            <p class="text-black/45">{{ teamMode === "create" ? "Yeni takım adını gir." : "Takım adını ve üyelerini buradan yönet." }}</p>
           </div>
-          <button type="button" class="inline-flex size-9 items-center justify-center rounded-xl transition hover:bg-black/5" aria-label="Takım modalını kapat" @click="closeTeamModal">
+          <button
+            type="button"
+            class="inline-flex size-9 items-center justify-center rounded-xl transition hover:bg-black/5"
+            aria-label="Takım modalını kapat"
+            @click="closeTeamModal"
+          >
             <UIcon name="i-akar-icons-cross" class="size-4" />
           </button>
         </header>
@@ -669,7 +704,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
           <div v-if="teamMode === 'create'" class="space-y-3 rounded-lg border border-black/10 p-3">
             <div>
               <p class="font-semibold">Takım sorumluları</p>
-              <p class="text-sm text-black/45">Takıma atanan kişilerin taleplerini daha sonra görebilecek kişiler. İstersen boş bırakabilirsin; takım üyesi olmaları gerekmez.</p>
+              <p class="text-black/45">Takıma atanan kişilerin taleplerini daha sonra görebilecek kişiler. İstersen boş bırakabilirsin; takım üyesi olmaları gerekmez.</p>
             </div>
 
             <div v-if="createSupervisors.length" class="flex flex-wrap gap-2">
@@ -697,7 +732,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
           <div v-if="teamMode === 'create'" class="space-y-3 rounded-lg border border-black/10 p-3">
             <div>
               <p class="font-semibold">Takım üyeleri</p>
-              <p class="text-sm text-black/45">Takımı oluştururken başlangıç üyelerini ekleyebilirsin.</p>
+              <p class="text-black/45">Takımı oluştururken başlangıç üyelerini ekleyebilirsin.</p>
             </div>
 
             <div v-if="createMembers.length" class="flex flex-wrap gap-2">
@@ -716,15 +751,13 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                 <option v-for="user in availableMembersForCreate" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
               </select>
 
-              <button type="button" class="rounded-lg border border-black/10 px-3 py-2 disabled:opacity-50" :disabled="!createMemberId" @click="addCreateMember">
-                Ekle
-              </button>
+              <button type="button" class="rounded-lg border border-black/10 px-3 py-2 disabled:opacity-50" :disabled="!createMemberId" @click="addCreateMember">Ekle</button>
             </div>
           </div>
 
           <div class="flex justify-end">
             <button type="button" class="rounded-lg bg-black px-3 py-2 text-white disabled:opacity-50" :disabled="teamSaving || !teamForm.name.trim()" @click="submitTeam">
-              {{ teamSaving ? 'Kaydediliyor' : teamMode === 'create' ? 'Oluştur' : 'Kaydet' }}
+              {{ teamSaving ? "Kaydediliyor" : teamMode === "create" ? "Oluştur" : "Kaydet" }}
             </button>
           </div>
 
@@ -750,7 +783,9 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
               <div v-if="canManageTeams && availableSupervisorsForTeam(currentTeam.id).length" class="flex items-center gap-2">
                 <select v-model="supervisorSelections[currentTeam.id]" class="min-w-0 flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none">
                   <option value="">Sorumlu seç</option>
-                  <option v-for="user in availableSupervisorsForTeam(currentTeam.id)" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
+                  <option v-for="user in availableSupervisorsForTeam(currentTeam.id)" :key="user.auth_user_id" :value="user.auth_user_id">
+                    {{ user.first_name }} {{ user.last_name }}
+                  </option>
                 </select>
 
                 <button
@@ -788,7 +823,9 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
               <div v-if="canManageTeams && availableUsersForTeam(currentTeam.id).length" class="flex items-center gap-2">
                 <select v-model="teamSelections[currentTeam.id]" class="min-w-0 flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none">
                   <option value="">Kullanıcı seç</option>
-                  <option v-for="user in availableUsersForTeam(currentTeam.id)" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
+                  <option v-for="user in availableUsersForTeam(currentTeam.id)" :key="user.auth_user_id" :value="user.auth_user_id">
+                    {{ user.first_name }} {{ user.last_name }}
+                  </option>
                 </select>
 
                 <button

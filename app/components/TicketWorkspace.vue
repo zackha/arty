@@ -36,35 +36,31 @@ const ticketCreateOpen = useState<boolean>("ticket-create-open", () => false);
 const openTicketModal = () => (ticketCreateOpen.value = true);
 
 /* ---------------- helpers ---------------- */
-const PRIORITY_LABEL: Record<TicketPriority, string> = { low: "Düşük", medium: "Normal", high: "Yüksek", urgent: "Acil" };
-const PRIORITY_ICON: Record<TicketPriority, string> = { low: "flag", medium: "flag.circle", high: "chart.bar", urgent: "exclamationmark.circle.fill" };
 const PRIORITY_ORDER: TicketPriority[] = ["low", "medium", "high", "urgent"];
-
-const labelPriority = (v: string) => PRIORITY_LABEL[v as TicketPriority] ?? v;
-const iconPriority = (v: string) => PRIORITY_ICON[v as TicketPriority] ?? "flag";
-const STATUS_LABEL: Record<TicketWorkspaceTab, string> = {
-  all: "Tüm talepler",
-  open: "Açık",
-  in_progress: "İşleniyor",
-  resolved: "Tamamlandı",
-  closed: "Kapalı",
-};
 const STATUS_KEYS: TicketStatus[] = ["open", "in_progress", "resolved", "closed"];
+const PRIORITY_META = {
+  low: { label: "Düşük", icon: "", tone: "text-black/40" },
+  medium: { label: "Normal", icon: "", tone: "text-black/40" },
+  high: { label: "Yüksek", icon: "chart.bar.fill", tone: "text-black/40" },
+  urgent: { label: "Acil", icon: "exclamationmark.circle.fill", tone: "text-red-700" },
+} as const satisfies Record<TicketPriority, { label: string; icon: string; tone: string }>;
 
-const prPill = (p: TicketPriority) => (p === "urgent" ? "text-red-700" : p === "high" ? " text-amber-500" : p === "medium" ? " text-blue-700" : " text-slate-700");
+const STATUS_META = {
+  all: { label: "Tüm talepler", icon: "archivebox", tone: "text-zinc-600 bg-zinc-100", tab: "bg-zinc-600" },
+  open: { label: "Açık", icon: "smallcircle.filled.circle", tone: "text-green-700 bg-green-100", tab: "bg-green-600" },
+  in_progress: { label: "İşleniyor", icon: "clock.fill", tone: "text-amber-600 bg-amber-100", tab: "bg-amber-600" },
+  resolved: { label: "Tamamlandı", icon: "checkmark.circle", tone: "text-blue-700 bg-blue-100", tab: "bg-blue-600" },
+  closed: { label: "Kapalı", icon: "checkmark.circle.fill", tone: "text-purple-700 bg-purple-100", tab: "bg-purple-600" },
+} as const satisfies Record<TicketWorkspaceTab, { label: string; icon: string; tone: string; tab: string }>;
 
-const stDot = (s: string) =>
-  s === "open"
-    ? "text-green-700 bg-green-100"
-    : s === "in_progress"
-      ? "text-amber-600 bg-amber-100"
-      : s === "resolved"
-        ? "text-blue-700 bg-blue-100"
-        : "text-purple-700 bg-purple-100";
-const stIcon = (s: string) => (s === "closed" ? "checkmark.circle.fill" : s === "in_progress" ? "clock.fill" : s === "resolved" ? "checkmark.circle" : "smallcircle.filled.circle");
-const tabIcon = (s: TicketWorkspaceTab) => (s === "all" ? "archivebox" : stIcon(s));
-const tabBg = (s: TicketWorkspaceTab) =>
-  s === "all" ? "bg-zinc-600" : s === "open" ? "bg-green-600" : s === "in_progress" ? "bg-amber-600" : s === "resolved" ? "bg-blue-600" : "bg-purple-600";
+const statusMeta = (value?: string | null) => STATUS_META[(value ?? "all") as TicketWorkspaceTab] ?? STATUS_META.all;
+const labelPriority = (v: string) => PRIORITY_META[v as TicketPriority]?.label ?? v;
+const iconPriority = (v: string) => PRIORITY_META[v as TicketPriority]?.icon ?? PRIORITY_META.low.icon;
+const prPill = (p: TicketPriority) => PRIORITY_META[p].tone;
+const stDot = (s?: string | null) => statusMeta(s).tone;
+const stIcon = (s?: string | null) => statusMeta(s).icon;
+const tabIcon = (s: TicketWorkspaceTab) => statusMeta(s).icon;
+const tabBg = (s: TicketWorkspaceTab) => statusMeta(s).tab;
 
 /* ---------------- filters ---------------- */
 const tab = ref<TicketWorkspaceTab | null>("all");
@@ -91,7 +87,7 @@ const base = computed(() => {
 const tabs = computed(() =>
   ["all", ...STATUS_KEYS].map((k) => ({
     k: k as TicketWorkspaceTab,
-    label: STATUS_LABEL[k as TicketWorkspaceTab],
+    label: STATUS_META[k as TicketWorkspaceTab].label,
   })),
 );
 
@@ -107,13 +103,15 @@ const filteredTickets = computed(() => {
   return base.value.filter((t) => t.status === tab.value);
 });
 
+const activeStatus = computed(() => statusMeta(tab.value));
+
 const hasTickets = computed(() => tickets.value.length > 0);
 
 const emptyTitle = computed(() => {
   if (!tickets.value.length) return "Henüz talep yok";
   if (q.value.trim() || hasFilters.value) return "Eşleşen talep bulunamadı";
   if (tab.value === "all") return "Aktif talep yok";
-  if (tab.value) return `${STATUS_LABEL[tab.value]} talep yok`;
+  if (tab.value) return `${activeStatus.value.label} talep yok`;
   return "Gösterilecek talep yok";
 });
 
@@ -245,10 +243,23 @@ const emptyDescription = computed(() => {
           </div>
         </div>
 
-        <div v-else-if="!filteredTickets.length" class="flex flex-col items-center justify-center px-6 py-10 text-center">
-          <UIcon name="i-akar-icons-inbox" class="mb-3 size-7 text-black/20" />
-          <p class="text-zinc-900">{{ emptyTitle }}</p>
-          <p class="mt-1 max-w-52 leading-5 text-black/45">{{ emptyDescription }}</p>
+        <div v-else-if="!filteredTickets.length" class="flex flex-col items-center justify-center px-6 py-14 text-center">
+          <div :class="activeStatus.tone" class="inline-flex size-22 items-center justify-center rounded-full">
+            <SfIcon :name="activeStatus.icon" weight="medium" class="size-12" />
+          </div>
+          <p class="mt-6 text-2xl font-bold">{{ emptyTitle }}</p>
+          <p class="mt-2">{{ emptyDescription }}</p>
+          <button
+            v-if="q.trim() || hasFilters || tab !== 'all'"
+            type="button"
+            class="mt-2 cursor-pointer text-sm font-medium transition"
+            @click="
+              tab = 'all';
+              q = '';
+              clearFilters();
+            ">
+            Tüm talepleri göster
+          </button>
         </div>
 
         <TransitionGroup v-else name="shrink" tag="div" class="relative flex flex-col">
@@ -256,20 +267,19 @@ const emptyDescription = computed(() => {
             v-for="t in filteredTickets"
             :key="t.id"
             @click="!t.__creating && selectTicket(t.id)"
-            class="hover:bg-desert-storm-50 border-desert-storm-100 flex cursor-pointer gap-2.5 border-t px-4 py-5 transition last:border-b"
+            class="hover:bg-desert-storm-50 border-desert-storm-100 flex w-full cursor-pointer gap-2.5 border-t px-4 py-5 pe-4.5 transition last:border-b"
             :class="String(selectedId ?? '') === String(t.id) ? 'bg-desert-storm-50' : ''">
             <SfIcon :class="stDot(t.status)" :name="stIcon(t.status)" weight="medium" class="-mt-px size-5.5" />
             <div class="flex min-w-0 flex-1 flex-col space-y-1 text-left">
               <div class="flex items-start justify-between gap-2">
-                <span v-if="!t.__creating" class="font-semibold">
+                <span v-if="!t.__creating" class="min-w-0 flex-1 font-semibold">
                   <span>{{ t.title }}</span>
                 </span>
                 <div v-else class="flex flex-1 flex-col gap-1">
                   <span class="h-3.5 w-full animate-pulse rounded bg-black/10"></span>
                   <span class="h-3.5 w-1/2 animate-pulse rounded bg-black/10"></span>
                 </div>
-                <div class="flex items-center space-x-2.5">
-                  <SfIcon :name="iconPriority(t.priority)" :class="prPill(t.priority)" weight="medium" class="size-4" />
+                <div class="flex h-5 shrink-0 items-center space-x-2.5">
                   <div v-if="t.attachment_count > 0" class="inline-flex items-center gap-1">
                     <SfIcon name="paperclip" weight="medium" class="size-3.5 text-black/40" />
                   </div>
@@ -277,6 +287,7 @@ const emptyDescription = computed(() => {
                     <SfIcon name="ellipsis.bubble" weight="medium" class="size-3.5 text-black/40" />
                     <span class="text-black/40">{{ t.comment_count }}</span>
                   </div>
+                  <SfIcon v-if="t.priority === 'urgent'" :name="iconPriority(t.priority)" :class="prPill(t.priority)" weight="medium" class="size-4" />
                 </div>
               </div>
 
@@ -287,6 +298,10 @@ const emptyDescription = computed(() => {
                   <div>{{ t.created_by_user?.first_name }} {{ t.created_by_user?.last_name }}</div>
                   <span class="text-[3px]">●</span>
                   <NuxtTime locale="tr-TR" :datetime="t.created_at" relative />
+                  <!--<template v-if="t.assigned_to_user && t.assigned_to !== me?.auth_user_id">
+                    <span class="text-[3px]">●</span>
+                    <AppAvatar :path="t.assigned_to_user.avatar_path" :name="`${t.assigned_to_user.first_name ?? ''} ${t.assigned_to_user.last_name ?? ''}`.trim()" size="3xs" />
+                  </template>-->
                 </div>
               </div>
             </div>

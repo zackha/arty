@@ -14,3 +14,4 @@ gearshape
 paperclip
 exclamationmark.circle.fill
 chart.bar.fill
+lock

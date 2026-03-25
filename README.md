@@ -38,3 +38,9 @@ Kısa örnekler:
 -neden talep oluşturulamyor? uyarı
 -talep modalında kapandığında yazılanlar gitmesin
 -CC
+
+pnpm exec sf-symbols-svg \
+ --output ./public/icons/sf \
+ --icons-list ./scripts/sf-symbols.txt \
+ --fonts-dir /Library/Fonts \
+ --weight medium

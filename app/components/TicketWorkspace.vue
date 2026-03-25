@@ -167,21 +167,17 @@ const emptyDescription = computed(() =>
             </UInput>
 
             <div class="flex gap-2">
-              <button
+              <div
                 v-for="(x, k) in STATUS_META"
                 :key="k"
-                type="button"
-                class="status-tab button inline-flex cursor-pointer items-center justify-center rounded-full border border-black/10 px-2 py-1.25 duration-200"
+                class="status-tab button"
                 :class="`${x.tab} ${tab === k ? 'is-active' : ''}`"
                 @click="tab = tab === k ? null : (k as TicketWorkspaceTab)">
-                <span class="inline-flex items-center font-semibold text-white">
-                  <SfIcon :name="x.icon" weight="medium" class="size-3.5" />
-
-                  <span class="tab-label">
-                    <span class="flex pr-0.5 pl-1.5">{{ x.label }}</span>
-                  </span>
+                <SfIcon :name="x.icon" weight="medium" class="size-4" />
+                <span class="tab-label">
+                  <span class="flex pr-0.5 pl-1.5">{{ x.label }}</span>
                 </span>
-              </button>
+              </div>
             </div>
           </div>
         </div>
@@ -324,24 +320,5 @@ const emptyDescription = computed(() =>
 .status-tab.is-active .tab-label {
   max-width: 120px;
   opacity: 1;
-}
-</style>
-
-<style lang="postcss" scoped>
-.button {
-  box-shadow:
-    inset 0.5px 0.5px 1px 0px rgba(255, 255, 255, 0.1),
-    inset -0.5px -0.5px 1px 0px rgba(0, 0, 0, 0.1),
-    rgba(0, 0, 0, 0.2) 0px 3px 10px -5px;
-
-  @apply flex items-center rounded-full bg-white/10 px-2 py-2 text-white backdrop-blur-sm transition-all;
-
-  &:active {
-    @apply scale-95;
-  }
-
-  &:hover {
-    @apply bg-white/30;
-  }
 }
 </style>

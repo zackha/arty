@@ -62,7 +62,7 @@ watchEffect(() => {
   <Auth>
     <section class="w-full max-w-sm space-y-4 text-left">
       <header class="space-y-1">
-        <h1 class="font-semibold tracking-tight">{{ isRecovery ? "Yeni şifre belirle" : "Giriş yap" }}</h1>
+        <h1 class="font-semibold">{{ isRecovery ? "Yeni şifre belirle" : "Giriş yap" }}</h1>
         <p class="text-[11px] text-black/55">
           {{ isRecovery ? "Hesabın için yeni şifre gir." : "Email ve şifre ile giriş yap veya magic link kullan." }}
         </p>

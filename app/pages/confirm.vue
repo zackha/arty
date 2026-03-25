@@ -82,7 +82,7 @@ onBeforeUnmount(() => {
       <AppSpinner class="size-5 text-black/40" />
 
       <div class="space-y-2">
-        <h1 class="font-semibold tracking-tight">Doğrulanıyor…</h1>
+        <h1 class="font-semibold">Doğrulanıyor…</h1>
         <p class="text-[11px] text-black/55">Kısa bir süre içinde yönlendirileceksin.</p>
       </div>
     </section>

@@ -831,7 +831,7 @@ onBeforeUnmount(async () => {
           <UIcon name="i-akar-icons-chat-dots" class="size-16 text-black/20" />
 
           <div class="space-y-2">
-            <p class="text-xl font-semibold tracking-tight text-zinc-900">Mesajlaşmaya Başla</p>
+            <p class="text-xl font-semibold text-zinc-900">Mesajlaşmaya Başla</p>
             <p class="leading-6 text-black/55">Ekibinizle doğrudan yazışın, grup sohbetleri oluşturun ve konuşmaları tek yerde takip edin.</p>
           </div>
         </div>

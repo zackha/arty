@@ -600,11 +600,11 @@ const deleteTicket = () => {
           <div class="flex gap-2 px-10">
             <p class="button gap-1.5" :class="STATUS_META[ticket.status as TicketStatus]?.tab">
               <SfIcon :name="STATUS_META[ticket.status as TicketStatus]?.icon" weight="medium" class="size-4" />
-              <span class="pr-0.5">{{ STATUS_META[ticket.status as TicketStatus]?.label }}</span>
+              <span class="pr-1">{{ STATUS_META[ticket.status as TicketStatus]?.label }}</span>
             </p>
-            <p v-if="ticket.priority === 'urgent'" class="gap-1.5" :class="PRIORITY_META[ticket.priority as TicketPriority]?.tone">
+            <p v-if="ticket.priority === 'urgent'" class="button gap-1.5" :class="PRIORITY_META[ticket.priority as TicketPriority]?.tab">
               <SfIcon :name="PRIORITY_META[ticket.priority as TicketPriority]?.icon" weight="medium" class="size-4" />
-              <span>{{ PRIORITY_META[ticket.priority as TicketPriority]?.label }}</span>
+              <span class="pr-1">{{ PRIORITY_META[ticket.priority as TicketPriority]?.label }}</span>
             </p>
           </div>
         </header>

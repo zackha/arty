@@ -175,7 +175,7 @@ const emptyDescription = computed(() =>
                 @click="tab = tab === k ? null : (k as TicketWorkspaceTab)">
                 <SfIcon :name="x.icon" weight="medium" class="size-4" />
                 <span class="tab-label">
-                  <span class="flex pr-0.5 pl-1.5">{{ x.label }}</span>
+                  <span class="flex pr-1 pl-1.5">{{ x.label }}</span>
                 </span>
               </div>
             </div>

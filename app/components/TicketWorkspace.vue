@@ -37,7 +37,7 @@ const openTicketModal = () => (ticketCreateOpen.value = true);
 
 /* ---------------- helpers ---------------- */
 const PRIORITY_LABEL: Record<TicketPriority, string> = { low: "Düşük", medium: "Normal", high: "Yüksek", urgent: "Acil" };
-const PRIORITY_ICON: Record<TicketPriority, string> = { low: "flag", medium: "flag.circle", high: "chart.bar.fill", urgent: "exclamationmark.circle.fill" };
+const PRIORITY_ICON: Record<TicketPriority, string> = { low: "flag", medium: "flag.circle", high: "chart.bar", urgent: "exclamationmark.circle.fill" };
 const PRIORITY_ORDER: TicketPriority[] = ["low", "medium", "high", "urgent"];
 
 const labelPriority = (v: string) => PRIORITY_LABEL[v as TicketPriority] ?? v;
@@ -259,35 +259,34 @@ const emptyDescription = computed(() => {
             class="hover:bg-desert-storm-50 border-desert-storm-100 flex cursor-pointer gap-2.5 border-t px-4 py-5 transition last:border-b"
             :class="String(selectedId ?? '') === String(t.id) ? 'bg-desert-storm-50' : ''">
             <SfIcon :class="stDot(t.status)" :name="stIcon(t.status)" weight="medium" class="-mt-px size-5.5" />
-            <div class="flex min-w-0 flex-1 flex-col space-y-1">
+            <div class="flex min-w-0 flex-1 flex-col space-y-1 text-left">
               <div class="flex items-start justify-between gap-2">
-                <span v-if="!t.__creating" class="line-clamp-2 min-w-0 text-left font-semibold">
-                  {{ t.title }}
+                <span v-if="!t.__creating" class="font-semibold">
+                  <span>{{ t.title }}</span>
                 </span>
                 <div v-else class="flex flex-1 flex-col gap-1">
                   <span class="h-3.5 w-full animate-pulse rounded bg-black/10"></span>
                   <span class="h-3.5 w-1/2 animate-pulse rounded bg-black/10"></span>
                 </div>
+                <div class="flex items-center space-x-2.5">
+                  <SfIcon :name="iconPriority(t.priority)" :class="prPill(t.priority)" weight="medium" class="size-4" />
+                  <div v-if="t.attachment_count > 0" class="inline-flex items-center gap-1">
+                    <SfIcon name="paperclip" weight="medium" class="size-3.5 text-black/40" />
+                  </div>
+                  <div v-if="t.comment_count > 0" class="inline-flex items-center gap-1">
+                    <SfIcon name="ellipsis.bubble" weight="medium" class="size-3.5 text-black/40" />
+                    <span class="text-black/40">{{ t.comment_count }}</span>
+                  </div>
+                </div>
               </div>
 
               <div class="flex items-center justify-between gap-4 text-xs font-medium text-black/50">
                 <div class="flex items-center gap-1.75 whitespace-nowrap">
-                  <!--<SfIcon :name="iconPriority(t.priority)" :class="prPill(t.priority)" weight="medium" class="size-3.5" />-->
                   <span class="text-black/50">#{{ t.number }}</span>
                   <span class="text-[3px]">●</span>
                   <div>{{ t.created_by_user?.first_name }} {{ t.created_by_user?.last_name }}</div>
                   <span class="text-[3px]">●</span>
                   <NuxtTime locale="tr-TR" :datetime="t.created_at" relative />
-                  <div v-if="t.comment_count > 0" class="inline-flex items-center gap-1">
-                    <span class="text-[3px]">●</span>
-                    <SfIcon name="ellipsis.bubble" weight="medium" class="size-3.5" />
-                    <span>{{ t.comment_count }}</span>
-                  </div>
-                  <div v-if="t.attachment_count > 0" class="inline-flex items-center gap-1">
-                    <span class="text-[3px]">●</span>
-                    <SfIcon name="paperclip" weight="medium" class="size-3.5" />
-                    <span>{{ t.attachment_count }}</span>
-                  </div>
                 </div>
               </div>
             </div>

@@ -11,3 +11,6 @@ archivebox.fill
 ellipsis.bubble
 ellipsis.bubble.fill
 gearshape
+paperclip
+exclamationmark.circle.fill
+chart.bar.fill

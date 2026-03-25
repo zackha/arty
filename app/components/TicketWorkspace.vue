@@ -37,9 +37,11 @@ const openTicketModal = () => (ticketCreateOpen.value = true);
 
 /* ---------------- helpers ---------------- */
 const PRIORITY_LABEL: Record<TicketPriority, string> = { low: "Düşük", medium: "Normal", high: "Yüksek", urgent: "Acil" };
+const PRIORITY_ICON: Record<TicketPriority, string> = { low: "flag", medium: "flag.circle", high: "chart.bar.fill", urgent: "exclamationmark.circle.fill" };
 const PRIORITY_ORDER: TicketPriority[] = ["low", "medium", "high", "urgent"];
 
 const labelPriority = (v: string) => PRIORITY_LABEL[v as TicketPriority] ?? v;
+const iconPriority = (v: string) => PRIORITY_ICON[v as TicketPriority] ?? "flag";
 const STATUS_LABEL: Record<TicketWorkspaceTab, string> = {
   all: "Tüm talepler",
   open: "Açık",
@@ -49,16 +51,16 @@ const STATUS_LABEL: Record<TicketWorkspaceTab, string> = {
 };
 const STATUS_KEYS: TicketStatus[] = ["open", "in_progress", "resolved", "closed"];
 
-const prPill = (p: TicketPriority) =>
-  p === "urgent"
-    ? "border-red-500 bg-red-200 text-red-700"
-    : p === "high"
-      ? "border-orange-500 bg-orange-200 text-orange-700"
-      : p === "medium"
-        ? "border-blue-500 bg-blue-200 text-blue-700"
-        : "border-slate-500 bg-slate-200 text-slate-700";
+const prPill = (p: TicketPriority) => (p === "urgent" ? "text-red-700" : p === "high" ? " text-amber-500" : p === "medium" ? " text-blue-700" : " text-slate-700");
 
-const stDot = (s: string) => (s === "open" ? "bg-green-600" : s === "in_progress" ? "bg-yellow-600" : s === "resolved" ? "bg-blue-600" : "bg-purple-600");
+const stDot = (s: string) =>
+  s === "open"
+    ? "text-green-700 bg-green-100"
+    : s === "in_progress"
+      ? "text-amber-600 bg-amber-100"
+      : s === "resolved"
+        ? "text-blue-700 bg-blue-100"
+        : "text-purple-700 bg-purple-100";
 const stIcon = (s: string) => (s === "closed" ? "checkmark.circle.fill" : s === "in_progress" ? "clock.fill" : s === "resolved" ? "checkmark.circle" : "smallcircle.filled.circle");
 const tabIcon = (s: TicketWorkspaceTab) => (s === "all" ? "archivebox" : stIcon(s));
 const tabBg = (s: TicketWorkspaceTab) =>
@@ -250,56 +252,46 @@ const emptyDescription = computed(() => {
         </div>
 
         <TransitionGroup v-else name="shrink" tag="div" class="relative flex flex-col">
-          <button
+          <div
             v-for="t in filteredTickets"
             :key="t.id"
-            type="button"
-            class="flex gap-2.5 border-t border-black/15 p-3 text-left transition last:border-b hover:bg-black/5"
-            :class="String(selectedId ?? '') === String(t.id) ? 'bg-black/5' : ''"
-            @click="!t.__creating && selectTicket(t.id)">
-            <div class="flex size-4 shrink-0 items-center justify-center rounded-full text-white" :class="stDot(t.status)">
-              <UIcon :name="stIcon(t.status)" class="size-2.5" />
-            </div>
-
-            <div class="flex min-w-0 flex-1 flex-col space-y-2">
+            @click="!t.__creating && selectTicket(t.id)"
+            class="hover:bg-desert-storm-50 border-desert-storm-100 flex cursor-pointer gap-2.5 border-t px-4 py-5 transition last:border-b"
+            :class="String(selectedId ?? '') === String(t.id) ? 'bg-desert-storm-50' : ''">
+            <SfIcon :class="stDot(t.status)" :name="stIcon(t.status)" weight="medium" class="-mt-px size-5.5" />
+            <div class="flex min-w-0 flex-1 flex-col space-y-1">
               <div class="flex items-start justify-between gap-2">
-                <span v-if="!t.__creating" class="line-clamp-2 min-w-0">
-                  {{ t.title }} <span class="text-black/50">#{{ t.number }}</span>
+                <span v-if="!t.__creating" class="line-clamp-2 min-w-0 text-left font-semibold">
+                  {{ t.title }}
                 </span>
                 <div v-else class="flex flex-1 flex-col gap-1">
                   <span class="h-3.5 w-full animate-pulse rounded bg-black/10"></span>
                   <span class="h-3.5 w-1/2 animate-pulse rounded bg-black/10"></span>
                 </div>
-                <span class="inline-flex shrink-0 items-center rounded-full border px-1 text-[9px]" :class="prPill(t.priority)">
-                  <span class="font-semibold">{{ labelPriority(t.priority) }}</span>
-                </span>
               </div>
 
-              <div class="flex items-center justify-between gap-4 text-black/50">
-                <div class="flex items-center gap-2 whitespace-nowrap">
-                  <AppAvatar
-                    :path="t.created_by_user?.avatar_path"
-                    :name="`${t.created_by_user?.first_name ?? ''} ${t.created_by_user?.last_name ?? ''}`.trim()"
-                    size="3xs"
-                    class="shrink-0" />
-                  <div class="text-[11px]">{{ t.created_by_user?.first_name }} {{ t.created_by_user?.last_name }}</div>
-                  <span class="text-[7px]">●</span>
-                  <NuxtTime class="text-[11px]" locale="tr-TR" :datetime="t.created_at" relative />
-                </div>
-
-                <div class="flex items-center gap-1.5">
+              <div class="flex items-center justify-between gap-4 text-xs font-medium text-black/50">
+                <div class="flex items-center gap-1.75 whitespace-nowrap">
+                  <!--<SfIcon :name="iconPriority(t.priority)" :class="prPill(t.priority)" weight="medium" class="size-3.5" />-->
+                  <span class="text-black/50">#{{ t.number }}</span>
+                  <span class="text-[3px]">●</span>
+                  <div>{{ t.created_by_user?.first_name }} {{ t.created_by_user?.last_name }}</div>
+                  <span class="text-[3px]">●</span>
+                  <NuxtTime locale="tr-TR" :datetime="t.created_at" relative />
                   <div v-if="t.comment_count > 0" class="inline-flex items-center gap-1">
-                    <UIcon name="i-akar-icons-chat-bubble" class="size-2.5" />
-                    <span class="text-[11px]">{{ t.comment_count }}</span>
+                    <span class="text-[3px]">●</span>
+                    <SfIcon name="ellipsis.bubble" weight="medium" class="size-3.5" />
+                    <span>{{ t.comment_count }}</span>
                   </div>
                   <div v-if="t.attachment_count > 0" class="inline-flex items-center gap-1">
-                    <UIcon name="i-akar-icons-attach" class="size-2.5" />
-                    <span class="text-[11px]">{{ t.attachment_count }}</span>
+                    <span class="text-[3px]">●</span>
+                    <SfIcon name="paperclip" weight="medium" class="size-3.5" />
+                    <span>{{ t.attachment_count }}</span>
                   </div>
                 </div>
               </div>
             </div>
-          </button>
+          </div>
         </TransitionGroup>
       </aside>
 

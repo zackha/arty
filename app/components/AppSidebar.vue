@@ -1,5 +1,6 @@
 <!-- app/components/AppSidebar.vue -->
 <script setup lang="ts">
+import { S } from "vue-router/dist/options-BErt5RTe.cjs";
 import { toast } from "vue-sonner";
 const { signOut } = useAuth();
 const rightPane = useState("right-pane", () => "tickets");
@@ -79,26 +80,32 @@ const sendMessageTo = (user: SidebarUser) => {
   <aside class="flex shrink-0 flex-col justify-between p-3">
     <div class="flex flex-col gap-3">
       <div class="space-y-2">
-        <button
-          type="button"
-          class="flex w-full cursor-pointer items-center justify-center rounded-lg p-2 text-left transition hover:bg-zinc-800/10"
-          :class="isTickets ? 'bg-zinc-800/10' : ''"
-          @click="showTickets">
-          <UIcon name="i-akar-icons-inbox" class="size-4" />
-        </button>
-        <button
-          type="button"
-          class="flex w-full cursor-pointer items-center justify-center rounded-lg p-2 text-left transition hover:bg-zinc-800/10"
-          :class="isMessages ? 'bg-zinc-800/10' : ''"
-          @click="showMessages">
-          <UIcon name="i-akar-icons-chat-dots" class="size-4" />
-        </button>
+        <UTooltip :delay-duration="0" :content="{ side: 'right' }" :ui="{ content: 'font-medium bg-black text-white ring-black' }" text="Talepler">
+          <button
+            type="button"
+            class="flex w-full cursor-pointer items-center justify-center rounded-xl p-2 transition hover:bg-zinc-800/10"
+            :class="isTickets ? 'bg-zinc-800/10 text-black' : 'text-black/60'"
+            @click="showTickets">
+            <SfIcon :name="isTickets ? 'archivebox.fill' : 'archivebox'" weight="medium" class="size-6" />
+          </button>
+        </UTooltip>
+        <UTooltip :delay-duration="0" :content="{ side: 'right' }" :ui="{ content: 'font-medium bg-black text-white ring-black' }" text="Mesajlar">
+          <button
+            type="button"
+            class="flex w-full cursor-pointer items-center justify-center rounded-xl p-2 transition hover:bg-zinc-800/10"
+            :class="isMessages ? 'bg-zinc-800/10 text-black' : 'text-black/60'"
+            @click="showMessages">
+            <SfIcon :name="isMessages ? 'ellipsis.bubble.fill' : 'ellipsis.bubble'" weight="medium" class="size-6" />
+          </button>
+        </UTooltip>
         <div class="h-px w-full bg-zinc-800/10"></div>
         <div class="space-y-1">
           <UPopover v-for="user in sidebarUsers" :key="user.id" :content="{ side: 'right', align: 'start' }" :ui="{ content: 'rounded-xl ring-3 ring-white overflow-hidden' }">
-            <button type="button" class="flex w-full cursor-pointer items-center gap-2 rounded-lg p-1.5 text-left transition hover:bg-zinc-800/10">
-              <AppAvatar :name="user.name" loading="lazy" :class="user.online ? '' : 'opacity-20'" size="2xs" />
-            </button>
+            <UTooltip :delay-duration="0" :content="{ side: 'right' }" :ui="{ content: 'font-medium bg-black text-white ring-black' }" :text="user.name">
+              <button type="button" class="flex w-full cursor-pointer items-center gap-2 rounded-xl p-2 transition hover:bg-zinc-800/10">
+                <AppAvatar :name="user.name" loading="lazy" :class="user.online ? '' : 'opacity-20'" size="xs" />
+              </button>
+            </UTooltip>
 
             <template #content="{ close }">
               <!-- cover -->
@@ -179,17 +186,21 @@ const sendMessageTo = (user: SidebarUser) => {
       </div>
     </div>
     <div class="space-y-2">
-      <button
-        v-if="data?.role === 'manager'"
-        type="button"
-        class="flex w-full cursor-pointer items-center justify-center rounded-lg p-2 text-left transition hover:bg-zinc-800/10"
-        @click="openSettingsModal">
-        <UIcon name="i-akar-icons-gear" class="size-4" />
-      </button>
-      <UPopover :content="{ side: 'top', align: 'start' }" :ui="{ content: 'rounded-xl ring-0 shadow-lg border border-black/15 bg-white' }">
-        <button type="button" class="flex w-full cursor-pointer items-center gap-2 rounded-lg p-1.5 text-left transition hover:bg-zinc-800/10">
-          <AppAvatar :path="data?.avatar_path" :name="[data?.first_name, data?.last_name].filter(Boolean).join(' ')" size="2xs" />
+      <UTooltip :delay-duration="0" :content="{ side: 'right' }" :ui="{ content: 'font-medium bg-black text-white ring-black' }" text="Ayarlar">
+        <button
+          v-if="data?.role === 'manager'"
+          type="button"
+          class="flex w-full cursor-pointer items-center justify-center rounded-xl p-2 text-black/60 transition hover:bg-zinc-800/10"
+          @click="openSettingsModal">
+          <SfIcon name="gearshape" weight="medium" class="size-6" />
         </button>
+      </UTooltip>
+      <UPopover :content="{ side: 'top', align: 'start' }" :ui="{ content: 'rounded-xl ring-0 shadow-lg border border-black/15 bg-white' }">
+        <UTooltip :delay-duration="0" :content="{ side: 'right' }" :ui="{ content: 'font-medium bg-black text-white ring-black' }" text="Profil">
+          <button type="button" class="flex w-full cursor-pointer items-center gap-2 rounded-xl p-2 transition hover:bg-zinc-800/10">
+            <AppAvatar :path="data?.avatar_path" :name="[data?.first_name, data?.last_name].filter(Boolean).join(' ')" size="xs" />
+          </button>
+        </UTooltip>
 
         <template #content="{ close }">
           <div class="p-1">
@@ -211,7 +222,7 @@ const sendMessageTo = (user: SidebarUser) => {
           <div class="p-1">
             <button
               type="button"
-              class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-red-600 transition hover:bg-red-500/10"
+              class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-red-600 transition hover:bg-red-500/10"
               @click="
                 signOut();
                 close();

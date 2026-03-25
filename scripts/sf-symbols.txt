@@ -7,3 +7,7 @@ clock.fill
 checkmark.circle.fill
 checkmark.circle
 archivebox
+archivebox.fill
+ellipsis.bubble
+ellipsis.bubble.fill
+gearshape

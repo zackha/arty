@@ -59,9 +59,8 @@ const prPill = (p: TicketPriority) =>
         : "border-slate-500 bg-slate-200 text-slate-700";
 
 const stDot = (s: string) => (s === "open" ? "bg-green-600" : s === "in_progress" ? "bg-yellow-600" : s === "resolved" ? "bg-blue-600" : "bg-purple-600");
-const stIcon = (s: string) =>
-  s === "closed" ? "i-akar-icons-check" : s === "in_progress" ? "i-akar-icons-bell" : s === "resolved" ? "i-akar-icons-triangle-right-fill" : "i-akar-icons-radio";
-const tabIcon = (s: TicketWorkspaceTab) => (s === "all" ? "i-akar-icons-inbox" : stIcon(s));
+const stIcon = (s: string) => (s === "closed" ? "checkmark.circle.fill" : s === "in_progress" ? "clock.fill" : s === "resolved" ? "checkmark.circle" : "smallcircle.filled.circle");
+const tabIcon = (s: TicketWorkspaceTab) => (s === "all" ? "archivebox" : stIcon(s));
 const tabBg = (s: TicketWorkspaceTab) =>
   s === "all" ? "bg-zinc-600" : s === "open" ? "bg-green-600" : s === "in_progress" ? "bg-amber-600" : s === "resolved" ? "bg-blue-600" : "bg-purple-600";
 
@@ -130,24 +129,24 @@ const emptyDescription = computed(() => {
     <div class="flex h-full w-full">
       <!-- LEFT -->
       <aside class="flex w-md flex-col overflow-auto border-r border-black/15">
-        <div class="flex flex-col p-5">
+        <div class="flex flex-col p-4">
           <!-- Top Bar -->
           <div class="mb-3 flex items-center justify-between space-x-2">
             <div class="text-[22px] font-normal">Talepler</div>
             <div class="flex space-x-2">
               <button
                 type="button"
-                class="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full transition hover:bg-emerald-600 hover:text-white"
+                class="hover:bg-desert-storm-50 inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition"
                 @click="openTicketModal">
-                <UIcon name="i-akar-icons-circle-plus" class="size-4" />
+                <SfIcon name="plus.circle" weight="medium" class="size-6 text-black" />
               </button>
               <div v-if="hasTickets" class="relative">
                 <UPopover :content="{ side: 'bottom', align: 'end', sideOffset: 6 }">
                   <button
                     type="button"
-                    class="inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full transition hover:bg-emerald-600 hover:text-white"
+                    class="hover:bg-desert-storm-50 inline-flex size-10 shrink-0 rotate-90 cursor-pointer items-center justify-center rounded-full transition"
                     :class="hasFilters ? 'bg-emerald-600 text-white' : ''">
-                    <UIcon name="i-akar-icons-more-vertical" class="size-4" />
+                    <SfIcon name="ellipsis" weight="medium" class="size-5 text-black" />
                   </button>
 
                   <template #content>
@@ -183,12 +182,16 @@ const emptyDescription = computed(() => {
               v-model="q"
               placeholder="Talep ara ya da yeni talep oluştur"
               class="bg-desert-storm-50 w-full rounded-full"
-              :ui="{ trailing: 'pe-1', leadingIcon: 'size-4 text-black/60', leading: 'ps-4', base: 'py-2 placeholder:text-black/60 placeholder:text-sm' }"
-              icon="i-akar-icons-search"
+              :ui="{ trailing: 'pe-1', leading: 'ps-4', base: 'py-2 placeholder:text-black/60 placeholder:text-sm' }"
               size="xl"
               variant="none">
+              <template #leading>
+                <SfIcon name="magnifyingglass" weight="medium" class="size-4 text-black/60" />
+              </template>
               <template v-if="q" #trailing>
-                <UButton color="neutral" variant="link" size="xl" icon="i-akar-icons-x-small" aria-label="Clear input" @click="q = ''" />
+                <div @click="q = ''" class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-black/60 transition hover:bg-black/10 hover:text-black">
+                  <SfIcon name="xmark" weight="medium" class="size-3.5" />
+                </div>
               </template>
             </UInput>
             <div class="flex space-x-2">
@@ -197,11 +200,11 @@ const emptyDescription = computed(() => {
                 v-for="x in tabs"
                 :key="x.k"
                 type="button"
-                class="status-tab inline-flex cursor-pointer items-center justify-center rounded-full border border-black/20 px-2 py-1.25 duration-200"
+                class="status-tab button inline-flex cursor-pointer items-center justify-center rounded-full border border-black/10 px-2 py-1.25 duration-200"
                 :class="`${tabBg(x.k)} ${tab === x.k ? 'is-active' : ''}`"
                 @click="tab = tab === x.k ? null : x.k">
                 <span class="inline-flex items-center font-semibold text-white">
-                  <UIcon :name="tabIcon(x.k)" class="size-3.5" />
+                  <SfIcon :name="tabIcon(x.k)" weight="medium" class="size-3.5" />
                   <span class="tab-label">
                     <span class="flex pr-0.5 pl-1.5">{{ x.label }}</span>
                   </span>
@@ -333,5 +336,21 @@ const emptyDescription = computed(() => {
 .status-tab.is-active .tab-label {
   max-width: 120px;
   opacity: 1;
+}
+</style>
+
+<style lang="postcss" scoped>
+.button {
+  box-shadow:
+    inset 0.5px 0.5px 1px 0px rgba(255, 255, 255, 0.1),
+    inset -0.5px -0.5px 1px 0px rgba(0, 0, 0, 0.1),
+    rgba(0, 0, 0, 0.2) 0px 3px 10px -5px;
+  @apply flex items-center rounded-full bg-white/10 px-2 py-2 text-white backdrop-blur-sm transition-all;
+  &:active {
+    @apply scale-95;
+  }
+  &:hover {
+    @apply bg-white/30;
+  }
 }
 </style>

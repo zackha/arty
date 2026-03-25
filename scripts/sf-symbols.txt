@@ -1,0 +1,9 @@
+plus.circle
+ellipsis
+magnifyingglass
+xmark
+smallcircle.filled.circle
+clock.fill
+checkmark.circle.fill
+checkmark.circle
+archivebox

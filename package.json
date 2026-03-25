@@ -8,8 +8,7 @@
     "generate:sf": "sf-symbols-svg --output ./public/icons/sf --icons-list ./scripts/sf-symbols.txt --fonts-dir \"${SF_SYMBOLS_FONTS_DIR:-/Library/Fonts}\"",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
-    "prettier": "prettier . --write",
-    "release": "pnpm dlx bumpp"
+    "release": "prettier . --write && pnpm dlx bumpp"
   },
   "dependencies": {
     "@nuxt/ui": "^4.6.0",

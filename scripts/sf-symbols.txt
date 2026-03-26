@@ -17,3 +17,4 @@ chart.bar.fill
 lock
 person.2
 tag
+text.document

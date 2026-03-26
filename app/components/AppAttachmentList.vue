@@ -1,19 +1,43 @@
 <script setup lang="ts">
-const props = withDefaults(
-  defineProps<{
-    items: any[];
-    maxSize?: number;
-    muted?: boolean;
-  }>(),
-  {
-    maxSize: 1024 * 1024,
-    muted: false,
-  },
-);
+const open = ref(false);
+const image = ref("");
+const previews = new Map<File, string>();
+
+const {
+  items,
+  maxSize = 1024 * 1024,
+  muted = false,
+} = defineProps<{
+  items: any[];
+  maxSize?: number;
+  muted?: boolean;
+}>();
 
 const emit = defineEmits<{
   (e: "remove", payload: { index: number; item: any }): void;
 }>();
+
+const isImage = (item: any) => (item?.mime || item?.type || "").startsWith("image/") || /\.(png|jpe?g|gif|webp|bmp|svg)$/i.test(item?.name || "");
+
+const urlOf = (item: any) => {
+  if (item?.url) return item.url;
+  if (!(item instanceof File) || !isImage(item)) return "";
+  let url = previews.get(item);
+  if (!url) {
+    url = URL.createObjectURL(item);
+    previews.set(item, url);
+  }
+  return url;
+};
+
+const openItem = (item: any) => {
+  if (isImage(item)) {
+    image.value = urlOf(item);
+    open.value = true;
+    return;
+  }
+  if (item?.url) window.open(item.url, "_blank", "noopener,noreferrer");
+};
 </script>
 
 <template>
@@ -21,15 +45,14 @@ const emit = defineEmits<{
     <div
       v-for="(item, index) in items"
       :key="item.id || `${item.name || 'file'}-${item.size || 0}-${index}`"
-      class="flex items-center gap-2 rounded-full border border-black/15 px-1.5 py-1 pl-2 transition hover:bg-black/5">
+      class="flex items-center gap-2 rounded-full border border-black/15 px-1.5 py-1 transition hover:bg-black/5">
       <component
-        :is="item.url ? 'a' : 'div'"
-        class="inline-flex items-center gap-2 truncate"
-        :href="item.url || undefined"
-        :target="item.url ? '_blank' : undefined"
-        :rel="item.url ? 'noreferrer' : undefined"
-        @click="item.url ? undefined : $event.preventDefault()">
-        <UIcon name="i-akar-icons-file" class="size-2.5 shrink-0" />
+        :is="item?.url || isImage(item) ? 'button' : 'div'"
+        :type="item?.url || isImage(item) ? 'button' : undefined"
+        class="inline-flex min-w-0 cursor-pointer items-center gap-2 truncate text-left"
+        @click="openItem(item)">
+        <img v-if="isImage(item)" :src="urlOf(item)" :alt="item.name || 'Preview'" class="size-4 shrink-0 rounded-full object-cover" />
+        <SfIcon v-else name="text.document" weight="medium" class="ml-0.5 size-3.5 shrink-0" />
         <p class="inline-flex items-center gap-1 truncate">
           <span class="max-w-80 truncate">{{ item.name || "Dosya" }}</span>
           <span v-if="(item.size || 0) > maxSize" class="truncate text-red-600">1MB ustu</span>
@@ -40,8 +63,22 @@ const emit = defineEmits<{
         type="button"
         class="flex size-3.5 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/10 transition hover:bg-black/15"
         @click.stop.prevent="emit('remove', { index, item })">
-        <UIcon class="size-2.5 text-black/40" name="i-akar-icons-x-small" />
+        <SfIcon class="size-2 text-black/40" name="xmark" weight="medium" />
       </button>
     </div>
   </div>
+
+  <UModal v-model:open="open" :ui="{ content: 'rounded-4xl bg-transparent shadow-none ring-0', overlay: 'bg-elevated/10 backdrop-blur-sm' }">
+    <template #content>
+      <div class="relative">
+        <div
+          class="absolute top-3 right-3 z-10 flex size-8 cursor-pointer items-center justify-center rounded-full bg-black/55 text-white transition hover:bg-white hover:text-black active:scale-95"
+          @click="open = false">
+          <SfIcon name="xmark" weight="medium" class="size-3" />
+        </div>
+
+        <img :src="image" alt="Preview" class="max-h-[85vh] w-full object-contain" />
+      </div>
+    </template>
+  </UModal>
 </template>

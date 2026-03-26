@@ -1,10 +1,4 @@
 import { bad } from "~~/server/lib/app";
-import type { TicketMailRecipients } from "~~/shared/types";
-
-type TicketAccessRow = {
-  created_by: string | null;
-  assigned_to: string | null;
-};
 
 export const EMPTY_TICKET_MAIL_RECIPIENTS: TicketMailRecipients = {
   to: [],

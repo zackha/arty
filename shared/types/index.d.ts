@@ -276,3 +276,32 @@ export type TicketAssigneeUpdatedMailPayload = TicketMailPayload & {
   assigneeFromName?: string | null;
   assigneeToName?: string | null;
 };
+
+export type TeamRow = {
+  id: string;
+  name: string;
+  created_at: string;
+};
+
+export type TeamAssignmentRow = {
+  team_id: string;
+  user_id: string;
+  relation: "member" | "supervisor";
+  created_at: string;
+};
+
+export type TeamUserRow = {
+  auth_user_id: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+  role: "manager" | "staff";
+  created_at: string;
+  avatar_path: string | null;
+  description: string | null;
+};
+
+export type TicketAccessRow = {
+  created_by: string | null;
+  assigned_to: string | null;
+};

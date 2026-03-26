@@ -1,29 +1,5 @@
 import { bad } from "~~/server/lib/app";
 
-type TeamRow = {
-  id: string;
-  name: string;
-  created_at: string;
-};
-
-type TeamAssignmentRow = {
-  team_id: string;
-  user_id: string;
-  relation: "member" | "supervisor";
-  created_at: string;
-};
-
-type TeamUserRow = {
-  auth_user_id: string;
-  first_name: string;
-  last_name: string;
-  email: string;
-  role: "manager" | "staff";
-  created_at: string;
-  avatar_path: string | null;
-  description: string | null;
-};
-
 export async function listTeamsWithMembers(supa: any, orgId: string) {
   const { data: teams, error: teamsErr } = await supa.from("teams").select("id, name, created_at").eq("org_id", orgId).order("created_at", { ascending: true });
 

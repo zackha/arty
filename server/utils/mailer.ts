@@ -1,7 +1,6 @@
 import { Resend } from "resend";
 import { H3Event } from "h3";
 import { serverSupabaseServiceRole } from "#supabase/server";
-import type { TicketAssigneeUpdatedMailPayload } from "~~/shared/types";
 
 const resend = new Resend(process.env.RESEND_API_KEY!);
 const STATUS_LABEL_TR: Record<string, string> = { open: "Açık", in_progress: "İşleniyor", resolved: "Tamamlandı", closed: "Kapandı" };

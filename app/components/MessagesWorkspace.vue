@@ -795,7 +795,7 @@ onBeforeUnmount(async () => {
                 <div class="flex items-center justify-between gap-2">
                   <div class="truncate font-medium">{{ threadTitle(t) }}</div>
                   <div
-                    class="shrink-0 text-[11px] transition-transform duration-200"
+                    class="shrink-0 transition-transform duration-200"
                     :class="[(t.unread || 0) > 0 ? 'text-green-600' : 'text-gray-500', t.type === 'dm' ? 'group-hover:-translate-x-6' : '']">
                     {{ formatHm(t.last_message_at) }}
                   </div>
@@ -813,7 +813,7 @@ onBeforeUnmount(async () => {
             <button
               v-if="t.type === 'dm'"
               type="button"
-              class="absolute top-2 right-2 text-[11px] text-gray-400 opacity-0 transition group-hover:opacity-100 hover:text-gray-700"
+              class="absolute top-2 right-2 text-gray-400 opacity-0 transition group-hover:opacity-100 hover:text-gray-700"
               @click.stop="deleteThread(t.id)">
               sil
             </button>
@@ -836,7 +836,7 @@ onBeforeUnmount(async () => {
           </div>
         </div>
 
-        <div class="flex items-center gap-2 text-xs text-black/35">
+        <div class="flex items-center gap-2 text-black/35">
           <UIcon name="i-akar-icons-lock-on" />
           <p>Mesajlarınız, ekip içinde güvenli şekilde görüntülenir.</p>
         </div>
@@ -869,7 +869,7 @@ onBeforeUnmount(async () => {
             <template v-for="it in timeline" :key="it.key">
               <!-- Day separator -->
               <div v-if="it.kind === 'day'" class="flex justify-center py-2">
-                <div class="rounded-full bg-white px-3 py-1 text-[11px] text-black/70 shadow">
+                <div class="rounded-full bg-white px-3 py-1 text-black/70 shadow">
                   {{ it.label }}
                 </div>
               </div>
@@ -884,14 +884,12 @@ onBeforeUnmount(async () => {
                   <div
                     class="group relative rounded-lg px-3 py-2 shadow-sm backdrop-blur-2xl"
                     :class="it.msg.author_id === me?.auth_user_id ? 'bg-snowy-mint-100 rounded-br-sm' : 'rounded-bl-sm bg-white'">
-                    <div v-if="activeThread?.type === 'group' && it.msg.author_id !== me?.auth_user_id" class="text-[11px] font-bold text-black/30">
-                      ~{{ nameOf(it.msg.author_id) }}
-                    </div>
+                    <div v-if="activeThread?.type === 'group' && it.msg.author_id !== me?.auth_user_id" class="font-bold text-black/30">~{{ nameOf(it.msg.author_id) }}</div>
                     <div class="leading-relaxed wrap-break-word whitespace-pre-wrap">
                       {{ it.msg.body }}
                     </div>
 
-                    <div class="mt-1 flex items-center justify-end gap-2 text-[10px] text-gray-500">
+                    <div class="mt-1 flex items-center justify-end gap-2 text-gray-500">
                       <NuxtTime :datetime="it.msg.created_at" relative locale="tr" />
                     </div>
 
@@ -938,7 +936,7 @@ onBeforeUnmount(async () => {
         <template #body>
           <div class="space-y-3">
             <div class="flex items-center justify-between">
-              <div class="text-xs text-black/40">{{ newStep }}/2</div>
+              <div class="text-black/40">{{ newStep }}/2</div>
             </div>
 
             <Transition name="step" mode="out-in">
@@ -982,7 +980,7 @@ onBeforeUnmount(async () => {
               <div v-else key="step-2" class="space-y-2">
                 <div class="text-black/60">Grup adı</div>
                 <UInput v-model="newTitle" placeholder="Grup adı (opsiyonel)" />
-                <div class="text-xs text-black/50">Üyeler: {{ selectedIds.length }}</div>
+                <div class="text-black/50">Üyeler: {{ selectedIds.length }}</div>
               </div>
             </Transition>
           </div>

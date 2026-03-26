@@ -115,7 +115,7 @@ const landingCapabilities = [
 
           <p class="mt-3 text-xl font-semibold">
             $0
-            <small class="ml-1 text-xs font-normal text-black/50"> / her zaman </small>
+            <small class="ml-1 font-normal text-black/50"> / her zaman </small>
           </p>
 
           <p class="mt-3 text-black/60">Temel ticket operasyonu ve ekip içi iletişim için başlangıç planı.</p>
@@ -142,7 +142,7 @@ const landingCapabilities = [
 
           <p class="mt-3 text-xl font-semibold">
             $3
-            <small class="ml-1 text-xs font-normal text-black/50"> Kullanıcı başına / aylık </small>
+            <small class="ml-1 font-normal text-black/50"> Kullanıcı başına / aylık </small>
           </p>
 
           <p class="mt-3 text-black/60">Büyüyen ekipler için ölçeklenmiş destek ve gelişmiş kullanım.</p>
@@ -178,7 +178,7 @@ const landingCapabilities = [
         <a href="#" class="decoration-transparent underline-offset-4 transition-all duration-200 hover:text-zinc-900 hover:underline hover:decoration-current"> Changelog </a>
       </nav>
 
-      <p class="mt-4 text-[11px] text-zinc-500">© {{ new Date().getFullYear() }} rA9 — Ekip verimliliği için temiz bir sistem</p>
+      <p class="mt-4 text-zinc-500">© {{ new Date().getFullYear() }} rA9 — Ekip verimliliği için temiz bir sistem</p>
       <div class="a3-139 py-20 text-6xl">
         Eğer <br />
         gerçekten <br />

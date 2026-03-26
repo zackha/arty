@@ -83,7 +83,7 @@ onBeforeUnmount(() => {
 
       <div class="space-y-2">
         <h1 class="font-semibold">Doğrulanıyor…</h1>
-        <p class="text-[11px] text-black/55">Kısa bir süre içinde yönlendirileceksin.</p>
+        <p class="text-black/55">Kısa bir süre içinde yönlendirileceksin.</p>
       </div>
     </section>
   </Auth>

@@ -398,7 +398,7 @@ const title = computed(() => {
 
           <div v-if="mode !== 'self'" class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
             <label class="text-black/40"> Rol </label>
-            <USelect v-model="form.role" :items="['staff', 'manager']" variant="none" :ui="{ base: 'p-0 rounded-none text-xs', item: 'text-xs' }" class="w-full" />
+            <USelect v-model="form.role" :items="['staff', 'manager']" variant="none" :ui="{ base: 'p-0 rounded-none ', item: '' }" class="w-full" />
           </div>
 
           <div class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
@@ -411,8 +411,8 @@ const title = computed(() => {
 
             <div v-if="visibleTeams.length" class="flex flex-wrap gap-2">
               <div v-for="team in visibleTeams" :key="team.id" class="inline-flex items-center gap-2 rounded-full bg-black/5 px-2.5 py-1">
-                <span class="text-xs">{{ team.name }}</span>
-                <span class="text-[10px] text-black/45">{{ team.members.length }} üye</span>
+                <span class="">{{ team.name }}</span>
+                <span class="text-black/45">{{ team.members.length }} üye</span>
                 <button
                   v-if="mode !== 'self'"
                   type="button"
@@ -424,7 +424,7 @@ const title = computed(() => {
               </div>
             </div>
 
-            <p v-else class="text-xs text-black/45">
+            <p v-else class="text-black/45">
               {{ mode === "create" ? "Henüz takım seçilmedi." : mode === "self" ? "Henüz bir takıma dahil değilsin." : "Henüz takımı yok." }}
             </p>
 
@@ -448,8 +448,8 @@ const title = computed(() => {
         </div>
 
         <div class="flex justify-end gap-3">
-          <UButton variant="ghost" color="neutral" :disabled="saving" @click="$emit('update:modelValue', false)" class="cursor-pointer text-xs transition"> İptal </UButton>
-          <UButton :loading="saving" :disabled="saving || !canSubmit" @click="save" class="cursor-pointer text-xs font-bold transition">
+          <UButton variant="ghost" color="neutral" :disabled="saving" @click="$emit('update:modelValue', false)" class="cursor-pointer transition"> İptal </UButton>
+          <UButton :loading="saving" :disabled="saving || !canSubmit" @click="save" class="cursor-pointer font-bold transition">
             {{ saving ? "Kaydediliyor…" : mode === "create" ? "Kullanıcı ekle" : "Kaydet" }}
           </UButton>
         </div>

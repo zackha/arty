@@ -166,10 +166,10 @@ const submit = async () => {
     <section class="w-full max-w-2xl space-y-4 rounded-xl border border-black/15 p-4">
       <div class="space-y-1">
         <h1 class="text-xl">Onboarding</h1>
-        <p class="text-xs text-black/50">3 adımda hesabını tamamla.</p>
+        <p class="text-black/50">3 adımda hesabını tamamla.</p>
       </div>
 
-      <div class="grid grid-cols-3 gap-2 text-[11px]">
+      <div class="grid grid-cols-3 gap-2">
         <div class="rounded border px-2 py-1 text-center" :class="step >= 1 ? 'border-red-600 bg-red-50 text-red-600' : 'border-black/10 text-black/40'">1. Profil</div>
         <div class="rounded border px-2 py-1 text-center" :class="step >= 2 ? 'border-red-600 bg-red-50 text-red-600' : 'border-black/10 text-black/40'">2. Organizasyon</div>
         <div class="rounded border px-2 py-1 text-center" :class="step >= 3 ? 'border-red-600 bg-red-50 text-red-600' : 'border-black/10 text-black/40'">3. Kullanıcılar</div>

@@ -558,12 +558,12 @@ const deleteTicket = () => {
 </script>
 
 <template>
-  <main class="bg-desert-storm-50 flex-1 overflow-auto bg-size-[12px_12px]">
+  <main class="flex-1 overflow-auto bg-size-[12px_12px]">
     <Transition name="page" mode="out-in">
       <div v-if="pending" key="loading" class="flex h-full items-center justify-center">
         <AppSpinner class="size-5 text-black/40" />
       </div>
-      <div v-else-if="!ticket" key="empty" class="flex h-full flex-col items-center justify-between px-6 py-10 text-center">
+      <div v-else-if="!ticket" key="empty" class="bg-desert-storm-50 flex h-full flex-col items-center justify-between px-6 py-10 text-center">
         <div />
 
         <div class="flex flex-col items-center">
@@ -578,18 +578,18 @@ const deleteTicket = () => {
           <p>Talepleriniz, ekip içinde güvenli şekilde görüntülenir.</p>
         </div>
       </div>
-      <div v-else key="detail" class="mx-auto max-w-4xl space-y-5 py-6">
+      <div v-else key="detail" class="mx-auto max-w-4xl space-y-7 py-7">
         <!-- Header -->
         <header class="flex flex-col space-y-3">
           <div class="relative min-h-8">
-            <div class="pointer-events-none space-x-2 px-10 text-2xl font-semibold tracking-tight wrap-break-word whitespace-pre-wrap">
+            <div class="pointer-events-none space-x-2 px-12 text-2xl font-semibold tracking-tight wrap-break-word whitespace-pre-wrap">
               <span>{{ editTitle }}</span>
               <span class="text-black/40">#{{ ticket.number }}</span>
             </div>
             <textarea
               v-model="editTitle"
               rows="1"
-              class="absolute inset-0 resize-none overflow-hidden bg-transparent px-10 text-2xl font-semibold tracking-tight text-transparent caret-black outline-none"
+              class="absolute inset-0 resize-none overflow-hidden bg-transparent px-12 text-2xl font-semibold tracking-tight text-transparent caret-black outline-none"
               @input="queueTitleSave"
               @focus="isTitleFocused = true"
               @blur="
@@ -597,7 +597,7 @@ const deleteTicket = () => {
                 saveTitleNow();
               " />
           </div>
-          <div class="flex gap-2 px-10">
+          <div class="flex gap-2 px-12">
             <p class="button gap-1.5" :class="STATUS_META[ticket.status as TicketStatus]?.tab">
               <SfIcon :name="STATUS_META[ticket.status as TicketStatus]?.icon" weight="medium" class="size-4" />
               <span class="pr-1">{{ STATUS_META[ticket.status as TicketStatus]?.label }}</span>
@@ -612,14 +612,14 @@ const deleteTicket = () => {
         <div class="flex space-x-9">
           <main class="w-5/7 space-y-6">
             <section>
-              <!-- Comment -->
+              <!-- Description -->
               <article class="flex space-x-3">
                 <AppAvatar
+                  size="xl"
                   :path="ticket.created_by_user?.avatar_path"
-                  :name="`${ticket.created_by_user?.first_name ?? ''} ${ticket.created_by_user?.last_name ?? ''}`.trim()"
-                  class="mt-2" />
-                <div class="flex-1 overflow-auto rounded-lg border border-black/10 bg-white">
-                  <header class="flex items-center justify-between gap-2 border-b border-black/5 bg-black/5 px-4 py-2">
+                  :name="`${ticket.created_by_user?.first_name ?? ''} ${ticket.created_by_user?.last_name ?? ''}`.trim()" />
+                <div class="flex-1 overflow-auto rounded-lg border border-[#d0d7de]">
+                  <header class="flex items-center justify-between gap-2 border-b border-[#d1d9e0b3] bg-[#f6f8fa] px-4 py-2">
                     <p class="space-x-2">
                       <span class="font-semibold">{{ ticket.created_by_user?.first_name }} {{ ticket.created_by_user?.last_name }}</span>
                       <span class="text-black/40">
@@ -657,16 +657,16 @@ const deleteTicket = () => {
               <!-- Timeline  -->
               <TransitionGroup name="timeline" tag="div">
                 <div v-for="(item, i) in ticket.timeline.filter((x: any) => !['comment_updated', 'updated'].includes(x.type))" :key="timelineKey(item)">
-                  <div v-if="i !== ticket.timeline.length" class="h-5.5 w-px border-r border-black/15 pl-17.5"></div>
+                  <div v-if="i !== ticket.timeline.length" class="h-5.5 w-px border-r border-[#d0d7de] pl-21"></div>
                   <!-- Comment -->
                   <article v-if="item.type === `comment`" class="flex space-x-3">
                     <AppAvatar
+                      size="xl"
                       :path="ticket.user_map?.[item.actor_id]?.avatar_path"
-                      :name="`${ticket.user_map?.[item.actor_id]?.first_name ?? ''} ${ticket.user_map?.[item.actor_id]?.last_name ?? ''}`.trim()"
-                      class="mt-2" />
+                      :name="`${ticket.user_map?.[item.actor_id]?.first_name ?? ''} ${ticket.user_map?.[item.actor_id]?.last_name ?? ''}`.trim()" />
 
-                    <div class="flex-1 overflow-auto rounded-lg border border-black/10 bg-white">
-                      <header class="flex items-center justify-between gap-2 border-b border-black/5 bg-black/5 px-4 py-2">
+                    <div class="flex-1 overflow-auto rounded-lg border border-[#d0d7de]">
+                      <header class="flex items-center justify-between gap-2 border-b border-[#d1d9e0b3] bg-[#f6f8fa] px-4 py-2">
                         <p class="space-x-2">
                           <span class="font-semibold">{{ ticket.user_map?.[item.actor_id]?.first_name }} {{ ticket.user_map?.[item.actor_id]?.last_name }}</span>
                           <span class="text-black/40">
@@ -732,7 +732,7 @@ const deleteTicket = () => {
                     </div>
                   </article>
                   <!-- Status -->
-                  <div v-if="item.type === `status_changed`" class="ml-13.5 inline-flex items-center gap-1.5 py-0.5">
+                  <div v-if="item.type === `status_changed`" class="inline-flex items-center gap-1.5 py-0.5 pl-17 text-[#59636e]">
                     <div
                       class="mr-1 flex size-8 items-center justify-center rounded-full text-white"
                       :class="STATUS_META[item.data?.to as TicketStatus]?.tab ?? STATUS_META.open.tab">
@@ -742,41 +742,33 @@ const deleteTicket = () => {
                       class="size-4.5 border border-zinc-300"
                       :path="ticket.user_map?.[item.actor_id]?.avatar_path"
                       :name="`${ticket.user_map?.[item.actor_id]?.first_name ?? ''} ${ticket.user_map?.[item.actor_id]?.last_name ?? ''}`.trim()" />
-                    <span class="font-bold"> {{ ticket.user_map?.[item.actor_id]?.first_name }} </span> durumu
-                    <span class="cursor-pointer font-semibold underline">{{ STATUS_META[item.data?.to as TicketStatus]?.label ?? item.data?.to }}</span>
+                    <span class="font-bold text-[#1f2328]"> {{ ticket.user_map?.[item.actor_id]?.first_name }} </span> durumu
+                    <span class="font-semibold text-[#1f2328] underline">{{ STATUS_META[item.data?.to as TicketStatus]?.label ?? item.data?.to }}</span>
                     olarak güncelledi <NuxtTime locale="tr-TR" :datetime="item.created_at" relative class="text-black/40" />
                   </div>
                   <!-- Assignee -->
-                  <div v-if="item.type === `assignee_changed`" class="ml-13.5 inline-flex items-center gap-1.5 py-0.5">
-                    <div class="mr-1 flex size-8 items-center justify-center rounded-full bg-black/15"><UIcon name="i-akar-icons-person" class="size-4 text-black/50" /></div>
+                  <div v-if="item.type === `assignee_changed`" class="inline-flex items-center gap-1.5 py-0.5 pl-17 text-[#59636e]">
+                    <div class="mr-1 flex size-8 items-center justify-center rounded-full bg-[#f6f8fa]"><UIcon name="i-akar-icons-person" class="size-4 text-[#59636e]" /></div>
                     <AppAvatar
                       class="size-4.5 border border-zinc-300"
                       :path="ticket.user_map?.[item.actor_id]?.avatar_path"
                       :name="`${ticket.user_map?.[item.actor_id]?.first_name ?? ''} ${ticket.user_map?.[item.actor_id]?.last_name ?? ''}`.trim()" />
-                    <span class="font-bold"> {{ ticket.user_map?.[item.actor_id]?.first_name }} </span> sorumluyu
-                    <span class="cursor-pointer font-semibold underline">{{ ticket.user_map?.[item.data.to]?.first_name }} {{ ticket.user_map?.[item.data.to]?.last_name }}</span>
+                    <span class="font-bold text-[#1f2328]"> {{ ticket.user_map?.[item.actor_id]?.first_name }} </span> sorumluyu
+                    <span class="font-semibold text-[#1f2328] underline">{{ ticket.user_map?.[item.data.to]?.first_name }} {{ ticket.user_map?.[item.data.to]?.last_name }}</span>
                     olarak güncelledi <NuxtTime locale="tr-TR" :datetime="item.created_at" relative class="text-black/40" />
                   </div>
                   <!-- Priority -->
-                  <div v-if="item.type === `priority_changed`" class="ml-13.5 inline-flex items-center gap-1.5 py-0.5">
-                    <div class="mr-1 flex size-8 items-center justify-center rounded-full bg-black/15"><UIcon name="i-akar-icons-pointing-up" class="size-4 text-black/50" /></div>
+                  <div v-if="item.type === `priority_changed`" class="inline-flex items-center gap-1.5 py-0.5 pl-17 text-[#59636e]">
+                    <div class="mr-1 flex size-8 items-center justify-center rounded-full bg-[#f6f8fa]">
+                      <UIcon name="i-akar-icons-pointing-up" class="size-4 text-[#59636e]" />
+                    </div>
                     <AppAvatar
                       class="size-4.5 border border-zinc-300"
                       :path="ticket.user_map?.[item.actor_id]?.avatar_path"
                       :name="`${ticket.user_map?.[item.actor_id]?.first_name ?? ''} ${ticket.user_map?.[item.actor_id]?.last_name ?? ''}`.trim()" />
-                    <span class="font-bold"> {{ ticket.user_map?.[item.actor_id]?.first_name }} </span> önceliği
-                    <p
-                      class="inline-flex items-center rounded-full border px-1.5 py-px"
-                      :class="
-                        item.data?.to === 'urgent'
-                          ? 'border-red-500 bg-red-200 text-red-700'
-                          : item.data?.to === 'high'
-                            ? 'border-orange-500 bg-orange-200 text-orange-700'
-                            : item.data?.to === 'medium'
-                              ? 'border-blue-500 bg-blue-200 text-blue-700'
-                              : 'border-slate-500 bg-slate-200 text-slate-700'
-                      ">
-                      <span class="cursor-pointer text-[10px] font-semibold"> {{ labelPriority(item.data.to) }}</span>
+                    <span class="font-bold text-[#1f2328]"> {{ ticket.user_map?.[item.actor_id]?.first_name }} </span> önceliği
+                    <p class="inline-flex items-center rounded-full px-1.5 py-0.5 text-xs font-semibold" :class="PRIORITY_META[item.data?.to as TicketPriority]?.tone">
+                      {{ PRIORITY_META[item.data?.to as TicketPriority]?.label }}
                     </p>
                     olarak güncelledi <NuxtTime locale="tr-TR" :datetime="item.created_at" relative class="text-black/40" />
                   </div>
@@ -928,7 +920,7 @@ const deleteTicket = () => {
                       <AppAvatar :path="x.user.avatar_path" :name="`${x.user.first_name ?? ''} ${x.user.last_name ?? ''}`.trim()" size="sm" />
                       <div class="flex-1">
                         <p class="leading-tight font-medium text-black/90">{{ x.user.first_name }} {{ x.user.last_name }}</p>
-                        <div class="flex items-center gap-1.5 text-[10px] text-black/45">
+                        <div class="flex items-center gap-1.5 text-black/45">
                           <span class="inline-block size-2 rounded-full bg-emerald-500/70" />
                           <NuxtTime locale="tr-TR" :datetime="x.seen_at" relative />
                         </div>

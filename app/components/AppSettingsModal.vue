@@ -470,7 +470,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
             <UAvatar :src="orgLogoUrl" :alt="orgForm.name || data.organization.name" size="lg" class="shrink-0" />
             <div class="min-w-0">
               <p class="truncate font-semibold">{{ orgForm.name || data.organization.name }}</p>
-              <p class="text-[11px] text-black/35">Free</p>
+              <p class="text-black/35">Free</p>
             </div>
           </button>
 
@@ -614,20 +614,20 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
 
                   <div class="flex flex-col gap-1">
                     <span>{{ user.first_name }} {{ user.last_name }}</span>
-                    <span class="text-[9px] text-black/60">{{ user.description }}</span>
+                    <span class="text-black/60">{{ user.description }}</span>
 
                     <div v-if="userTeams(user.auth_user_id).length" class="flex flex-wrap gap-1.5">
                       <span
                         v-for="team in userTeams(user.auth_user_id)"
                         :key="team.id"
-                        class="inline-flex items-center rounded-full bg-white px-2 py-0.5 text-[10px] text-black/55 ring-1 ring-black/8">
+                        class="inline-flex items-center rounded-full bg-white px-2 py-0.5 text-black/55 ring-1 ring-black/8">
                         {{ team.name }}
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <span v-if="user.role === 'manager'" class="text-[9px] text-black/60">admin</span>
+                <span v-if="user.role === 'manager'" class="text-black/60">admin</span>
               </button>
             </div>
           </section>
@@ -651,13 +651,13 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                 @click="openTeamEdit(team)">
                 <div class="space-y-1">
                   <p>{{ team.name }}</p>
-                  <p class="text-[9px] text-black/60">{{ team.members.length }} üye</p>
+                  <p class="text-black/60">{{ team.members.length }} üye</p>
 
                   <div v-if="team.supervisors.length" class="flex flex-wrap gap-1.5">
                     <span
                       v-for="supervisor in team.supervisors"
                       :key="supervisor.auth_user_id"
-                      class="bg-desert-storm-50 inline-flex items-center rounded-full px-2 py-0.5 text-[10px] text-black/55 ring-1 ring-black/8">
+                      class="bg-desert-storm-50 inline-flex items-center rounded-full px-2 py-0.5 text-black/55 ring-1 ring-black/8">
                       Sorumlu: {{ supervisor.first_name }} {{ supervisor.last_name }}
                     </span>
                   </div>
@@ -666,7 +666,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                     <span
                       v-for="member in team.members"
                       :key="member.auth_user_id"
-                      class="inline-flex items-center rounded-full bg-white px-2 py-0.5 text-[10px] text-black/55 ring-1 ring-black/8">
+                      class="inline-flex items-center rounded-full bg-white px-2 py-0.5 text-black/55 ring-1 ring-black/8">
                       {{ member.first_name }} {{ member.last_name }}
                     </span>
                   </div>
@@ -739,7 +739,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
             <div v-if="createSupervisors.length" class="flex flex-wrap gap-2">
               <div v-for="supervisor in createSupervisors" :key="supervisor.auth_user_id" class="inline-flex items-center gap-2 rounded-full bg-black/5 px-2.5 py-1">
                 <AppAvatar :path="supervisor.avatar_path" :name="[supervisor.first_name, supervisor.last_name].filter(Boolean).join(' ')" size="xs" />
-                <span class="text-xs">{{ supervisor.first_name }} {{ supervisor.last_name }}</span>
+                <span class="">{{ supervisor.first_name }} {{ supervisor.last_name }}</span>
                 <button type="button" class="text-black/40 transition hover:text-red-600" @click="removeCreateSupervisor(supervisor.auth_user_id)">
                   <UIcon name="i-akar-icons-cross" class="size-3" />
                 </button>
@@ -767,7 +767,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
             <div v-if="createMembers.length" class="flex flex-wrap gap-2">
               <div v-for="member in createMembers" :key="member.auth_user_id" class="inline-flex items-center gap-2 rounded-full bg-black/5 px-2.5 py-1">
                 <AppAvatar :path="member.avatar_path" :name="[member.first_name, member.last_name].filter(Boolean).join(' ')" size="xs" />
-                <span class="text-xs">{{ member.first_name }} {{ member.last_name }}</span>
+                <span class="">{{ member.first_name }} {{ member.last_name }}</span>
                 <button type="button" class="text-black/40 transition hover:text-red-600" @click="removeCreateMember(member.auth_user_id)">
                   <UIcon name="i-akar-icons-cross" class="size-3" />
                 </button>
@@ -797,7 +797,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
               <div v-if="currentTeam.supervisors.length" class="flex flex-wrap gap-2">
                 <div v-for="supervisor in currentTeam.supervisors" :key="supervisor.auth_user_id" class="inline-flex items-center gap-2 rounded-full bg-black/5 px-2.5 py-1">
                   <AppAvatar :path="supervisor.avatar_path" :name="[supervisor.first_name, supervisor.last_name].filter(Boolean).join(' ')" size="xs" />
-                  <span class="text-xs">{{ supervisor.first_name }} {{ supervisor.last_name }}</span>
+                  <span class="">{{ supervisor.first_name }} {{ supervisor.last_name }}</span>
                   <button
                     v-if="canManageTeams"
                     type="button"
@@ -832,7 +832,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
               <div v-if="currentTeam.members.length" class="flex flex-wrap gap-2">
                 <div v-for="member in currentTeam.members" :key="member.auth_user_id" class="inline-flex items-center gap-2 rounded-full bg-black/5 px-2.5 py-1">
                   <AppAvatar :path="member.avatar_path" :name="[member.first_name, member.last_name].filter(Boolean).join(' ')" size="xs" />
-                  <span class="text-xs">{{ member.first_name }} {{ member.last_name }}</span>
+                  <span class="">{{ member.first_name }} {{ member.last_name }}</span>
                   <button
                     v-if="canManageTeams"
                     type="button"
@@ -844,7 +844,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                 </div>
               </div>
 
-              <p v-else class="text-xs text-black/45">Henüz üye yok.</p>
+              <p v-else class="text-black/45">Henüz üye yok.</p>
 
               <div v-if="canManageTeams && availableUsersForTeam(currentTeam.id).length" class="flex items-center gap-2">
                 <select v-model="teamSelections[currentTeam.id]" class="min-w-0 flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none">

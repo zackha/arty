@@ -176,10 +176,10 @@ const create = async () => {
               class="flex items-center gap-2 rounded-full border border-black/15 px-1.5 py-1 pl-2 transition hover:bg-black/5">
               <span class="inline-flex items-center gap-1">
                 <UIcon name="i-akar-icons-file" class="size-2.5" />
-                <span class="max-w-60 truncate text-[11px]">
+                <span class="max-w-60 truncate">
                   {{ f.name }}
                 </span>
-                <span v-if="f.size > 1048576" class="truncate text-[11px] text-red-600">(1MB üstü)</span>
+                <span v-if="f.size > 1048576" class="truncate text-red-600">(1MB üstü)</span>
               </span>
 
               <button
@@ -210,7 +210,7 @@ const create = async () => {
             </USelect>
           </div>
 
-          <UButton loading-auto :disabled="!canSubmit || isSubmitting" @click="create" class="cursor-pointer text-xs font-bold transition">
+          <UButton loading-auto :disabled="!canSubmit || isSubmitting" @click="create" class="cursor-pointer font-bold transition">
             {{ isSubmitting ? "Talep oluşturuluyor" : "Talep oluştur" }}
           </UButton>
         </div>

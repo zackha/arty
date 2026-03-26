@@ -1,8 +1,8 @@
 export const PRIORITY_META = {
-  low: { label: "Düşük", icon: "", tone: "text-black/40", tab: "bg-green-600" },
-  medium: { label: "Normal", icon: "", tone: "text-black/40", tab: "bg-blue-600" },
-  high: { label: "Yüksek", icon: "chart.bar.fill", tone: "text-black/40", tab: "bg-amber-600" },
-  urgent: { label: "Acil", icon: "exclamationmark.circle.fill", tone: "text-red-700", tab: "bg-red-700" },
+  low: { label: "Düşük", icon: "", tone: "text-white bg-slate-600", tab: "text-slate-700 bg-slate-700" },
+  medium: { label: "Normal", icon: "", tone: "text-white bg-blue-600", tab: "text-blue-700 bg-blue-700" },
+  high: { label: "Yüksek", icon: "chart.bar.fill", tone: "text-white bg-orange-600", tab: "text-orange-700 bg-orange-700" },
+  urgent: { label: "Acil", icon: "exclamationmark.circle.fill", tone: "text-white bg-red-600", tab: "text-red-700 bg-red-700" },
 } as const satisfies Record<TicketPriority, { label: string; icon: string; tone: string; tab: string }>;
 
 export const STATUS_META = {

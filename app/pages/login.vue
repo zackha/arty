@@ -63,12 +63,12 @@ watchEffect(() => {
     <section class="w-full max-w-sm space-y-4 text-left">
       <header class="space-y-1">
         <h1 class="font-semibold">{{ isRecovery ? "Yeni şifre belirle" : "Giriş yap" }}</h1>
-        <p class="text-[11px] text-black/55">
+        <p class="text-black/55">
           {{ isRecovery ? "Hesabın için yeni şifre gir." : "Email ve şifre ile giriş yap veya magic link kullan." }}
         </p>
       </header>
 
-      <p v-if="message" class="rounded-md border border-black/10 bg-white px-3 py-2 text-[11px] text-black/70">
+      <p v-if="message" class="rounded-md border border-black/10 bg-white px-3 py-2 text-black/70">
         {{ message }}
       </p>
 
@@ -80,11 +80,11 @@ watchEffect(() => {
           autocomplete="new-password"
           placeholder="Yeni şifre"
           class="w-full rounded-md border border-black/15 bg-white px-3 py-2 outline-none focus:border-black/40" />
-        <button type="button" class="w-full rounded-md bg-black px-3 py-2 text-[11px] font-semibold text-white disabled:opacity-50" :disabled="pending" @click="onUpdatePassword">
+        <button type="button" class="w-full rounded-md bg-black px-3 py-2 font-semibold text-white disabled:opacity-50" :disabled="pending" @click="onUpdatePassword">
           Şifreyi güncelle
         </button>
 
-        <NuxtLink to="/login" class="inline-block text-[11px] text-black/50 underline underline-offset-2">Normal girişe dön</NuxtLink>
+        <NuxtLink to="/login" class="inline-block text-black/50 underline underline-offset-2">Normal girişe dön</NuxtLink>
       </div>
 
       <form v-else class="space-y-3" @submit.prevent="onLogin">
@@ -103,9 +103,9 @@ watchEffect(() => {
           placeholder="Şifre"
           class="w-full rounded-md border border-black/15 bg-white px-3 py-2 outline-none focus:border-black/40" />
 
-        <button type="submit" class="w-full rounded-md bg-black px-3 py-2 text-[11px] font-semibold text-white disabled:opacity-50" :disabled="pending">Giriş yap</button>
+        <button type="submit" class="w-full rounded-md bg-black px-3 py-2 font-semibold text-white disabled:opacity-50" :disabled="pending">Giriş yap</button>
 
-        <div class="flex items-center justify-between text-[11px] text-black/50">
+        <div class="flex items-center justify-between text-black/50">
           <button type="button" class="cursor-pointer underline underline-offset-2 disabled:opacity-50" :disabled="pending" @click="onReset">Şifre sıfırla</button>
           <button type="button" class="cursor-pointer underline underline-offset-2 disabled:opacity-50" :disabled="pending" @click="onMagic">Magic link</button>
         </div>

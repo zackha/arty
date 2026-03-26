@@ -120,16 +120,16 @@ const emptyDescription = computed(() =>
                   <template #content>
                     <div class="min-w-44 space-y-2 p-2">
                       <div class="flex items-center justify-between px-1">
-                        <span class="text-[10px] text-black/40 uppercase">Öncelik</span>
+                        <span class="text-black/40 uppercase">Öncelik</span>
 
-                        <select v-model="pr" class="rounded border border-black/10 px-1.5 py-0.5 text-[11px]">
+                        <select v-model="pr" class="rounded border border-black/10 px-1.5 py-0.5">
                           <option value="">Hepsi</option>
                           <option v-for="p in priorities" :key="p" :value="p">{{ PRIORITY_META[p].label }}</option>
                         </select>
                       </div>
 
                       <label class="flex cursor-pointer items-center justify-between px-2 py-1">
-                        <span class="text-[11px]">Benim taleplerim</span>
+                        <span class="">Benim taleplerim</span>
                         <USwitch v-model="mineOnly" size="xs" />
                       </label>
                     </div>
@@ -265,7 +265,7 @@ const emptyDescription = computed(() =>
                     <span class="text-black/40">{{ t.comment_count }}</span>
                   </div>
 
-                  <SfIcon v-if="t.priority === 'urgent'" :name="PRIORITY_META.urgent.icon" :class="PRIORITY_META.urgent.tone" weight="medium" class="size-4" />
+                  <SfIcon v-if="t.priority === 'urgent'" :name="PRIORITY_META.urgent.icon" :class="PRIORITY_META.urgent.tab" weight="medium" class="size-4" />
                 </div>
               </div>
 

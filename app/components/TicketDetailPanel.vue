@@ -528,7 +528,7 @@ const deleteTicket = () => {
 </script>
 
 <template>
-  <main class="flex-1 overflow-auto bg-size-[12px_12px]">
+  <main class="flex-1 overflow-auto bg-black/1">
     <Transition name="page" mode="out-in">
       <div v-if="pending" key="loading" class="flex h-full items-center justify-center">
         <AppSpinner class="size-5 text-black/40" />
@@ -588,8 +588,8 @@ const deleteTicket = () => {
                   size="xl"
                   :path="ticket.created_by_user?.avatar_path"
                   :name="`${ticket.created_by_user?.first_name ?? ''} ${ticket.created_by_user?.last_name ?? ''}`.trim()" />
-                <div class="flex-1 overflow-auto rounded-lg border border-[#d0d7de]">
-                  <header class="flex items-center justify-between gap-2 border-b border-[#d1d9e0b3] bg-[#f6f8fa] px-4 py-2">
+                <div class="ticket-description flex-1 overflow-auto">
+                  <header class="ticket-description-header flex items-center justify-between gap-2 px-4 py-2">
                     <p class="space-x-2">
                       <span class="font-semibold">{{ ticket.created_by_user?.first_name }} {{ ticket.created_by_user?.last_name }}</span>
                       <span class="text-black/40">
@@ -635,8 +635,8 @@ const deleteTicket = () => {
                       :path="ticket.user_map?.[item.actor_id]?.avatar_path"
                       :name="`${ticket.user_map?.[item.actor_id]?.first_name ?? ''} ${ticket.user_map?.[item.actor_id]?.last_name ?? ''}`.trim()" />
 
-                    <div class="flex-1 overflow-auto rounded-lg border border-[#d0d7de]">
-                      <header class="flex items-center justify-between gap-2 border-b border-[#d1d9e0b3] bg-[#f6f8fa] px-4 py-2">
+                    <div class="ticket-comment flex-1 overflow-auto">
+                      <header class="ticket-comment-header flex items-center justify-between gap-2 px-4 py-2">
                         <p class="space-x-2">
                           <span class="font-semibold">{{ ticket.user_map?.[item.actor_id]?.first_name }} {{ ticket.user_map?.[item.actor_id]?.last_name }}</span>
                           <span class="text-black/40">
@@ -934,5 +934,20 @@ const deleteTicket = () => {
 .timeline-leave-to {
   opacity: 0;
   transform: translateY(6px);
+}
+
+.ticket-description,
+.ticket-comment {
+  background-color: white;
+  border-radius: 12px;
+  border: 1px solid lch(91.9 0 282);
+  box-shadow:
+    lch(0 0 0 / 0.02) 0px 3px 6px -2px,
+    lch(0 0 0 / 0.04) 0px 1px 1px;
+}
+.ticket-description-header,
+.ticket-comment-header {
+  border-bottom: 1px solid lch(91.9 0 282);
+  background-color: #f7f7f7;
 }
 </style>

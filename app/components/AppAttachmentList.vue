@@ -41,11 +41,11 @@ const openItem = (item: any) => {
 </script>
 
 <template>
-  <div v-if="items.length" class="flex flex-wrap gap-2" :class="muted ? 'text-black/60' : ''">
+  <div v-if="items.length" class="flex flex-wrap gap-2" :class="muted ? 'mt-2 opacity-60' : ''">
     <div
       v-for="(item, index) in items"
       :key="item.id || `${item.name || 'file'}-${item.size || 0}-${index}`"
-      class="flex items-center gap-2 rounded-full border border-black/15 px-1.5 py-1 transition hover:bg-black/5">
+      class="flex items-center gap-2 rounded-full border border-black/10 bg-white px-1.5 py-1 transition hover:bg-black/5">
       <component
         :is="item?.url || isImage(item) ? 'button' : 'div'"
         :type="item?.url || isImage(item) ? 'button' : undefined"

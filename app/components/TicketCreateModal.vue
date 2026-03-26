@@ -191,19 +191,19 @@ const create = async () => {
               </button>
             </div>
           </div>
-          <UTextarea v-model="form.description" autoresize variant="none" :rows="6" :maxrows="18" size="xs" placeholder="Açıklama yazın..." />
+          <UTextarea v-model="form.description" autoresize variant="none" :rows="6" :maxrows="18" placeholder="Açıklama yazın..." />
         </div>
 
         <div class="flex items-center justify-between p-3">
           <div class="flex items-center gap-3">
-            <label class="flex size-6 cursor-pointer items-center justify-center rounded text-black/50 transition hover:bg-black/5 hover:text-black">
-              <UIcon name="i-akar-icons-attach" class="inline-flex size-3.5" />
+            <label class="flex size-7 cursor-pointer items-center justify-center rounded text-black/50 transition hover:bg-black/5 hover:text-black">
+              <UIcon name="i-akar-icons-attach" class="inline-flex size-4" />
               <input :key="fileInputKey" type="file" multiple class="hidden" @change="onFiles" />
             </label>
 
-            <USelect v-model="form.assignedTo" :items="assigneeItems" value-key="value" size="xs" :avatar="assigneeAvatar" placeholder="Takipçi seç" />
+            <USelect v-model="form.assignedTo" :items="assigneeItems" value-key="value" size="sm" :avatar="assigneeAvatar" placeholder="Takipçi seç" />
 
-            <USelect v-model="form.priority" :items="priorityItems" value-key="value" size="xs">
+            <USelect v-model="form.priority" :items="priorityItems" value-key="value" size="sm">
               <template #leading="{ modelValue }">
                 <UChip v-if="modelValue" v-bind="getPriorityChip(modelValue)" class="-" />
               </template>

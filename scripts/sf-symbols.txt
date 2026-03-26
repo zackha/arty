@@ -15,3 +15,5 @@ paperclip
 exclamationmark.circle.fill
 chart.bar.fill
 lock
+person.2
+tag

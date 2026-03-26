@@ -552,14 +552,14 @@ const deleteTicket = () => {
         <!-- Header -->
         <header class="flex flex-col space-y-3">
           <div class="relative min-h-8">
-            <div class="pointer-events-none space-x-2 px-12 text-2xl font-semibold tracking-tight wrap-break-word whitespace-pre-wrap">
+            <div class="pointer-events-none space-x-2 px-14 text-2xl font-semibold tracking-tight wrap-break-word whitespace-pre-wrap">
               <span>{{ editTitle }}</span>
               <span class="text-black/40">#{{ ticket.number }}</span>
             </div>
             <textarea
               v-model="editTitle"
               rows="1"
-              class="absolute inset-0 resize-none overflow-hidden bg-transparent px-12 text-2xl font-semibold tracking-tight text-transparent caret-black outline-none"
+              class="absolute inset-0 resize-none overflow-hidden bg-transparent px-14 text-2xl font-semibold tracking-tight text-transparent caret-black outline-none"
               @input="queueTitleSave"
               @focus="isTitleFocused = true"
               @blur="
@@ -567,7 +567,7 @@ const deleteTicket = () => {
                 saveTitleNow();
               " />
           </div>
-          <div class="flex gap-2 px-12">
+          <div class="flex gap-2 px-14">
             <p class="button gap-1.5" :class="STATUS_META[ticket.status as TicketStatus]?.tab">
               <SfIcon :name="STATUS_META[ticket.status as TicketStatus]?.icon" weight="medium" class="size-4" />
               <span class="pr-1">{{ STATUS_META[ticket.status as TicketStatus]?.label }}</span>
@@ -583,9 +583,10 @@ const deleteTicket = () => {
           <main class="w-5/7 space-y-6">
             <section>
               <!-- Description -->
-              <article class="flex space-x-3">
+              <article class="flex space-x-4">
                 <AppAvatar
                   size="xl"
+                  class="border border-zinc-200"
                   :path="ticket.created_by_user?.avatar_path"
                   :name="`${ticket.created_by_user?.first_name ?? ''} ${ticket.created_by_user?.last_name ?? ''}`.trim()" />
                 <div class="ticket-description flex-1 overflow-auto">
@@ -629,8 +630,9 @@ const deleteTicket = () => {
                 <div v-for="(item, i) in ticket.timeline.filter((x: any) => !['comment_updated', 'updated'].includes(x.type))" :key="timelineKey(item)">
                   <div v-if="i !== ticket.timeline.length" class="h-5.5 w-px border-r border-[#d0d7de] pl-21"></div>
                   <!-- Comment -->
-                  <article v-if="item.type === `comment`" class="flex space-x-3">
+                  <article v-if="item.type === `comment`" class="flex space-x-4">
                     <AppAvatar
+                      class="border border-zinc-200"
                       size="xl"
                       :path="ticket.user_map?.[item.actor_id]?.avatar_path"
                       :name="`${ticket.user_map?.[item.actor_id]?.first_name ?? ''} ${ticket.user_map?.[item.actor_id]?.last_name ?? ''}`.trim()" />
@@ -718,7 +720,9 @@ const deleteTicket = () => {
                   </div>
                   <!-- Assignee -->
                   <div v-if="item.type === `assignee_changed`" class="inline-flex items-center gap-1.5 py-0.5 pl-17 text-[#59636e]">
-                    <div class="mr-1 flex size-8 items-center justify-center rounded-full bg-[#f6f8fa]"><UIcon name="i-akar-icons-person" class="size-4 text-[#59636e]" /></div>
+                    <div class="mr-1 flex size-8 items-center justify-center rounded-full bg-[#f6f8fa]">
+                      <SfIcon name="person.2" weight="medium" class="size-6 text-[#59636e]" />
+                    </div>
                     <AppAvatar
                       class="size-4.5 border border-zinc-300"
                       :path="ticket.user_map?.[item.actor_id]?.avatar_path"
@@ -730,7 +734,7 @@ const deleteTicket = () => {
                   <!-- Priority -->
                   <div v-if="item.type === `priority_changed`" class="inline-flex items-center gap-1.5 py-0.5 pl-17 text-[#59636e]">
                     <div class="mr-1 flex size-8 items-center justify-center rounded-full bg-[#f6f8fa]">
-                      <UIcon name="i-akar-icons-pointing-up" class="size-4 text-[#59636e]" />
+                      <SfIcon name="tag" weight="medium" class="size-4.5 text-[#59636e]" />
                     </div>
                     <AppAvatar
                       class="size-4.5 border border-zinc-300"
@@ -746,12 +750,12 @@ const deleteTicket = () => {
               </TransitionGroup>
             </section>
             <!-- Add Comment -->
-            <section class="flex space-x-3">
-              <AppAvatar :path="me?.avatar_path" :name="`${me?.first_name ?? ''} ${me?.last_name ?? ''}`.trim()" class="mt-2" />
-              <div class="flex flex-1 flex-col space-y-2 pt-3.5">
+            <section class="flex space-x-4">
+              <AppAvatar :path="me?.avatar_path" :name="`${me?.first_name ?? ''} ${me?.last_name ?? ''}`.trim()" size="xl" class="border border-zinc-200" />
+              <div class="mt-2 flex flex-1 flex-col space-y-4">
                 <p class="font-semibold">Yorum yaz</p>
 
-                <div class="overflow-auto rounded-lg border border-black/15 bg-white p-3">
+                <div class="ticket-comment overflow-auto rounded-lg border p-3">
                   <UTextarea
                     v-model="comment"
                     placeholder="ek bilgi, güncelleme veya not paylaşın..."
@@ -785,8 +789,8 @@ const deleteTicket = () => {
                       </div>
                     </div>
                     <div class="flex items-center justify-end space-x-4">
-                      <label class="cursor-pointer">
-                        <UIcon name="i-akar-icons-attach" class="mt-1.5 size-4 text-black/50 hover:text-black" />
+                      <label class="inline-flex cursor-pointer">
+                        <SfIcon name="paperclip" weight="medium" class="size-4.5 text-black/50 transition hover:text-black" />
                         <input type="file" multiple class="hidden" @change="onCommentFiles" />
                       </label>
                       <UButton

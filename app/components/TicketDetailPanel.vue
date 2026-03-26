@@ -6,6 +6,7 @@ type Props = {
 
 const props = defineProps<Props>();
 const { updateDetail, patchTicket } = useTickets();
+const { prepareTicketAttachmentUploads, prepareTicketCommentAttachmentUploads, uploadPreparedTicketAttachments, ticketAttachmentMaxSize } = useFileStorage();
 
 const localTicket = ref<any>(props.ticket ?? null);
 const ticket = computed(() => localTicket.value);
@@ -51,14 +52,11 @@ const queueTitleSave = () => {
   titleSaveTimer = setTimeout(saveTitleNow, 250);
 };
 
-const supabase = useSupabaseClient();
 const { me, users: workspaceUsers } = useWorkspace();
 
 useSeoMeta({
   title: computed(() => (ticket.value ? ticket.value.title : "")),
 });
-
-const downloadUrl = (file: { url?: string | null }) => file?.url ?? "";
 
 const updateTicket = (partial: Record<string, any>) => {
   if (!ticket.value) return;
@@ -116,8 +114,6 @@ const setAssignee = async (assignedTo: string) => {
   pushEvent("assignee_changed", { from, to: assignedTo }, "assignee");
   await patchTicket({ assignedTo });
 };
-
-const safeName = (name: string) => name.replace(/[^\w.\-() ]+/g, "_");
 
 const pushFiles = (list: Ref<File[]>, e: Event) => {
   const input = e.target as HTMLInputElement;
@@ -218,27 +214,15 @@ const addComment = async () => {
     }
 
     // 2) commentId ile upload (paralel)
-    const uploaded: TicketAttachmentUpload[] = await Promise.all(
-      files.map(async (f) => {
-        if (f.size > 1048576) throw new Error(`1MB üstü dosya: ${f.name}`);
-        const path = `tickets/${id.value}/comments/${res.commentId}/${crypto.randomUUID()}-${safeName(f.name)}`;
-
-        const { error } = await supabase.storage.from("ticket-attachments").upload(path, f, {
-          upsert: false,
-          contentType: f.type || undefined,
-        });
-        if (error) throw new Error(error.message);
-
-        return { path, name: f.name, size: f.size, mime: f.type || undefined };
-      }),
-    );
+    const preparedUploads = prepareTicketCommentAttachmentUploads(id.value, res.commentId, files);
+    const uploadedAttachments = await uploadPreparedTicketAttachments(preparedUploads);
 
     // 3) DB’ye bağla
     let serverAttachments: any[] = [];
-    if (uploaded.length) {
+    if (uploadedAttachments.length) {
       const r = await $fetch<{ ok: boolean; attachments: any[] }>(`${url.value}/comment/${res.commentId}/attachments`, {
         method: "POST",
-        body: { attachments: uploaded },
+        body: { attachments: uploadedAttachments },
       });
       serverAttachments = r.attachments || [];
     }
@@ -264,14 +248,8 @@ const addAttachments = async () => {
   try {
     const files = [...newFiles.value];
     if (!files.length) return;
-    if (files.some((f) => f.size > 1048576)) throw new Error("1MB üstü dosya var");
-
-    const attachments = files.map((f) => ({
-      path: `tickets/${id.value}/${crypto.randomUUID()}-${safeName(f.name)}`,
-      name: f.name,
-      size: f.size,
-      mime: f.type || undefined,
-    }));
+    const preparedUploads = prepareTicketAttachmentUploads(id.value, files);
+    const attachments = preparedUploads.map(({ file: _file, ...attachment }) => attachment);
 
     const optimistic = attachments.map((a) => ({
       id: `local-${crypto.randomUUID()}`,
@@ -294,14 +272,7 @@ const addAttachments = async () => {
 
     newFiles.value = [];
 
-    await Promise.all(
-      files.map(async (f, i) => {
-        const a = attachments[i];
-        if (!a) throw new Error("Attachment mapping error: missing attachment for selected file.");
-        const { error } = await supabase.storage.from("ticket-attachments").upload(a.path, f, { upsert: false, contentType: f.type || undefined });
-        if (error) throw new Error(error.message);
-      }),
-    );
+    await uploadPreparedTicketAttachments(preparedUploads);
 
     const res = await $fetch<{ ok: boolean; attachments: any[] }>(`${url.value}/attachments`, {
       method: "POST",
@@ -678,27 +649,8 @@ const deleteTicket = () => {
                         {{ item.data.message }}
 
                         <!-- yorum dosyaları -->
-                        <div v-if="ticket.comment_attachments?.[item.data.commentId]?.length" class="mt-3 flex flex-wrap gap-2">
-                          <a
-                            :href="downloadUrl(f)"
-                            target="_blank"
-                            rel="noreferrer"
-                            v-for="f in ticket.comment_attachments[item.data.commentId]"
-                            :key="f.id"
-                            class="flex items-center gap-2 rounded-full border border-black/15 px-1.5 py-1 pl-2 transition hover:bg-black/5">
-                            <span class="inline-flex items-center gap-1">
-                              <UIcon name="i-akar-icons-file" class="size-2.5" />
-                              <span class="max-w-80 truncate">
-                                {{ f.name }}
-                              </span>
-                            </span>
-                            <button
-                              type="button"
-                              @click.stop.prevent="deleteCommentAttachment(f, item.data.commentId)"
-                              class="flex size-3.5 cursor-pointer items-center justify-center rounded-full bg-black/10 transition hover:bg-black/15">
-                              <UIcon class="size-2.5 text-black/40" name="i-akar-icons-x-small" />
-                            </button>
-                          </a>
+                        <div v-if="ticket.comment_attachments?.[item.data.commentId]?.length" class="mt-3">
+                          <AppAttachmentList :items="ticket.comment_attachments[item.data.commentId]" @remove="deleteCommentAttachment($event.item, item.data.commentId)" />
                         </div>
                       </div>
                     </div>
@@ -767,26 +719,7 @@ const deleteTicket = () => {
                   <div class="mt-1.5 flex items-end">
                     <!-- Seçilen yorum dosyaları -->
                     <div class="w-full flex-1 space-y-2 text-black/60">
-                      <div class="flex flex-wrap gap-2">
-                        <div
-                          v-for="(f, i) in commentFiles"
-                          :key="`${f.name}-${f.size}-${i}`"
-                          class="flex items-center gap-2 rounded-full border border-black/15 px-1.5 py-1 pl-2 transition hover:bg-black/5">
-                          <span class="inline-flex items-center gap-1">
-                            <UIcon name="i-akar-icons-file" class="size-2.5" />
-                            <span class="max-w-60 truncate">
-                              {{ f.name }}
-                            </span>
-                            <span v-if="f.size > 1048576" class="truncate text-red-600">(1MB üstü)</span>
-                          </span>
-                          <button
-                            type="button"
-                            @click.stop.prevent="commentFiles.splice(i, 1)"
-                            class="flex size-3.5 cursor-pointer items-center justify-center rounded-full bg-black/10 transition hover:bg-black/15">
-                            <UIcon class="size-2.5 text-black/40" name="i-akar-icons-x-small" />
-                          </button>
-                        </div>
-                      </div>
+                      <AppAttachmentList :items="commentFiles" muted @remove="commentFiles.splice($event.index, 1)" />
                     </div>
                     <div class="flex items-center justify-end space-x-4">
                       <label class="inline-flex cursor-pointer">
@@ -796,7 +729,7 @@ const deleteTicket = () => {
                       <UButton
                         icon="i-akar-icons-arrow-up"
                         size="sm"
-                        :disabled="commentUploading || commentFiles.some((f) => f.size > 1048576) || !comment.trim().length"
+                        :disabled="commentUploading || commentFiles.some((f) => f.size > ticketAttachmentMaxSize) || !comment.trim().length"
                         :loading="commentUploading"
                         loading-icon="i-akar-icons-arrow-clockwise"
                         @click="addComment"
@@ -834,51 +767,20 @@ const deleteTicket = () => {
             <section v-if="ticket?.attachments?.length || newFiles.length" class="flex flex-col border-t border-black/10 py-3">
               <h2 class="mb-2 font-semibold">Ekler</h2>
               <!-- existing files -->
-              <div v-if="ticket?.attachments?.length" class="flex flex-wrap gap-2" :class="newFiles.length ? 'mb-2' : ''">
-                <div
-                  v-for="f in ticket.attachments"
-                  :key="f.id"
-                  class="flex items-center gap-2 truncate rounded-full border border-black/15 px-1.5 py-1 pl-2 transition hover:bg-black/5">
-                  <a class="inline-flex items-center gap-2 truncate" :href="downloadUrl(f)" target="_blank" rel="noreferrer" @click.stop>
-                    <UIcon name="i-akar-icons-file" class="size-2.5 shrink-0" />
-                    <p class="inline-flex items-center gap-1 truncate">
-                      <span class="truncate">{{ f.name }}</span>
-                    </p>
-                  </a>
-
-                  <button
-                    type="button"
-                    @click.stop.prevent="removeAttachment(f.id)"
-                    class="flex size-3.5 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/10 transition hover:bg-black/15"
-                    aria-label="Eki sil"
-                    title="Sil">
-                    <UIcon class="size-2.5 text-black/40" name="i-akar-icons-x-small" />
-                  </button>
-                </div>
-              </div>
+              <AppAttachmentList
+                v-if="ticket?.attachments?.length"
+                :items="ticket.attachments"
+                :class="newFiles.length ? 'mb-2' : ''"
+                @remove="removeAttachment(String(($event.item as any).id))" />
               <!-- new files -->
-              <div v-if="newFiles.length" class="flex flex-wrap gap-2">
-                <div
-                  v-for="(f, i) in newFiles"
-                  :key="`${f.name}-${f.size}-${i}`"
-                  class="flex items-center gap-2 truncate rounded-full border border-black/15 px-1.5 py-1 pl-2 text-black/60 transition hover:bg-black/5">
-                  <div class="inline-flex items-center gap-2 truncate">
-                    <UIcon name="i-akar-icons-file" class="size-2.5 shrink-0" />
-                    <p class="inline-flex items-center gap-1 truncate">
-                      <span class="truncate">{{ f.name }}</span>
-                      <span v-if="f.size > 1048576" class="text-red-600">1MB üstü</span>
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    @click.stop.prevent="newFiles.splice(i, 1)"
-                    class="flex size-3.5 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/10 transition hover:bg-black/15">
-                    <UIcon class="size-2.5 text-black/40" name="i-akar-icons-x-small" />
-                  </button>
-                </div>
+              <div v-if="newFiles.length">
+                <AppAttachmentList :items="newFiles" muted @remove="newFiles.splice($event.index, 1)" />
                 <div class="mt-2 flex w-full justify-end gap-2">
                   <button class="underline" @click="newFiles = []">Temizle</button>
-                  <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" :disabled="uploading || newFiles.some((f) => f.size > 1048576)" @click="addAttachments">
+                  <button
+                    class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500"
+                    :disabled="uploading || newFiles.some((f) => f.size > ticketAttachmentMaxSize)"
+                    @click="addAttachments">
                     {{ uploading ? "Yükleniyor..." : "Yükle" }}
                   </button>
                 </div>

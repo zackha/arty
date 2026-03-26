@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { toast } from "vue-sonner";
 
-const supabase = useSupabaseClient();
 const { avatarUrl } = useAvatar();
 const { me, teams, updateMe, createOrgUser, updateOrgUser, addTeamMember, removeTeamMember } = useWorkspace();
+const { uploadUserAvatar, removeFromBucket } = useFileStorage();
 
 const props = withDefaults(
   defineProps<{
@@ -31,13 +31,9 @@ const saving = ref(false);
 const createTeamIds = ref<string[]>([]);
 const teamSelection = ref("");
 const teamSavingKey = ref("");
-const fileInput = ref<HTMLInputElement | null>(null);
 const selectedFile = ref<File | null>(null);
 const previewUrl = ref("");
 const removeAvatar = ref(false);
-
-const MAX_SIZE = 5 * 1024 * 1024;
-const VALID_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
 const form = reactive({ firstName: "", lastName: "", email: "", role: "staff" as AppRole, description: "", avatarPath: "" });
 
@@ -142,18 +138,11 @@ const avatarSrc = computed(() => {
   return "";
 });
 
-const chooseAvatar = () => fileInput.value?.click();
-
-const onFileChange = (e: Event) => {
-  const file = (e.target as HTMLInputElement).files?.[0];
-  if (!file) return;
-  if (!VALID_TYPES.includes(file.type) || file.size > MAX_SIZE) return;
-
+const onFileChange = (file: File) => {
   selectedFile.value = file;
   removeAvatar.value = false;
   previewUrl.value && URL.revokeObjectURL(previewUrl.value);
   previewUrl.value = URL.createObjectURL(file);
-  (e.target as HTMLInputElement).value = "";
 };
 
 const markAvatarForRemoval = () => {
@@ -176,10 +165,7 @@ const save = async () => {
 
     if (selectedFile.value && props.mode !== "create") {
       if (targetUserId && targetOrgId) {
-        const ext = selectedFile.value.name.split(".").pop()?.toLowerCase() || "png";
-        newAvatarPath = `${targetOrgId}/${targetUserId}/avatar-${Date.now()}.${ext}`;
-
-        await supabase.storage.from("user-avatars").upload(newAvatarPath, selectedFile.value, { upsert: true });
+        newAvatarPath = await uploadUserAvatar(targetOrgId, targetUserId, selectedFile.value);
       }
     }
 
@@ -195,13 +181,7 @@ const save = async () => {
       });
 
       if (fileForCreate && createdUserId && targetOrgId) {
-        const ext = fileForCreate.name.split(".").pop()?.toLowerCase() || "png";
-        const createdAvatarPath = `${targetOrgId}/${createdUserId}/avatar-${Date.now()}.${ext}`;
-
-        await supabase.storage.from("user-avatars").upload(createdAvatarPath, fileForCreate, {
-          upsert: true,
-          contentType: fileForCreate.type,
-        });
+        const createdAvatarPath = await uploadUserAvatar(targetOrgId, createdUserId, fileForCreate);
 
         await updateOrgUser(createdUserId, {
           firstName: form.firstName.trim(),
@@ -248,7 +228,7 @@ const save = async () => {
     }
 
     if (props.mode !== "create" && oldAvatar && oldAvatar !== newAvatarPath) {
-      await supabase.storage.from("user-avatars").remove([oldAvatar]);
+      await removeFromBucket("user-avatars", [oldAvatar]);
     }
 
     emit("update:modelValue", false);
@@ -333,43 +313,17 @@ const title = computed(() => {
         <p class="font-semibold">{{ title }}</p>
 
         <div class="flex flex-col items-center gap-4 pt-2">
-          <div class="group relative mb-6">
-            <AppAvatar :src="avatarSrc" :name="`${form.firstName} ${form.lastName}`.trim()" size="3xl" class="size-30 shadow-xl" />
-            <input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" @change="onFileChange" />
-            <div class="absolute right-0 bottom-0">
-              <UPopover :content="{ side: 'bottom', align: 'start' }" :ui="{ content: 'rounded-xl ring-0 shadow-lg border border-black/10 bg-white p-1' }">
-                <button type="button" class="inline-flex cursor-pointer rounded-full bg-white p-1.5 shadow-md">
-                  <UIcon name="i-akar-icons-pencil" class="size-3.5" />
-                </button>
-
-                <template #content="{ close }">
-                  <div class="flex min-w-40 flex-col">
-                    <button
-                      type="button"
-                      class="flex items-center gap-2 rounded-lg px-2.5 py-2 transition hover:bg-black/5"
-                      @click="
-                        chooseAvatar();
-                        close();
-                      ">
-                      <UIcon name="i-akar-icons-camera" class="size-3" />
-                      <span>Avatar sec</span>
-                    </button>
-                    <button
-                      v-if="avatarSrc"
-                      type="button"
-                      class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-red-600 transition hover:bg-red-50"
-                      @click="
-                        markAvatarForRemoval();
-                        close();
-                      ">
-                      <UIcon name="i-akar-icons-trash-can" class="size-3" />
-                      <span>Avatari kaldir</span>
-                    </button>
-                  </div>
-                </template>
-              </UPopover>
-            </div>
-          </div>
+          <AppImageUploadField
+            :preview-url="avatarSrc"
+            preview-alt="Avatar"
+            select-label="Avatar sec"
+            remove-label="Avatari kaldir"
+            @select="onFileChange"
+            @remove="markAvatarForRemoval">
+            <template #preview>
+              <AppAvatar :src="avatarSrc" :name="`${form.firstName} ${form.lastName}`.trim()" size="3xl" class="size-30 shadow-xl" />
+            </template>
+          </AppImageUploadField>
         </div>
 
         <div class="space-y-4">

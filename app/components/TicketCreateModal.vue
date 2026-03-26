@@ -12,6 +12,7 @@ const emit = defineEmits<{
 const { avatarUrl } = useAvatar();
 const { tickets, createTicket, uploadTicketAttachments } = useTickets();
 const { me, users: workspaceUsers } = useWorkspace();
+const { ticketAttachmentMaxSize } = useFileStorage();
 const users = computed(() => workspaceUsers.value.filter((u: any) => u.auth_user_id !== me.value?.auth_user_id));
 
 const form = reactive({
@@ -51,8 +52,7 @@ const assigneeItems = computed(() =>
 const assigneeAvatar = computed(() => assigneeItems.value.find((x: any) => x.value === form.assignedTo)?.avatar);
 
 // --- File Handling ---
-const MAX = 1024 * 1024;
-const tooBig = (f: File) => f.size > MAX;
+const tooBig = (f: File) => f.size > ticketAttachmentMaxSize;
 const hasTooBig = computed(() => files.value.some(tooBig));
 
 const onFiles = (e: Event) => {
@@ -169,28 +169,7 @@ const create = async () => {
     <template #content>
       <div>
         <div class="flex w-full flex-col gap-3 p-3 pb-0">
-          <div v-if="files.length" class="flex flex-wrap gap-2 text-black/60">
-            <div
-              v-for="(f, i) in files"
-              :key="`${f.name}-${f.size}-${i}`"
-              class="flex items-center gap-2 rounded-full border border-black/15 px-1.5 py-1 pl-2 transition hover:bg-black/5">
-              <span class="inline-flex items-center gap-1">
-                <UIcon name="i-akar-icons-file" class="size-2.5" />
-                <span class="max-w-60 truncate">
-                  {{ f.name }}
-                </span>
-                <span v-if="f.size > 1048576" class="truncate text-red-600">(1MB üstü)</span>
-              </span>
-
-              <button
-                type="button"
-                class="flex size-3.5 cursor-pointer items-center justify-center rounded-full bg-black/10 transition hover:bg-black/15"
-                aria-label="Dosyayı kaldır"
-                @click.stop.prevent="removeFile(i)">
-                <UIcon class="size-2.5 text-black/40" name="i-akar-icons-x-small" />
-              </button>
-            </div>
-          </div>
+          <AppAttachmentList :items="files" muted @remove="removeFile($event.index)" />
           <UTextarea v-model="form.description" autoresize variant="none" :rows="6" :maxrows="18" placeholder="Açıklama yazın..." />
         </div>
 

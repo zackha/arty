@@ -1,4 +1,5 @@
 import { admin, bad, meLite, mustUid } from "~~/server/lib/app";
+import { removeStoragePaths } from "~~/server/lib/storage";
 import { assertTicketAccess } from "~~/server/lib/ticket-access";
 
 export default defineEventHandler(async (event) => {
@@ -28,11 +29,7 @@ export default defineEventHandler(async (event) => {
   if (attErr) throw bad(400, attErr.message);
 
   const paths = (atts ?? []).map((x) => x.path).filter(Boolean);
-
-  if (paths.length) {
-    const { error: sErr } = await a.storage.from("ticket-attachments").remove(paths);
-    if (sErr) throw bad(400, sErr.message);
-  }
+  await removeStoragePaths(a.storage, "ticket-attachments", paths);
 
   // 4) Comment satırını sil
   // (DB'de ON DELETE CASCADE varsa ticket_comment_attachments satırları da gider)

@@ -1,4 +1,5 @@
 import { bad } from "~~/server/lib/app";
+import { addSignedStorageUrls } from "~~/server/lib/storage";
 
 export const EMPTY_TICKET_MAIL_RECIPIENTS: TicketMailRecipients = {
   to: [],
@@ -113,19 +114,5 @@ export async function assertTicketAccess(supa: any, orgId: string, userId: strin
 }
 
 export async function addSignedTicketAttachmentUrls<T extends { path?: string | null }>(supa: any, attachments: T[] = []): Promise<Array<T & { url: string | null }>> {
-  const paths = attachments.map((attachment) => attachment.path).filter((path): path is string => Boolean(path));
-
-  if (!paths.length) {
-    return attachments.map((attachment) => ({ ...attachment, url: null }));
-  }
-
-  const { data, error } = await supa.storage.from("ticket-attachments").createSignedUrls(paths, 60 * 60);
-  if (error) throw bad(400, error.message);
-
-  const urlByPath = new Map<string, string | null>(((data ?? []) as Array<{ path: string; signedUrl?: string | null }>).map((row) => [row.path, row.signedUrl ?? null] as const));
-
-  return attachments.map((attachment) => ({
-    ...attachment,
-    url: attachment.path ? (urlByPath.get(attachment.path) ?? null) : null,
-  }));
+  return addSignedStorageUrls(supa.storage, "ticket-attachments", attachments);
 }

@@ -1,4 +1,5 @@
 import { admin, bad, meLite, mustUid } from "~~/server/lib/app";
+import { removeStoragePaths } from "~~/server/lib/storage";
 import { assertTicketAccess } from "~~/server/lib/ticket-access";
 
 export default defineEventHandler(async (event) => {
@@ -21,11 +22,7 @@ export default defineEventHandler(async (event) => {
   if (taErr) throw bad(400, taErr.message);
 
   const ticketPaths = (tAtts ?? []).map((x) => x.path).filter(Boolean);
-
-  if (ticketPaths.length) {
-    const { error: sErr } = await a.storage.from("ticket-attachments").remove(ticketPaths);
-    if (sErr) throw bad(400, sErr.message);
-  }
+  await removeStoragePaths(a.storage, "ticket-attachments", ticketPaths);
 
   // 3) Ticket'a ait yorum dosyaları -> storage delete
   const { data: cAtts, error: caErr } = await a.from("ticket_comment_attachments").select("path").eq("org_id", me.org_id).eq("ticket_id", id);
@@ -33,11 +30,7 @@ export default defineEventHandler(async (event) => {
   if (caErr) throw bad(400, caErr.message);
 
   const commentPaths = (cAtts ?? []).map((x) => x.path).filter(Boolean);
-
-  if (commentPaths.length) {
-    const { error: sErr2 } = await a.storage.from("ticket-attachments").remove(commentPaths);
-    if (sErr2) throw bad(400, sErr2.message);
-  }
+  await removeStoragePaths(a.storage, "ticket-attachments", commentPaths);
 
   // 4) Ticket sil (yorumlar + comment dosyaları + events vs. DB'de otomatik siliniyor varsayımı)
   const { error: delErr } = await a.from("tickets").delete().eq("org_id", me.org_id).eq("id", id);

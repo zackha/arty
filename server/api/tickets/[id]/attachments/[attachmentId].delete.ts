@@ -1,4 +1,5 @@
 import { admin, bad, meLite, mustUid } from "~~/server/lib/app";
+import { removeStoragePaths } from "~~/server/lib/storage";
 import { assertTicketAccess } from "~~/server/lib/ticket-access";
 
 export default defineEventHandler(async (event) => {
@@ -21,8 +22,7 @@ export default defineEventHandler(async (event) => {
   if (!att) throw bad(404, "Attachment not found");
 
   // 2) delete file from storage
-  const { error: sErr } = await a.storage.from("ticket-attachments").remove([att.path]);
-  if (sErr) throw bad(400, sErr.message);
+  await removeStoragePaths(a.storage, "ticket-attachments", [att.path]);
 
   // 3) delete db row
   const { error: dErr } = await a.from("ticket_attachments").delete().eq("org_id", me.org_id).eq("ticket_id", ticketId).eq("id", attachmentId);

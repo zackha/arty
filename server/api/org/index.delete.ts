@@ -1,15 +1,5 @@
 import { admin, bad, mustManager } from "~~/server/lib/app";
-
-async function removeStoragePaths(storage: ReturnType<typeof admin>["storage"], bucket: string, paths: string[]) {
-  const uniquePaths = [...new Set(paths.filter(Boolean))];
-  if (!uniquePaths.length) return;
-
-  for (let index = 0; index < uniquePaths.length; index += 100) {
-    const chunk = uniquePaths.slice(index, index + 100);
-    const { error } = await storage.from(bucket).remove(chunk);
-    if (error) throw bad(400, error.message);
-  }
-}
+import { removeStoragePaths } from "~~/server/lib/storage";
 
 export default defineEventHandler(async (event) => {
   const me = await mustManager(event);

@@ -2,7 +2,7 @@ export const useTickets = () => {
   const tickets = useState<any[]>("tickets:list", () => []);
   const selectedId = useState<string | number | null>("tickets:selectedId", () => null);
   const detail = useState<any | null>("tickets:detail", () => null);
-  const supabase = useSupabaseClient();
+  const { prepareTicketAttachmentUploads, uploadPreparedTicketAttachments } = useFileStorage();
 
   const setSelectedId = (id: string | number | null) => (selectedId.value = id);
 
@@ -59,21 +59,9 @@ export const useTickets = () => {
     return res;
   };
 
-  const MAX_ATTACHMENT_SIZE = 1024 * 1024;
-  const safeName = (s: string) => s.replace(/[^\w.\-() ]+/g, "_");
-
   const uploadTicketAttachments = async (ticketId: string, files: File[]) => {
     if (!files.length) return [] as TicketAttachmentUpload[];
-    for (const f of files) if (f.size > MAX_ATTACHMENT_SIZE) throw new Error(`1MB üstü dosya: ${f.name}`);
-
-    const uploaded = await Promise.all(
-      files.map(async (f) => {
-        const path = `tickets/${ticketId}/${crypto.randomUUID()}-${safeName(f.name)}`;
-        const { error } = await supabase.storage.from("ticket-attachments").upload(path, f, { upsert: false, contentType: f.type || undefined });
-        if (error) throw new Error(error.message);
-        return { path, name: f.name, size: f.size, mime: f.type || undefined } satisfies TicketAttachmentUpload;
-      }),
-    );
+    const uploaded = await uploadPreparedTicketAttachments(prepareTicketAttachmentUploads(ticketId, files));
 
     if (uploaded.length) {
       await $fetch(`/api/tickets/${ticketId}/attachments`, {

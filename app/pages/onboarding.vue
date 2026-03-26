@@ -3,6 +3,7 @@
 const supabase = useSupabaseClient();
 const user = useSupabaseUser();
 const { updateMe, updateOrganization, updateOrgUser } = useWorkspace();
+const { uploadUserAvatar, uploadOrgLogo } = useFileStorage();
 
 /* ---------------- guard ---------------- */
 watchEffect(() => {
@@ -52,47 +53,52 @@ const hasInvalidInvite = computed(() => inviteRows.value.some((i) => !i.firstNam
 const canSubmit = computed(() => canStep1.value && canStep2.value && !hasInvalidInvite.value && !loading.value);
 
 /* ---------------- files ---------------- */
-const pickFile = (e: Event) => {
-  const input = e.target as HTMLInputElement;
-  const file = input.files?.[0] ?? null;
-  input.value = "";
-  return file;
+const replacePreview = (currentUrl: string, file: File | null) => {
+  if (currentUrl) URL.revokeObjectURL(currentUrl);
+  return file ? URL.createObjectURL(file) : "";
 };
 
-const setPreview = (file: File | null) => (file ? URL.createObjectURL(file) : "");
-
-const setOwnerAvatar = (e: Event) => {
-  me.avatarFile = pickFile(e);
-  me.avatarPreview = setPreview(me.avatarFile);
+const setOwnerAvatar = (file: File) => {
+  me.avatarFile = file;
+  me.avatarPreview = replacePreview(me.avatarPreview, file);
 };
 
-const setOrgLogo = (e: Event) => {
-  org.logoFile = pickFile(e);
-  org.logoPreview = setPreview(org.logoFile);
+const clearOwnerAvatar = () => {
+  me.avatarFile = null;
+  me.avatarPreview = replacePreview(me.avatarPreview, null);
 };
 
-const setInviteAvatar = (idx: number, e: Event) => {
+const setOrgLogo = (file: File) => {
+  org.logoFile = file;
+  org.logoPreview = replacePreview(org.logoPreview, file);
+};
+
+const clearOrgLogo = () => {
+  org.logoFile = null;
+  org.logoPreview = replacePreview(org.logoPreview, null);
+};
+
+const setInviteAvatar = (idx: number, file: File) => {
   const inv = invites.value[idx];
   if (!inv) return;
-  inv.avatarFile = pickFile(e);
-  inv.avatarPreview = setPreview(inv.avatarFile);
+  inv.avatarFile = file;
+  inv.avatarPreview = replacePreview(inv.avatarPreview, file);
 };
 
-const upload = async (bucket: "user-avatars" | "org-logos", path: string, file: File) => {
-  const { error } = await supabase.storage.from(bucket).upload(path, file, { upsert: true, contentType: file.type });
-  if (error) throw error;
-  return path;
+const clearInviteAvatar = (idx: number) => {
+  const inv = invites.value[idx];
+  if (!inv) return;
+  inv.avatarFile = null;
+  inv.avatarPreview = replacePreview(inv.avatarPreview, null);
 };
 
-const uploadUserAvatar = (orgId: string, userId: string, file: File) => {
-  const ext = file.name.split(".").pop()?.toLowerCase() || "png";
-  return upload("user-avatars", `${orgId}/${userId}/avatar-${Date.now()}.${ext}`, file);
-};
-
-const uploadOrgLogo = (orgId: string, file: File) => {
-  const ext = file.name.split(".").pop()?.toLowerCase() || "png";
-  return upload("org-logos", `${orgId}/logo.${ext}`, file);
-};
+onBeforeUnmount(() => {
+  if (me.avatarPreview) URL.revokeObjectURL(me.avatarPreview);
+  if (org.logoPreview) URL.revokeObjectURL(org.logoPreview);
+  for (const invite of invites.value) {
+    if (invite.avatarPreview) URL.revokeObjectURL(invite.avatarPreview);
+  }
+});
 
 /* ---------------- submit ---------------- */
 const submit = async () => {
@@ -180,41 +186,19 @@ const submit = async () => {
         <input v-model="me.lastName" placeholder="Soyad" class="w-full border border-black/20 px-3 py-2 outline-none" />
         <input v-model="me.description" placeholder="Açıklama" class="w-full border border-black/20 px-3 py-2 outline-none" />
 
-        <div class="flex items-center gap-2">
-          <input type="file" accept="image/*" class="w-full border border-black/20 px-3 py-2 outline-none" @change="setOwnerAvatar" />
-          <button
-            v-if="me.avatarFile"
-            type="button"
-            class="cursor-pointer border border-black/20 px-2 py-2 hover:bg-black/5"
-            @click="
-              me.avatarFile = null;
-              me.avatarPreview = '';
-            ">
-            Sil
-          </button>
-        </div>
-
-        <img v-if="me.avatarPreview" :src="me.avatarPreview" alt="Avatar" class="h-12 w-12 border border-black/10 object-cover" />
+        <AppImageUploadField
+          :preview-url="me.avatarPreview"
+          preview-alt="Avatar"
+          select-label="Avatar sec"
+          remove-label="Avatari kaldir"
+          @select="setOwnerAvatar"
+          @remove="clearOwnerAvatar" />
       </div>
 
       <div v-else-if="step === 2" class="space-y-2">
         <input v-model="org.name" placeholder="Organizasyon adı" class="w-full border border-black/20 px-3 py-2 outline-none" />
 
-        <div class="flex items-center gap-2">
-          <input type="file" accept="image/*" class="w-full border border-black/20 px-3 py-2 outline-none" @change="setOrgLogo" />
-          <button
-            v-if="org.logoFile"
-            type="button"
-            class="cursor-pointer border border-black/20 px-2 py-2 hover:bg-black/5"
-            @click="
-              org.logoFile = null;
-              org.logoPreview = '';
-            ">
-            Sil
-          </button>
-        </div>
-
-        <img v-if="org.logoPreview" :src="org.logoPreview" alt="Logo" class="h-12 w-12 border border-black/10 object-cover" />
+        <AppImageUploadField :preview-url="org.logoPreview" preview-alt="Logo" select-label="Logo sec" remove-label="Logoyu kaldir" @select="setOrgLogo" @remove="clearOrgLogo" />
       </div>
 
       <div v-else class="space-y-2">
@@ -235,21 +219,13 @@ const submit = async () => {
 
           <input v-model="invite.description" placeholder="Açıklama" class="w-full border border-black/20 px-3 py-2 outline-none" />
 
-          <div class="flex items-center gap-2">
-            <input type="file" accept="image/*" class="w-full border border-black/20 px-3 py-2 outline-none" @change="setInviteAvatar(i, $event)" />
-            <button
-              v-if="invite.avatarFile"
-              type="button"
-              class="cursor-pointer border border-black/20 px-2 py-2 hover:bg-black/5"
-              @click="
-                invite.avatarFile = null;
-                invite.avatarPreview = '';
-              ">
-              Sil
-            </button>
-          </div>
-
-          <img v-if="invite.avatarPreview" :src="invite.avatarPreview" alt="Avatar" class="h-10 w-10 border border-black/10 object-cover" />
+          <AppImageUploadField
+            :preview-url="invite.avatarPreview"
+            preview-alt="Avatar"
+            select-label="Avatar sec"
+            remove-label="Avatari kaldir"
+            @select="setInviteAvatar(i, $event)"
+            @remove="clearInviteAvatar(i)" />
         </div>
 
         <button type="button" class="cursor-pointer border border-black/20 px-2 py-1 hover:bg-black/5" @click="invites.push(newInvite())">Kullanıcı satırı ekle</button>

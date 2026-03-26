@@ -3,8 +3,8 @@
 import MarkdownIt from "markdown-it";
 import { toast } from "vue-sonner";
 
-const supabase = useSupabaseClient();
 const appVersion = useRuntimeConfig().public.version;
+const { getPublicUrl, uploadOrgLogo, removeFromBucket } = useFileStorage();
 
 const props = defineProps<{
   modelValue: boolean;
@@ -60,15 +60,12 @@ const orgSaving = ref(false);
 const orgDeleting = ref(false);
 const orgSaveQueued = ref(false);
 let orgNameDebounceTimer: ReturnType<typeof setTimeout> | null = null;
-const orgFileInput = ref<HTMLInputElement | null>(null);
 const orgSelectedFile = ref<File | null>(null);
 const orgPreviewUrl = ref("");
 const orgRemoveLogo = ref(false);
 const orgForm = reactive({ name: "", logoPath: "" });
 const initialOrgLogoPath = ref("");
 
-const MAX_SIZE = 5 * 1024 * 1024;
-const VALID_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 const markdown = new MarkdownIt({ breaks: true, linkify: true });
 const showError = (error: any) => toast.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");
 
@@ -154,23 +151,12 @@ const closeTeamModal = () => {
   createMemberIds.value = [];
 };
 
-const orgLogoUrl = computed(
-  () => orgPreviewUrl.value || (!orgRemoveLogo.value && orgForm.logoPath ? supabase.storage.from("org-logos").getPublicUrl(orgForm.logoPath).data.publicUrl : ""),
-);
-
-const chooseOrgLogo = () => orgFileInput.value?.click();
-
-const onOrgFileChange = (e: Event) => {
-  const target = e.target as HTMLInputElement;
-  const file = target.files?.[0];
-  if (!file) return;
-  if (!VALID_TYPES.includes(file.type) || file.size > MAX_SIZE) return;
-
+const orgLogoUrl = computed(() => orgPreviewUrl.value || (!orgRemoveLogo.value && orgForm.logoPath ? getPublicUrl("org-logos", orgForm.logoPath) : ""));
+const onOrgFileChange = (file: File) => {
   orgSelectedFile.value = file;
   orgRemoveLogo.value = false;
   orgPreviewUrl.value && URL.revokeObjectURL(orgPreviewUrl.value);
   orgPreviewUrl.value = URL.createObjectURL(file);
-  target.value = "";
 
   void saveOrganizationInfo();
 };
@@ -201,13 +187,7 @@ const saveOrganizationInfo = async () => {
     let newLogoPath = orgForm.logoPath;
 
     if (orgSelectedFile.value) {
-      const ext = orgSelectedFile.value.name.split(".").pop()?.toLowerCase() || "png";
-      newLogoPath = `${org.id}/logo-${Date.now()}.${ext}`;
-
-      await supabase.storage.from("org-logos").upload(newLogoPath, orgSelectedFile.value, {
-        upsert: true,
-        contentType: orgSelectedFile.value.type,
-      });
+      newLogoPath = await uploadOrgLogo(org.id, orgSelectedFile.value, true);
     }
 
     if (orgRemoveLogo.value) newLogoPath = "";
@@ -226,7 +206,7 @@ const saveOrganizationInfo = async () => {
     });
 
     if (oldLogoPath && oldLogoPath !== newLogoPath) {
-      await supabase.storage.from("org-logos").remove([oldLogoPath]);
+      await removeFromBucket("org-logos", [oldLogoPath]);
     }
 
     initialOrgLogoPath.value = newLogoPath;
@@ -494,43 +474,17 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
             </header>
 
             <div class="flex flex-col items-center gap-4 pt-2">
-              <div class="group relative mb-2">
-                <UAvatar :src="orgLogoUrl" :alt="orgForm.name || data.organization.name" size="3xl" class="size-30 shadow-xl" />
-                <input ref="orgFileInput" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="hidden" @change="onOrgFileChange" />
-                <div class="absolute right-0 bottom-0">
-                  <UPopover :content="{ side: 'bottom', align: 'start' }" :ui="{ content: 'rounded-xl ring-0 shadow-lg border border-black/10 bg-white p-1' }">
-                    <button type="button" class="inline-flex cursor-pointer rounded-full bg-white p-1.5 shadow-md">
-                      <UIcon name="i-akar-icons-pencil" class="size-3.5" />
-                    </button>
-
-                    <template #content="{ close }">
-                      <div class="flex min-w-40 flex-col">
-                        <button
-                          type="button"
-                          class="flex items-center gap-2 rounded-lg px-2.5 py-2 transition hover:bg-black/5"
-                          @click="
-                            chooseOrgLogo();
-                            close();
-                          ">
-                          <UIcon name="i-akar-icons-camera" class="size-3" />
-                          <span>Logo seç</span>
-                        </button>
-                        <button
-                          v-if="orgLogoUrl"
-                          type="button"
-                          class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-red-600 transition hover:bg-red-50"
-                          @click="
-                            markOrgLogoForRemoval();
-                            close();
-                          ">
-                          <UIcon name="i-akar-icons-trash-can" class="size-3" />
-                          <span>Logoyu kaldır</span>
-                        </button>
-                      </div>
-                    </template>
-                  </UPopover>
-                </div>
-              </div>
+              <AppImageUploadField
+                :preview-url="orgLogoUrl"
+                preview-alt="Logo"
+                select-label="Logo sec"
+                remove-label="Logoyu kaldir"
+                @select="onOrgFileChange"
+                @remove="markOrgLogoForRemoval">
+                <template #preview>
+                  <UAvatar :src="orgLogoUrl" :alt="orgForm.name || data.organization.name" size="3xl" class="size-30 shadow-xl" />
+                </template>
+              </AppImageUploadField>
 
               <label class="flex w-full flex-col gap-1 rounded-lg border border-black/15 p-2.5">
                 <span class="text-black/40">Organizasyon adı</span>

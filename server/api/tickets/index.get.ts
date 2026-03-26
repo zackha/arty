@@ -25,17 +25,10 @@ export default defineCachedEventHandler(
     const tickets = data ?? [];
     if (!tickets.length) return { tickets: [] };
 
-    const idSet = new Set<string>();
-    for (const t of tickets) {
-      if (t.created_by) idSet.add(t.created_by);
-      if (t.assigned_to) idSet.add(t.assigned_to);
-    }
-    const ids = [...idSet];
+    const ids = [...new Set(tickets.flatMap((t) => [t.created_by, t.assigned_to]).filter((x): x is string => !!x))];
 
     if (!ids.length) {
-      return {
-        tickets: tickets.map((t) => ({ ...t, created_by_user: null, assigned_to_user: null })),
-      };
+      return { tickets: tickets.map((t) => ({ ...t, created_by_user: null, assigned_to_user: null })) };
     }
 
     const { data: users, error: uErr } = await a.from("users").select(USER_SELECT).eq("org_id", me.org_id).in("auth_user_id", ids);

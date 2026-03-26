@@ -1,6 +1,5 @@
 <!-- app/components/AppSidebar.vue -->
 <script setup lang="ts">
-import { S } from "vue-router/dist/options-BErt5RTe.cjs";
 import { toast } from "vue-sonner";
 const { signOut } = useAuth();
 const rightPane = useState("right-pane", () => "tickets");

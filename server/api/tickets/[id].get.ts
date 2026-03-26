@@ -32,22 +32,21 @@ export default defineEventHandler(async (event) => {
 
   // --- collect all user ids we might need for UI (created_by, assigned_to, actor_id, payload.from/to)
   const ids = new Set<string>();
-  const isUuid = (value: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+  const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
+  const addId = (v: unknown) => typeof v === "string" && isUuid(v) && ids.add(v);
 
-  if (ticket.created_by) ids.add(ticket.created_by);
-  if (ticket.assigned_to) ids.add(ticket.assigned_to);
+  addId(ticket.created_by);
+  addId(ticket.assigned_to);
 
   for (const ev of events ?? []) {
-    if (ev.actor_id && isUuid(ev.actor_id)) ids.add(ev.actor_id);
-
+    addId(ev.actor_id);
     const p: any = ev.payload || {};
-    // common payload user fields
-    if (typeof p.from === "string" && isUuid(p.from)) ids.add(p.from);
-    if (typeof p.to === "string" && isUuid(p.to)) ids.add(p.to);
-    if (typeof p.actor_id === "string" && isUuid(p.actor_id)) ids.add(p.actor_id);
+    addId(p.from);
+    addId(p.to);
+    addId(p.actor_id);
   }
 
-  const idList = Array.from(ids).filter(Boolean);
+  const idList = [...ids];
 
   const { data: users, error: uErr } = await a
     .from("users")
@@ -83,16 +82,7 @@ export default defineEventHandler(async (event) => {
 
   const commentAttachments = Object.create(null) as Record<string, any[]>;
   for (const f of commentAttsWithUrls) {
-    (commentAttachments[f.comment_id] ||= []).push({
-      id: f.id,
-      path: f.path,
-      name: f.name,
-      size: f.size,
-      mime: f.mime,
-      created_at: f.created_at,
-      uploader_id: f.uploader_id,
-      url: f.url,
-    });
+    (commentAttachments[f.comment_id] ||= []).push(f);
   }
 
   if (uid !== ticket.created_by) {

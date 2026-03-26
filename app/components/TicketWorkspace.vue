@@ -1,33 +1,11 @@
 <script setup lang="ts">
 const { me } = useWorkspace();
 const { tickets, selectedId, detail, setSelectedId, useTicketsList, useTicketDetail } = useTickets();
-const route = useRoute();
-const router = useRouter();
 
 const ticketsList = useTicketsList();
-
-const routeTicketId = computed(() => {
-  const raw = route.query.ticket;
-  return raw ? String(Array.isArray(raw) ? raw[0] : raw) : null;
-});
-
-if (selectedId.value !== routeTicketId.value) {
-  setSelectedId(routeTicketId.value);
-}
-
 const { pending: ticketPending } = useTicketDetail();
 
-watch(routeTicketId, (id) => {
-  if (selectedId.value === id) return;
-  setSelectedId(id);
-});
-
-const selectTicket = (id: string | number) => {
-  const next = String(id);
-  if (selectedId.value !== next) setSelectedId(next);
-  if (routeTicketId.value === next) return;
-  router.replace({ query: { ...route.query, ticket: next } });
-};
+const selectTicket = (id: string | number) => setSelectedId(String(id));
 
 const ticketCreateOpen = useState<boolean>("ticket-create-open", () => false);
 const openTicketModal = () => (ticketCreateOpen.value = true);

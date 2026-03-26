@@ -26,7 +26,6 @@ const scrollToBottom = async () => {
 
 // -------------------- Threads --------------------
 const threads = ref<ChatThread[]>([]);
-const threadsLoading = ref(false);
 
 const activeId = ref("");
 const activeThread = computed(() => threads.value.find((t) => t.id === activeId.value) ?? null);
@@ -50,7 +49,6 @@ const hydrateThreadParticipants = async (items: ChatThread[]) => {
 };
 
 const fetchThreads = async () => {
-  threadsLoading.value = true;
   try {
     const data = await $fetch<ChatThread[]>("/api/chat/threads");
     const incoming = asArray<ChatThread>(data);
@@ -74,9 +72,7 @@ const fetchThreads = async () => {
       return merged;
     });
     await hydrateThreadParticipants(threads.value);
-  } finally {
-    threadsLoading.value = false;
-  }
+  } catch {}
 };
 
 // "soft refresh" debounce (edge cases: unknown thread, membership changed)

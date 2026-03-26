@@ -60,20 +60,13 @@ export default defineEventHandler(async (event) => {
   // events (sadece değişenlere yaz)
   const events: any[] = [];
 
-  if (b.priority !== undefined && b.priority !== old.priority) {
-    events.push({ type: "priority_changed", payload: { from: old.priority, to: b.priority } });
-  }
+  const priorityChanged = b.priority !== undefined && b.priority !== old.priority;
+  const statusChanged = b.status !== undefined && b.status !== old.status;
+  const assigneeChanged = b.assignedTo !== undefined && b.assignedTo !== old.assigned_to;
 
-  if (b.status !== undefined && b.status !== old.status) {
-    events.push({ type: "status_changed", payload: { from: old.status, to: b.status } });
-  }
-
-  if (b.assignedTo !== undefined && b.assignedTo !== old.assigned_to) {
-    events.push({
-      type: "assignee_changed",
-      payload: { from: old.assigned_to, to: b.assignedTo },
-    });
-  }
+  if (priorityChanged) events.push({ type: "priority_changed", payload: { from: old.priority, to: b.priority } });
+  if (statusChanged) events.push({ type: "status_changed", payload: { from: old.status, to: b.status } });
+  if (assigneeChanged) events.push({ type: "assignee_changed", payload: { from: old.assigned_to, to: b.assignedTo } });
 
   const updatedFields: any = {};
   if (b.title !== undefined && b.title !== old.title) updatedFields.title = { from: old.title, to: b.title };
@@ -95,10 +88,6 @@ export default defineEventHandler(async (event) => {
     );
   }
 
-  const priorityChanged = b.priority !== undefined && b.priority !== old.priority;
-  const statusChanged = b.status !== undefined && b.status !== old.status;
-  const assigneeChanged = b.assignedTo !== undefined && b.assignedTo !== old.assigned_to;
-
   const ticketPayload = {
     firstName: me.first_name,
     lastName: me.last_name,
@@ -114,56 +103,36 @@ export default defineEventHandler(async (event) => {
   };
 
   try {
-    if (statusChanged || priorityChanged) {
-      const creatorRecipients = await getUserAndSupervisorMailRecipients(a, me.org_id, old.created_by, uid);
-      const assigneeRecipients = old.assigned_to ? await getTicketMailRecipients(a, me.org_id, old.assigned_to, uid) : EMPTY_TICKET_MAIL_RECIPIENTS;
-
-      if (statusChanged) {
-        const recipients = mergeTicketMailRecipients(creatorRecipients, assigneeRecipients);
-
-        if (hasTicketMailRecipients(recipients)) {
-          await sendTicketStatusUpdatedEmail({
-            ...ticketPayload,
-            ...recipients,
-            statusFrom: old.status,
-            statusTo: b.status!,
-          });
-        }
-      }
-
-      if (priorityChanged) {
-        const recipients = mergeTicketMailRecipients(creatorRecipients, assigneeRecipients);
-
-        if (hasTicketMailRecipients(recipients)) {
-          await sendTicketPriorityUpdatedEmail({
-            ...ticketPayload,
-            ...recipients,
-            priorityFrom: old.priority,
-            priorityTo: b.priority!,
-          });
-        }
-      }
-    }
-
-    if (assigneeChanged) {
+    if (statusChanged || priorityChanged || assigneeChanged) {
       const creatorRecipients = await getUserAndSupervisorMailRecipients(a, me.org_id, old.created_by, uid);
       const oldAssigneeRecipients = old.assigned_to ? await getTicketMailRecipients(a, me.org_id, old.assigned_to, uid) : EMPTY_TICKET_MAIL_RECIPIENTS;
-      const newAssigneeId = b.assignedTo ?? old.assigned_to;
-      const newAssigneeRecipients = newAssigneeId ? await getTicketMailRecipients(a, me.org_id, newAssigneeId, uid) : EMPTY_TICKET_MAIL_RECIPIENTS;
-      const recipients = mergeTicketMailRecipients(creatorRecipients, oldAssigneeRecipients, newAssigneeRecipients);
 
-      if (hasTicketMailRecipients(recipients)) {
-        const [assigneeFromName, assigneeToName] = await Promise.all([
-          old.assigned_to ? getUserDisplayName(a, me.org_id, old.assigned_to) : Promise.resolve(null),
-          newAssigneeId ? getUserDisplayName(a, me.org_id, newAssigneeId) : Promise.resolve(null),
-        ]);
+      if (statusChanged || priorityChanged) {
+        const recipients = mergeTicketMailRecipients(creatorRecipients, oldAssigneeRecipients);
 
-        await sendTicketAssigneeUpdatedEmail({
-          ...ticketPayload,
-          ...recipients,
-          assigneeFromName,
-          assigneeToName,
-        });
+        if (hasTicketMailRecipients(recipients)) {
+          if (statusChanged) {
+            await sendTicketStatusUpdatedEmail({ ...ticketPayload, ...recipients, statusFrom: old.status, statusTo: b.status! });
+          }
+          if (priorityChanged) {
+            await sendTicketPriorityUpdatedEmail({ ...ticketPayload, ...recipients, priorityFrom: old.priority, priorityTo: b.priority! });
+          }
+        }
+      }
+
+      if (assigneeChanged) {
+        const newAssigneeId = b.assignedTo ?? old.assigned_to;
+        const newAssigneeRecipients = newAssigneeId ? await getTicketMailRecipients(a, me.org_id, newAssigneeId, uid) : EMPTY_TICKET_MAIL_RECIPIENTS;
+        const recipients = mergeTicketMailRecipients(creatorRecipients, oldAssigneeRecipients, newAssigneeRecipients);
+
+        if (hasTicketMailRecipients(recipients)) {
+          const [assigneeFromName, assigneeToName] = await Promise.all([
+            old.assigned_to ? getUserDisplayName(a, me.org_id, old.assigned_to) : Promise.resolve(null),
+            newAssigneeId ? getUserDisplayName(a, me.org_id, newAssigneeId) : Promise.resolve(null),
+          ]);
+
+          await sendTicketAssigneeUpdatedEmail({ ...ticketPayload, ...recipients, assigneeFromName, assigneeToName });
+        }
       }
     }
   } catch (e) {

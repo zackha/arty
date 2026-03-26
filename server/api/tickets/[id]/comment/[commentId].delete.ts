@@ -40,20 +40,13 @@ export default defineEventHandler(async (event) => {
 
   if (delErr) throw bad(400, delErr.message);
 
-  // 5) Timeline'dan tamamen kaybolsun: comment event'ini de sil
-  const { error: evDelErr1 } = await a.from("ticket_events").delete().eq("org_id", me.org_id).eq("ticket_id", ticketId).eq("type", "comment").eq("payload->>commentId", commentId);
+  // 5-6) Timeline event'lerini sil (comment + comment_updated)
+  const [{ error: evDelErr1 }, { error: evDelErr2 }] = await Promise.all([
+    a.from("ticket_events").delete().eq("org_id", me.org_id).eq("ticket_id", ticketId).eq("type", "comment").eq("payload->>commentId", commentId),
+    a.from("ticket_events").delete().eq("org_id", me.org_id).eq("ticket_id", ticketId).eq("type", "comment_updated").eq("payload->>commentId", commentId),
+  ]);
 
   if (evDelErr1) throw bad(400, evDelErr1.message);
-
-  // 6) Bu comment'e ait comment_updated event'lerini de sil (temiz kalsın)
-  const { error: evDelErr2 } = await a
-    .from("ticket_events")
-    .delete()
-    .eq("org_id", me.org_id)
-    .eq("ticket_id", ticketId)
-    .eq("type", "comment_updated")
-    .eq("payload->>commentId", commentId);
-
   if (evDelErr2) throw bad(400, evDelErr2.message);
 
   // 7) Ticket updated_at dokun

@@ -20,12 +20,6 @@ watch(
 const id = computed(() => String(ticket.value?.id ?? ""));
 const url = computed(() => `/api/tickets/${id.value}`);
 
-const P: Record<string, string> = { low: "Düşük", medium: "Normal", high: "Yüksek", urgent: "Acil" };
-const S: Record<string, string> = { open: "Açık", in_progress: "İşleniyor", resolved: "Tamamlandı", closed: "Kapandı" };
-
-const labelPriority = (v: string) => P[v] ?? v;
-const labelStatus = (v: string) => S[v] ?? v;
-
 const editTitle = ref("");
 const isTitleFocused = ref(false);
 const editDescription = ref("");
@@ -134,37 +128,13 @@ const pushFiles = (list: Ref<File[]>, e: Event) => {
   input.value = "";
 };
 
-const removeAt = <T,>(list: Ref<T[]>, idx: number) => list.value.splice(idx, 1);
-const clearList = <T,>(list: Ref<T[]>) => (list.value = [] as T[]);
-
 const commentFiles = ref<File[]>([]);
 const commentUploading = ref(false);
 const newFiles = ref<File[]>([]);
 const uploading = ref(false);
 
-const onCommentFiles = (e: Event) => {
-  pushFiles(commentFiles, e);
-};
-
-const removeSelectedCommentFile = (idx: number) => {
-  removeAt(commentFiles, idx);
-};
-
-const clearCommentSelection = () => {
-  clearList(commentFiles);
-};
-
-const onNewFiles = (e: Event) => {
-  pushFiles(newFiles, e);
-};
-
-const removeSelectedFile = (idx: number) => {
-  removeAt(newFiles, idx);
-};
-
-const clearSelected = () => {
-  clearList(newFiles);
-};
+const onCommentFiles = (e: Event) => pushFiles(commentFiles, e);
+const onNewFiles = (e: Event) => pushFiles(newFiles, e);
 
 const commentKeyMap = ref<Record<string, string>>({});
 
@@ -225,7 +195,7 @@ const addComment = async () => {
     }
 
     comment.value = "";
-    clearCommentSelection();
+    commentFiles.value = [];
 
     // 1) önce comment oluştur
     const res = await $fetch<{ ok: boolean; commentId: string }>(`${url.value}/comment`, {
@@ -322,7 +292,7 @@ const addAttachments = async () => {
       });
     }
 
-    clearSelected();
+    newFiles.value = [];
 
     await Promise.all(
       files.map(async (f, i) => {
@@ -807,7 +777,7 @@ const deleteTicket = () => {
                           </span>
                           <button
                             type="button"
-                            @click.stop.prevent="removeSelectedCommentFile(i)"
+                            @click.stop.prevent="commentFiles.splice(i, 1)"
                             class="flex size-3.5 cursor-pointer items-center justify-center rounded-full bg-black/10 transition hover:bg-black/15">
                             <UIcon class="size-2.5 text-black/40" name="i-akar-icons-x-small" />
                           </button>
@@ -845,14 +815,14 @@ const deleteTicket = () => {
               <h2 class="font-semibold">Durum</h2>
               <dd>
                 <select v-model="statusModel" class="bg-black/10 outline-none">
-                  <option v-for="[value] in Object.entries(S)" :key="value" :value="value">{{ labelStatus(value) }}</option>
+                  <option v-for="(meta, key) in STATUS_META" v-show="key !== 'all'" :key="key" :value="key">{{ meta.label }}</option>
                 </select>
               </dd>
 
               <h2 class="font-semibold">Öncelik</h2>
               <dd>
                 <select v-model="priorityModel" class="bg-black/10 outline-none">
-                  <option v-for="[value] in Object.entries(P)" :key="value" :value="value">{{ labelPriority(value) }}</option>
+                  <option v-for="(meta, key) in PRIORITY_META" :key="key" :value="key">{{ meta.label }}</option>
                 </select>
               </dd>
             </dl>
@@ -897,13 +867,13 @@ const deleteTicket = () => {
                   </div>
                   <button
                     type="button"
-                    @click.stop.prevent="removeSelectedFile(i)"
+                    @click.stop.prevent="newFiles.splice(i, 1)"
                     class="flex size-3.5 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/10 transition hover:bg-black/15">
                     <UIcon class="size-2.5 text-black/40" name="i-akar-icons-x-small" />
                   </button>
                 </div>
                 <div class="mt-2 flex w-full justify-end gap-2">
-                  <button class="underline" @click="clearSelected">Temizle</button>
+                  <button class="underline" @click="newFiles = []">Temizle</button>
                   <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" :disabled="uploading || newFiles.some((f) => f.size > 1048576)" @click="addAttachments">
                     {{ uploading ? "Yükleniyor..." : "Yükle" }}
                   </button>

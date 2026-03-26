@@ -28,17 +28,17 @@ export default defineEventHandler(async (event) => {
   const { data: commentAttachments, error: commentAttachmentsErr } = await a.from("ticket_comment_attachments").select("path").eq("org_id", me.org_id);
   if (commentAttachmentsErr) throw bad(400, commentAttachmentsErr.message);
 
-  await removeStoragePaths(a.storage, "org-logos", organization.logo_path ? [organization.logo_path] : []);
-
-  await removeStoragePaths(
-    a.storage,
-    "user-avatars",
-    (users ?? []).map((user) => user.avatar_path).filter((path): path is string => Boolean(path)),
-  );
-
-  await removeStoragePaths(a.storage, "ticket-attachments", [
-    ...(ticketAttachments ?? []).map((attachment) => attachment.path).filter((path): path is string => Boolean(path)),
-    ...(commentAttachments ?? []).map((attachment) => attachment.path).filter((path): path is string => Boolean(path)),
+  await Promise.all([
+    removeStoragePaths(a.storage, "org-logos", organization.logo_path ? [organization.logo_path] : []),
+    removeStoragePaths(
+      a.storage,
+      "user-avatars",
+      (users ?? []).map((user) => user.avatar_path).filter((path): path is string => Boolean(path)),
+    ),
+    removeStoragePaths(a.storage, "ticket-attachments", [
+      ...(ticketAttachments ?? []).map((attachment) => attachment.path).filter((path): path is string => Boolean(path)),
+      ...(commentAttachments ?? []).map((attachment) => attachment.path).filter((path): path is string => Boolean(path)),
+    ]),
   ]);
 
   const { error: deleteOrgErr } = await a.from("organizations").delete().eq("id", me.org_id);

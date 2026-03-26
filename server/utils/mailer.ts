@@ -7,40 +7,39 @@ const resend = new Resend(process.env.RESEND_API_KEY!);
 const STATUS_LABEL_TR: Record<string, string> = { open: "Açık", in_progress: "İşleniyor", resolved: "Tamamlandı", closed: "Kapandı" };
 const PRIORITY_LABEL_TR: Record<string, string> = { low: "Düşük", medium: "Normal", high: "Yüksek", urgent: "Acil" };
 const MAIL_FROM = `Skarp <${process.env.MAIL_FROM!}>`;
+const BASE_FONT = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
+const BODY_STYLE = `${BASE_FONT}font-size:12px;line-height:1.5;color:#111;-webkit-text-size-adjust:100%;`;
+const HEADER_STYLE = `${BASE_FONT}font-size:12px;line-height:1.5;color:#111;`;
+const footerHtml = () => `<div style="margin-top:12px;font-size:12px;line-height:1.5;color:#666;">
+        —<br>
+        Bu bildirimi, talep size veya sorumlusu olduğunuz bir takıma yönlendirildiği için alıyorsunuz.
+      </div>`;
 
-export const sendTicketAssignedEmail = (event: H3Event, payload: TicketMailPayload) => {
-  const ticketUrl = `${process.env.APP_URL}/?ticket=${payload.ticket.id}`;
-  const fullName = `${payload.firstName} ${payload.lastName}`;
-  const description = (payload.ticket.description ?? "").replace(/^\s+/, "");
-
-  const avatarUrl = payload.avatarPath ? serverSupabaseServiceRole(event).storage.from("user-avatars").getPublicUrl(payload.avatarPath).data.publicUrl : null;
-
-  const baseFont = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
-
-  const headerStyle = `${baseFont}font-size:12px;line-height:1.5;color:#111;`;
-  const bodyStyle = `${baseFont}font-size:12px;line-height:1.5;color:#111;-webkit-text-size-adjust:100%;`;
-
-  const linkStyle = "color:#0969da;text-decoration:none;";
-
-  const assignmentHeaderHtml = avatarUrl
-    ? `<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;${headerStyle}">
+const headerHtml = (avatarUrl: string | null, fullName: string, action: string, number: number) =>
+  avatarUrl
+    ? `<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;${HEADER_STYLE}">
         <tr>
-          <td valign="middle" style="${headerStyle}">
+          <td valign="middle" style="${HEADER_STYLE}">
             <img src="${avatarUrl}" width="20" height="20" alt="" style="display:block;border-radius:50%;border:0;" />
           </td>
           <td width="6"></td>
-          <td valign="middle" style="${headerStyle}">
+          <td valign="middle" style="${HEADER_STYLE}">
             <strong style="font-weight:600;">${fullName}</strong>
-            bir talep oluşturdu
-            <a href="${ticketUrl}" style="${linkStyle}">(ticket#${payload.ticket.number})</a>
+            ${action}
+            (ticket#${number})
           </td>
         </tr>
       </table>`
-    : `<div style="${headerStyle}">
+    : `<div style="${HEADER_STYLE}">
         <strong style="font-weight:600;">${fullName}</strong>
-        bir talep oluşturdu
-        <a href="${ticketUrl}" style="${linkStyle}">(ticket#${payload.ticket.number})</a>
+        ${action}
+        (ticket#${number})
       </div>`;
+
+export const sendTicketAssignedEmail = (event: H3Event, payload: TicketMailPayload) => {
+  const fullName = `${payload.firstName} ${payload.lastName}`;
+  const description = (payload.ticket.description ?? "").replace(/^\s+/, "");
+  const avatarUrl = payload.avatarPath ? serverSupabaseServiceRole(event).storage.from("user-avatars").getPublicUrl(payload.avatarPath).data.publicUrl : null;
 
   return resend.emails.send({
     from: MAIL_FROM,
@@ -48,53 +47,18 @@ export const sendTicketAssignedEmail = (event: H3Event, payload: TicketMailPaylo
     cc: payload.cc,
     bcc: payload.bcc,
     subject: `${payload.ticket.title} #${payload.ticket.number}`,
-    html: `<div style="${bodyStyle}">
-      ${assignmentHeaderHtml}
-
+    html: `<div style="${BODY_STYLE}">
+      ${headerHtml(avatarUrl, fullName, "bir talep oluşturdu", payload.ticket.number)}
       <div style="margin-top:12px;white-space:pre-line;word-break:break-word;">${description}</div>
-
-      <div style="margin-top:12px;font-size:12px;line-height:1.5;color:#666;">
-        —<br>
-        Bu e-postayı <a href="${ticketUrl}" style="${linkStyle}">Raysdesk</a> üzerinden görüntüleyebilirsiniz.<br>
-        Bu bildirimi, talep size veya sorumlusu olduğunuz bir takıma yönlendirildiği için alıyorsunuz.
-      </div>
+      ${footerHtml()}
     </div>`,
   });
 };
 
 export const sendTicketCommentEmail = (event: H3Event, payload: TicketCommentMailPayload) => {
-  const ticketUrl = `${process.env.APP_URL}/?ticket=${payload.ticket.id}`;
   const fullName = `${payload.firstName} ${payload.lastName}`;
   const comment = payload.comment.replace(/^\s+/, "");
-
   const avatarUrl = payload.avatarPath ? serverSupabaseServiceRole(event).storage.from("user-avatars").getPublicUrl(payload.avatarPath).data.publicUrl : null;
-
-  const baseFont = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
-
-  const headerStyle = `${baseFont}font-size:12px;line-height:1.5;color:#111;`;
-  const bodyStyle = `${baseFont}font-size:12px;line-height:1.5;color:#111;-webkit-text-size-adjust:100%;`;
-
-  const linkStyle = "color:#0969da;text-decoration:none;";
-
-  const commentHeaderHtml = avatarUrl
-    ? `<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;${headerStyle}">
-        <tr>
-          <td valign="middle" style="${headerStyle}">
-            <img src="${avatarUrl}" width="20" height="20" alt="" style="display:block;border-radius:50%;border:0;" />
-          </td>
-          <td width="6"></td>
-          <td valign="middle" style="${headerStyle}">
-            <strong style="font-weight:600;">${fullName}</strong>
-            bu talebe yorum yaptı
-            <a href="${ticketUrl}" style="${linkStyle}">(ticket#${payload.ticket.number})</a>
-          </td>
-        </tr>
-      </table>`
-    : `<div style="${headerStyle}">
-        <strong style="font-weight:600;">${fullName}</strong>
-        bu talebe yorum yaptı
-        <a href="${ticketUrl}" style="${linkStyle}">(ticket#${payload.ticket.number})</a>
-      </div>`;
 
   return resend.emails.send({
     from: MAIL_FROM,
@@ -102,74 +66,43 @@ export const sendTicketCommentEmail = (event: H3Event, payload: TicketCommentMai
     cc: payload.cc,
     bcc: payload.bcc,
     subject: `Re: ${payload.ticket.title} #${payload.ticket.number}`,
-    html: `<div style="${bodyStyle}">
-      ${commentHeaderHtml}
-
+    html: `<div style="${BODY_STYLE}">
+      ${headerHtml(avatarUrl, fullName, "bu talebe yorum yaptı", payload.ticket.number)}
       <div style="margin-top:12px;white-space:pre-line;word-break:break-word;">${comment}</div>
-
-      <div style="margin-top:12px;font-size:12px;line-height:1.5;color:#666;">
-        —<br>
-        Bu e-postayı <a href="${ticketUrl}" style="${linkStyle}">Raysdesk</a> üzerinden görüntüleyebilirsiniz.<br>
-        Bu bildirimi, talep size veya sorumlusu olduğunuz bir takıma yönlendirildiği için alıyorsunuz.
-      </div>
+      ${footerHtml()}
     </div>`,
   });
 };
 
 export const sendTicketStatusUpdatedEmail = (payload: TicketStatusUpdatedMailPayload) => {
-  const ticketUrl = `${process.env.APP_URL}/?ticket=${payload.ticket.id}`;
-  const statusToLabel = STATUS_LABEL_TR[payload.statusTo] ?? payload.statusTo;
-  const baseFont = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
-  const bodyStyle = `${baseFont}font-size:12px;line-height:1.5;color:#111;-webkit-text-size-adjust:100%;`;
-  const linkStyle = "color:#0969da;text-decoration:none;";
   return resend.emails.send({
     from: MAIL_FROM,
     to: payload.to,
     cc: payload.cc,
     bcc: payload.bcc,
     subject: `Re: ${payload.ticket.title} #${payload.ticket.number}`,
-    html: `<div style="${bodyStyle}">
-      <a href="${ticketUrl}" style="${linkStyle}">(ticket#${payload.ticket.number})</a> Talep durumu <strong>${statusToLabel}</strong> olarak güncellendi.
-
-      <div style="margin-top:12px;font-size:12px;line-height:1.5;color:#666;">
-        —<br>
-        Bu e-postayı <a href="${ticketUrl}" style="${linkStyle}">Raysdesk</a> üzerinden görüntüleyebilirsiniz.<br>
-        Bu bildirimi, talep size veya sorumlusu olduğunuz bir takıma yönlendirildiği için alıyorsunuz.
-      </div>
+    html: `<div style="${BODY_STYLE}">
+      (ticket#${payload.ticket.number}) Talep durumu <strong>${STATUS_LABEL_TR[payload.statusTo] ?? payload.statusTo}</strong> olarak güncellendi.
+      ${footerHtml()}
     </div>`,
   });
 };
 
 export const sendTicketPriorityUpdatedEmail = (payload: TicketPriorityUpdatedMailPayload) => {
-  const ticketUrl = `${process.env.APP_URL}/?ticket=${payload.ticket.id}`;
-  const priorityToLabel = PRIORITY_LABEL_TR[payload.priorityTo] ?? payload.priorityTo;
-  const baseFont = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
-  const bodyStyle = `${baseFont}font-size:12px;line-height:1.5;color:#111;-webkit-text-size-adjust:100%;`;
-  const linkStyle = "color:#0969da;text-decoration:none;";
-
   return resend.emails.send({
     from: MAIL_FROM,
     to: payload.to,
     cc: payload.cc,
     bcc: payload.bcc,
     subject: `Re: ${payload.ticket.title} #${payload.ticket.number}`,
-    html: `<div style="${bodyStyle}">
-      <a href="${ticketUrl}" style="${linkStyle}">(ticket#${payload.ticket.number})</a> Talep önceliği <strong>${priorityToLabel}</strong> olarak güncellendi.
-
-      <div style="margin-top:12px;font-size:12px;line-height:1.5;color:#666;">
-        —<br>
-        Bu e-postayı <a href="${ticketUrl}" style="${linkStyle}">Raysdesk</a> üzerinden görüntüleyebilirsiniz.<br>
-        Bu bildirimi, talep size veya sorumlusu olduğunuz bir takıma yönlendirildiği için alıyorsunuz.
-      </div>
+    html: `<div style="${BODY_STYLE}">
+      (ticket#${payload.ticket.number}) Talep önceliği <strong>${PRIORITY_LABEL_TR[payload.priorityTo] ?? payload.priorityTo}</strong> olarak güncellendi.
+      ${footerHtml()}
     </div>`,
   });
 };
 
 export const sendTicketAssigneeUpdatedEmail = (payload: TicketAssigneeUpdatedMailPayload) => {
-  const ticketUrl = `${process.env.APP_URL}/?ticket=${payload.ticket.id}`;
-  const baseFont = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
-  const bodyStyle = `${baseFont}font-size:12px;line-height:1.5;color:#111;-webkit-text-size-adjust:100%;`;
-  const linkStyle = "color:#0969da;text-decoration:none;";
   const assigneeFrom = payload.assigneeFromName ? `<strong>${payload.assigneeFromName}</strong>` : "atanmamış bir kullanıcı";
   const assigneeTo = payload.assigneeToName ? `<strong>${payload.assigneeToName}</strong>` : "başka bir kullanıcı";
 
@@ -179,14 +112,9 @@ export const sendTicketAssigneeUpdatedEmail = (payload: TicketAssigneeUpdatedMai
     cc: payload.cc,
     bcc: payload.bcc,
     subject: `Re: ${payload.ticket.title} #${payload.ticket.number}`,
-    html: `<div style="${bodyStyle}">
-      <a href="${ticketUrl}" style="${linkStyle}">(ticket#${payload.ticket.number})</a> Talep sorumlusu ${assigneeFrom} kullanıcısından ${assigneeTo} kullanıcısına güncellendi.
-
-      <div style="margin-top:12px;font-size:12px;line-height:1.5;color:#666;">
-        —<br>
-        Bu e-postayı <a href="${ticketUrl}" style="${linkStyle}">Raysdesk</a> üzerinden görüntüleyebilirsiniz.<br>
-        Bu bildirimi, talep size veya sorumlusu olduğunuz bir takıma yönlendirildiği için alıyorsunuz.
-      </div>
+    html: `<div style="${BODY_STYLE}">
+      (ticket#${payload.ticket.number}) Talep sorumlusu ${assigneeFrom} kullanıcısından ${assigneeTo} kullanıcısına güncellendi.
+      ${footerHtml()}
     </div>`,
   });
 };

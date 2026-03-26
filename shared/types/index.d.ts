@@ -79,19 +79,12 @@ export type UpdateTeamInput = {
   name: string;
 };
 
-export type TeamAssignmentRelation = "member" | "supervisor";
-
 export type AddTeamMemberInput = {
   userId: string;
 };
 
 export type AddTeamSupervisorInput = {
   userId: string;
-};
-
-export type AddTeamAssignmentInput = {
-  userId: string;
-  relation: TeamAssignmentRelation;
 };
 
 export type GitHubRelease = {
@@ -211,8 +204,6 @@ export type ChatMessage = {
   created_at: string;
   pending?: boolean;
 };
-
-export type ChatOrgUser = ChatPerson;
 
 export type ChatParticipant = ChatPerson;
 

@@ -66,8 +66,6 @@ const submitDraft = () => {
         <TransitionGroup name="note-list" tag="div">
           <div v-for="note in notes" :key="note.key || note.id" class="mb-4 inline-block w-full break-inside-avoid align-top">
             <div class="note-card rounded-lg border border-black/10 p-4 shadow" :style="{ backgroundColor: note.color }">
-              <!--<NuxtTime locale="tr-TR" :datetime="note.updated_at" relative />-->
-
               <UTextarea
                 :model-value="note.body"
                 autoresize
@@ -78,25 +76,37 @@ const submitDraft = () => {
                 @update:model-value="updateNote(note, String($event ?? ''))"
                 @blur="flushNote(note)" />
 
-              <div class="note-actions mt-2 flex items-center justify-end gap-2" :class="{ 'is-active': !!notePaletteOpen[note.id] }">
-                <UPopover v-model:open="notePaletteOpen[note.id]" mode="hover" :ui="{ content: 'rounded-full -ml-4 ring-0' }" :content="{ align: 'start', side: 'bottom' }">
-                  <SfIcon name="paintpalette" weight="medium" class="mt-0.5 size-5.5 cursor-pointer text-black/40" />
-                  <template #content>
-                    <div class="flex flex-wrap gap-1 px-2 py-2">
-                      <button
-                        v-for="color in noteColors"
-                        :key="`${note.id}-${color}`"
-                        type="button"
-                        class="size-5 cursor-pointer rounded-full border border-black/10 transition hover:opacity-50"
-                        :style="{ backgroundColor: color }"
-                        @click="setNoteColor(note, color)" />
-                    </div>
-                  </template>
-                </UPopover>
+              <div class="note-actions mt-2 flex items-center justify-between select-none" :class="{ 'is-active': !!notePaletteOpen[note.id] }">
+                <NuxtTime
+                  locale="tr-TR"
+                  :datetime="note.updated_at"
+                  relative
+                  class="text-black/40 transition-opacity duration-200"
+                  :class="Date.now() - new Date(note.updated_at).getTime() < 5000 ? 'opacity-0' : 'opacity-100'" />
+                <div class="flex gap-2">
+                  <UPopover arrow v-model:open="notePaletteOpen[note.id]" :ui="{ content: 'rounded-full ring-0', arrow: 'stroke-0' }" :content="{ side: 'bottom', sideOffset: 0 }">
+                    <SfIcon
+                      name="paintpalette"
+                      weight="medium"
+                      class="size-5.5 cursor-pointer transition hover:text-black"
+                      :class="{ 'text-black': notePaletteOpen[note.id], 'text-black/40': !notePaletteOpen[note.id] }" />
+                    <template #content>
+                      <div class="flex flex-wrap gap-1 px-2 py-2">
+                        <button
+                          v-for="color in noteColors"
+                          :key="`${note.id}-${color}`"
+                          type="button"
+                          class="size-5 cursor-pointer rounded-full border border-black/10 transition hover:opacity-50"
+                          :style="{ backgroundColor: color }"
+                          @click="setNoteColor(note, color)" />
+                      </div>
+                    </template>
+                  </UPopover>
 
-                <button type="button" class="inline-flex cursor-pointer text-sm text-black/40 transition hover:text-black" @click="removeNote(note.id)">
-                  <SfIcon name="trash" weight="medium" class="size-5" />
-                </button>
+                  <button type="button" class="inline-flex cursor-pointer text-sm text-black/40 transition hover:text-black" @click="removeNote(note.id)">
+                    <SfIcon name="trash" weight="medium" class="size-5" />
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -134,6 +144,10 @@ const submitDraft = () => {
   will-change: opacity, transform, filter;
 }
 
+.note-list-move {
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .note-list-enter-active {
   transition:
     opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -142,6 +156,8 @@ const submitDraft = () => {
 }
 
 .note-list-leave-active {
+  position: absolute;
+  pointer-events: none;
   transition:
     opacity 180ms ease,
     transform 180ms ease,

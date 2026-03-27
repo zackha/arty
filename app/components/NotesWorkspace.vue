@@ -72,7 +72,7 @@ const submitDraft = () => {
                 :model-value="note.body"
                 autoresize
                 variant="none"
-                rows="1"
+                :rows="1"
                 placeholder="Not yaz..."
                 :ui="{ root: 'w-full resize-none', base: 'p-0 placeholder:text-black/50 font-medium rounded-none' }"
                 @update:model-value="updateNote(note, String($event ?? ''))"

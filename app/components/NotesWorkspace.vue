@@ -3,11 +3,13 @@ useSeoMeta({ title: "Notlar" });
 
 const { notes, creating, pending, createNote, saveNote, updateNote, flushNote, removeNote } = useNotes();
 
-const noteColors = ["#FEF3C7", "#FCE7F3", "#DBEAFE", "#DCFCE7", "#FDE68A", "#E9D5FF", "#FED7AA", "#CCFBF1"];
-const pickRandomColor = () => noteColors[Math.floor(Math.random() * noteColors.length)] || "#FEF3C7";
+const noteColors = ["#d6d6d8", "#fed5d7", "#fdd4e3", "#ffe3cd", "#c3f0de", "#c6eff9", "#c8dafb", "#e2d8fd"];
+const pickRandomColor = () => noteColors[Math.floor(Math.random() * noteColors.length)] || "#d6d6d8";
 
 const draft = ref("");
 const draftColor = ref(pickRandomColor());
+const draftPaletteOpen = ref(false);
+const notePaletteOpen = reactive<Record<string, boolean>>({});
 
 const submitDraft = () => {
   const body = draft.value.trim();
@@ -19,75 +21,112 @@ const submitDraft = () => {
 </script>
 
 <template>
-  <div class="flex h-full w-full flex-col">
-    <div class="border-b border-black/10 px-4 py-3">
-      <p class="font-medium">Notes</p>
-    </div>
-
+  <div class="flex h-full min-h-0 w-full flex-col">
     <div v-if="pending && !notes?.length" class="p-4 text-sm text-black/50">Yukleniyor...</div>
 
-    <div v-else class="columns-2 gap-3 overflow-auto p-3 md:columns-3 lg:columns-4 xl:columns-6 2xl:columns-8">
-      <div class="mb-3 inline-block w-full break-inside-avoid align-top">
-        <div class="rounded-md p-2.5" :style="{ backgroundColor: draftColor }">
-          <UTextarea v-model="draft" autoresize variant="none" :rows="4" :maxrows="16" placeholder="Not yaz..." :ui="{ base: 'min-h-20 w-full resize-none text-sm' }" />
+    <div v-else class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-4">
+      <div class="columns-2 gap-4 md:columns-3 lg:columns-4 xl:columns-5 2xl:columns-6">
+        <div class="mb-4 inline-block w-full break-inside-avoid align-top">
+          <div class="note-card rounded-lg border border-black/10 p-4 shadow" :style="{ backgroundColor: draftColor }">
+            <UTextarea
+              v-model="draft"
+              autoresize
+              variant="none"
+              :rows="13"
+              placeholder="Not yaz..."
+              :ui="{ root: 'min-h-20 w-full resize-none', base: 'p-0 placeholder:text-black/50 font-medium rounded-none' }" />
 
-          <div class="mt-2 flex flex-wrap gap-1">
-            <button
-              v-for="color in noteColors"
-              :key="`draft-${color}`"
-              type="button"
-              class="size-4 cursor-pointer rounded-full border border-black/10"
-              :style="{ backgroundColor: color }"
-              @click="draftColor = color" />
-          </div>
-
-          <div class="mt-2 flex justify-end">
-            <button type="button" class="cursor-pointer px-3 py-1.5 disabled:cursor-default disabled:opacity-50" :disabled="creating || !draft.trim()" @click="submitDraft">
-              Kapat
-            </button>
+            <div class="note-actions mt-2 flex items-center justify-between" :class="{ 'is-active': !!draft.trim() || draftPaletteOpen }">
+              <UPopover v-model:open="draftPaletteOpen" mode="hover" :ui="{ content: 'rounded-full -ml-4 ring-0' }" :content="{ align: 'start', side: 'bottom' }">
+                <SfIcon name="paintpalette" weight="medium" class="mt-0.5 size-5.5 cursor-pointer text-black/40" />
+                <template #content>
+                  <div class="flex flex-wrap gap-1 px-2 py-2">
+                    <button
+                      v-for="color in noteColors"
+                      :key="`draft-${color}`"
+                      type="button"
+                      class="size-5 cursor-pointer rounded-full border border-black/10 transition hover:opacity-50"
+                      :style="{ backgroundColor: color }"
+                      @click="draftColor = color" />
+                  </div>
+                </template>
+              </UPopover>
+              <button
+                type="button"
+                class="note-save cursor-pointer rounded-full px-3 py-1 font-medium text-black/70 hover:bg-black/10 hover:text-black disabled:cursor-default disabled:opacity-50"
+                :class="{ 'is-active': !!draft.trim() }"
+                :disabled="creating || !draft.trim()"
+                @click="submitDraft">
+                Kaydet
+              </button>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div v-if="!notes.length" class="mb-3 inline-block w-full break-inside-avoid rounded-md border border-dashed border-black/10 p-2.5 align-top text-sm text-black/50">
-        Henuz not yok.
-      </div>
+        <div v-for="note in notes" :key="note.id" class="mb-4 inline-block w-full break-inside-avoid align-top">
+          <div class="note-card rounded-lg border border-black/10 p-4 shadow" :style="{ backgroundColor: note.color }">
+            <!--<NuxtTime locale="tr-TR" :datetime="note.updated_at" relative />-->
 
-      <div v-for="note in notes" :key="note.id" class="mb-3 inline-block w-full break-inside-avoid align-top">
-        <div class="rounded-md border border-black/10 p-2.5" :style="{ backgroundColor: note.color }">
-          <div class="mb-2 text-xs text-black/50">
-            <NuxtTime locale="tr-TR" :datetime="note.updated_at" relative />
-          </div>
+            <UTextarea
+              :model-value="note.body"
+              autoresize
+              variant="none"
+              rows="1"
+              placeholder="Not yaz..."
+              :ui="{ root: 'w-full resize-none', base: 'p-0 placeholder:text-black/50 font-medium rounded-none' }"
+              @update:model-value="updateNote(note, String($event ?? ''))"
+              @blur="flushNote(note)" />
 
-          <UTextarea
-            :model-value="note.body"
-            autoresize
-            variant="none"
-            :rows="3"
-            :maxrows="16"
-            placeholder="Not yaz..."
-            :ui="{ base: 'min-h-16 w-full resize-none text-sm' }"
-            @update:model-value="updateNote(note, String($event ?? ''))"
-            @blur="flushNote(note)" />
+            <div class="note-actions mt-2 flex items-center justify-end gap-2" :class="{ 'is-active': !!notePaletteOpen[note.id] }">
+              <UPopover v-model:open="notePaletteOpen[note.id]" mode="hover" :ui="{ content: 'rounded-full -ml-4 ring-0' }" :content="{ align: 'start', side: 'bottom' }">
+                <SfIcon name="paintpalette" weight="medium" class="mt-0.5 size-5.5 cursor-pointer text-black/40" />
+                <template #content>
+                  <div class="flex flex-wrap gap-1 px-2 py-2">
+                    <button
+                      v-for="color in noteColors"
+                      :key="`${note.id}-${color}`"
+                      type="button"
+                      class="size-5 cursor-pointer rounded-full border border-black/10 transition hover:opacity-50"
+                      :style="{ backgroundColor: color }"
+                      @click="
+                        note.color = color;
+                        saveNote(note);
+                      " />
+                  </div>
+                </template>
+              </UPopover>
 
-          <div class="mt-2 flex flex-wrap gap-1">
-            <button
-              v-for="color in noteColors"
-              :key="`${note.id}-${color}`"
-              type="button"
-              class="size-4 cursor-pointer rounded-full border border-black/10"
-              :style="{ backgroundColor: color }"
-              @click="
-                note.color = color;
-                saveNote(note);
-              " />
-          </div>
-
-          <div class="mt-2 flex justify-end">
-            <button type="button" class="cursor-pointer text-sm text-black/50" @click="removeNote(note.id)">Sil</button>
+              <button type="button" class="inline-flex cursor-pointer text-sm text-black/40 transition hover:text-black" @click="removeNote(note.id)">
+                <SfIcon name="trash" weight="medium" class="size-5" />
+              </button>
+            </div>
           </div>
         </div>
       </div>
     </div>
   </div>
 </template>
+
+<style scoped>
+.note-card .note-actions {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+
+.note-card:hover .note-actions,
+.note-card:focus-within .note-actions,
+.note-card .note-actions.is-active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.note-save {
+  opacity: 0;
+  transition: all 150ms ease;
+}
+
+.note-save.is-active {
+  opacity: 1;
+}
+</style>

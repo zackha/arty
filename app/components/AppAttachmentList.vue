@@ -44,20 +44,20 @@ const openItem = (item: any) => {
   <div v-if="items.length" class="flex flex-wrap gap-2" :class="muted ? 'mt-2 opacity-60' : ''">
     <div
       v-for="(item, index) in items"
+      @click="openItem(item)"
       :key="item.id || `${item.name || 'file'}-${item.size || 0}-${index}`"
-      class="flex items-center gap-2 rounded-full border border-black/10 bg-white px-1.5 py-1 transition hover:bg-black/5">
-      <component
+      class="flex cursor-pointer items-center gap-2 rounded-full border border-black/10 bg-white px-1.5 py-1 transition hover:bg-black/5">
+      <div
         :is="item?.url || isImage(item) ? 'button' : 'div'"
         :type="item?.url || isImage(item) ? 'button' : undefined"
-        class="inline-flex min-w-0 cursor-pointer items-center gap-2 truncate text-left"
-        @click="openItem(item)">
+        class="inline-flex min-w-0 items-center gap-2 truncate text-left">
         <img v-if="isImage(item)" :src="urlOf(item)" :alt="item.name || 'Preview'" class="size-4 shrink-0 rounded-full object-cover" />
         <SfIcon v-else name="text.document" weight="medium" class="ml-0.5 size-3.5 shrink-0" />
         <p class="inline-flex items-center gap-1 truncate">
           <span class="max-w-80 truncate">{{ item.name || "Dosya" }}</span>
           <span v-if="(item.size || 0) > maxSize" class="truncate text-red-600">1MB ustu</span>
         </p>
-      </component>
+      </div>
 
       <button
         type="button"

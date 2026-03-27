@@ -206,7 +206,7 @@ create table public.notes (
   org_id uuid not null,
   user_id uuid not null,
   body text not null default '',
-  color text not null default '#FEF3C7',
+  color text not null default '#d6d6d8',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint notes_org_user_fkey foreign key (org_id, user_id)

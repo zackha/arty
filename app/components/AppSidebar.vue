@@ -100,13 +100,13 @@ const sendMessageTo = (user: SidebarUser) => {
             <SfIcon :name="isMessages ? 'ellipsis.bubble.fill' : 'ellipsis.bubble'" weight="medium" class="size-6" />
           </button>
         </UTooltip>
-        <UTooltip :delay-duration="0" :content="{ side: 'right' }" :ui="{ content: 'font-medium bg-black text-white ring-black' }" text="Notes">
+        <UTooltip :delay-duration="0" :content="{ side: 'right' }" :ui="{ content: 'font-medium bg-black text-white ring-black' }" text="Notlar">
           <button
             type="button"
             class="flex w-full cursor-pointer items-center justify-center rounded-xl p-2 transition hover:bg-zinc-800/10"
             :class="isNotes ? 'bg-zinc-800/10 text-black' : 'text-black/60'"
             @click="showNotes">
-            <UIcon name="i-akar-icons-file" class="size-5.5" />
+            <SfIcon :name="isNotes ? 'bookmark.fill' : 'bookmark'" weight="medium" class="size-6" />
           </button>
         </UTooltip>
         <div class="h-px w-full bg-zinc-800/10"></div>

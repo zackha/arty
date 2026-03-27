@@ -18,3 +18,7 @@ lock
 person.2
 tag
 text.document
+bookmark
+bookmark.fill
+paintpalette
+trash

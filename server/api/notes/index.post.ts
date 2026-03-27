@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
       org_id: me.org_id,
       user_id: uid,
       body: b.body ?? "",
-      color: b.color ?? "#FEF3C7",
+      color: b.color ?? "#d6d6d8",
       created_at: now,
       updated_at: now,
     })

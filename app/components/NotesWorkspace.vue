@@ -1,7 +1,7 @@
 <script setup lang="ts">
 useSeoMeta({ title: "Notlar" });
 
-const { notes, creating, pending, createNote, saveNote, updateNote, flushNote, removeNote } = useNotes();
+const { notes, creating, pending, createNote, updateNote, flushNote, setNoteColor, removeNote } = useNotes();
 
 const noteColors = ["#d6d6d8", "#fed5d7", "#fdd4e3", "#ffe3cd", "#c3f0de", "#c6eff9", "#c8dafb", "#e2d8fd"];
 const pickRandomColor = () => noteColors[Math.floor(Math.random() * noteColors.length)] || "#d6d6d8";
@@ -63,45 +63,44 @@ const submitDraft = () => {
           </div>
         </div>
 
-        <div v-for="note in notes" :key="note.id" class="mb-4 inline-block w-full break-inside-avoid align-top">
-          <div class="note-card rounded-lg border border-black/10 p-4 shadow" :style="{ backgroundColor: note.color }">
-            <!--<NuxtTime locale="tr-TR" :datetime="note.updated_at" relative />-->
+        <TransitionGroup name="note-list" tag="div">
+          <div v-for="note in notes" :key="note.key || note.id" class="mb-4 inline-block w-full break-inside-avoid align-top">
+            <div class="note-card rounded-lg border border-black/10 p-4 shadow" :style="{ backgroundColor: note.color }">
+              <!--<NuxtTime locale="tr-TR" :datetime="note.updated_at" relative />-->
 
-            <UTextarea
-              :model-value="note.body"
-              autoresize
-              variant="none"
-              rows="1"
-              placeholder="Not yaz..."
-              :ui="{ root: 'w-full resize-none', base: 'p-0 placeholder:text-black/50 font-medium rounded-none' }"
-              @update:model-value="updateNote(note, String($event ?? ''))"
-              @blur="flushNote(note)" />
+              <UTextarea
+                :model-value="note.body"
+                autoresize
+                variant="none"
+                rows="1"
+                placeholder="Not yaz..."
+                :ui="{ root: 'w-full resize-none', base: 'p-0 placeholder:text-black/50 font-medium rounded-none' }"
+                @update:model-value="updateNote(note, String($event ?? ''))"
+                @blur="flushNote(note)" />
 
-            <div class="note-actions mt-2 flex items-center justify-end gap-2" :class="{ 'is-active': !!notePaletteOpen[note.id] }">
-              <UPopover v-model:open="notePaletteOpen[note.id]" mode="hover" :ui="{ content: 'rounded-full -ml-4 ring-0' }" :content="{ align: 'start', side: 'bottom' }">
-                <SfIcon name="paintpalette" weight="medium" class="mt-0.5 size-5.5 cursor-pointer text-black/40" />
-                <template #content>
-                  <div class="flex flex-wrap gap-1 px-2 py-2">
-                    <button
-                      v-for="color in noteColors"
-                      :key="`${note.id}-${color}`"
-                      type="button"
-                      class="size-5 cursor-pointer rounded-full border border-black/10 transition hover:opacity-50"
-                      :style="{ backgroundColor: color }"
-                      @click="
-                        note.color = color;
-                        saveNote(note);
-                      " />
-                  </div>
-                </template>
-              </UPopover>
+              <div class="note-actions mt-2 flex items-center justify-end gap-2" :class="{ 'is-active': !!notePaletteOpen[note.id] }">
+                <UPopover v-model:open="notePaletteOpen[note.id]" mode="hover" :ui="{ content: 'rounded-full -ml-4 ring-0' }" :content="{ align: 'start', side: 'bottom' }">
+                  <SfIcon name="paintpalette" weight="medium" class="mt-0.5 size-5.5 cursor-pointer text-black/40" />
+                  <template #content>
+                    <div class="flex flex-wrap gap-1 px-2 py-2">
+                      <button
+                        v-for="color in noteColors"
+                        :key="`${note.id}-${color}`"
+                        type="button"
+                        class="size-5 cursor-pointer rounded-full border border-black/10 transition hover:opacity-50"
+                        :style="{ backgroundColor: color }"
+                        @click="setNoteColor(note, color)" />
+                    </div>
+                  </template>
+                </UPopover>
 
-              <button type="button" class="inline-flex cursor-pointer text-sm text-black/40 transition hover:text-black" @click="removeNote(note.id)">
-                <SfIcon name="trash" weight="medium" class="size-5" />
-              </button>
+                <button type="button" class="inline-flex cursor-pointer text-sm text-black/40 transition hover:text-black" @click="removeNote(note.id)">
+                  <SfIcon name="trash" weight="medium" class="size-5" />
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        </TransitionGroup>
       </div>
     </div>
   </div>
@@ -128,5 +127,38 @@ const submitDraft = () => {
 
 .note-save.is-active {
   opacity: 1;
+}
+
+.note-list-enter-active,
+.note-list-leave-active {
+  will-change: opacity, transform, filter;
+}
+
+.note-list-enter-active {
+  transition:
+    opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.note-list-leave-active {
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease,
+    filter 180ms ease;
+}
+
+.note-list-enter-from,
+.note-list-leave-to {
+  opacity: 0;
+  filter: blur(6px);
+  transform: translateY(14px) scale(0.96);
+}
+
+.note-list-enter-to,
+.note-list-leave-from {
+  opacity: 1;
+  filter: blur(0);
+  transform: translateY(0) scale(1);
 }
 </style>

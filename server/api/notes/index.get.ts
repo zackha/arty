@@ -5,7 +5,12 @@ export default defineEventHandler(async (event) => {
   const uid = await mustUid(event);
   const a = admin(event);
 
-  const { data, error } = await a.from("notes").select("id, body, created_at, updated_at").eq("org_id", me.org_id).eq("user_id", uid).order("created_at", { ascending: false });
+  const { data, error } = await a
+    .from("notes")
+    .select("id, body, color, created_at, updated_at")
+    .eq("org_id", me.org_id)
+    .eq("user_id", uid)
+    .order("created_at", { ascending: false });
 
   if (error) throw bad(400, error.message);
 

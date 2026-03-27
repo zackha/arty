@@ -13,12 +13,13 @@ export default defineEventHandler(async (event) => {
     .from("notes")
     .update({
       body: b.body,
+      color: b.color,
       updated_at: new Date().toISOString(),
     })
     .eq("org_id", me.org_id)
     .eq("user_id", uid)
     .eq("id", id)
-    .select("id, body, created_at, updated_at")
+    .select("id, body, color, created_at, updated_at")
     .maybeSingle();
 
   if (error) throw bad(400, error.message);

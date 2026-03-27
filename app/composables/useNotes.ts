@@ -3,6 +3,7 @@ import { toast } from "vue-sonner";
 type StickyNote = {
   id: string;
   body: string;
+  color: string;
   updated_at: string;
 };
 
@@ -20,13 +21,13 @@ export const useNotes = () => {
     },
   });
 
-  const createNote = (body: string) => {
+  const createNote = (body: string, color: string) => {
     if (!body.trim() || creating.value) return;
     creating.value = true;
 
     $fetch<StickyNote>("/api/notes", {
       method: "POST",
-      body: { body },
+      body: { body, color },
     })
       .then((note) => {
         notes.value = [note, ...notes.value];
@@ -42,7 +43,7 @@ export const useNotes = () => {
   const saveNote = (note: StickyNote) => {
     $fetch<StickyNote>(`/api/notes/${note.id}`, {
       method: "PATCH",
-      body: { body: note.body },
+      body: { body: note.body, color: note.color },
     })
       .then((updated) => {
         const index = notes.value.findIndex((item) => item.id === updated.id);
@@ -88,5 +89,5 @@ export const useNotes = () => {
       });
   };
 
-  return { notes, creating, pending, createNote, updateNote, flushNote, removeNote };
+  return { notes, creating, pending, createNote, saveNote, updateNote, flushNote, removeNote };
 };

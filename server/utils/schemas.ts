@@ -108,8 +108,16 @@ export const UpdateTicketCommentSchema = z.object({
 /* ---------- Notes ---------- */
 export const CreateNoteSchema = z.object({
   body: z.string().max(5000).optional(),
+  color: z
+    .string()
+    .regex(/^#[0-9A-Fa-f]{6}$/)
+    .optional(),
 });
 
 export const UpdateNoteSchema = z.object({
   body: z.string().max(5000),
+  color: z
+    .string()
+    .regex(/^#[0-9A-Fa-f]{6}$/)
+    .optional(),
 });

@@ -15,10 +15,11 @@ export default defineEventHandler(async (event) => {
       org_id: me.org_id,
       user_id: uid,
       body: b.body ?? "",
+      color: b.color ?? "#FEF3C7",
       created_at: now,
       updated_at: now,
     })
-    .select("id, body, created_at, updated_at")
+    .select("id, body, color, created_at, updated_at")
     .single();
 
   if (error) throw bad(400, error.message);

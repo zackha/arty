@@ -12,7 +12,8 @@ await ensure();
       <section class="m-3 ml-0 flex h-screen overflow-hidden rounded-2xl border border-black/15 bg-white">
         <Transition name="page" mode="out-in">
           <TicketWorkspace v-if="rightPane === 'tickets'" />
-          <MessagesWorkspace v-else />
+          <MessagesWorkspace v-else-if="rightPane === 'messages'" />
+          <NotesWorkspace v-else />
         </Transition>
       </section>
     </main>

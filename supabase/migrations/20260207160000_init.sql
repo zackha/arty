@@ -201,6 +201,17 @@ create table public.chat_messages (
     references public.users (org_id, auth_user_id) on delete restrict
 );
 
+create table public.notes (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null,
+  user_id uuid not null,
+  body text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint notes_org_user_fkey foreign key (org_id, user_id)
+    references public.users (org_id, auth_user_id) on delete cascade
+);
+
 create index idx_tickets_org_updated_at on public.tickets (org_id, updated_at desc);
 create index idx_tickets_org_status on public.tickets (org_id, status);
 create index idx_tickets_org_priority on public.tickets (org_id, priority);
@@ -227,6 +238,7 @@ create index idx_chat_messages_thread_created_at_not_deleted
   on public.chat_messages (thread_id, created_at)
   where deleted_at is null;
 create index idx_chat_messages_org_thread_created_at on public.chat_messages (org_id, thread_id, created_at);
+create index idx_notes_org_user_updated_at on public.notes (org_id, user_id, updated_at desc);
 
 create or replace function public.set_updated_at()
 returns trigger
@@ -248,6 +260,10 @@ for each row execute function public.set_updated_at();
 
 create trigger set_chat_messages_updated_at
 before update on public.chat_messages
+for each row execute function public.set_updated_at();
+
+create trigger set_notes_updated_at
+before update on public.notes
 for each row execute function public.set_updated_at();
 
 create or replace view public.tickets_with_counts
@@ -287,6 +303,7 @@ grant select on public.tickets_with_counts to authenticated;
 grant select, update on public.chat_threads to authenticated;
 grant select, update, delete on public.chat_participants to authenticated;
 grant select on public.chat_messages to authenticated;
+grant select, insert, update, delete on public.notes to authenticated;
 
 create or replace function public.current_org_id()
 returns uuid
@@ -348,6 +365,7 @@ alter table public.ticket_seen enable row level security;
 alter table public.chat_threads enable row level security;
 alter table public.chat_participants enable row level security;
 alter table public.chat_messages enable row level security;
+alter table public.notes enable row level security;
 
 create policy organizations_select_own
 on public.organizations
@@ -412,6 +430,31 @@ on public.chat_messages
 for select
 to authenticated
 using (public.is_thread_participant(thread_id));
+
+create policy notes_select_own
+on public.notes
+for select
+to authenticated
+using (auth.uid() = user_id);
+
+create policy notes_insert_own
+on public.notes
+for insert
+to authenticated
+with check (auth.uid() = user_id);
+
+create policy notes_update_own
+on public.notes
+for update
+to authenticated
+using (auth.uid() = user_id)
+with check (auth.uid() = user_id);
+
+create policy notes_delete_own
+on public.notes
+for delete
+to authenticated
+using (auth.uid() = user_id);
 
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values

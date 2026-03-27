@@ -104,3 +104,12 @@ export const CreateTicketCommentSchema = z.object({
 export const UpdateTicketCommentSchema = z.object({
   body: z.string().trim().min(1).max(5000),
 });
+
+/* ---------- Notes ---------- */
+export const CreateNoteSchema = z.object({
+  body: z.string().max(5000).optional(),
+});
+
+export const UpdateNoteSchema = z.object({
+  body: z.string().max(5000),
+});

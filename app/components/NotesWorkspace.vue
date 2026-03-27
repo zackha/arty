@@ -18,7 +18,7 @@ const { notes, creating, pending, createNote, updateNote, flushNote, removeNote 
       </button>
     </div>
 
-    <div v-if="pending" class="p-4 text-sm text-black/50">Yukleniyor...</div>
+    <div v-if="pending && !notes?.length" class="p-4 text-sm text-black/50">Yukleniyor...</div>
 
     <div v-else-if="!notes.length" class="p-4 text-sm text-black/50">Henuz not yok.</div>
 

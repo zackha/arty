@@ -20,13 +20,13 @@ export const useNotes = () => {
     },
   });
 
-  const createNote = () => {
-    if (creating.value) return;
+  const createNote = (body: string) => {
+    if (!body.trim() || creating.value) return;
     creating.value = true;
 
     $fetch<StickyNote>("/api/notes", {
       method: "POST",
-      body: { body: "" },
+      body: { body },
     })
       .then((note) => {
         notes.value = [note, ...notes.value];

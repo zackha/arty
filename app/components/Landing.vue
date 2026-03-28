@@ -165,7 +165,9 @@ const landingCapabilities = [
         <a href="#fiyatlandırma" class="decoration-transparent underline-offset-4 transition-all duration-200 hover:text-zinc-900 hover:underline hover:decoration-current">
           Fiyatlandırma
         </a>
-        <a href="#" class="decoration-transparent underline-offset-4 transition-all duration-200 hover:text-zinc-900 hover:underline hover:decoration-current"> Changelog </a>
+        <NuxtLink to="/changelog" class="decoration-transparent underline-offset-4 transition-all duration-200 hover:text-zinc-900 hover:underline hover:decoration-current">
+          Changelog
+        </NuxtLink>
       </nav>
 
       <p class="mt-4 text-zinc-500">© {{ new Date().getFullYear() }} rA9 — Ekip verimliliği için temiz bir sistem</p>

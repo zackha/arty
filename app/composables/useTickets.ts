@@ -188,20 +188,25 @@ export const useTickets = () => {
         updateDetail({ comment_attachments: commentAttachments });
       }
     }
-    const uploaded = await uploadPreparedTicketAttachments(prepareTicketCommentAttachmentUploads(ticketId, res.commentId, files));
-    if (uploaded.length) {
-      const attachmentRes = await $fetch<{ ok: boolean; attachments: any[] }>(`/api/tickets/${ticketId}/comment/${res.commentId}/attachments`, {
-        method: "POST",
-        body: { attachments: uploaded },
-      });
-      if (localAttachments.length && active) {
-        const commentAttachments = { ...(detail.value?.comment_attachments || {}) };
-        const keep = new Set((commentAttachments[res.commentId] || []).map((attachment: any) => `${attachment?.name ?? ""}::${attachment?.size ?? ""}`));
-        commentAttachments[res.commentId] = (attachmentRes.attachments || []).filter((attachment: any) => keep.has(`${attachment?.name ?? ""}::${attachment?.size ?? ""}`));
-        updateDetail({ comment_attachments: commentAttachments });
-      }
+    if (files.length) {
+      void (async () => {
+        try {
+          const uploaded = await uploadPreparedTicketAttachments(prepareTicketCommentAttachmentUploads(ticketId, res.commentId, files));
+          if (!uploaded.length) return;
+          const attachmentRes = await $fetch<{ ok: boolean; attachments: any[] }>(`/api/tickets/${ticketId}/comment/${res.commentId}/attachments`, {
+            method: "POST",
+            body: { attachments: uploaded },
+          });
+          if (localAttachments.length && active) {
+            const commentAttachments = { ...(detail.value?.comment_attachments || {}) };
+            const keep = new Set((commentAttachments[res.commentId] || []).map((attachment: any) => `${attachment?.name ?? ""}::${attachment?.size ?? ""}`));
+            commentAttachments[res.commentId] = (attachmentRes.attachments || []).filter((attachment: any) => keep.has(`${attachment?.name ?? ""}::${attachment?.size ?? ""}`));
+            updateDetail({ comment_attachments: commentAttachments });
+            localAttachments.forEach((attachment) => attachment.url && URL.revokeObjectURL(attachment.url));
+          }
+        } catch {}
+      })();
     }
-    localAttachments.forEach((attachment) => attachment.url && URL.revokeObjectURL(attachment.url));
     return { commentId: res.commentId, localId, stableKey };
   };
 

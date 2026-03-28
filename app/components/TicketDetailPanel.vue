@@ -38,7 +38,6 @@ const isEditingDescription = ref(false);
 const comment = ref("");
 const commentFiles = ref<File[]>([]);
 const attachmentFiles = ref<File[]>([]);
-const commentUploading = ref(false);
 const uploading = ref(false);
 
 watchEffect(() => {
@@ -142,27 +141,20 @@ const timelineKey = (item: any) => {
 };
 
 const submitComment = async () => {
-  if (commentUploading.value) return;
   const body = comment.value.trim();
   if (!body) return;
+  const files = [...commentFiles.value];
+  comment.value = "";
+  commentFiles.value = [];
+  const created = await addDetailComment({
+    ticketId: id.value,
+    body,
+    files,
+    actor: me.value,
+  });
 
-  commentUploading.value = true;
-
-  try {
-    comment.value = "";
-    const created = await addDetailComment({
-      ticketId: id.value,
-      body,
-      files: [...commentFiles.value],
-      actor: me.value,
-    });
-    commentFiles.value = [];
-
-    if (created) {
-      commentKeyMap.value[created.commentId] = created.stableKey;
-    }
-  } finally {
-    commentUploading.value = false;
+  if (created) {
+    commentKeyMap.value[created.commentId] = created.stableKey;
   }
 };
 
@@ -578,9 +570,7 @@ const deleteTicket = () => confirm("Talebi silmek istiyor musun?");
                       <UButton
                         icon="i-akar-icons-arrow-up"
                         size="sm"
-                        :disabled="commentUploading || hasOversizedCommentFiles || !comment.trim().length"
-                        :loading="commentUploading"
-                        loading-icon="i-akar-icons-arrow-clockwise"
+                        :disabled="hasOversizedCommentFiles || !comment.trim().length"
                         @click="submitComment"
                         class="cursor-pointer rounded-full"></UButton>
                     </div>

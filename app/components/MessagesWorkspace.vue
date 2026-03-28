@@ -830,7 +830,6 @@ onScopeDispose(async () => {
           </div>
 
           <div class="flex shrink-0 items-center gap-2">
-            <Transition name="fade"><div v-if="messagesRequest.pending.value">Yükleniyor…</div></Transition>
             <UButton v-if="activeThread?.type === 'group'" icon="i-akar-icons-settings-horizontal" color="neutral" variant="link" size="sm" @click="openGroup" />
           </div>
         </header>
@@ -910,10 +909,6 @@ onScopeDispose(async () => {
                 <UInput v-model="newChatQuery" placeholder="Kullanıcı ara…" icon="i-akar-icons-search" />
 
                 <div class="max-h-[55vh] overflow-auto rounded-xl border border-black/10">
-                  <Transition name="fade">
-                    <div v-if="filteredOrgUsers.length === 0" class="p-3 text-black/60">Yükleniyor…</div>
-                  </Transition>
-
                   <TransitionGroup name="list" tag="div">
                     <button
                       v-for="u in filteredOrgUsers"

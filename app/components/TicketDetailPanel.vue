@@ -38,7 +38,6 @@ const isEditingDescription = ref(false);
 const comment = ref("");
 const commentFiles = ref<File[]>([]);
 const attachmentFiles = ref<File[]>([]);
-const uploading = ref(false);
 
 watchEffect(() => {
   if (!ticket.value) return;
@@ -159,15 +158,13 @@ const submitComment = async () => {
 };
 
 const uploadAttachments = async () => {
-  if (uploading.value || !attachmentFiles.value.length) return;
-  uploading.value = true;
+  if (!attachmentFiles.value.length) return;
 
   try {
     const files = [...attachmentFiles.value];
     attachmentFiles.value = [];
     await uploadDetailAttachments(id.value, files, me.value);
   } finally {
-    uploading.value = false;
   }
 };
 
@@ -613,9 +610,7 @@ const deleteTicket = () => confirm("Talebi silmek istiyor musun?");
                 <AppAttachmentList :items="attachmentFiles" muted @remove="attachmentFiles = removeAttachment(attachmentFiles, $event.index)" />
                 <div class="mt-2 flex w-full justify-end gap-2">
                   <button class="underline" @click="attachmentFiles = []">Temizle</button>
-                  <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" :disabled="uploading || hasOversizedAttachmentFiles" @click="uploadAttachments">
-                    {{ uploading ? "Yükleniyor..." : "Yükle" }}
-                  </button>
+                  <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" :disabled="hasOversizedAttachmentFiles" @click="uploadAttachments">Yükle</button>
                 </div>
               </div>
             </section>
@@ -640,17 +635,17 @@ const deleteTicket = () => confirm("Talebi silmek istiyor musun?");
               </div>
             </section>
             <section class="flex flex-col space-y-2.5 border-t border-black/10 py-3">
-              <label class="inline-flex cursor-pointer space-x-2 hover:underline">
-                <UIcon name="i-akar-icons-attach" class="size-3" />
+              <label class="inline-flex cursor-pointer items-center space-x-2 hover:underline">
+                <SfIcon name="paperclip" weight="medium" class="size-4" />
                 <span>Dosya ekle</span>
                 <input type="file" multiple class="hidden" @change="onAttachmentFiles" />
               </label>
-              <button class="inline-flex cursor-pointer space-x-2 hover:underline" @click="sendFeedback">
-                <UIcon name="i-akar-icons-heart" class="size-3" />
+              <button class="inline-flex cursor-pointer items-center space-x-2 hover:underline" @click="sendFeedback">
+                <SfIcon name="heart" weight="medium" class="size-4" />
                 <span>Geri Bildirim</span>
               </button>
-              <button class="inline-flex cursor-pointer space-x-2 text-red-600 hover:underline" @click="deleteTicket">
-                <UIcon name="i-akar-icons-trash-can" class="size-3" />
+              <button class="inline-flex cursor-pointer items-center space-x-2 text-red-600 hover:underline" @click="deleteTicket">
+                <SfIcon name="trash" weight="medium" class="size-4" />
                 <span>Talebi Sil</span>
               </button>
             </section>

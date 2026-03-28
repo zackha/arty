@@ -10,9 +10,8 @@ const emit = defineEmits<{
 
 // --- State ---
 const { avatarUrl } = useAvatar();
-const { tickets, createTicket, uploadTicketAttachments, mergeQueuedFiles, removeQueuedFile, clearQueuedFiles } = useTickets();
+const { tickets, createTicket, uploadTicketAttachments, createAttachmentQueue } = useTickets();
 const { me, users: workspaceUsers } = useWorkspace();
-const { ticketAttachmentMaxSize } = useFileStorage();
 const users = computed(() => workspaceUsers.value.filter((u: any) => u.auth_user_id !== me.value?.auth_user_id));
 
 const form = reactive({
@@ -21,8 +20,7 @@ const form = reactive({
   assignedTo: "",
 });
 
-const files = ref<File[]>([]);
-const fileInputKey = ref(0);
+const { files, hasOversizedFiles, addAttachmentsFromInput, removeAttachment, clearAttachments } = createAttachmentQueue();
 const isSubmitting = ref(false);
 
 // --- Priority & Assignee Items ---
@@ -51,33 +49,14 @@ const assigneeItems = computed(() =>
 
 const assigneeAvatar = computed(() => assigneeItems.value.find((x: any) => x.value === form.assignedTo)?.avatar);
 
-// --- File Handling ---
-const tooBig = (f: File) => f.size > ticketAttachmentMaxSize;
-const hasTooBig = computed(() => files.value.some(tooBig));
-
-const onFiles = (e: Event) => {
-  const input = e.target as HTMLInputElement;
-  const picked = Array.from(input.files ?? []);
-  if (!picked.length) return;
-
-  files.value = mergeQueuedFiles(files.value, picked);
-  fileInputKey.value += 1;
-};
-
-const removeFile = (i: number) => {
-  files.value = removeQueuedFile(files.value, i);
-  fileInputKey.value += 1;
-};
-
 const reset = () => {
   Object.assign(form, { description: "", priority: "medium", assignedTo: "" });
-  files.value = clearQueuedFiles();
-  fileInputKey.value += 1;
+  clearAttachments();
 };
 
 // --- Submission Logic ---
 const canSubmit = computed(() => {
-  return form.description.trim().length > 0 && form.assignedTo.trim().length > 0 && form.priority.trim().length > 0 && !hasTooBig.value;
+  return form.description.trim().length > 0 && form.assignedTo.trim().length > 0 && form.priority.trim().length > 0 && !hasOversizedFiles.value;
 });
 
 const create = async () => {
@@ -165,7 +144,7 @@ const create = async () => {
     <template #content>
       <div>
         <div class="flex w-full flex-col gap-3 p-3 pb-0">
-          <AppAttachmentList :items="files" muted @remove="removeFile($event.index)" />
+          <AppAttachmentList :items="files" muted @remove="removeAttachment($event.index)" />
           <UTextarea v-model="form.description" autoresize variant="none" :rows="6" :maxrows="18" placeholder="Açıklama yazın..." />
         </div>
 
@@ -173,7 +152,7 @@ const create = async () => {
           <div class="flex items-center gap-3">
             <label class="flex size-7 cursor-pointer items-center justify-center rounded text-black/50 transition hover:bg-black/5 hover:text-black">
               <UIcon name="i-akar-icons-attach" class="inline-flex size-4" />
-              <input :key="fileInputKey" type="file" multiple class="hidden" @change="onFiles" />
+              <input type="file" multiple class="hidden" @change="addAttachmentsFromInput" />
             </label>
 
             <USelect v-model="form.assignedTo" :items="assigneeItems" value-key="value" size="sm" :avatar="assigneeAvatar" placeholder="Takipçi seç" />

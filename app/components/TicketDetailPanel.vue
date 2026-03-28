@@ -5,18 +5,7 @@ type Props = {
 };
 
 const props = defineProps<Props>();
-const {
-  updateDetail,
-  patchTicket,
-  mergeQueuedFiles,
-  removeQueuedFile,
-  clearQueuedFiles,
-  addDetailAttachments,
-  removeDetailAttachment,
-  addDetailComment,
-  removeDetailCommentAttachment,
-} = useTickets();
-const { ticketAttachmentMaxSize } = useFileStorage();
+const { updateDetail, patchTicket, createDetailAttachmentManager } = useTickets();
 
 const localTicket = ref<any>(props.ticket ?? null);
 const ticket = computed(() => localTicket.value);
@@ -30,6 +19,27 @@ watch(
 
 const id = computed(() => String(ticket.value?.id ?? ""));
 const url = computed(() => `/api/tickets/${id.value}`);
+const { me, users: workspaceUsers } = useWorkspace();
+const {
+  attachmentFiles,
+  hasOversizedAttachmentFiles,
+  addAttachmentsFromInput,
+  removeAttachment,
+  clearAttachments,
+  uploading,
+  uploadAttachments,
+  deleteAttachment,
+  commentFiles,
+  hasOversizedCommentFiles,
+  addCommentAttachmentsFromInput,
+  removeCommentAttachment,
+  commentUploading,
+  submitComment: submitDetailComment,
+  deleteCommentAttachment,
+} = createDetailAttachmentManager({
+  ticketId: () => id.value,
+  actor: () => me.value,
+});
 
 const editTitle = ref("");
 const isTitleFocused = ref(false);
@@ -61,8 +71,6 @@ const queueTitleSave = () => {
   if (titleSaveTimer) clearTimeout(titleSaveTimer);
   titleSaveTimer = setTimeout(saveTitleNow, 250);
 };
-
-const { me, users: workspaceUsers } = useWorkspace();
 
 useSeoMeta({
   title: computed(() => (ticket.value ? ticket.value.title : "")),
@@ -123,23 +131,6 @@ const setAssignee = async (assignedTo: string) => {
   await patchTicket({ assignedTo });
 };
 
-const commentFiles = ref<File[]>([]);
-const commentUploading = ref(false);
-const newFiles = ref<File[]>([]);
-const uploading = ref(false);
-
-const onCommentFiles = (event: Event) => {
-  const input = event.target as HTMLInputElement;
-  commentFiles.value = mergeQueuedFiles(commentFiles.value, Array.from(input.files ?? []));
-  input.value = "";
-};
-
-const onNewFiles = (event: Event) => {
-  const input = event.target as HTMLInputElement;
-  newFiles.value = mergeQueuedFiles(newFiles.value, Array.from(input.files ?? []));
-  input.value = "";
-};
-
 const commentKeyMap = ref<Record<string, string>>({});
 
 const timelineKey = (item: any) => {
@@ -151,48 +142,15 @@ const timelineKey = (item: any) => {
 };
 
 const submitComment = async () => {
-  if (commentUploading.value) return;
-  commentUploading.value = true;
+  const body = comment.value.trim();
+  if (!body) return;
 
-  try {
-    const body = comment.value.trim();
-    if (!body) return;
-    const files = [...commentFiles.value];
+  comment.value = "";
+  const created = await submitDetailComment(body);
 
-    comment.value = "";
-    commentFiles.value = clearQueuedFiles();
-    const created = await addDetailComment({
-      ticketId: id.value,
-      body,
-      files,
-      actor: me.value,
-    });
-
-    if (created) {
-      commentKeyMap.value[created.commentId] = created.stableKey;
-    }
-  } finally {
-    commentUploading.value = false;
+  if (created) {
+    commentKeyMap.value[created.commentId] = created.stableKey;
   }
-};
-
-const uploadQueuedAttachments = async () => {
-  if (uploading.value) return;
-  uploading.value = true;
-
-  try {
-    const files = [...newFiles.value];
-    if (!files.length) return;
-    newFiles.value = clearQueuedFiles();
-    await addDetailAttachments(id.value, files, me.value);
-  } finally {
-    uploading.value = false;
-  }
-};
-
-const confirmRemoveAttachment = async (attachmentId: string) => {
-  if (!confirm("Dosyayı silmek istiyor musun?")) return;
-  await removeDetailAttachment(id.value, attachmentId);
 };
 
 const editingId = ref<string | null>(null);
@@ -250,12 +208,6 @@ const deleteComment = async (id: string) => {
 
   await $fetch(`${url.value}/comment/${id}`, { method: "DELETE" });
 };
-
-const confirmDeleteCommentAttachment = async (attachment: any, commentId: string) => {
-  if (!confirm("Dosyayı silmek istiyor musun?")) return;
-  await removeDetailCommentAttachment(id.value, commentId, attachment);
-};
-
 const commentMenuItems = (commentId: string, message: string) => [
   [
     {
@@ -526,7 +478,7 @@ const deleteTicket = () => {
 
                         <!-- yorum dosyaları -->
                         <div v-if="ticket.comment_attachments?.[item.data.commentId]?.length" class="mt-3">
-                          <AppAttachmentList :items="ticket.comment_attachments[item.data.commentId]" @remove="confirmDeleteCommentAttachment($event.item, item.data.commentId)" />
+                          <AppAttachmentList :items="ticket.comment_attachments[item.data.commentId]" @remove="deleteCommentAttachment(item.data.commentId, $event.item)" />
                         </div>
                       </div>
                     </div>
@@ -595,17 +547,17 @@ const deleteTicket = () => {
                   <div class="mt-1.5 flex items-end">
                     <!-- Seçilen yorum dosyaları -->
                     <div class="w-full flex-1 space-y-2 text-black/60">
-                      <AppAttachmentList :items="commentFiles" muted @remove="commentFiles = removeQueuedFile(commentFiles, $event.index)" />
+                      <AppAttachmentList :items="commentFiles" muted @remove="removeCommentAttachment($event.index)" />
                     </div>
                     <div class="flex items-center justify-end space-x-4">
                       <label class="inline-flex cursor-pointer">
                         <SfIcon name="paperclip" weight="medium" class="size-4.5 text-black/50 transition hover:text-black" />
-                        <input type="file" multiple class="hidden" @change="onCommentFiles" />
+                        <input type="file" multiple class="hidden" @change="addCommentAttachmentsFromInput" />
                       </label>
                       <UButton
                         icon="i-akar-icons-arrow-up"
                         size="sm"
-                        :disabled="commentUploading || commentFiles.some((f) => f.size > ticketAttachmentMaxSize) || !comment.trim().length"
+                        :disabled="commentUploading || hasOversizedCommentFiles || !comment.trim().length"
                         :loading="commentUploading"
                         loading-icon="i-akar-icons-arrow-clockwise"
                         @click="submitComment"
@@ -640,23 +592,20 @@ const deleteTicket = () => {
               </dd>
             </dl>
             <!-- Attachments -->
-            <section v-if="ticket?.attachments?.length || newFiles.length" class="flex flex-col border-t border-black/10 py-3">
+            <section v-if="ticket?.attachments?.length || attachmentFiles.length" class="flex flex-col border-t border-black/10 py-3">
               <h2 class="mb-2 font-semibold">Ekler</h2>
               <!-- existing files -->
               <AppAttachmentList
                 v-if="ticket?.attachments?.length"
                 :items="ticket.attachments"
-                :class="newFiles.length ? 'mb-2' : ''"
-                @remove="confirmRemoveAttachment(String(($event.item as any).id))" />
+                :class="attachmentFiles.length ? 'mb-2' : ''"
+                @remove="deleteAttachment(String(($event.item as any).id))" />
               <!-- new files -->
-              <div v-if="newFiles.length">
-                <AppAttachmentList :items="newFiles" muted @remove="newFiles = removeQueuedFile(newFiles, $event.index)" />
+              <div v-if="attachmentFiles.length">
+                <AppAttachmentList :items="attachmentFiles" muted @remove="removeAttachment($event.index)" />
                 <div class="mt-2 flex w-full justify-end gap-2">
-                  <button class="underline" @click="newFiles = clearQueuedFiles()">Temizle</button>
-                  <button
-                    class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500"
-                    :disabled="uploading || newFiles.some((f) => f.size > ticketAttachmentMaxSize)"
-                    @click="uploadQueuedAttachments">
+                  <button class="underline" @click="clearAttachments()">Temizle</button>
+                  <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" :disabled="uploading || hasOversizedAttachmentFiles" @click="uploadAttachments">
                     {{ uploading ? "Yükleniyor..." : "Yükle" }}
                   </button>
                 </div>
@@ -687,7 +636,7 @@ const deleteTicket = () => {
               <label class="inline-flex cursor-pointer space-x-2 hover:underline">
                 <UIcon name="i-akar-icons-attach" class="size-3" />
                 <span>Dosya ekle</span>
-                <input type="file" multiple class="hidden" @change="onNewFiles" />
+                <input type="file" multiple class="hidden" @change="addAttachmentsFromInput" />
               </label>
               <button class="inline-flex cursor-pointer space-x-2 hover:underline" @click="sendFeedback">
                 <UIcon name="i-akar-icons-heart" class="size-3" />

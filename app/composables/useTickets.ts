@@ -1,46 +1,33 @@
 export const useTickets = () => {
   const tickets = useState<any[]>("tickets:list", () => []);
   const selectedId = useState<string | number | null>("tickets:selectedId", () => null);
-  const detail = useState<any | null>("tickets:detail", () => null);
   const detailMap = useState<Record<string, any>>("tickets:detailMap", () => ({}));
+  const detail = computed(() => (selectedId.value == null ? null : (detailMap.value[String(selectedId.value)] ?? null)));
   const { prepareTicketAttachmentUploads, prepareTicketCommentAttachmentUploads, uploadPreparedTicketAttachments } = useFileStorage();
 
   const addAttachments = (current: File[], picked: Iterable<File>) => {
     const next = [...current];
     const seen = new Set(next.map((file) => `${file.name}-${file.size}-${file.lastModified}`));
-
     for (const file of picked) {
       const key = `${file.name}-${file.size}-${file.lastModified}`;
       if (seen.has(key)) continue;
       seen.add(key);
       next.push(file);
     }
-
     return next;
   };
 
   const removeAttachment = (current: File[], index: number) => current.filter((_, itemIndex) => itemIndex !== index);
 
-  const isActiveDetail = (ticketId: string | number) => String(detail.value?.id ?? "") === String(ticketId);
-
   const setSelectedId = (id: string | number | null) => {
     selectedId.value = id;
-    detail.value = id ? (detailMap.value[String(id)] ?? null) : null;
-  };
-
-  const upsertInList = (next: any) => {
-    const id = next?.id;
-    if (!id) return;
-    const index = tickets.value.findIndex((t) => t.id === id);
-    if (index < 0) return;
-    tickets.value[index] = { ...tickets.value[index], ...next };
   };
 
   const updateDetail = (partial: Record<string, any>) => {
-    if (!detail.value) return;
-    detail.value = { ...detail.value, ...partial };
-    detailMap.value[String(detail.value.id)] = detail.value;
-    upsertInList(detail.value);
+    if (!detail.value?.id) return;
+    detailMap.value[String(detail.value.id)] = { ...detail.value, ...partial };
+    const index = tickets.value.findIndex((ticket) => ticket.id === detail.value.id);
+    if (index > -1) tickets.value[index] = { ...tickets.value[index], ...detailMap.value[String(detail.value.id)] };
   };
 
   const useTicketsList = () =>
@@ -55,37 +42,40 @@ export const useTickets = () => {
 
   const useTicketDetail = () =>
     useLazyFetch<{ ticket?: any }>(() => `/api/tickets/${selectedId.value}`, {
-      key: () => `tickets:detail`,
-      immediate: !!selectedId.value,
+      key: () => `tickets:detail:${selectedId.value}`,
+      immediate: selectedId.value != null,
       watch: [selectedId],
-      default: () => ({ ticket: selectedId.value ? (detailMap.value[String(selectedId.value)] ?? null) : null }),
+      default: () => ({ ticket: detail.value }),
       transform: (res) => {
-        const ticket = res?.ticket;
-        const ticketId = String(ticket?.id ?? "");
-        if (ticketId) detailMap.value[ticketId] = ticket;
-        if (!ticketId || String(selectedId.value) === ticketId) detail.value = ticket ?? null;
-        if (ticket) upsertInList(ticket);
+        if (!res?.ticket?.id) return res;
+        detailMap.value[String(res.ticket.id)] = res.ticket;
+        const index = tickets.value.findIndex((ticket) => ticket.id === res.ticket.id);
+        if (index > -1) tickets.value[index] = { ...tickets.value[index], ...res.ticket };
         return res;
       },
     });
 
   const patchTicket = async (body: Record<string, any>, id: string | number | null = detail.value?.id ?? selectedId.value) => {
-    if (!id) return null;
+    if (id == null) return null;
     const res = await $fetch<{ ticket?: any }>(`/api/tickets/${id}`, { method: "PATCH", body });
-    if (res?.ticket) {
-      detail.value = res.ticket;
+    if (res?.ticket?.id) {
       detailMap.value[String(res.ticket.id)] = res.ticket;
-      upsertInList(res.ticket);
+      const index = tickets.value.findIndex((ticket) => ticket.id === res.ticket.id);
+      if (index > -1) tickets.value[index] = { ...tickets.value[index], ...res.ticket };
       return res;
     }
     if (String(detail.value?.id ?? "") === String(id)) updateDetail(body);
-    else upsertInList({ id, ...body });
+    else {
+      const index = tickets.value.findIndex((ticket) => ticket.id === id);
+      if (index > -1) tickets.value[index] = { ...tickets.value[index], ...body };
+    }
     return res;
   };
 
   const uploadTicketAttachments = async (ticketId: string, files: File[]) => {
     if (!files.length) return [] as TicketAttachmentUpload[];
-    const uploaded = await uploadPreparedTicketAttachments(prepareTicketAttachmentUploads(ticketId, files));
+    const prepared = prepareTicketAttachmentUploads(ticketId, files);
+    const uploaded = await uploadPreparedTicketAttachments(prepared);
     if (!uploaded.length) return uploaded;
     await $fetch(`/api/tickets/${ticketId}/attachments`, {
       method: "POST",
@@ -96,65 +86,56 @@ export const useTickets = () => {
 
   const uploadDetailAttachments = async (ticketId: string, files: File[], actor?: any) => {
     if (!files.length) return [] as any[];
-
-    const preparedUploads = prepareTicketAttachmentUploads(ticketId, files);
-    const attachments = preparedUploads.map(({ file: _file, ...attachment }) => attachment);
-
-    if (isActiveDetail(ticketId)) {
+    const prepared = prepareTicketAttachmentUploads(ticketId, files);
+    const attachments = prepared.map(({ file: _file, ...attachment }) => attachment);
+    const active = String(detail.value?.id ?? "") === String(ticketId);
+    if (active) {
       const current = detail.value?.attachments || [];
-      const currentAttachmentCount = Number(detail.value?.attachment_count ?? current.length);
-      const optimistic = attachments.map((attachment) => ({
-        id: `local-${crypto.randomUUID()}`,
-        path: attachment.path,
-        name: attachment.name,
-        size: attachment.size,
-        mime: attachment.mime ?? null,
-        created_at: new Date().toISOString(),
-        uploader_id: actor?.auth_user_id ?? actor?.id ?? null,
-      }));
-
       updateDetail({
-        attachments: [...current, ...optimistic],
-        attachment_count: currentAttachmentCount + optimistic.length,
+        attachments: [
+          ...current,
+          ...attachments.map((attachment) => ({
+            id: `local-${crypto.randomUUID()}`,
+            path: attachment.path,
+            name: attachment.name,
+            size: attachment.size,
+            mime: attachment.mime ?? null,
+            created_at: new Date().toISOString(),
+            uploader_id: actor?.auth_user_id ?? actor?.id ?? null,
+          })),
+        ],
+        attachment_count: Number(detail.value?.attachment_count ?? current.length) + attachments.length,
       });
     }
-
-    await uploadPreparedTicketAttachments(preparedUploads);
-
+    await uploadPreparedTicketAttachments(prepared);
     const res = await $fetch<{ ok: boolean; attachments: any[] }>(`/api/tickets/${ticketId}/attachments`, {
       method: "POST",
       body: { attachments },
     });
-
-    if (isActiveDetail(ticketId)) {
-      const current = detail.value?.attachments || [];
+    if (active) {
       const byPath = new Map((res.attachments || []).map((attachment: any) => [attachment.path, attachment]));
-      updateDetail({ attachments: current.map((attachment: any) => byPath.get(attachment.path) ?? attachment) });
+      updateDetail({
+        attachments: (detail.value?.attachments || []).map((attachment: any) => byPath.get(attachment.path) ?? attachment),
+      });
     }
-
     return res.attachments || [];
   };
 
   const deleteAttachment = async (ticketId: string, attachmentId: string) => {
-    if (isActiveDetail(ticketId)) {
-      const currentAttachments = detail.value?.attachments || [];
-      const nextAttachments = currentAttachments.filter((attachment: any) => attachment.id !== attachmentId);
-      const currentAttachmentCount = Number(detail.value?.attachment_count ?? currentAttachments.length);
-      const removed = Math.max(0, currentAttachments.length - nextAttachments.length);
-
+    if (String(detail.value?.id ?? "") === String(ticketId)) {
+      const current = detail.value?.attachments || [];
+      const attachments = current.filter((attachment: any) => attachment.id !== attachmentId);
       updateDetail({
-        attachments: nextAttachments,
-        attachment_count: Math.max(0, currentAttachmentCount - removed),
+        attachments,
+        attachment_count: Math.max(0, Number(detail.value?.attachment_count ?? current.length) - (current.length - attachments.length)),
       });
     }
-
     await $fetch(`/api/tickets/${ticketId}/attachments/${attachmentId}`, { method: "DELETE" });
   };
 
   const addDetailComment = async ({ ticketId, body, files, actor }: { ticketId: string; body: string; files: File[]; actor?: any }) => {
-    const trimmedBody = body.trim();
-    if (!trimmedBody) return null;
-
+    const message = body.trim();
+    if (!message) return null;
     const localId = `local-${crypto.randomUUID()}`;
     const stableKey = `comment-${localId}`;
     const actorId = actor?.auth_user_id ?? actor?.id ?? detail.value?.created_by_user?.auth_user_id ?? null;
@@ -165,94 +146,75 @@ export const useTickets = () => {
       mime: file.type || undefined,
       url: URL.createObjectURL(file),
     }));
-
-    if (isActiveDetail(ticketId)) {
-      const nextUserMap = { ...(detail.value?.user_map || {}) };
-      if (actor && actorId && !nextUserMap[actorId]) nextUserMap[actorId] = actor;
-
-      const nextTimeline = [
-        ...(detail.value?.timeline || []),
-        {
-          id: localId,
-          __key: stableKey,
-          type: "comment",
-          actor_id: actorId,
-          created_at: new Date().toISOString(),
-          data: { commentId: localId, message: trimmedBody },
-        },
-      ];
-
-      const nextAttachments = { ...(detail.value?.comment_attachments || {}) };
-      if (localAttachments.length) nextAttachments[localId] = localAttachments;
-
+    const active = String(detail.value?.id ?? "") === String(ticketId);
+    if (active) {
+      const userMap = { ...(detail.value?.user_map || {}) };
+      const commentAttachments = { ...(detail.value?.comment_attachments || {}) };
+      if (actor && actorId && !userMap[actorId]) userMap[actorId] = actor;
+      if (localAttachments.length) commentAttachments[localId] = localAttachments;
       updateDetail({
-        user_map: nextUserMap,
-        timeline: nextTimeline,
-        comment_attachments: nextAttachments,
+        user_map: userMap,
+        timeline: [
+          ...(detail.value?.timeline || []),
+          {
+            id: localId,
+            __key: stableKey,
+            type: "comment",
+            actor_id: actorId,
+            created_at: new Date().toISOString(),
+            data: { commentId: localId, message },
+          },
+        ],
+        comment_attachments: commentAttachments,
         comment_count: Number(detail.value?.comment_count ?? 0) + 1,
       });
     }
 
     const res = await $fetch<{ ok: boolean; commentId: string }>(`/api/tickets/${ticketId}/comment`, {
       method: "POST",
-      body: { body: trimmedBody, attachments: [] },
+      body: { body: message, attachments: [] },
     });
 
-    if (isActiveDetail(ticketId)) {
-      const optimistic = detail.value?.timeline?.find((item: any) => item.id === localId);
-      if (optimistic?.data) {
-        optimistic.data.commentId = res.commentId;
-        optimistic.__key = stableKey;
+    if (active) {
+      const current = detail.value?.timeline?.find((item: any) => item.id === localId);
+      if (current?.data) {
+        current.data.commentId = res.commentId;
+        current.__key = stableKey;
       }
-
       if (detail.value?.comment_attachments?.[localId]) {
-        const nextAttachments = { ...(detail.value?.comment_attachments || {}) };
-        nextAttachments[res.commentId] = nextAttachments[localId];
-        delete nextAttachments[localId];
-        updateDetail({ comment_attachments: nextAttachments });
+        const commentAttachments = { ...(detail.value?.comment_attachments || {}) };
+        commentAttachments[res.commentId] = commentAttachments[localId];
+        delete commentAttachments[localId];
+        updateDetail({ comment_attachments: commentAttachments });
       }
     }
-
-    const preparedUploads = prepareTicketCommentAttachmentUploads(ticketId, res.commentId, files);
-    const uploadedAttachments = await uploadPreparedTicketAttachments(preparedUploads);
-
-    let serverAttachments: any[] = [];
-    if (uploadedAttachments.length) {
+    const uploaded = await uploadPreparedTicketAttachments(prepareTicketCommentAttachmentUploads(ticketId, res.commentId, files));
+    if (uploaded.length) {
       const attachmentRes = await $fetch<{ ok: boolean; attachments: any[] }>(`/api/tickets/${ticketId}/comment/${res.commentId}/attachments`, {
         method: "POST",
-        body: { attachments: uploadedAttachments },
+        body: { attachments: uploaded },
       });
-      serverAttachments = attachmentRes.attachments || [];
+      if (localAttachments.length && active) {
+        const commentAttachments = { ...(detail.value?.comment_attachments || {}) };
+        const keep = new Set((commentAttachments[res.commentId] || []).map((attachment: any) => `${attachment?.name ?? ""}::${attachment?.size ?? ""}`));
+        commentAttachments[res.commentId] = (attachmentRes.attachments || []).filter((attachment: any) => keep.has(`${attachment?.name ?? ""}::${attachment?.size ?? ""}`));
+        updateDetail({ comment_attachments: commentAttachments });
+      }
     }
-
-    if (localAttachments.length && isActiveDetail(ticketId)) {
-      const nextAttachments = { ...(detail.value?.comment_attachments || {}) };
-      const current = nextAttachments[res.commentId] || [];
-      const keep = new Set(current.map((attachment: any) => `${attachment?.name ?? ""}::${attachment?.size ?? ""}`));
-      nextAttachments[res.commentId] = serverAttachments.filter((attachment: any) => keep.has(`${attachment?.name ?? ""}::${attachment?.size ?? ""}`));
-      updateDetail({ comment_attachments: nextAttachments });
-    }
-
     localAttachments.forEach((attachment) => attachment.url && URL.revokeObjectURL(attachment.url));
-
     return { commentId: res.commentId, localId, stableKey };
   };
 
   const deleteCommentAttachment = async (ticketId: string, commentId: string, attachment: any) => {
-    const isLocal = !attachment?.path || String(attachment?.id || "").startsWith("local-");
-
     if (attachment?.url) URL.revokeObjectURL(attachment.url);
-
-    if (isActiveDetail(ticketId) && detail.value?.comment_attachments?.[commentId]) {
-      const nextAttachments = { ...(detail.value.comment_attachments || {}) };
-      nextAttachments[commentId] = (nextAttachments[commentId] || []).filter((item: any) => item.id !== attachment.id);
-      if (!nextAttachments[commentId]?.length) delete nextAttachments[commentId];
-      updateDetail({ comment_attachments: nextAttachments });
+    if (String(detail.value?.id ?? "") === String(ticketId) && detail.value?.comment_attachments?.[commentId]) {
+      const commentAttachments = { ...(detail.value.comment_attachments || {}) };
+      commentAttachments[commentId] = (commentAttachments[commentId] || []).filter((item: any) => item.id !== attachment.id);
+      if (!commentAttachments[commentId]?.length) delete commentAttachments[commentId];
+      updateDetail({ comment_attachments: commentAttachments });
     }
-
-    if (!isLocal) {
-      await $fetch(`/api/tickets/${ticketId}/comment/${commentId}/${attachment.id}`, { method: "DELETE" });
-    }
+    if (!attachment?.path || String(attachment?.id || "").startsWith("local-")) return;
+    await $fetch(`/api/tickets/${ticketId}/comment/${commentId}/${attachment.id}`, { method: "DELETE" });
   };
 
   const createTicket = async ({ description, priority, assignedTo }: NewTicketPayload): Promise<NewTicket> => {

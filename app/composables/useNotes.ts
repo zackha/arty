@@ -1,20 +1,25 @@
 import { toast } from "vue-sonner";
 
 export const useNotes = () => {
+  const notes = useState<StickyNote[]>("notes:list", () => []);
   const creating = useState("notes:creating", () => false);
   const saveTimers = new Map<string, ReturnType<typeof setTimeout>>();
   const snapshots = new Map<string, StickyNote>();
   const requestIds = new Map<string, number>();
 
-  const { data: notes, pending } = useFetch<StickyNote[]>("/api/notes", {
-    key: "notes:list:fetch",
-    default: () => [],
-    deep: true,
-    onResponseError() {
-      notes.value = [];
-      toast.error("Notlar yuklenemedi.");
-    },
-  });
+  const useNotesList = () =>
+    useLazyFetch<StickyNote[]>("/api/notes", {
+      key: "notes:list",
+      default: () => [],
+      transform: (data) => {
+        notes.value = Array.isArray(data) ? data : [];
+        return notes.value;
+      },
+      onResponseError() {
+        notes.value = [];
+        toast.error("Notlar yuklenemedi.");
+      },
+    });
 
   const saveNote = (note: StickyNote) => {
     if (note.id.startsWith("temp:")) return;
@@ -141,5 +146,5 @@ export const useNotes = () => {
     });
   };
 
-  return { notes, creating, pending, createNote, updateNote, flushNote, setNoteColor, removeNote };
+  return { notes, creating, useNotesList, createNote, updateNote, flushNote, setNoteColor, removeNote };
 };

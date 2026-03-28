@@ -10,8 +10,8 @@ const asArray = <T,>(data: unknown) => (Array.isArray(data) ? (data as T[]) : []
 const fullName = (u?: Pick<ChatPerson, "first_name" | "last_name"> | null) => `${u?.first_name ?? ""} ${u?.last_name ?? ""}`.trim();
 const formatHm = (iso?: string | null) => (iso ? new Date(iso).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "");
 
-const q = ref(""); // search threads
-const input = ref(""); // composer
+const q = useState("messages:q", () => "");
+const input = useState("messages:input", () => "");
 const listEl = ref<HTMLElement | null>(null);
 
 const scrollToBottom = async () => {
@@ -21,12 +21,12 @@ const scrollToBottom = async () => {
   el.scrollTop = el.scrollHeight;
 };
 
-const threads = ref<ChatThread[]>([]);
+const threads = useState<ChatThread[]>("messages:threads", () => []);
 
-const activeId = ref("");
+const activeId = useState("messages:activeId", () => "");
 const activeThread = computed(() => threads.value.find((t) => t.id === activeId.value) ?? null);
 
-const draft = ref<ChatDraft | null>(null);
+const draft = useState<ChatDraft | null>("messages:draft", () => null);
 
 const hydrateThreadParticipants = async (items: ChatThread[]) => {
   const ids = items.map((t) => t.id).filter(Boolean);
@@ -43,39 +43,48 @@ const hydrateThreadParticipants = async (items: ChatThread[]) => {
   );
 };
 
-const fetchThreads = async () => {
-  try {
-    const data = await $fetch<ChatThread[]>("/api/chat/threads");
-    const incoming = asArray<ChatThread>(data);
-    const prevById = new Map(threads.value.map((t) => [t.id, t] as const));
-    threads.value = incoming.map((t) => {
-      const prev = prevById.get(t.id);
-      const merged =
-        !t.last_message_at && prev?.last_message_at
-          ? {
-              ...t,
-              last_message_at: prev.last_message_at,
-              last_message_body: prev.last_message_body,
-              unread: prev.unread,
-            }
-          : t;
+const mergeThreads = async (data: ChatThread[]) => {
+  const incoming = asArray<ChatThread>(data);
+  const prevById = new Map(threads.value.map((t) => [t.id, t] as const));
+  threads.value = incoming.map((t) => {
+    const prev = prevById.get(t.id);
+    const merged =
+      !t.last_message_at && prev?.last_message_at
+        ? {
+            ...t,
+            last_message_at: prev.last_message_at,
+            last_message_body: prev.last_message_body,
+            unread: prev.unread,
+          }
+        : t;
 
-      if (prev && prev.unread === 0 && prev.last_message_at && merged.last_message_at === prev.last_message_at) {
-        return { ...merged, unread: 0 };
-      }
+    if (prev && prev.unread === 0 && prev.last_message_at && merged.last_message_at === prev.last_message_at) {
+      return { ...merged, unread: 0 };
+    }
 
-      return merged;
-    });
-    await hydrateThreadParticipants(threads.value);
-  } catch {}
+    return merged;
+  });
+  await hydrateThreadParticipants(threads.value);
+  return incoming;
 };
+
+const threadsList = useLazyFetch<ChatThread[]>("/api/chat/threads", {
+  key: "messages:threads",
+  default: () => [],
+  transform: mergeThreads,
+  onResponseError() {
+    threads.value = [];
+  },
+});
+
+const refreshThreads = () => threadsList.refresh();
 
 let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 const refreshThreadsSoon = () => {
   if (refreshTimer) return;
   refreshTimer = setTimeout(async () => {
     refreshTimer = null;
-    await fetchThreads();
+    await refreshThreads();
   }, 250);
 };
 
@@ -127,9 +136,8 @@ const filteredThreads = computed(() => {
   });
 });
 
-const messages = ref<ChatMessage[]>([]);
-const messagesLoading = ref(false);
-const threadParticipants = ref<Record<string, ChatParticipant[]>>({});
+const messages = useState<ChatMessage[]>("messages:list", () => []);
+const threadParticipants = useState<Record<string, ChatParticipant[]>>("messages:participants", () => ({}));
 
 const setThreadParticipants = (threadId: string, ps: ChatParticipant[]) => {
   threadParticipants.value = { ...threadParticipants.value, [threadId]: ps };
@@ -142,15 +150,20 @@ const markRead = async (threadId: string) => {
   if (t) t.unread = 0;
 };
 
+const messagesRequest = useLazyFetch<ChatMessage[]>(() => `/api/chat/threads/${activeId.value}/messages`, {
+  key: () => `messages:detail:${activeId.value}`,
+  immediate: !!activeId.value,
+  watch: [activeId],
+  default: () => [],
+  transform: (data) => {
+    messages.value = asArray<ChatMessage>(data);
+    return messages.value;
+  },
+});
+
 const fetchMessages = async (threadId: string) => {
   if (!threadId) return;
-  messagesLoading.value = true;
-  try {
-    const data = await $fetch<ChatMessage[]>(`/api/chat/threads/${threadId}/messages`);
-    messages.value = asArray<ChatMessage>(data);
-  } finally {
-    messagesLoading.value = false;
-  }
+  await messagesRequest.refresh();
   await scrollToBottom();
   await markRead(threadId);
 };
@@ -432,12 +445,12 @@ const deleteThread = async (threadId: string) => {
   }
 };
 
-const showNewChat = ref(false);
+const showNewChat = useState("messages:newChatOpen", () => false);
 const newType = computed<ChatThreadType>(() => (selectedIds.value.length > 1 ? "group" : "dm"));
-const newTitle = ref("");
-const newChatQuery = ref("");
-const selectedIds = ref<string[]>([]);
-const newStep = ref<1 | 2>(1);
+const newTitle = useState("messages:newTitle", () => "");
+const newChatQuery = useState("messages:newChatQuery", () => "");
+const selectedIds = useState<string[]>("messages:selectedIds", () => []);
+const newStep = useState<1 | 2>("messages:newStep", () => 1);
 
 const orgUsers = computed<ChatPerson[]>(() =>
   (workspaceUsers.value || [])
@@ -512,7 +525,7 @@ const continueNewChat = () => {
   else createDraft();
 };
 
-const typingIds = ref<Record<string, number>>({});
+const typingIds = useState<Record<string, number>>("messages:typingIds", () => ({}));
 
 const nowMs = () => Date.now();
 
@@ -630,9 +643,9 @@ watch(
   },
 );
 
-const groupOpen = ref(false);
-const groupTitle = ref("");
-const groupBusy = ref(false);
+const groupOpen = useState("messages:groupOpen", () => false);
+const groupTitle = useState("messages:groupTitle", () => "");
+const groupBusy = useState("messages:groupBusy", () => false);
 
 watch(
   () => activeThread.value?.id,
@@ -664,7 +677,7 @@ const renameGroup = async () => {
     if (local) local.title = updated.title;
 
     groupOpen.value = false;
-    await fetchThreads();
+    await refreshThreads();
   } finally {
     groupBusy.value = false;
   }
@@ -710,17 +723,20 @@ const deleteGroup = async () => {
   }
 };
 
-let typingTimer: ReturnType<typeof setInterval> | null = null;
+const typingTimer = setInterval(cleanupTyping, 700);
 
-onMounted(async () => {
-  typingTimer = setInterval(cleanupTyping, 700);
+watch(
+  () => [orgId.value, meId.value] as const,
+  async ([org, me]) => {
+    await unsubscribeList();
+    if (!org || !me) return;
+    subscribeThreadList();
+  },
+  { immediate: true },
+);
 
-  await fetchThreads();
-  subscribeThreadList();
-});
-
-onBeforeUnmount(async () => {
-  if (typingTimer) clearInterval(typingTimer);
+onScopeDispose(async () => {
+  clearInterval(typingTimer);
   await unsubscribeActive();
   await unsubscribeList();
 });
@@ -814,7 +830,7 @@ onBeforeUnmount(async () => {
           </div>
 
           <div class="flex shrink-0 items-center gap-2">
-            <Transition name="fade"><div v-if="messagesLoading">Yükleniyor…</div></Transition>
+            <Transition name="fade"><div v-if="messagesRequest.pending.value">Yükleniyor…</div></Transition>
             <UButton v-if="activeThread?.type === 'group'" icon="i-akar-icons-settings-horizontal" color="neutral" variant="link" size="sm" @click="openGroup" />
           </div>
         </header>

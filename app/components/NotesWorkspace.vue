@@ -1,15 +1,16 @@
 <script setup lang="ts">
 useSeoMeta({ title: "Notlar" });
 
-const { notes, creating, pending, createNote, updateNote, flushNote, setNoteColor, removeNote } = useNotes();
+const { notes, creating, useNotesList, createNote, updateNote, flushNote, setNoteColor, removeNote } = useNotes();
+const notesList = useNotesList();
 
 const noteColors = ["#d6d6d8", "#fed5d7", "#fdd4e3", "#ffe3cd", "#c3f0de", "#c6eff9", "#c8dafb", "#e2d8fd"];
 const pickRandomColor = () => noteColors[Math.floor(Math.random() * noteColors.length)]!;
 
-const draft = ref("");
-const draftColor = ref(pickRandomColor());
-const draftPaletteOpen = ref(false);
-const notePaletteOpen = reactive<Record<string, boolean>>({});
+const draft = useState("notes:draft", () => "");
+const draftColor = useState("notes:draftColor", pickRandomColor);
+const draftPaletteOpen = useState("notes:draftPaletteOpen", () => false);
+const notePaletteOpen = useState<Record<string, boolean>>("notes:paletteOpen", () => ({}));
 
 const lockLeavingNoteSize = (element: Element) => {
   if (!(element instanceof HTMLElement)) return;
@@ -30,7 +31,7 @@ const submitDraft = () => {
 <template>
   <div class="flex h-full min-h-0 w-full flex-col">
     <Transition name="page" mode="out-in">
-      <div v-if="pending && !notes?.length" key="loading" class="flex min-h-0 flex-1 items-center justify-center p-4">
+      <div v-if="notesList.pending.value && !notes?.length" key="loading" class="flex min-h-0 flex-1 items-center justify-center p-4">
         <AppSpinner class="size-5 text-black/40" />
       </div>
 

@@ -10,7 +10,7 @@ const props = withDefaults(
     modelValue: boolean;
     mode?: AppProfileMode;
     userId?: string | null;
-    users?: AppProfileModalUser[] | null;
+    users?: WorkspaceUser[] | null;
     orgId?: string;
   }>(),
   {

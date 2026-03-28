@@ -3,8 +3,8 @@ import { H3Event } from "h3";
 import { serverSupabaseServiceRole } from "#supabase/server";
 
 const resend = new Resend(process.env.RESEND_API_KEY!);
-const STATUS_LABEL_TR: Record<string, string> = { open: "Açık", in_progress: "İşleniyor", resolved: "Tamamlandı", closed: "Kapandı" };
-const PRIORITY_LABEL_TR: Record<string, string> = { low: "Düşük", medium: "Normal", high: "Yüksek", urgent: "Acil" };
+const STATUS_LABEL_TR: Record<TicketStatus, string> = { open: "Açık", in_progress: "İşleniyor", resolved: "Tamamlandı", closed: "Kapandı" };
+const PRIORITY_LABEL_TR: Record<TicketPriority, string> = { low: "Düşük", medium: "Normal", high: "Yüksek", urgent: "Acil" };
 const MAIL_FROM = `Skarp <${process.env.MAIL_FROM!}>`;
 const BASE_FONT = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
 const BODY_STYLE = `${BASE_FONT}font-size:12px;line-height:1.5;color:#111;-webkit-text-size-adjust:100%;`;

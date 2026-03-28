@@ -1,13 +1,5 @@
 import { toast } from "vue-sonner";
 
-type StickyNote = {
-  id: string;
-  key?: string;
-  body: string;
-  color: string;
-  updated_at: string;
-};
-
 export const useNotes = () => {
   const creating = useState("notes:creating", () => false);
   const saveTimers = new Map<string, ReturnType<typeof setTimeout>>();

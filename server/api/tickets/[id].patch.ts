@@ -96,8 +96,8 @@ export default defineEventHandler(async (event) => {
       id: old.id,
       number: old.number,
       title: b.title ?? old.title,
-      priority: b.priority ?? old.priority,
-      status: b.status ?? old.status,
+      priority: (b.priority ?? old.priority) as TicketPriority,
+      status: (b.status ?? old.status) as TicketStatus,
       description: b.description !== undefined ? (b.description ?? null) : old.description,
     },
   };
@@ -112,10 +112,10 @@ export default defineEventHandler(async (event) => {
 
         if (hasTicketMailRecipients(recipients)) {
           if (statusChanged) {
-            await sendTicketStatusUpdatedEmail({ ...ticketPayload, ...recipients, statusFrom: old.status, statusTo: b.status! });
+            await sendTicketStatusUpdatedEmail({ ...ticketPayload, ...recipients, statusFrom: old.status as TicketStatus, statusTo: b.status! });
           }
           if (priorityChanged) {
-            await sendTicketPriorityUpdatedEmail({ ...ticketPayload, ...recipients, priorityFrom: old.priority, priorityTo: b.priority! });
+            await sendTicketPriorityUpdatedEmail({ ...ticketPayload, ...recipients, priorityFrom: old.priority as TicketPriority, priorityTo: b.priority! });
           }
         }
       }

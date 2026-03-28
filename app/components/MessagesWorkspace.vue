@@ -291,7 +291,7 @@ const headerSubtitle = computed(() => {
 const headerGroupAvatars = computed(() => {
   if (isDraftView.value && draft.value?.type === "group") return draft.value.users.slice(0, 3);
   if (activeThread.value?.type === "group" && activeThread.value.id) return groupAvatarsOfThread(activeThread.value.id);
-  return [] as Array<ChatDraftUser | ChatParticipant>;
+  return [] as Array<ChatPerson | ChatParticipant>;
 });
 
 const headerSingleAvatar = computed(() => {
@@ -484,7 +484,7 @@ const filteredOrgUsers = computed(() => {
 });
 
 const createDraft = () => {
-  const users: ChatDraftUser[] = orgUsers.value
+  const users: ChatPerson[] = orgUsers.value
     .filter((u) => selectedIds.value.includes(u.auth_user_id))
     .map((u) => ({
       auth_user_id: u.auth_user_id,

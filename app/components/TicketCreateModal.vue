@@ -12,7 +12,7 @@ const users = computed(() => workspaceUsers.value.filter((u: any) => u.auth_user
 
 const form = reactive({
   description: "",
-  priority: "medium",
+  priority: "medium" as TicketPriority,
   assignedTo: "",
 });
 

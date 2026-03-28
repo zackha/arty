@@ -29,15 +29,12 @@ export type WorkspaceUser = {
   created_at?: string;
 };
 
-export type WorkspaceTeamMember = WorkspaceUser;
-export type WorkspaceTeamSupervisor = WorkspaceUser;
-
 export type WorkspaceTeam = {
   id: string;
   name: string;
   created_at: string;
-  members: WorkspaceTeamMember[];
-  supervisors: WorkspaceTeamSupervisor[];
+  members: WorkspaceUser[];
+  supervisors: WorkspaceUser[];
 };
 
 export type WorkspaceMe = WorkspaceUser & {
@@ -107,17 +104,6 @@ export type UpdateOrgUserInput = {
 
 export type AppProfileMode = "self" | "edit" | "create";
 
-export type AppProfileModalUser = {
-  auth_user_id: string;
-  first_name?: string;
-  last_name?: string;
-  email?: string;
-  role?: AppRole;
-  org_id?: string;
-  avatar_path?: string | null;
-  description?: string | null;
-};
-
 export type OnboardingCreatedUser = {
   auth_user_id: string;
   email: string;
@@ -166,7 +152,7 @@ export type TicketAttachmentUpload = {
 
 export type NewTicketPayload = {
   description: string;
-  priority: string;
+  priority: TicketPriority;
   assignedTo: string;
 };
 
@@ -207,13 +193,11 @@ export type ChatMessage = {
 
 export type ChatParticipant = ChatPerson;
 
-export type ChatDraftUser = Pick<ChatPerson, "auth_user_id" | "first_name" | "last_name" | "description" | "avatar_path">;
-
 export type ChatDraft = {
   type: ChatThreadType;
   title: string;
   participantIds: string[];
-  users: ChatDraftUser[];
+  users: ChatPerson[];
 };
 
 export type ChatThreadMeta = {
@@ -251,8 +235,8 @@ export type TicketMailPayload = {
     number: number;
     title: string;
     description: string | null;
-    priority: string;
-    status: string;
+    priority: TicketPriority;
+    status: TicketStatus;
   };
 };
 
@@ -263,13 +247,13 @@ export type TicketCommentMailPayload = TicketMailPayload & {
 };
 
 export type TicketStatusUpdatedMailPayload = TicketMailPayload & {
-  statusFrom: string;
-  statusTo: string;
+  statusFrom: TicketStatus;
+  statusTo: TicketStatus;
 };
 
 export type TicketPriorityUpdatedMailPayload = TicketMailPayload & {
-  priorityFrom: string;
-  priorityTo: string;
+  priorityFrom: TicketPriority;
+  priorityTo: TicketPriority;
 };
 
 export type TicketAssigneeUpdatedMailPayload = TicketMailPayload & {
@@ -295,7 +279,7 @@ export type TeamUserRow = {
   first_name: string;
   last_name: string;
   email: string;
-  role: "manager" | "staff";
+  role: AppRole;
   created_at: string;
   avatar_path: string | null;
   description: string | null;
@@ -304,4 +288,12 @@ export type TeamUserRow = {
 export type TicketAccessRow = {
   created_by: string | null;
   assigned_to: string | null;
+};
+
+export type StickyNote = {
+  id: string;
+  key?: string;
+  body: string;
+  color: string;
+  updated_at: string;
 };

@@ -2,18 +2,11 @@ export const useTickets = () => {
   const tickets = useState<any[]>("tickets:list", () => []);
   const selectedId = useState<string | number | null>("tickets:selectedId", () => null);
   const detail = useState<any | null>("tickets:detail", () => null);
-  const { ticketAttachmentMaxSize, prepareTicketAttachmentUploads, prepareTicketCommentAttachmentUploads, uploadPreparedTicketAttachments } = useFileStorage();
+  const { prepareTicketAttachmentUploads, prepareTicketCommentAttachmentUploads, uploadPreparedTicketAttachments } = useFileStorage();
 
   const nowIso = () => new Date().toISOString();
 
   const removeById = <T extends { id: any }>(list: T[] = [], id: any) => list.filter((item) => item.id !== id);
-
-  const readInputFiles = (event: Event) => {
-    const input = event.target as HTMLInputElement | null;
-    const files = Array.from(input?.files ?? []);
-    if (input) input.value = "";
-    return files;
-  };
 
   const addAttachments = (current: File[], picked: Iterable<File>) => {
     const next = [...current];
@@ -32,38 +25,6 @@ export const useTickets = () => {
   const removeAttachment = (current: File[], index: number) => current.filter((_, itemIndex) => itemIndex !== index);
 
   const clearAttachments = () => [] as File[];
-
-  const createAttachmentQueue = () => {
-    const files = ref<File[]>([]);
-    const hasOversizedFiles = computed(() => files.value.some((file) => file.size > ticketAttachmentMaxSize));
-
-    const queueAttachments = (picked: Iterable<File>) => {
-      files.value = addAttachments(files.value, picked);
-    };
-
-    const queueAttachmentsFromInput = (event: Event) => {
-      const picked = readInputFiles(event);
-      if (!picked.length) return;
-      queueAttachments(picked);
-    };
-
-    const removeQueuedAttachment = (index: number) => {
-      files.value = removeAttachment(files.value, index);
-    };
-
-    const clearQueuedAttachments = () => {
-      files.value = clearAttachments();
-    };
-
-    return {
-      files,
-      hasOversizedFiles,
-      addAttachments: queueAttachments,
-      addAttachmentsFromInput: queueAttachmentsFromInput,
-      removeAttachment: removeQueuedAttachment,
-      clearAttachments: clearQueuedAttachments,
-    };
-  };
 
   const removeAttachmentFromMap = (map: Record<string, any[]>, key: string, attachmentId: string) => {
     const next = { ...(map || {}) };
@@ -305,88 +266,6 @@ export const useTickets = () => {
     }
   };
 
-  const createDetailAttachmentManager = ({ ticketId, actor }: { ticketId: () => string; actor?: () => any }) => {
-    const attachments = createAttachmentQueue();
-    const commentAttachments = createAttachmentQueue();
-    const uploading = ref(false);
-    const commentUploading = ref(false);
-
-    const uploadAttachments = async () => {
-      if (uploading.value) return [] as any[];
-
-      const currentTicketId = ticketId();
-      const files = [...attachments.files.value];
-      if (!currentTicketId || !files.length) return [] as any[];
-
-      uploading.value = true;
-
-      try {
-        attachments.clearAttachments();
-        return await uploadDetailAttachments(currentTicketId, files, actor?.());
-      } finally {
-        uploading.value = false;
-      }
-    };
-
-    const submitComment = async (body: string) => {
-      if (commentUploading.value) return null;
-
-      const currentTicketId = ticketId();
-      const trimmedBody = body.trim();
-      if (!currentTicketId || !trimmedBody) return null;
-
-      commentUploading.value = true;
-
-      try {
-        const files = [...commentAttachments.files.value];
-        commentAttachments.clearAttachments();
-        return await addDetailComment({
-          ticketId: currentTicketId,
-          body: trimmedBody,
-          files,
-          actor: actor?.(),
-        });
-      } finally {
-        commentUploading.value = false;
-      }
-    };
-
-    const confirmDeleteAttachment = async (attachmentId: string) => {
-      if (!confirm("Dosyayı silmek istiyor musun?")) return;
-      const currentTicketId = ticketId();
-      if (!currentTicketId) return;
-      await deleteAttachment(currentTicketId, attachmentId);
-    };
-
-    const confirmDeleteCommentAttachment = async (commentId: string, attachment: any) => {
-      if (!confirm("Dosyayı silmek istiyor musun?")) return;
-      const currentTicketId = ticketId();
-      if (!currentTicketId) return;
-      await deleteCommentAttachment(currentTicketId, commentId, attachment);
-    };
-
-    return {
-      attachmentFiles: attachments.files,
-      hasOversizedAttachmentFiles: attachments.hasOversizedFiles,
-      addAttachments: attachments.addAttachments,
-      addAttachmentsFromInput: attachments.addAttachmentsFromInput,
-      removeAttachment: attachments.removeAttachment,
-      clearAttachments: attachments.clearAttachments,
-      uploading,
-      uploadAttachments,
-      deleteAttachment: confirmDeleteAttachment,
-      commentFiles: commentAttachments.files,
-      hasOversizedCommentFiles: commentAttachments.hasOversizedFiles,
-      addCommentAttachments: commentAttachments.addAttachments,
-      addCommentAttachmentsFromInput: commentAttachments.addAttachmentsFromInput,
-      removeCommentAttachment: commentAttachments.removeAttachment,
-      clearCommentAttachments: commentAttachments.clearAttachments,
-      commentUploading,
-      submitComment,
-      deleteCommentAttachment: confirmDeleteCommentAttachment,
-    };
-  };
-
   const createTicket = async ({ description, priority, assignedTo }: NewTicketPayload): Promise<NewTicket> => {
     const res = await $fetch<{ ok: true; id: string; title: string; number: number }>("/api/tickets", {
       method: "POST",
@@ -408,13 +287,11 @@ export const useTickets = () => {
     addAttachments,
     removeAttachment,
     clearAttachments,
-    createAttachmentQueue,
     removeAttachmentFromMap,
     uploadTicketAttachments,
     uploadDetailAttachments,
     deleteAttachment,
     addDetailComment,
     deleteCommentAttachment,
-    createDetailAttachmentManager,
   };
 };

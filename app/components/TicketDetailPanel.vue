@@ -5,7 +5,18 @@ type Props = {
 };
 
 const props = defineProps<Props>();
-const { updateDetail, patchTicket, createDetailAttachmentManager } = useTickets();
+const {
+  updateDetail,
+  patchTicket,
+  addAttachments,
+  removeAttachment,
+  clearAttachments,
+  uploadDetailAttachments,
+  deleteAttachment: deleteDetailAttachment,
+  addDetailComment,
+  deleteCommentAttachment: deleteDetailCommentAttachment,
+} = useTickets();
+const { ticketAttachmentMaxSize } = useFileStorage();
 
 const localTicket = ref<any>(props.ticket ?? null);
 const ticket = computed(() => localTicket.value);
@@ -20,32 +31,16 @@ watch(
 const id = computed(() => String(ticket.value?.id ?? ""));
 const url = computed(() => `/api/tickets/${id.value}`);
 const { me, users: workspaceUsers } = useWorkspace();
-const {
-  attachmentFiles,
-  hasOversizedAttachmentFiles,
-  addAttachmentsFromInput,
-  removeAttachment,
-  clearAttachments,
-  uploading,
-  uploadAttachments,
-  deleteAttachment,
-  commentFiles,
-  hasOversizedCommentFiles,
-  addCommentAttachmentsFromInput,
-  removeCommentAttachment,
-  commentUploading,
-  submitComment: submitDetailComment,
-  deleteCommentAttachment,
-} = createDetailAttachmentManager({
-  ticketId: () => id.value,
-  actor: () => me.value,
-});
 
 const editTitle = ref("");
 const isTitleFocused = ref(false);
 const editDescription = ref("");
 const isEditingDescription = ref(false);
 const comment = ref("");
+const commentFiles = ref<File[]>([]);
+const attachmentFiles = ref<File[]>([]);
+const commentUploading = ref(false);
+const uploading = ref(false);
 
 watchEffect(() => {
   if (!ticket.value) return;
@@ -132,6 +127,20 @@ const setAssignee = async (assignedTo: string) => {
 };
 
 const commentKeyMap = ref<Record<string, string>>({});
+const hasOversizedCommentFiles = computed(() => commentFiles.value.some((file) => file.size > ticketAttachmentMaxSize));
+const hasOversizedAttachmentFiles = computed(() => attachmentFiles.value.some((file) => file.size > ticketAttachmentMaxSize));
+
+const onCommentFiles = (event: Event) => {
+  const input = event.target as HTMLInputElement;
+  commentFiles.value = addAttachments(commentFiles.value, Array.from(input.files ?? []));
+  input.value = "";
+};
+
+const onAttachmentFiles = (event: Event) => {
+  const input = event.target as HTMLInputElement;
+  attachmentFiles.value = addAttachments(attachmentFiles.value, Array.from(input.files ?? []));
+  input.value = "";
+};
 
 const timelineKey = (item: any) => {
   if (item?.__key) return item.__key;
@@ -142,15 +151,51 @@ const timelineKey = (item: any) => {
 };
 
 const submitComment = async () => {
+  if (commentUploading.value) return;
   const body = comment.value.trim();
   if (!body) return;
 
-  comment.value = "";
-  const created = await submitDetailComment(body);
+  commentUploading.value = true;
 
-  if (created) {
-    commentKeyMap.value[created.commentId] = created.stableKey;
+  try {
+    comment.value = "";
+    const created = await addDetailComment({
+      ticketId: id.value,
+      body,
+      files: [...commentFiles.value],
+      actor: me.value,
+    });
+    commentFiles.value = clearAttachments();
+
+    if (created) {
+      commentKeyMap.value[created.commentId] = created.stableKey;
+    }
+  } finally {
+    commentUploading.value = false;
   }
+};
+
+const uploadAttachments = async () => {
+  if (uploading.value || !attachmentFiles.value.length) return;
+  uploading.value = true;
+
+  try {
+    const files = [...attachmentFiles.value];
+    attachmentFiles.value = clearAttachments();
+    await uploadDetailAttachments(id.value, files, me.value);
+  } finally {
+    uploading.value = false;
+  }
+};
+
+const deleteAttachment = async (attachmentId: string) => {
+  if (!confirm("Dosyayı silmek istiyor musun?")) return;
+  await deleteDetailAttachment(id.value, attachmentId);
+};
+
+const deleteCommentAttachment = async (commentId: string, attachment: any) => {
+  if (!confirm("Dosyayı silmek istiyor musun?")) return;
+  await deleteDetailCommentAttachment(id.value, commentId, attachment);
 };
 
 const editingId = ref<string | null>(null);
@@ -547,12 +592,12 @@ const deleteTicket = () => {
                   <div class="mt-1.5 flex items-end">
                     <!-- Seçilen yorum dosyaları -->
                     <div class="w-full flex-1 space-y-2 text-black/60">
-                      <AppAttachmentList :items="commentFiles" muted @remove="removeCommentAttachment($event.index)" />
+                      <AppAttachmentList :items="commentFiles" muted @remove="commentFiles = removeAttachment(commentFiles, $event.index)" />
                     </div>
                     <div class="flex items-center justify-end space-x-4">
                       <label class="inline-flex cursor-pointer">
                         <SfIcon name="paperclip" weight="medium" class="size-4.5 text-black/50 transition hover:text-black" />
-                        <input type="file" multiple class="hidden" @change="addCommentAttachmentsFromInput" />
+                        <input type="file" multiple class="hidden" @change="onCommentFiles" />
                       </label>
                       <UButton
                         icon="i-akar-icons-arrow-up"
@@ -602,9 +647,9 @@ const deleteTicket = () => {
                 @remove="deleteAttachment(String(($event.item as any).id))" />
               <!-- new files -->
               <div v-if="attachmentFiles.length">
-                <AppAttachmentList :items="attachmentFiles" muted @remove="removeAttachment($event.index)" />
+                <AppAttachmentList :items="attachmentFiles" muted @remove="attachmentFiles = removeAttachment(attachmentFiles, $event.index)" />
                 <div class="mt-2 flex w-full justify-end gap-2">
-                  <button class="underline" @click="clearAttachments()">Temizle</button>
+                  <button class="underline" @click="attachmentFiles = clearAttachments()">Temizle</button>
                   <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" :disabled="uploading || hasOversizedAttachmentFiles" @click="uploadAttachments">
                     {{ uploading ? "Yükleniyor..." : "Yükle" }}
                   </button>
@@ -636,7 +681,7 @@ const deleteTicket = () => {
               <label class="inline-flex cursor-pointer space-x-2 hover:underline">
                 <UIcon name="i-akar-icons-attach" class="size-3" />
                 <span>Dosya ekle</span>
-                <input type="file" multiple class="hidden" @change="addAttachmentsFromInput" />
+                <input type="file" multiple class="hidden" @change="onAttachmentFiles" />
               </label>
               <button class="inline-flex cursor-pointer space-x-2 hover:underline" @click="sendFeedback">
                 <UIcon name="i-akar-icons-heart" class="size-3" />

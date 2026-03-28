@@ -29,35 +29,29 @@ export const useFileStorage = () => {
     return path;
   };
 
-  const prepareTicketAttachmentUploads = (ticketId: string, files: File[]) => {
-    const list: Array<TicketAttachmentUpload & { file: File }> = [];
-    for (const file of files) {
+  const prepareTicketAttachmentUploads = (ticketId: string, files: File[]) =>
+    files.map((file) => {
       if (file.size > ticketAttachmentMaxSize) throw new Error(`1MB üstü dosya: ${file.name}`);
-      list.push({
+      return {
         file,
         path: `tickets/${ticketId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.\-() ]+/g, "_")}`,
         name: file.name,
         size: file.size,
         mime: file.type || undefined,
-      });
-    }
-    return list;
-  };
+      };
+    });
 
-  const prepareTicketCommentAttachmentUploads = (ticketId: string, commentId: string, files: File[]) => {
-    const list: Array<TicketAttachmentUpload & { file: File }> = [];
-    for (const file of files) {
+  const prepareTicketCommentAttachmentUploads = (ticketId: string, commentId: string, files: File[]) =>
+    files.map((file) => {
       if (file.size > ticketAttachmentMaxSize) throw new Error(`1MB üstü dosya: ${file.name}`);
-      list.push({
+      return {
         file,
         path: `tickets/${ticketId}/comments/${commentId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.\-() ]+/g, "_")}`,
         name: file.name,
         size: file.size,
         mime: file.type || undefined,
-      });
-    }
-    return list;
-  };
+      };
+    });
 
   const uploadPreparedTicketAttachments = async (files: Array<TicketAttachmentUpload & { file: File }>) => {
     await Promise.all(

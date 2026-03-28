@@ -10,8 +10,9 @@ const emit = defineEmits<{
 
 // --- State ---
 const { avatarUrl } = useAvatar();
-const { tickets, createTicket, uploadTicketAttachments, createAttachmentQueue } = useTickets();
+const { tickets, createTicket, uploadTicketAttachments, addAttachments, removeAttachment, clearAttachments } = useTickets();
 const { me, users: workspaceUsers } = useWorkspace();
+const { ticketAttachmentMaxSize } = useFileStorage();
 const users = computed(() => workspaceUsers.value.filter((u: any) => u.auth_user_id !== me.value?.auth_user_id));
 
 const form = reactive({
@@ -20,7 +21,7 @@ const form = reactive({
   assignedTo: "",
 });
 
-const { files, hasOversizedFiles, addAttachmentsFromInput, removeAttachment, clearAttachments } = createAttachmentQueue();
+const files = ref<File[]>([]);
 const isSubmitting = ref(false);
 
 // --- Priority & Assignee Items ---
@@ -49,9 +50,17 @@ const assigneeItems = computed(() =>
 
 const assigneeAvatar = computed(() => assigneeItems.value.find((x: any) => x.value === form.assignedTo)?.avatar);
 
+const hasOversizedFiles = computed(() => files.value.some((file) => file.size > ticketAttachmentMaxSize));
+
+const onFiles = (event: Event) => {
+  const input = event.target as HTMLInputElement;
+  files.value = addAttachments(files.value, Array.from(input.files ?? []));
+  input.value = "";
+};
+
 const reset = () => {
   Object.assign(form, { description: "", priority: "medium", assignedTo: "" });
-  clearAttachments();
+  files.value = clearAttachments();
 };
 
 // --- Submission Logic ---
@@ -144,7 +153,7 @@ const create = async () => {
     <template #content>
       <div>
         <div class="flex w-full flex-col gap-3 p-3 pb-0">
-          <AppAttachmentList :items="files" muted @remove="removeAttachment($event.index)" />
+          <AppAttachmentList :items="files" muted @remove="files = removeAttachment(files, $event.index)" />
           <UTextarea v-model="form.description" autoresize variant="none" :rows="6" :maxrows="18" placeholder="Açıklama yazın..." />
         </div>
 
@@ -152,7 +161,7 @@ const create = async () => {
           <div class="flex items-center gap-3">
             <label class="flex size-7 cursor-pointer items-center justify-center rounded text-black/50 transition hover:bg-black/5 hover:text-black">
               <UIcon name="i-akar-icons-attach" class="inline-flex size-4" />
-              <input type="file" multiple class="hidden" @change="addAttachmentsFromInput" />
+              <input type="file" multiple class="hidden" @change="onFiles" />
             </label>
 
             <USelect v-model="form.assignedTo" :items="assigneeItems" value-key="value" size="sm" :avatar="assigneeAvatar" placeholder="Takipçi seç" />

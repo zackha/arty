@@ -617,20 +617,20 @@ const deleteTicket = () => confirm("Talebi silmek istiyor musun?");
             <section v-if="ticket?.ticket_seen_by?.length" class="flex flex-col border-t border-black/10 py-3">
               <h2 class="mb-2 font-semibold">{{ ticket.ticket_seen_by.length }} Görüntüleme</h2>
               <div class="flex flex-wrap items-center gap-2">
-                <UPopover mode="hover" v-for="x in ticket.ticket_seen_by" :key="x.user.auth_user_id">
+                <UPopover
+                  mode="hover"
+                  arrow
+                  v-for="x in ticket.ticket_seen_by"
+                  :key="x.user.auth_user_id"
+                  :ui="{ content: 'rounded-full shadow' }"
+                  :content="{ side: 'bottom', sideOffset: 6 }">
                   <template #content>
-                    <div class="flex items-center gap-2 px-3 py-2.5">
-                      <AppAvatar :path="x.user.avatar_path" :name="`${x.user.first_name ?? ''} ${x.user.last_name ?? ''}`.trim()" size="sm" />
-                      <div class="flex-1">
-                        <p class="leading-tight font-medium text-black/90">{{ x.user.first_name }} {{ x.user.last_name }}</p>
-                        <div class="flex items-center gap-1.5 text-black/45">
-                          <span class="inline-block size-2 rounded-full bg-emerald-500/70" />
-                          <NuxtTime locale="tr-TR" :datetime="x.seen_at" relative />
-                        </div>
-                      </div>
+                    <div class="flex items-center gap-1.5 px-3 py-1">
+                      <SfIcon name="doublecheck" class="size-5.5 text-blue-500" />
+                      <NuxtTime locale="tr-TR" :datetime="x.seen_at" relative class="font-medium text-black/50" />
                     </div>
                   </template>
-                  <AppAvatar :path="x.user.avatar_path" :name="`${x.user.first_name ?? ''} ${x.user.last_name ?? ''}`.trim()" class="cursor-pointer" />
+                  <AppAvatar :path="x.user.avatar_path" :name="`${x.user.first_name ?? ''} ${x.user.last_name ?? ''}`.trim()" class="cursor-pointer border border-zinc-200" />
                 </UPopover>
               </div>
             </section>

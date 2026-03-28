@@ -122,7 +122,7 @@ const submitDraft = () => {
                       </template>
                     </UPopover>
 
-                    <button type="button" class="inline-flex cursor-pointer text-sm text-black/40 transition hover:text-black" @click="removeNote(note.id)">
+                    <button type="button" class="inline-flex cursor-pointer text-black/40 transition hover:text-black" @click="removeNote(note.id)">
                       <SfIcon name="trash" weight="medium" class="size-5" />
                     </button>
                   </div>

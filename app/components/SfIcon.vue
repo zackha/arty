@@ -13,7 +13,7 @@ const props = withDefaults(
   },
 );
 
-const source = computed(() => `/icons/sf/${props.name}${props.weight === "regular" ? "" : `-${props.weight}`}.svg`);
+const source = computed(() => `/icons/${props.name}${props.weight === "regular" ? "" : `-${props.weight}`}.svg`);
 const ariaHidden = computed(() => (props.decorative && !props.title ? "true" : undefined));
 const ariaLabel = computed(() => {
   if (props.decorative && !props.title) return undefined;

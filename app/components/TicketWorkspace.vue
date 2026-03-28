@@ -199,7 +199,7 @@ const emptyDescription = computed(() =>
           <button
             v-if="q.trim() || hasFilters || tab !== 'all'"
             type="button"
-            class="mt-2 cursor-pointer text-sm font-medium transition"
+            class="mt-2 cursor-pointer font-medium transition"
             @click="
               tab = 'all';
               q = '';

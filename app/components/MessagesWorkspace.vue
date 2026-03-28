@@ -805,7 +805,7 @@ onScopeDispose(async () => {
 
           <div class="space-y-2">
             <p class="text-xl font-semibold text-zinc-900">Mesajlaşmaya Başla</p>
-            <p class="leading-6 text-black/55">Ekibinizle doğrudan yazışın, grup sohbetleri oluşturun ve konuşmaları tek yerde takip edin.</p>
+            <p class="text-black/55">Ekibinizle doğrudan yazışın, grup sohbetleri oluşturun ve konuşmaları tek yerde takip edin.</p>
           </div>
         </div>
 
@@ -853,7 +853,7 @@ onScopeDispose(async () => {
                     class="group relative rounded-lg px-3 py-2 shadow-sm backdrop-blur-2xl"
                     :class="it.msg.author_id === me?.auth_user_id ? 'bg-snowy-mint-100 rounded-br-sm' : 'rounded-bl-sm bg-white'">
                     <div v-if="activeThread?.type === 'group' && it.msg.author_id !== me?.auth_user_id" class="font-bold text-black/30">~{{ nameOf(it.msg.author_id) }}</div>
-                    <div class="leading-relaxed wrap-break-word whitespace-pre-wrap">
+                    <div class="wrap-break-word whitespace-pre-wrap">
                       {{ it.msg.body }}
                     </div>
 

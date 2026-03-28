@@ -141,7 +141,7 @@ const sendMessageTo = (user: SidebarUser) => {
 
               <div class="space-y-3 px-5 pt-8 pb-5">
                 <div class="space-y-1">
-                  <p class="truncate leading-tight font-semibold">{{ user.name }}</p>
+                  <p class="truncate font-semibold">{{ user.name }}</p>
                   <p class="truncate text-black/55">{{ user.title }}</p>
                 </div>
 

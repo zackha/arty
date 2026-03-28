@@ -7,8 +7,6 @@ export const useTickets = () => {
 
   const nowIso = () => new Date().toISOString();
 
-  const removeById = <T extends { id: any }>(list: T[] = [], id: any) => list.filter((item) => item.id !== id);
-
   const addAttachments = (current: File[], picked: Iterable<File>) => {
     const next = [...current];
     const seen = new Set(next.map((file) => `${file.name}-${file.size}-${file.lastModified}`));
@@ -24,16 +22,6 @@ export const useTickets = () => {
   };
 
   const removeAttachment = (current: File[], index: number) => current.filter((_, itemIndex) => itemIndex !== index);
-
-  const clearAttachments = () => [] as File[];
-
-  const removeAttachmentFromMap = (map: Record<string, any[]>, key: string, attachmentId: string) => {
-    const next = { ...(map || {}) };
-    if (!next[key]) return next;
-    next[key] = removeById(next[key], attachmentId);
-    if (!next[key].length) delete next[key];
-    return next;
-  };
 
   const isActiveDetail = (ticketId: string | number) => String(detail.value?.id ?? "") === String(ticketId);
 
@@ -154,7 +142,7 @@ export const useTickets = () => {
   const deleteAttachment = async (ticketId: string, attachmentId: string) => {
     if (isActiveDetail(ticketId)) {
       const currentAttachments = detail.value?.attachments || [];
-      const nextAttachments = removeById(currentAttachments, attachmentId);
+      const nextAttachments = currentAttachments.filter((attachment: any) => attachment.id !== attachmentId);
       const currentAttachmentCount = Number(detail.value?.attachment_count ?? currentAttachments.length);
       const removed = Math.max(0, currentAttachments.length - nextAttachments.length);
 
@@ -260,7 +248,10 @@ export const useTickets = () => {
     if (attachment?.url) URL.revokeObjectURL(attachment.url);
 
     if (isActiveDetail(ticketId) && detail.value?.comment_attachments?.[commentId]) {
-      updateDetail({ comment_attachments: removeAttachmentFromMap(detail.value.comment_attachments, commentId, attachment.id) });
+      const nextAttachments = { ...(detail.value.comment_attachments || {}) };
+      nextAttachments[commentId] = (nextAttachments[commentId] || []).filter((item: any) => item.id !== attachment.id);
+      if (!nextAttachments[commentId]?.length) delete nextAttachments[commentId];
+      updateDetail({ comment_attachments: nextAttachments });
     }
 
     if (!isLocal) {
@@ -288,8 +279,6 @@ export const useTickets = () => {
     createTicket,
     addAttachments,
     removeAttachment,
-    clearAttachments,
-    removeAttachmentFromMap,
     uploadTicketAttachments,
     uploadDetailAttachments,
     deleteAttachment,

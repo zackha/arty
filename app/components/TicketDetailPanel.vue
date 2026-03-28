@@ -10,7 +10,6 @@ const {
   patchTicket,
   addAttachments,
   removeAttachment,
-  clearAttachments,
   uploadDetailAttachments,
   deleteAttachment: deleteDetailAttachment,
   addDetailComment,
@@ -157,7 +156,7 @@ const submitComment = async () => {
       files: [...commentFiles.value],
       actor: me.value,
     });
-    commentFiles.value = clearAttachments();
+    commentFiles.value = [];
 
     if (created) {
       commentKeyMap.value[created.commentId] = created.stableKey;
@@ -173,7 +172,7 @@ const uploadAttachments = async () => {
 
   try {
     const files = [...attachmentFiles.value];
-    attachmentFiles.value = clearAttachments();
+    attachmentFiles.value = [];
     await uploadDetailAttachments(id.value, files, me.value);
   } finally {
     uploading.value = false;
@@ -623,7 +622,7 @@ const deleteTicket = () => confirm("Talebi silmek istiyor musun?");
               <div v-if="attachmentFiles.length">
                 <AppAttachmentList :items="attachmentFiles" muted @remove="attachmentFiles = removeAttachment(attachmentFiles, $event.index)" />
                 <div class="mt-2 flex w-full justify-end gap-2">
-                  <button class="underline" @click="attachmentFiles = clearAttachments()">Temizle</button>
+                  <button class="underline" @click="attachmentFiles = []">Temizle</button>
                   <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" :disabled="uploading || hasOversizedAttachmentFiles" @click="uploadAttachments">
                     {{ uploading ? "Yükleniyor..." : "Yükle" }}
                   </button>

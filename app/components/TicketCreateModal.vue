@@ -5,7 +5,7 @@ const emit = defineEmits<{
   (e: "update:modelValue", v: boolean): void;
 }>();
 const { avatarUrl } = useAvatar();
-const { tickets, createTicket, uploadTicketAttachments, addAttachments, removeAttachment, clearAttachments } = useTickets();
+const { tickets, createTicket, uploadTicketAttachments, addAttachments, removeAttachment } = useTickets();
 const { me, users: workspaceUsers } = useWorkspace();
 const { ticketAttachmentMaxSize } = useFileStorage();
 const users = computed(() => workspaceUsers.value.filter((u: any) => u.auth_user_id !== me.value?.auth_user_id));
@@ -53,7 +53,7 @@ const onFiles = (event: Event) => {
 
 const reset = () => {
   Object.assign(form, { description: "", priority: "medium", assignedTo: "" });
-  files.value = clearAttachments();
+  files.value = [];
 };
 const canSubmit = computed(() => form.description.trim().length > 0 && form.assignedTo.trim().length > 0 && form.priority.trim().length > 0 && !hasOversizedFiles.value);
 

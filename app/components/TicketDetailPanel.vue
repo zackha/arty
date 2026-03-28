@@ -5,8 +5,18 @@ type Props = {
 };
 
 const props = defineProps<Props>();
-const { updateDetail, patchTicket } = useTickets();
-const { prepareTicketAttachmentUploads, prepareTicketCommentAttachmentUploads, uploadPreparedTicketAttachments, ticketAttachmentMaxSize } = useFileStorage();
+const {
+  updateDetail,
+  patchTicket,
+  mergeQueuedFiles,
+  removeQueuedFile,
+  clearQueuedFiles,
+  addDetailAttachments,
+  removeDetailAttachment,
+  addDetailComment,
+  removeDetailCommentAttachment,
+} = useTickets();
+const { ticketAttachmentMaxSize } = useFileStorage();
 
 const localTicket = ref<any>(props.ticket ?? null);
 const ticket = computed(() => localTicket.value);
@@ -65,8 +75,6 @@ const updateTicket = (partial: Record<string, any>) => {
   updateDetail(partial);
 };
 
-const removeById = <T extends { id: any }>(list: T[], id: any) => list.filter((x) => x.id !== id);
-
 const nowIso = () => new Date().toISOString();
 
 const getActorId = () => me.value?.auth_user_id ?? me.value?.id ?? ticket.value?.created_by_user?.auth_user_id;
@@ -115,22 +123,22 @@ const setAssignee = async (assignedTo: string) => {
   await patchTicket({ assignedTo });
 };
 
-const pushFiles = (list: Ref<File[]>, e: Event) => {
-  const input = e.target as HTMLInputElement;
-  const picked = Array.from(input.files ?? []);
-  const key = (f: File) => `${f.name}::${f.size}`;
-  const existing = new Set(list.value.map(key));
-  for (const f of picked) if (!existing.has(key(f))) list.value.push(f);
-  input.value = "";
-};
-
 const commentFiles = ref<File[]>([]);
 const commentUploading = ref(false);
 const newFiles = ref<File[]>([]);
 const uploading = ref(false);
 
-const onCommentFiles = (e: Event) => pushFiles(commentFiles, e);
-const onNewFiles = (e: Event) => pushFiles(newFiles, e);
+const onCommentFiles = (event: Event) => {
+  const input = event.target as HTMLInputElement;
+  commentFiles.value = mergeQueuedFiles(commentFiles.value, Array.from(input.files ?? []));
+  input.value = "";
+};
+
+const onNewFiles = (event: Event) => {
+  const input = event.target as HTMLInputElement;
+  newFiles.value = mergeQueuedFiles(newFiles.value, Array.from(input.files ?? []));
+  input.value = "";
+};
 
 const commentKeyMap = ref<Record<string, string>>({});
 
@@ -142,166 +150,49 @@ const timelineKey = (item: any) => {
   return item?.id ?? `${item?.type}-${item?.created_at ?? ""}`;
 };
 
-const addComment = async () => {
+const submitComment = async () => {
   if (commentUploading.value) return;
   commentUploading.value = true;
 
   try {
     const body = comment.value.trim();
     if (!body) return;
-
-    const localId = `local-${crypto.randomUUID()}`;
-    const stableKey = `comment-${localId}`;
-    const actorId = getActorId();
     const files = [...commentFiles.value];
-    const nextCommentCount = Number(ticket.value?.comment_count ?? 0) + 1;
-    const localAttachments = files.map((f, i) => ({
-      id: `local-${localId}-${i}`,
-      name: f.name,
-      size: f.size,
-      mime: f.type || undefined,
-      url: URL.createObjectURL(f),
-    }));
-
-    if (ticket.value) {
-      const nextUserMap = { ...(ticket.value.user_map || {}) };
-      if (me.value && actorId && !nextUserMap[actorId]) nextUserMap[actorId] = me.value;
-
-      const nextTimeline = [
-        ...(ticket.value.timeline || []),
-        {
-          id: localId,
-          __key: stableKey,
-          type: "comment",
-          actor_id: actorId,
-          created_at: nowIso(),
-          data: { commentId: localId, message: body },
-        },
-      ];
-
-      const nextAttachments = { ...(ticket.value.comment_attachments || {}) };
-      if (localAttachments.length) nextAttachments[localId] = localAttachments;
-
-      updateTicket({
-        user_map: nextUserMap,
-        timeline: nextTimeline,
-        comment_attachments: nextAttachments,
-        comment_count: nextCommentCount,
-      });
-    }
 
     comment.value = "";
-    commentFiles.value = [];
-
-    // 1) önce comment oluştur
-    const res = await $fetch<{ ok: boolean; commentId: string }>(`${url.value}/comment`, {
-      method: "POST",
-      body: { body, attachments: [] }, // attachments artık burada değil
+    commentFiles.value = clearQueuedFiles();
+    const created = await addDetailComment({
+      ticketId: id.value,
+      body,
+      files,
+      actor: me.value,
     });
 
-    const optimistic = ticket.value?.timeline?.find((x: any) => x.id === localId);
-    if (optimistic) {
-      optimistic.data.commentId = res.commentId;
-      optimistic.__key = stableKey;
+    if (created) {
+      commentKeyMap.value[created.commentId] = created.stableKey;
     }
-    commentKeyMap.value[res.commentId] = stableKey;
-
-    if (ticket.value?.comment_attachments?.[localId]) {
-      const nextAttachments = { ...(ticket.value.comment_attachments || {}) };
-      nextAttachments[res.commentId] = nextAttachments[localId];
-      delete nextAttachments[localId];
-      updateTicket({ comment_attachments: nextAttachments });
-    }
-
-    // 2) commentId ile upload (paralel)
-    const preparedUploads = prepareTicketCommentAttachmentUploads(id.value, res.commentId, files);
-    const uploadedAttachments = await uploadPreparedTicketAttachments(preparedUploads);
-
-    // 3) DB’ye bağla
-    let serverAttachments: any[] = [];
-    if (uploadedAttachments.length) {
-      const r = await $fetch<{ ok: boolean; attachments: any[] }>(`${url.value}/comment/${res.commentId}/attachments`, {
-        method: "POST",
-        body: { attachments: uploadedAttachments },
-      });
-      serverAttachments = r.attachments || [];
-    }
-
-    if (localAttachments.length && ticket.value) {
-      const nextAttachments = { ...(ticket.value.comment_attachments || {}) };
-      const current = nextAttachments[res.commentId] || [];
-      const keep = new Set(current.map((a: any) => `${a?.name ?? ""}::${a?.size ?? ""}`));
-      nextAttachments[res.commentId] = serverAttachments.filter((a: any) => keep.has(`${a?.name ?? ""}::${a?.size ?? ""}`));
-      updateTicket({ comment_attachments: nextAttachments });
-    }
-
-    for (const a of localAttachments) if (a.url) URL.revokeObjectURL(a.url);
   } finally {
     commentUploading.value = false;
   }
 };
 
-const addAttachments = async () => {
+const uploadQueuedAttachments = async () => {
   if (uploading.value) return;
   uploading.value = true;
 
   try {
     const files = [...newFiles.value];
     if (!files.length) return;
-    const preparedUploads = prepareTicketAttachmentUploads(id.value, files);
-    const attachments = preparedUploads.map(({ file: _file, ...attachment }) => attachment);
-
-    const optimistic = attachments.map((a) => ({
-      id: `local-${crypto.randomUUID()}`,
-      path: a.path,
-      name: a.name,
-      size: a.size,
-      mime: a.mime ?? null,
-      created_at: nowIso(),
-      uploader_id: me.value?.auth_user_id ?? me.value?.id ?? null,
-    }));
-
-    if (ticket.value) {
-      const current = ticket.value.attachments || [];
-      const currentAttachmentCount = Number(ticket.value.attachment_count ?? current.length);
-      updateTicket({
-        attachments: [...current, ...optimistic],
-        attachment_count: currentAttachmentCount + optimistic.length,
-      });
-    }
-
-    newFiles.value = [];
-
-    await uploadPreparedTicketAttachments(preparedUploads);
-
-    const res = await $fetch<{ ok: boolean; attachments: any[] }>(`${url.value}/attachments`, {
-      method: "POST",
-      body: { attachments },
-    });
-
-    if (ticket.value) {
-      const current = ticket.value.attachments || [];
-      const byPath = new Map((res.attachments || []).map((a: any) => [a.path, a]));
-      updateTicket({ attachments: current.map((a: any) => byPath.get(a.path) ?? a) });
-    }
+    newFiles.value = clearQueuedFiles();
+    await addDetailAttachments(id.value, files, me.value);
   } finally {
     uploading.value = false;
   }
 };
 
-const removeAttachment = async (attachmentId: string) => {
+const confirmRemoveAttachment = async (attachmentId: string) => {
   if (!confirm("Dosyayı silmek istiyor musun?")) return;
-  if (ticket.value) {
-    const currentAttachments = ticket.value.attachments || [];
-    const nextAttachments = removeById(currentAttachments, attachmentId);
-    const currentAttachmentCount = Number(ticket.value.attachment_count ?? currentAttachments.length);
-    const removed = Math.max(0, currentAttachments.length - nextAttachments.length);
-    updateTicket({
-      attachments: nextAttachments,
-      attachment_count: Math.max(0, currentAttachmentCount - removed),
-    });
-  }
-  await $fetch(`${url.value}/attachments/${attachmentId}`, { method: "DELETE" });
+  await removeDetailAttachment(id.value, attachmentId);
 };
 
 const editingId = ref<string | null>(null);
@@ -360,24 +251,9 @@ const deleteComment = async (id: string) => {
   await $fetch(`${url.value}/comment/${id}`, { method: "DELETE" });
 };
 
-const removeAttachmentFromMap = (map: Record<string, any[]>, key: string, id: string) => {
-  const next = { ...(map || {}) };
-  if (!next[key]) return map;
-  next[key] = (next[key] || []).filter((x: any) => x.id !== id);
-  return next;
-};
-
-const deleteCommentAttachment = async (attachment: any, commentId: string) => {
+const confirmDeleteCommentAttachment = async (attachment: any, commentId: string) => {
   if (!confirm("Dosyayı silmek istiyor musun?")) return;
-  const isLocal = !attachment?.path || String(attachment?.id || "").startsWith("local-");
-  if (attachment?.url) URL.revokeObjectURL(attachment.url);
-  if (ticket.value?.comment_attachments?.[commentId]) {
-    updateTicket({ comment_attachments: removeAttachmentFromMap(ticket.value.comment_attachments, commentId, attachment.id) });
-  }
-
-  if (!isLocal) {
-    await $fetch(`${url.value}/comment/${commentId}/${attachment.id}`, { method: "DELETE" });
-  }
+  await removeDetailCommentAttachment(id.value, commentId, attachment);
 };
 
 const commentMenuItems = (commentId: string, message: string) => [
@@ -650,7 +526,7 @@ const deleteTicket = () => {
 
                         <!-- yorum dosyaları -->
                         <div v-if="ticket.comment_attachments?.[item.data.commentId]?.length" class="mt-3">
-                          <AppAttachmentList :items="ticket.comment_attachments[item.data.commentId]" @remove="deleteCommentAttachment($event.item, item.data.commentId)" />
+                          <AppAttachmentList :items="ticket.comment_attachments[item.data.commentId]" @remove="confirmDeleteCommentAttachment($event.item, item.data.commentId)" />
                         </div>
                       </div>
                     </div>
@@ -719,7 +595,7 @@ const deleteTicket = () => {
                   <div class="mt-1.5 flex items-end">
                     <!-- Seçilen yorum dosyaları -->
                     <div class="w-full flex-1 space-y-2 text-black/60">
-                      <AppAttachmentList :items="commentFiles" muted @remove="commentFiles.splice($event.index, 1)" />
+                      <AppAttachmentList :items="commentFiles" muted @remove="commentFiles = removeQueuedFile(commentFiles, $event.index)" />
                     </div>
                     <div class="flex items-center justify-end space-x-4">
                       <label class="inline-flex cursor-pointer">
@@ -732,7 +608,7 @@ const deleteTicket = () => {
                         :disabled="commentUploading || commentFiles.some((f) => f.size > ticketAttachmentMaxSize) || !comment.trim().length"
                         :loading="commentUploading"
                         loading-icon="i-akar-icons-arrow-clockwise"
-                        @click="addComment"
+                        @click="submitComment"
                         class="cursor-pointer rounded-full"></UButton>
                     </div>
                   </div>
@@ -771,16 +647,16 @@ const deleteTicket = () => {
                 v-if="ticket?.attachments?.length"
                 :items="ticket.attachments"
                 :class="newFiles.length ? 'mb-2' : ''"
-                @remove="removeAttachment(String(($event.item as any).id))" />
+                @remove="confirmRemoveAttachment(String(($event.item as any).id))" />
               <!-- new files -->
               <div v-if="newFiles.length">
-                <AppAttachmentList :items="newFiles" muted @remove="newFiles.splice($event.index, 1)" />
+                <AppAttachmentList :items="newFiles" muted @remove="newFiles = removeQueuedFile(newFiles, $event.index)" />
                 <div class="mt-2 flex w-full justify-end gap-2">
-                  <button class="underline" @click="newFiles = []">Temizle</button>
+                  <button class="underline" @click="newFiles = clearQueuedFiles()">Temizle</button>
                   <button
                     class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500"
                     :disabled="uploading || newFiles.some((f) => f.size > ticketAttachmentMaxSize)"
-                    @click="addAttachments">
+                    @click="uploadQueuedAttachments">
                     {{ uploading ? "Yükleniyor..." : "Yükle" }}
                   </button>
                 </div>

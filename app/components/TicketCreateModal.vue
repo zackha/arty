@@ -10,7 +10,7 @@ const emit = defineEmits<{
 
 // --- State ---
 const { avatarUrl } = useAvatar();
-const { tickets, createTicket, uploadTicketAttachments } = useTickets();
+const { tickets, createTicket, uploadTicketAttachments, mergeQueuedFiles, removeQueuedFile, clearQueuedFiles } = useTickets();
 const { me, users: workspaceUsers } = useWorkspace();
 const { ticketAttachmentMaxSize } = useFileStorage();
 const users = computed(() => workspaceUsers.value.filter((u: any) => u.auth_user_id !== me.value?.auth_user_id));
@@ -60,22 +60,18 @@ const onFiles = (e: Event) => {
   const picked = Array.from(input.files ?? []);
   if (!picked.length) return;
 
-  const seen = new Set(files.value.map((f) => `${f.name}-${f.size}-${f.lastModified}`));
-  for (const f of picked) {
-    const k = `${f.name}-${f.size}-${f.lastModified}`;
-    if (!seen.has(k)) files.value.push(f);
-  }
+  files.value = mergeQueuedFiles(files.value, picked);
   fileInputKey.value += 1;
 };
 
 const removeFile = (i: number) => {
-  files.value.splice(i, 1);
+  files.value = removeQueuedFile(files.value, i);
   fileInputKey.value += 1;
 };
 
 const reset = () => {
   Object.assign(form, { description: "", priority: "medium", assignedTo: "" });
-  files.value = [];
+  files.value = clearQueuedFiles();
   fileInputKey.value += 1;
 };
 

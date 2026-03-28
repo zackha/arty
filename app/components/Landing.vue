@@ -45,7 +45,7 @@ const landingCapabilities = [
         <img src="/eye.png" alt="Eye" class="mx-auto size-24 rounded-full" />
       </div>
 
-      <h1 id="landing-title" class="text-2xl font-semibold text-zinc-900">goodjob.app</h1>
+      <h1 id="landing-title" class="text-4xl font-light">Skarp</h1>
 
       <p class="text-black/60">
         Ekip operasyonlarını düzenleyin, süreçleri hızlandırın, sonuçları netleştirin. Tüm talep ve proje akışlarını tek merkezden yönetin, öncelikleri netleştirin ve ekip
@@ -81,7 +81,7 @@ const landingCapabilities = [
 
         <img
           src="https://s3.sql.studio/website/app.webp"
-          alt="Raysdesk uygulama arayüzü"
+          alt="Skarp uygulama arayüzü"
           class="relative block w-full transition-transform duration-700 ease-out group-hover:scale-[1.015]" />
       </div>
 
@@ -170,7 +170,7 @@ const landingCapabilities = [
         </NuxtLink>
       </nav>
 
-      <p class="mt-4 text-zinc-500">© {{ new Date().getFullYear() }} rA9 — Ekip verimliliği için temiz bir sistem</p>
+      <p class="mt-4 text-zinc-500">© {{ new Date().getFullYear() }} Skarp — Ekip verimliliği için temiz bir sistem</p>
       <div class="a3-139 py-20 text-6xl">
         Eğer <br />
         gerçekten <br />

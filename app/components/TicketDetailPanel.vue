@@ -342,7 +342,7 @@ const priorityModel = computed({
   set: (value) => setTicketValue("priority", String(value), "priority", "priority_changed"),
 });
 
-const sendFeedback = () => window.open("mailto:zckhtln@icloud.com?subject=Raysdesk%20Geri%20Bildirim&body=Geri%20bildiriminizi%20buraya%20yazabilirsiniz.", "_blank");
+const sendFeedback = () => window.open("mailto:zckhtln@icloud.com?subject=Skarp%20Geri%20Bildirim&body=Geri%20bildiriminizi%20buraya%20yazabilirsiniz.", "_blank");
 
 const deleteTicket = () => confirm("Talebi silmek istiyor musun?");
 </script>
@@ -357,7 +357,7 @@ const deleteTicket = () => confirm("Talebi silmek istiyor musun?");
         <div />
 
         <div class="flex flex-col items-center">
-          <img src="/eye.png" alt="Raysdesk" class="size-40 rounded-full object-cover" />
+          <img src="/eye.png" alt="Skarp" class="size-40 rounded-full object-cover" />
 
           <p class="mt-4 text-4xl font-light">Skarp Web</p>
           <p class="mt-4 text-black/70">Talepleri yönetin, öncelikleri belirleyin, ekip akışını düzenleyin.</p>

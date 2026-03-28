@@ -1,5 +1,5 @@
 {
-  "name": "raysdesk",
+  "name": "skarp",
   "version": "1.0.0-alpha.6",
   "scripts": {
     "build": "nuxt build",

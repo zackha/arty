@@ -405,12 +405,12 @@ const proFeatures = [
 
 const helpLinks = [
   {
-    href: "mailto:zckhtln@icloud.com?subject=Raysdesk%20İletişim",
+    href: "mailto:zckhtln@icloud.com?subject=Skarp%20İletişim",
     title: "İletişim",
     description: "Destek ve genel sorular için bize yaz.",
   },
   {
-    href: "mailto:zckhtln@icloud.com?subject=Raysdesk%20Geri%20Bildirim&body=Geri%20bildiriminizi%20buraya%20yazabilirsiniz.",
+    href: "mailto:zckhtln@icloud.com?subject=Skarp%20Geri%20Bildirim&body=Geri%20bildiriminizi%20buraya%20yazabilirsiniz.",
     title: "Geri bildirim",
     description: "Öneri ve düşüncelerinizi bizimle paylaş.",
   },
@@ -494,7 +494,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                 <article class="bg-desert-storm-50 rounded-xl border border-black/10 px-4 py-3">
                   <div class="flex items-center justify-between gap-4">
                     <div class="flex flex-col gap-1">
-                      <p class="font-semibold">Raysdesk Free</p>
+                      <p class="font-semibold">Skarp Free</p>
                       <p class="text-black/45">5 kullanıcıya kadar ücretsiz</p>
                     </div>
                     <p class="text-right">
@@ -507,7 +507,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                 <article class="bg-desert-storm-50 rounded-xl border border-black/10 p-4">
                   <header class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
                     <div class="space-y-1">
-                      <p class="font-semibold">Raysdesk PRO planına geç</p>
+                      <p class="font-semibold">Skarp PRO planına geç</p>
                       <p class="text-black/45">$12 kullanıcı/ay</p>
                     </div>
 
@@ -634,9 +634,9 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
 
           <section v-else class="space-y-4">
             <header class="flex flex-col items-center">
-              <p class="font-semibold">Raysdesk</p>
+              <p class="font-semibold">Skarp</p>
               <p class="text-black/40">v{{ appVersion }}</p>
-              <img src="/eye.png" alt="Raysdesk" class="size-66 rounded-xl object-cover" />
+              <img src="/eye.png" alt="Skarp" class="size-66 rounded-xl object-cover" />
             </header>
 
             <nav class="mt-4 flex flex-col gap-3">
@@ -647,11 +647,11 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
 
               <button type="button" class="bg-desert-storm-50 flex flex-col gap-1 rounded-md border border-black/5 p-3 text-left hover:bg-black/5" @click="openReleaseNotes">
                 <span class="font-semibold text-black/60">Sürüm notları</span>
-                <span class="text-black/40">Raysdesk'in en son güncellemelerinin sürüm notları</span>
+                <span class="text-black/40">Skarp'ın en son güncellemelerinin sürüm notları</span>
               </button>
             </nav>
 
-            <p class="mx-3 text-black/50">© {{ new Date().getFullYear() }} Raysdesk LLC</p>
+            <p class="mx-3 text-black/50">© {{ new Date().getFullYear() }} Skarp LLC</p>
           </section>
 
           <AppProfileModal v-model="profileOpen" :mode="profileMode" :user-id="profileUserId" :users="data?.users" :org-id="data?.organization?.id" />

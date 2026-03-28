@@ -11,14 +11,12 @@ export default defineEventHandler(async (event) => {
   const ticketId = event.context.params?.id as string;
   const commentId = event.context.params?.commentId as string;
 
-  // 1) Ticket var mı + org aynı mı?
   const { data: ticket, error: tErr } = await a.from("tickets").select("id, created_by, assigned_to").eq("org_id", me.org_id).eq("id", ticketId).maybeSingle();
 
   if (tErr) throw bad(400, tErr.message);
   if (!ticket) throw bad(404, "Ticket not found");
   await assertTicketAccess(a, me.org_id, uid, ticket);
 
-  // 3) Comment var mı + bu ticket'a mı ait?
   const { data: c, error: cErr } = await a.from("ticket_comments").select("id, body").eq("org_id", me.org_id).eq("ticket_id", ticketId).eq("id", commentId).maybeSingle();
 
   if (cErr) throw bad(400, cErr.message);
@@ -29,12 +27,10 @@ export default defineEventHandler(async (event) => {
 
   const updatedAt = new Date().toISOString();
 
-  // 4) Comment güncelle (body + updated_at)
   const { error: upErr } = await a.from("ticket_comments").update({ body: to, updated_at: updatedAt }).eq("org_id", me.org_id).eq("ticket_id", ticketId).eq("id", commentId);
 
   if (upErr) throw bad(400, upErr.message);
 
-  // 5) Orijinal comment event'inin payload.message alanını da güncelle (UI aynı yerden okuyor)
   const { data: ev, error: evErr } = await a
     .from("ticket_events")
     .select("id, payload")
@@ -55,7 +51,6 @@ export default defineEventHandler(async (event) => {
     if (evUpErr) throw bad(400, evUpErr.message);
   }
 
-  // 6) comment_updated event'i yaz
   const { error: insErr } = await a.from("ticket_events").insert({
     org_id: me.org_id,
     ticket_id: ticketId,
@@ -70,7 +65,6 @@ export default defineEventHandler(async (event) => {
 
   if (insErr) throw bad(400, insErr.message);
 
-  // 7) Ticket updated_at dokun
   const { error: touchErr } = await a.from("tickets").update({ updated_at: updatedAt }).eq("org_id", me.org_id).eq("id", ticketId);
 
   if (touchErr) throw bad(400, touchErr.message);

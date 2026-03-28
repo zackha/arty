@@ -73,8 +73,7 @@ useSeoMeta({
 
 const updateTicket = (partial: Record<string, any>) => {
   if (!ticket.value) return;
-  const next = { ...ticket.value, ...partial };
-  localTicket.value = next;
+  localTicket.value = { ...ticket.value, ...partial };
   updateDetail(partial);
 };
 
@@ -84,18 +83,19 @@ const getActorId = () => me.value?.auth_user_id ?? me.value?.id ?? ticket.value?
 
 const users = computed(() => (workspaceUsers.value || []).filter((u: any) => u.auth_user_id !== ticket.value?.created_by));
 
-const pushTimeline = (item: any) => {
-  updateTicket({ timeline: [...(ticket.value.timeline || []), item] });
-};
-
 const pushEvent = (type: string, data: any, key = type) => {
-  pushTimeline({
-    id: `local-${crypto.randomUUID()}`,
-    __key: `${key}-${crypto.randomUUID()}`,
-    type,
-    actor_id: getActorId(),
-    created_at: nowIso(),
-    data,
+  updateTicket({
+    timeline: [
+      ...(ticket.value?.timeline || []),
+      {
+        id: `local-${crypto.randomUUID()}`,
+        __key: `${key}-${crypto.randomUUID()}`,
+        type,
+        actor_id: getActorId(),
+        created_at: nowIso(),
+        data,
+      },
+    ],
   });
 };
 
@@ -105,14 +105,6 @@ const setTicketValue = async (field: "status" | "priority", value: string, event
   updateTicket({ [field]: value });
   pushEvent(eventType, { from, to: value }, eventKey);
   await patchTicket({ [field]: value });
-};
-
-const setStatus = async (status: string) => {
-  await setTicketValue("status", status, "status", "status_changed");
-};
-
-const setPriority = async (priority: string) => {
-  await setTicketValue("priority", priority, "priority", "priority_changed");
 };
 
 const setAssignee = async (assignedTo: string) => {
@@ -354,21 +346,17 @@ const assigneeModel = computed({
 
 const statusModel = computed({
   get: () => ticket.value?.status ?? "",
-  set: (value) => setStatus(String(value)),
+  set: (value) => setTicketValue("status", String(value), "status", "status_changed"),
 });
 
 const priorityModel = computed({
   get: () => ticket.value?.priority ?? "",
-  set: (value) => setPriority(String(value)),
+  set: (value) => setTicketValue("priority", String(value), "priority", "priority_changed"),
 });
 
-const sendFeedback = () => {
-  window.open("mailto:zckhtln@icloud.com?subject=Raysdesk%20Geri%20Bildirim&body=Geri%20bildiriminizi%20buraya%20yazabilirsiniz.", "_blank");
-};
+const sendFeedback = () => window.open("mailto:zckhtln@icloud.com?subject=Raysdesk%20Geri%20Bildirim&body=Geri%20bildiriminizi%20buraya%20yazabilirsiniz.", "_blank");
 
-const deleteTicket = () => {
-  if (!confirm("Talebi silmek istiyor musun?")) return;
-};
+const deleteTicket = () => confirm("Talebi silmek istiyor musun?");
 </script>
 
 <template>

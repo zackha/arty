@@ -38,7 +38,6 @@ export default defineEventHandler(async (event) => {
   if (!old) throw bad(404, "Ticket not found");
   await assertTicketAccess(a, me.org_id, uid, old);
 
-  // assignedTo değişiyorsa: aynı org’da mı?
   if (b.assignedTo) {
     const { data: assignee, error: assErr } = await a.from("users").select("auth_user_id").eq("org_id", me.org_id).eq("auth_user_id", b.assignedTo).maybeSingle();
 
@@ -57,24 +56,20 @@ export default defineEventHandler(async (event) => {
   const { error: upErr } = await a.from("tickets").update(patch).eq("org_id", me.org_id).eq("id", id);
   if (upErr) throw bad(400, upErr.message);
 
-  // events (sadece değişenlere yaz)
-  const events: any[] = [];
-
   const priorityChanged = b.priority !== undefined && b.priority !== old.priority;
   const statusChanged = b.status !== undefined && b.status !== old.status;
   const assigneeChanged = b.assignedTo !== undefined && b.assignedTo !== old.assigned_to;
-
-  if (priorityChanged) events.push({ type: "priority_changed", payload: { from: old.priority, to: b.priority } });
-  if (statusChanged) events.push({ type: "status_changed", payload: { from: old.status, to: b.status } });
-  if (assigneeChanged) events.push({ type: "assignee_changed", payload: { from: old.assigned_to, to: b.assignedTo } });
 
   const updatedFields: any = {};
   if (b.title !== undefined && b.title !== old.title) updatedFields.title = { from: old.title, to: b.title };
   if (b.description !== undefined && (b.description ?? null) !== (old.description ?? null)) updatedFields.description = { from: old.description ?? null };
 
-  if (Object.keys(updatedFields).length) {
-    events.push({ type: "updated", payload: updatedFields });
-  }
+  const events = [
+    priorityChanged && { type: "priority_changed", payload: { from: old.priority, to: b.priority } },
+    statusChanged && { type: "status_changed", payload: { from: old.status, to: b.status } },
+    assigneeChanged && { type: "assignee_changed", payload: { from: old.assigned_to, to: b.assignedTo } },
+    Object.keys(updatedFields).length && { type: "updated", payload: updatedFields },
+  ].filter(Boolean) as { type: string; payload: any }[];
 
   if (events.length) {
     await a.from("ticket_events").insert(

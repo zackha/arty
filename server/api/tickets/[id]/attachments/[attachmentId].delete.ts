@@ -15,16 +15,13 @@ export default defineEventHandler(async (event) => {
   if (!ticket) throw bad(404, "Ticket not found");
   await assertTicketAccess(a, me.org_id, uid, ticket);
 
-  // 1) find attachment (to get path)
   const { data: att, error: fErr } = await a.from("ticket_attachments").select("id, path").eq("org_id", me.org_id).eq("ticket_id", ticketId).eq("id", attachmentId).maybeSingle();
 
   if (fErr) throw bad(400, fErr.message);
   if (!att) throw bad(404, "Attachment not found");
 
-  // 2) delete file from storage
   await removeStoragePaths(a.storage, "ticket-attachments", [att.path]);
 
-  // 3) delete db row
   const { error: dErr } = await a.from("ticket_attachments").delete().eq("org_id", me.org_id).eq("ticket_id", ticketId).eq("id", attachmentId);
 
   if (dErr) throw bad(400, dErr.message);

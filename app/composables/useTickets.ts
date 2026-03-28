@@ -85,24 +85,19 @@ export const useTickets = () => {
       upsertInList(res.ticket);
       return res;
     }
-    if (String(detail.value?.id ?? "") === String(id)) {
-      updateDetail(body);
-    } else {
-      upsertInList({ id, ...body });
-    }
+    if (String(detail.value?.id ?? "") === String(id)) updateDetail(body);
+    else upsertInList({ id, ...body });
     return res;
   };
 
   const uploadTicketAttachments = async (ticketId: string, files: File[]) => {
     if (!files.length) return [] as TicketAttachmentUpload[];
     const uploaded = await uploadPreparedTicketAttachments(prepareTicketAttachmentUploads(ticketId, files));
-
-    if (uploaded.length) {
-      await $fetch(`/api/tickets/${ticketId}/attachments`, {
-        method: "POST",
-        body: { attachments: uploaded },
-      });
-    }
+    if (!uploaded.length) return uploaded;
+    await $fetch(`/api/tickets/${ticketId}/attachments`, {
+      method: "POST",
+      body: { attachments: uploaded },
+    });
     return uploaded;
   };
 
@@ -245,9 +240,7 @@ export const useTickets = () => {
       updateDetail({ comment_attachments: nextAttachments });
     }
 
-    for (const attachment of localAttachments) {
-      if (attachment.url) URL.revokeObjectURL(attachment.url);
-    }
+    localAttachments.forEach((attachment) => attachment.url && URL.revokeObjectURL(attachment.url));
 
     return { commentId: res.commentId, localId, stableKey };
   };

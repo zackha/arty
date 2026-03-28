@@ -10,20 +10,17 @@ export default defineEventHandler(async (event) => {
   const ticketId = event.context.params?.id as string;
   const commentId = event.context.params?.commentId as string;
 
-  // 1) Ticket var mı + org aynı mı?
   const { data: ticket, error: tErr } = await a.from("tickets").select("id, created_by, assigned_to").eq("org_id", me.org_id).eq("id", ticketId).maybeSingle();
 
   if (tErr) throw bad(400, tErr.message);
   if (!ticket) throw bad(404, "Ticket not found");
   await assertTicketAccess(a, me.org_id, uid, ticket);
 
-  // 3) Comment var mı + bu ticket'a mı ait?
   const { data: c, error: cErr } = await a.from("ticket_comments").select("id").eq("org_id", me.org_id).eq("ticket_id", ticketId).eq("id", commentId).maybeSingle();
 
   if (cErr) throw bad(400, cErr.message);
   if (!c) throw bad(404, "Comment not found");
 
-  // ✅ 3.5) Bu comment'e ait dosyaları bul + Storage'dan sil
   const { data: atts, error: attErr } = await a.from("ticket_comment_attachments").select("path").eq("org_id", me.org_id).eq("ticket_id", ticketId).eq("comment_id", commentId);
 
   if (attErr) throw bad(400, attErr.message);
@@ -31,13 +28,10 @@ export default defineEventHandler(async (event) => {
   const paths = (atts ?? []).map((x) => x.path).filter(Boolean);
   await removeStoragePaths(a.storage, "ticket-attachments", paths);
 
-  // 4) Comment satırını sil
-  // (DB'de ON DELETE CASCADE varsa ticket_comment_attachments satırları da gider)
   const { error: delErr } = await a.from("ticket_comments").delete().eq("org_id", me.org_id).eq("ticket_id", ticketId).eq("id", commentId);
 
   if (delErr) throw bad(400, delErr.message);
 
-  // 5-6) Timeline event'lerini sil (comment + comment_updated)
   const [{ error: evDelErr1 }, { error: evDelErr2 }] = await Promise.all([
     a.from("ticket_events").delete().eq("org_id", me.org_id).eq("ticket_id", ticketId).eq("type", "comment").eq("payload->>commentId", commentId),
     a.from("ticket_events").delete().eq("org_id", me.org_id).eq("ticket_id", ticketId).eq("type", "comment_updated").eq("payload->>commentId", commentId),
@@ -46,7 +40,6 @@ export default defineEventHandler(async (event) => {
   if (evDelErr1) throw bad(400, evDelErr1.message);
   if (evDelErr2) throw bad(400, evDelErr2.message);
 
-  // 7) Ticket updated_at dokun
   const updatedAt = new Date().toISOString();
   const { error: touchErr } = await a.from("tickets").update({ updated_at: updatedAt }).eq("org_id", me.org_id).eq("id", ticketId);
 

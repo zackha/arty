@@ -44,7 +44,6 @@ export default defineEventHandler(async (event) => {
   if (cErr) throw bad(400, cErr.message);
   if (!c?.id) throw bad(400, "Comment create failed");
 
-  // ✅ comment attachments (optional)
   if (b.attachments?.length) {
     const rows = b.attachments.map((f) => ({
       org_id: me.org_id,
@@ -66,7 +65,7 @@ export default defineEventHandler(async (event) => {
     ticket_id: id,
     actor_id: uid,
     type: "comment",
-    payload: { commentId: c?.id, message: b.body },
+    payload: { commentId: c.id, message: b.body },
   });
 
   await a.from("tickets").update({ updated_at: new Date().toISOString() }).eq("org_id", me.org_id).eq("id", id);

@@ -55,9 +55,7 @@ const reset = () => {
   Object.assign(form, { description: "", priority: "medium", assignedTo: "" });
   files.value = clearAttachments();
 };
-const canSubmit = computed(() => {
-  return form.description.trim().length > 0 && form.assignedTo.trim().length > 0 && form.priority.trim().length > 0 && !hasOversizedFiles.value;
-});
+const canSubmit = computed(() => form.description.trim().length > 0 && form.assignedTo.trim().length > 0 && form.priority.trim().length > 0 && !hasOversizedFiles.value);
 
 const create = async () => {
   if (!canSubmit.value || isSubmitting.value) return;
@@ -74,63 +72,54 @@ const create = async () => {
   const tempId = `creating-${crypto.randomUUID()}`;
   const now = new Date().toISOString();
   const assigned = users.value.find((u: any) => u.auth_user_id === payload.assignedTo) ?? null;
+  const ticketBase = {
+    description: payload.description,
+    priority: payload.priority,
+    status: "open",
+    created_at: now,
+    created_by: me.value?.auth_user_id ?? me.value?.id ?? null,
+    assigned_to: payload.assignedTo,
+    created_by_user: me.value ?? null,
+    assigned_to_user: assigned,
+    comment_count: 0,
+    attachment_count: list.length,
+  };
 
   tickets.value = [
     {
+      ...ticketBase,
       id: tempId,
       __creating: true,
       title: "Talep oluşturuluyor...",
-      description: payload.description,
-      priority: payload.priority,
-      status: "open",
-      created_at: now,
       updated_at: now,
-      created_by: me.value?.auth_user_id ?? me.value?.id ?? null,
-      assigned_to: payload.assignedTo,
-      created_by_user: me.value ?? null,
-      assigned_to_user: assigned,
-      comment_count: 0,
-      attachment_count: list.length,
     },
     ...tickets.value.filter((t) => t.id !== tempId),
   ];
 
   emit("update:modelValue", false);
 
-  await createTicket(payload)
-    .then(async (created) => {
-      tickets.value = [
-        {
-          id: created.id,
-          title: created.title,
-          number: created.number,
-          description: payload.description,
-          priority: payload.priority,
-          status: "open",
-          created_at: now,
-          updated_at: new Date().toISOString(),
-          created_by: me.value?.auth_user_id ?? me.value?.id ?? null,
-          assigned_to: payload.assignedTo,
-          created_by_user: me.value ?? null,
-          assigned_to_user: assigned,
-          comment_count: 0,
-          attachment_count: list.length,
-        },
-        ...tickets.value.filter((t) => t.id !== tempId && t.id !== created.id),
-      ];
+  try {
+    const created = await createTicket(payload);
 
-      const uploaded = await uploadTicketAttachments(created.id, list);
-      tickets.value = tickets.value.map((t) => (t.id === created.id ? { ...t, attachment_count: uploaded.length } : t));
-      reset();
-    })
-    .catch(() => {
-      if (tickets.value.some((t) => t.id === tempId)) {
-        tickets.value = tickets.value.filter((t) => t.id !== tempId);
-      }
-    })
-    .finally(() => {
-      isSubmitting.value = false;
-    });
+    tickets.value = [
+      {
+        ...ticketBase,
+        id: created.id,
+        title: created.title,
+        number: created.number,
+        updated_at: new Date().toISOString(),
+      },
+      ...tickets.value.filter((t) => t.id !== tempId && t.id !== created.id),
+    ];
+
+    const uploaded = await uploadTicketAttachments(created.id, list);
+    tickets.value = tickets.value.map((t) => (t.id === created.id ? { ...t, attachment_count: uploaded.length } : t));
+    reset();
+  } catch {
+    tickets.value = tickets.value.filter((t) => t.id !== tempId);
+  } finally {
+    isSubmitting.value = false;
+  }
 };
 </script>
 

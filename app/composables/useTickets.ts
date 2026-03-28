@@ -5,8 +5,6 @@ export const useTickets = () => {
   const detailMap = useState<Record<string, any>>("tickets:detailMap", () => ({}));
   const { prepareTicketAttachmentUploads, prepareTicketCommentAttachmentUploads, uploadPreparedTicketAttachments } = useFileStorage();
 
-  const nowIso = () => new Date().toISOString();
-
   const addAttachments = (current: File[], picked: Iterable<File>) => {
     const next = [...current];
     const seen = new Set(next.map((file) => `${file.name}-${file.size}-${file.lastModified}`));
@@ -24,8 +22,6 @@ export const useTickets = () => {
   const removeAttachment = (current: File[], index: number) => current.filter((_, itemIndex) => itemIndex !== index);
 
   const isActiveDetail = (ticketId: string | number) => String(detail.value?.id ?? "") === String(ticketId);
-
-  const getActorId = (actor?: any, fallback?: string | null) => actor?.auth_user_id ?? actor?.id ?? fallback ?? null;
 
   const setSelectedId = (id: string | number | null) => {
     selectedId.value = id;
@@ -113,8 +109,8 @@ export const useTickets = () => {
         name: attachment.name,
         size: attachment.size,
         mime: attachment.mime ?? null,
-        created_at: nowIso(),
-        uploader_id: getActorId(actor),
+        created_at: new Date().toISOString(),
+        uploader_id: actor?.auth_user_id ?? actor?.id ?? null,
       }));
 
       updateDetail({
@@ -161,7 +157,7 @@ export const useTickets = () => {
 
     const localId = `local-${crypto.randomUUID()}`;
     const stableKey = `comment-${localId}`;
-    const actorId = getActorId(actor, detail.value?.created_by_user?.auth_user_id);
+    const actorId = actor?.auth_user_id ?? actor?.id ?? detail.value?.created_by_user?.auth_user_id ?? null;
     const localAttachments = files.map((file, index) => ({
       id: `local-${localId}-${index}`,
       name: file.name,
@@ -181,7 +177,7 @@ export const useTickets = () => {
           __key: stableKey,
           type: "comment",
           actor_id: actorId,
-          created_at: nowIso(),
+          created_at: new Date().toISOString(),
           data: { commentId: localId, message: trimmedBody },
         },
       ];

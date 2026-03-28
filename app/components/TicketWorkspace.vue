@@ -3,7 +3,8 @@ const { me } = useWorkspace();
 const { tickets, selectedId, detail, setSelectedId, useTicketsList, useTicketDetail } = useTickets();
 
 const ticketsList = useTicketsList();
-const { pending: ticketPending } = useTicketDetail();
+const ticketDetail = useTicketDetail();
+const ticketPending = computed(() => ticketDetail.pending.value && !detail.value);
 
 const selectTicket = (id: string | number) => setSelectedId(String(id));
 

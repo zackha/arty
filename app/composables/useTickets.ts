@@ -2,6 +2,7 @@ export const useTickets = () => {
   const tickets = useState<any[]>("tickets:list", () => []);
   const selectedId = useState<string | number | null>("tickets:selectedId", () => null);
   const detail = useState<any | null>("tickets:detail", () => null);
+  const detailMap = useState<Record<string, any>>("tickets:detailMap", () => ({}));
   const { prepareTicketAttachmentUploads, prepareTicketCommentAttachmentUploads, uploadPreparedTicketAttachments } = useFileStorage();
 
   const nowIso = () => new Date().toISOString();
@@ -38,7 +39,10 @@ export const useTickets = () => {
 
   const getActorId = (actor?: any, fallback?: string | null) => actor?.auth_user_id ?? actor?.id ?? fallback ?? null;
 
-  const setSelectedId = (id: string | number | null) => (selectedId.value = id);
+  const setSelectedId = (id: string | number | null) => {
+    selectedId.value = id;
+    detail.value = id ? (detailMap.value[String(id)] ?? null) : null;
+  };
 
   const upsertInList = (next: any) => {
     const id = next?.id;
@@ -51,6 +55,7 @@ export const useTickets = () => {
   const updateDetail = (partial: Record<string, any>) => {
     if (!detail.value) return;
     detail.value = { ...detail.value, ...partial };
+    detailMap.value[String(detail.value.id)] = detail.value;
     upsertInList(detail.value);
   };
 
@@ -69,10 +74,13 @@ export const useTickets = () => {
       key: () => `tickets:detail`,
       immediate: !!selectedId.value,
       watch: [selectedId],
-      default: () => ({ ticket: null }),
+      default: () => ({ ticket: selectedId.value ? (detailMap.value[String(selectedId.value)] ?? null) : null }),
       transform: (res) => {
-        detail.value = res?.ticket ?? null;
-        if (detail.value) upsertInList(detail.value);
+        const ticket = res?.ticket;
+        const ticketId = String(ticket?.id ?? "");
+        if (ticketId) detailMap.value[ticketId] = ticket;
+        if (!ticketId || String(selectedId.value) === ticketId) detail.value = ticket ?? null;
+        if (ticket) upsertInList(ticket);
         return res;
       },
     });
@@ -82,6 +90,7 @@ export const useTickets = () => {
     const res = await $fetch<{ ticket?: any }>(`/api/tickets/${id}`, { method: "PATCH", body });
     if (res?.ticket) {
       detail.value = res.ticket;
+      detailMap.value[String(res.ticket.id)] = res.ticket;
       upsertInList(res.ticket);
       return res;
     }

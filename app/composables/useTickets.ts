@@ -87,30 +87,30 @@ export const useTickets = () => {
   const uploadDetailAttachments = async (ticketId: string, files: File[], actor?: any) => {
     if (!files.length) return [] as any[];
     const prepared = prepareTicketAttachmentUploads(ticketId, files);
-    const attachments = prepared.map(({ file: _file, ...attachment }) => attachment);
     const active = String(detail.value?.id ?? "") === String(ticketId);
     if (active) {
       const current = detail.value?.attachments || [];
       updateDetail({
         attachments: [
           ...current,
-          ...attachments.map((attachment) => ({
+          ...prepared.map(({ file, ...attachment }) => ({
             id: `local-${crypto.randomUUID()}`,
             path: attachment.path,
             name: attachment.name,
             size: attachment.size,
             mime: attachment.mime ?? null,
+            url: file.type.startsWith("image/") ? URL.createObjectURL(file) : "",
             created_at: new Date().toISOString(),
             uploader_id: actor?.auth_user_id ?? actor?.id ?? null,
           })),
         ],
-        attachment_count: Number(detail.value?.attachment_count ?? current.length) + attachments.length,
+        attachment_count: Number(detail.value?.attachment_count ?? current.length) + prepared.length,
       });
     }
     await uploadPreparedTicketAttachments(prepared);
     const res = await $fetch<{ ok: boolean; attachments: any[] }>(`/api/tickets/${ticketId}/attachments`, {
       method: "POST",
-      body: { attachments },
+      body: { attachments: prepared.map(({ file: _file, ...attachment }) => attachment) },
     });
     if (active) {
       const byPath = new Map((res.attachments || []).map((attachment: any) => [attachment.path, attachment]));

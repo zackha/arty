@@ -1,14 +1,9 @@
-<!-- app/components/TicketCreateModal.vue -->
 <script setup lang="ts">
 import type { SelectItem } from "@nuxt/ui";
-
-// --- Props & Emits ---
 const props = defineProps<{ modelValue: boolean }>();
 const emit = defineEmits<{
   (e: "update:modelValue", v: boolean): void;
 }>();
-
-// --- State ---
 const { avatarUrl } = useAvatar();
 const { tickets, createTicket, uploadTicketAttachments, addAttachments, removeAttachment, clearAttachments } = useTickets();
 const { me, users: workspaceUsers } = useWorkspace();
@@ -23,8 +18,6 @@ const form = reactive({
 
 const files = ref<File[]>([]);
 const isSubmitting = ref(false);
-
-// --- Priority & Assignee Items ---
 const priorityItems = [
   { label: "Düşük", value: "low", chip: { color: "neutral" } },
   { label: "Normal", value: "medium", chip: { color: "info" } },
@@ -62,8 +55,6 @@ const reset = () => {
   Object.assign(form, { description: "", priority: "medium", assignedTo: "" });
   files.value = clearAttachments();
 };
-
-// --- Submission Logic ---
 const canSubmit = computed(() => {
   return form.description.trim().length > 0 && form.assignedTo.trim().length > 0 && form.priority.trim().length > 0 && !hasOversizedFiles.value;
 });

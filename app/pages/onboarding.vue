@@ -1,18 +1,13 @@
-<!-- app/pages/onboarding.vue -->
 <script setup lang="ts">
 const supabase = useSupabaseClient();
 const user = useSupabaseUser();
 const { updateMe, updateOrganization, updateOrgUser } = useWorkspace();
 const { uploadUserAvatar, uploadOrgLogo } = useFileStorage();
-
-/* ---------------- guard ---------------- */
 watchEffect(() => {
   if (user.value === undefined) return;
   if (!user.value) return void navigateTo("/login");
   if (user.value.user_metadata?.onboarding_done) return void navigateTo("/");
 });
-
-/* ---------------- state ---------------- */
 const step = ref<1 | 2 | 3>(1);
 const loading = ref(false);
 const errorMessage = ref("");
@@ -33,8 +28,6 @@ const org = reactive({
 
 const newInvite = (): OnboardingInvite => ({ firstName: "", lastName: "", email: "", description: "", role: "staff", avatarFile: null, avatarPreview: "" });
 const invites = ref<OnboardingInvite[]>([newInvite()]);
-
-/* ---------------- computed ---------------- */
 const inviteRows = computed(() =>
   invites.value
     .filter((i) => [i.firstName, i.lastName, i.email].some((v) => v.trim()))
@@ -51,8 +44,6 @@ const canStep1 = computed(() => !!(me.firstName.trim() && me.lastName.trim()));
 const canStep2 = computed(() => !!org.name.trim());
 const hasInvalidInvite = computed(() => inviteRows.value.some((i) => !i.firstName || !i.lastName || !i.email));
 const canSubmit = computed(() => canStep1.value && canStep2.value && !hasInvalidInvite.value && !loading.value);
-
-/* ---------------- files ---------------- */
 const replacePreview = (currentUrl: string, file: File | null) => {
   if (currentUrl) URL.revokeObjectURL(currentUrl);
   return file ? URL.createObjectURL(file) : "";
@@ -99,8 +90,6 @@ onBeforeUnmount(() => {
     if (invite.avatarPreview) URL.revokeObjectURL(invite.avatarPreview);
   }
 });
-
-/* ---------------- submit ---------------- */
 const submit = async () => {
   if (!canSubmit.value) return;
 
@@ -118,7 +107,6 @@ const submit = async () => {
       body: { firstName, lastName, description, organizationName: orgName, users: inviteRows.value },
     });
 
-    // owner avatar + org logo ✅ paralel
     await Promise.all([
       me.avatarFile
         ? (async () => {
@@ -135,7 +123,6 @@ const submit = async () => {
         : updateOrganization({ name: orgName }),
     ]);
 
-    // invite avatars ✅ paralel
     const createdByEmail = new Map((res.createdUsers || []).map((u) => [u.email.toLowerCase(), u]));
 
     await Promise.all(

@@ -71,9 +71,7 @@ const emptyDescription = computed(() =>
 <template>
   <Transition name="page" mode="out-in">
     <div class="flex h-full w-full">
-      <!-- Sidebar -->
       <aside class="flex w-md flex-col overflow-auto border-r border-black/15">
-        <!-- Header -->
         <div class="p-4">
           <div class="mb-3 flex items-center justify-between gap-2">
             <div class="text-[22px] font-normal">Talepler</div>
@@ -160,7 +158,6 @@ const emptyDescription = computed(() =>
           </div>
         </div>
 
-        <!-- Loading State -->
         <div v-if="ticketsList.pending.value && !tickets.length" class="relative flex flex-col">
           <div v-for="i in 5" :key="i" class="flex gap-2.5 border-t border-black/15 p-3 last:border-b">
             <span class="size-4 shrink-0 animate-pulse rounded-full bg-black/10"></span>
@@ -190,7 +187,6 @@ const emptyDescription = computed(() =>
           </div>
         </div>
 
-        <!-- Empty State -->
         <div v-else-if="!filteredTickets.length" class="flex flex-col items-center justify-center px-6 py-14 text-center">
           <div :class="activeStatus.tone" class="inline-flex size-22 items-center justify-center rounded-full">
             <SfIcon :name="activeStatus.icon" weight="medium" class="size-12" />
@@ -212,7 +208,6 @@ const emptyDescription = computed(() =>
           </button>
         </div>
 
-        <!-- Ticket List -->
         <TransitionGroup v-else name="shrink" tag="div" class="relative flex flex-col">
           <div
             v-for="t in filteredTickets"
@@ -261,7 +256,6 @@ const emptyDescription = computed(() =>
         </TransitionGroup>
       </aside>
 
-      <!-- Detail -->
       <TicketDetailPanel :pending="ticketPending" :ticket="detail" />
     </div>
   </Transition>

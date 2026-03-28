@@ -1,4 +1,3 @@
-<!-- app/components/AppSidebar.vue -->
 <script setup lang="ts">
 import { toast } from "vue-sonner";
 const { signOut } = useAuth();
@@ -119,10 +118,8 @@ const sendMessageTo = (user: SidebarUser) => {
             </UTooltip>
 
             <template #content="{ close }">
-              <!-- cover -->
               <div class="relative h-20 bg-[#d8d9dd] bg-cover bg-center">
                 <div class="absolute top-3 right-3 flex items-center gap-2">
-                  <!-- create ticket -->
                   <button
                     @click="
                       openTicketModal();
@@ -135,7 +132,6 @@ const sendMessageTo = (user: SidebarUser) => {
                   </button>
                 </div>
 
-                <!-- avatar overlap -->
                 <div class="absolute -bottom-5 left-5">
                   <div class="rounded-full shadow-xl ring-3 ring-white">
                     <AppAvatar :name="user.name" loading="lazy" size="3xl" :chip="user.online" />
@@ -143,15 +139,12 @@ const sendMessageTo = (user: SidebarUser) => {
                 </div>
               </div>
 
-              <!-- body -->
               <div class="space-y-3 px-5 pt-8 pb-5">
-                <!-- name + title -->
                 <div class="space-y-1">
                   <p class="truncate leading-tight font-semibold">{{ user.name }}</p>
                   <p class="truncate text-black/55">{{ user.title }}</p>
                 </div>
 
-                <!-- info rows -->
                 <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
                   <h2 class="flex min-w-24 items-center gap-2 text-black/40">
                     <span class="whitespace-nowrap">Departman:</span>
@@ -186,7 +179,6 @@ const sendMessageTo = (user: SidebarUser) => {
                   </dd>
                 </dl>
 
-                <!-- message form -->
                 <form class="space-x-2" @submit.prevent="sendMessageTo(user)">
                   <UInput class="w-full" :model-value="draftOf(user.id)" placeholder="Mesaj gönder..." size="md" @update:model-value="setDraft(user.id, String($event ?? ''))" />
                 </form>

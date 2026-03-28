@@ -1,4 +1,3 @@
-<!-- app/pages/login.vue -->
 <script setup lang="ts">
 const route = useRoute();
 const user = useSupabaseUser();
@@ -51,9 +50,7 @@ const onUpdatePassword = () =>
 
 // logged-in kullanıcı login sayfasına gelirse -> recovery değilse yönlendir
 watchEffect(() => {
-  if (isRecovery.value) return;
-  if (!user.value) return;
-
+  if (isRecovery.value || !user.value) return;
   navigateTo(user.value.user_metadata?.onboarding_done ? "/" : "/onboarding");
 });
 </script>

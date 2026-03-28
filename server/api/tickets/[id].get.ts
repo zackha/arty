@@ -30,7 +30,6 @@ export default defineEventHandler(async (event) => {
 
   if (eErr) throw bad(400, eErr.message);
 
-  // --- collect all user ids we might need for UI (created_by, assigned_to, actor_id, payload.from/to)
   const ids = new Set<string>();
   const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
   const addId = (v: unknown) => typeof v === "string" && isUuid(v) && ids.add(v);

@@ -39,8 +39,7 @@ const onFileChange = (event: Event) => {
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean);
-  if (accepted.length && !accepted.includes(file.type)) return;
-  if (file.size > props.maxSize) return;
+  if ((accepted.length && !accepted.includes(file.type)) || file.size > props.maxSize) return;
 
   emit("select", file);
 };

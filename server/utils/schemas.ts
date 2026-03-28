@@ -1,6 +1,4 @@
 import { z } from "zod";
-
-/* ---------- Onboarding ---------- */
 const OnboardingUserSchema = z.object({
   email: z.string().trim().email().max(255),
   firstName: z.string().trim().min(1).max(100),
@@ -16,22 +14,16 @@ export const CompleteOnboardingSchema = z.object({
   organizationName: z.string().trim().min(1).max(200),
   users: z.array(OnboardingUserSchema).optional(),
 });
-
-/* ---------- Me ---------- */
 export const UpdateMeSchema = z.object({
   firstName: z.string().trim().min(1).max(100),
   lastName: z.string().trim().min(1).max(100),
   avatarPath: z.string().trim().max(500).optional(),
   description: z.string().trim().max(500).optional(),
 });
-
-/* ---------- Org ---------- */
 export const UpdateOrgSchema = z.object({
   name: z.string().trim().min(1).max(200),
   logoPath: z.string().trim().max(500).optional(),
 });
-
-/* ---------- Org Users ---------- */
 export const CreateOrgUserSchema = z.object({
   email: z.string().trim().email().max(255),
   firstName: z.string().trim().min(1).max(100),
@@ -49,8 +41,6 @@ export const UpdateOrgUserSchema = z.object({
   avatarPath: z.string().trim().max(500).optional(),
   description: z.string().trim().max(500).optional(),
 });
-
-/* ---------- Teams ---------- */
 export const CreateTeamSchema = z.object({
   name: z.string().trim().min(1).max(200),
   supervisorIds: z.array(z.string().uuid()).default([]),
@@ -65,8 +55,6 @@ export const AddTeamAssignmentSchema = z.object({
   userId: z.string().uuid(),
   relation: z.enum(["member", "supervisor"]),
 });
-
-/* ---------- Tickets ---------- */
 const AttachmentSchema = z.object({
   path: z.string().min(1),
   name: z.string().min(1),
@@ -104,8 +92,6 @@ export const CreateTicketCommentSchema = z.object({
 export const UpdateTicketCommentSchema = z.object({
   body: z.string().trim().min(1).max(5000),
 });
-
-/* ---------- Notes ---------- */
 export const CreateNoteSchema = z.object({
   body: z.string().max(5000).optional(),
   color: z

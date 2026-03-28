@@ -1,4 +1,3 @@
-<!-- app/components/App.vue -->
 <script setup lang="ts">
 const { me, ensure } = useWorkspace();
 const rightPane = useState("right-pane", () => "tickets");

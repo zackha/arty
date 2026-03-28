@@ -1,4 +1,3 @@
-<!-- app/components/AppSettingsModal.vue -->
 <script setup lang="ts">
 import MarkdownIt from "markdown-it";
 import { toast } from "vue-sonner";

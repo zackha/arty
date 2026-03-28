@@ -393,7 +393,6 @@ const deleteTicket = () => {
         </div>
       </div>
       <div v-else key="detail" class="mx-auto max-w-4xl space-y-7 py-7">
-        <!-- Header -->
         <header class="flex flex-col space-y-3">
           <div class="relative min-h-8">
             <div class="pointer-events-none space-x-2 px-14 text-2xl font-semibold tracking-tight wrap-break-word whitespace-pre-wrap">
@@ -422,11 +421,9 @@ const deleteTicket = () => {
             </p>
           </div>
         </header>
-        <!-- Content -->
         <div class="flex space-x-9">
           <main class="w-5/7 space-y-6">
             <section>
-              <!-- Description -->
               <article class="flex space-x-4">
                 <AppAvatar
                   size="xl"
@@ -469,11 +466,9 @@ const deleteTicket = () => {
                   </div>
                 </div>
               </article>
-              <!-- Timeline  -->
               <TransitionGroup name="timeline" tag="div">
                 <div v-for="(item, i) in ticket.timeline.filter((x: any) => !['comment_updated', 'updated'].includes(x.type))" :key="timelineKey(item)">
                   <div v-if="i !== ticket.timeline.length" class="h-5.5 w-px border-r border-[#d0d7de] pl-21"></div>
-                  <!-- Comment -->
                   <article v-if="item.type === `comment`" class="flex space-x-4">
                     <AppAvatar
                       class="border border-zinc-200"
@@ -521,14 +516,12 @@ const deleteTicket = () => {
                       <div v-else class="p-4 whitespace-pre-wrap">
                         {{ item.data.message }}
 
-                        <!-- yorum dosyaları -->
                         <div v-if="ticket.comment_attachments?.[item.data.commentId]?.length" class="mt-3">
                           <AppAttachmentList :items="ticket.comment_attachments[item.data.commentId]" @remove="deleteCommentAttachment(item.data.commentId, $event.item)" />
                         </div>
                       </div>
                     </div>
                   </article>
-                  <!-- Status -->
                   <div v-if="item.type === `status_changed`" class="inline-flex items-center gap-1.5 py-0.5 pl-17 text-[#59636e]">
                     <div
                       class="mr-1 flex size-8 items-center justify-center rounded-full text-white"
@@ -543,7 +536,6 @@ const deleteTicket = () => {
                     <span class="font-semibold text-[#1f2328] underline">{{ STATUS_META[item.data?.to as TicketStatus]?.label ?? item.data?.to }}</span>
                     olarak güncelledi <NuxtTime locale="tr-TR" :datetime="item.created_at" relative class="text-black/40" />
                   </div>
-                  <!-- Assignee -->
                   <div v-if="item.type === `assignee_changed`" class="inline-flex items-center gap-1.5 py-0.5 pl-17 text-[#59636e]">
                     <div class="mr-1 flex size-8 items-center justify-center rounded-full bg-[#f6f8fa]">
                       <SfIcon name="person.2" weight="medium" class="size-6 text-[#59636e]" />
@@ -556,7 +548,6 @@ const deleteTicket = () => {
                     <span class="font-semibold text-[#1f2328] underline">{{ ticket.user_map?.[item.data.to]?.first_name }} {{ ticket.user_map?.[item.data.to]?.last_name }}</span>
                     olarak güncelledi <NuxtTime locale="tr-TR" :datetime="item.created_at" relative class="text-black/40" />
                   </div>
-                  <!-- Priority -->
                   <div v-if="item.type === `priority_changed`" class="inline-flex items-center gap-1.5 py-0.5 pl-17 text-[#59636e]">
                     <div class="mr-1 flex size-8 items-center justify-center rounded-full bg-[#f6f8fa]">
                       <SfIcon name="tag" weight="medium" class="size-4.5 text-[#59636e]" />
@@ -574,7 +565,6 @@ const deleteTicket = () => {
                 </div>
               </TransitionGroup>
             </section>
-            <!-- Add Comment -->
             <section class="flex space-x-4">
               <AppAvatar :path="me?.avatar_path" :name="`${me?.first_name ?? ''} ${me?.last_name ?? ''}`.trim()" size="xl" class="border border-zinc-200" />
               <div class="mt-2 flex flex-1 flex-col space-y-4">
@@ -590,7 +580,6 @@ const deleteTicket = () => {
                     :ui="{ base: 'p-0 placeholder:text-black/30' }"
                     class="w-full" />
                   <div class="mt-1.5 flex items-end">
-                    <!-- Seçilen yorum dosyaları -->
                     <div class="w-full flex-1 space-y-2 text-black/60">
                       <AppAttachmentList :items="commentFiles" muted @remove="commentFiles = removeAttachment(commentFiles, $event.index)" />
                     </div>
@@ -636,16 +625,13 @@ const deleteTicket = () => {
                 </select>
               </dd>
             </dl>
-            <!-- Attachments -->
             <section v-if="ticket?.attachments?.length || attachmentFiles.length" class="flex flex-col border-t border-black/10 py-3">
               <h2 class="mb-2 font-semibold">Ekler</h2>
-              <!-- existing files -->
               <AppAttachmentList
                 v-if="ticket?.attachments?.length"
                 :items="ticket.attachments"
                 :class="attachmentFiles.length ? 'mb-2' : ''"
                 @remove="deleteAttachment(String(($event.item as any).id))" />
-              <!-- new files -->
               <div v-if="attachmentFiles.length">
                 <AppAttachmentList :items="attachmentFiles" muted @remove="attachmentFiles = removeAttachment(attachmentFiles, $event.index)" />
                 <div class="mt-2 flex w-full justify-end gap-2">
@@ -656,7 +642,6 @@ const deleteTicket = () => {
                 </div>
               </div>
             </section>
-            <!-- Read by -->
             <section v-if="ticket?.ticket_seen_by?.length" class="flex flex-col border-t border-black/10 py-3">
               <h2 class="mb-2 font-semibold">{{ ticket.ticket_seen_by.length }} Görüntüleme</h2>
               <div class="flex flex-wrap items-center gap-2">

@@ -40,7 +40,6 @@ const landingCapabilities = [
 
 <template>
   <section class="mx-auto max-w-3xl px-6 py-16 text-zinc-900">
-    <!-- Header -->
     <header class="space-y-5 text-center">
       <div class="inline-flex items-center">
         <img src="/eye.png" alt="Eye" class="mx-auto size-24 rounded-full" />
@@ -67,30 +66,25 @@ const landingCapabilities = [
       </div>
     </header>
 
-    <!-- Product Preview -->
     <main class="mt-12 space-y-12">
       <div
         class="group relative transform-gpu overflow-hidden rounded-2xl shadow-lg transition-all duration-500 ease-out hover:-translate-y-1 hover:shadow-2xl hover:shadow-zinc-900/10"
         style="aspect-ratio: 5 / 3; transition-delay: 160ms">
-        <!-- Background (Light) -->
         <img
           src="https://s3.sql.studio/website/aqua.webp"
           alt=""
           aria-hidden="true"
           class="absolute inset-0 block h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]" />
 
-        <!-- Blur + Ring Layer -->
         <div class="absolute inset-0 size-full rounded-xl ring-1 ring-white blur-xs ring-inset"></div>
         <div class="ring-foreground/10 absolute inset-0 size-full rounded-2xl ring-1 ring-white/40 ring-inset"></div>
 
-        <!-- Screenshot (Light) -->
         <img
           src="https://s3.sql.studio/website/app.webp"
           alt="Raysdesk uygulama arayüzü"
           class="relative block w-full transition-transform duration-700 ease-out group-hover:scale-[1.015]" />
       </div>
 
-      <!-- Özellikler -->
       <section id="özellikler" class="mt-12">
         <ul class="mx-auto max-w-xl space-y-6">
           <li v-for="item in landingCapabilities" :key="item.title" class="flex items-start gap-4">
@@ -107,9 +101,7 @@ const landingCapabilities = [
         </ul>
       </section>
 
-      <!-- Fiyatlandırma -->
       <section id="fiyatlandırma" class="mt-14 grid gap-5 md:grid-cols-2">
-        <!-- Ücretsiz Plan -->
         <article class="rounded-2xl border border-black/15 bg-white/30 p-6">
           <h3 class="text-base font-semibold">Ücretsiz</h3>
 
@@ -136,7 +128,6 @@ const landingCapabilities = [
           </NuxtLink>
         </article>
 
-        <!-- Pro Plan -->
         <article class="rounded-2xl border border-black/15 bg-white/30 p-6">
           <h3 class="text-base font-semibold">Pro</h3>
 
@@ -166,7 +157,6 @@ const landingCapabilities = [
       </section>
     </main>
 
-    <!-- Footer -->
     <footer class="mt-20 flex-col text-center">
       <nav class="flex flex-wrap items-center justify-center gap-4 text-zinc-600">
         <a href="#özellikler" class="decoration-transparent underline-offset-4 transition-all duration-200 hover:text-zinc-900 hover:underline hover:decoration-current">

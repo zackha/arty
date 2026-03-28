@@ -130,13 +130,7 @@ watch(
   { immediate: true },
 );
 
-const avatarSrc = computed(() => {
-  if (previewUrl.value) return previewUrl.value;
-  if (!removeAvatar.value && form.avatarPath) {
-    return avatarUrl(form.avatarPath);
-  }
-  return "";
-});
+const avatarSrc = computed(() => previewUrl.value || (!removeAvatar.value && form.avatarPath ? avatarUrl(form.avatarPath) : ""));
 
 const onFileChange = (file: File) => {
   selectedFile.value = file;
@@ -163,10 +157,8 @@ const save = async () => {
     const targetUserId = props.mode === "self" ? me.value?.auth_user_id : props.userId;
     const targetOrgId = props.mode === "self" ? me.value?.org_id : props.orgId || selectedUser.value?.org_id || me.value?.org_id;
 
-    if (selectedFile.value && props.mode !== "create") {
-      if (targetUserId && targetOrgId) {
-        newAvatarPath = await uploadUserAvatar(targetOrgId, targetUserId, selectedFile.value);
-      }
+    if (selectedFile.value && props.mode !== "create" && targetUserId && targetOrgId) {
+      newAvatarPath = await uploadUserAvatar(targetOrgId, targetUserId, selectedFile.value);
     }
 
     if (removeAvatar.value) newAvatarPath = "";

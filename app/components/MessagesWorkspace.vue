@@ -1,7 +1,5 @@
 <script setup lang="ts">
 useSeoMeta({ title: "Mesajlar" });
-
-// -------------------- deps --------------------
 const supabase = useSupabaseClient();
 const { me, users: workspaceUsers } = useWorkspace();
 
@@ -12,7 +10,6 @@ const asArray = <T,>(data: unknown) => (Array.isArray(data) ? (data as T[]) : []
 const fullName = (u?: Pick<ChatPerson, "first_name" | "last_name"> | null) => `${u?.first_name ?? ""} ${u?.last_name ?? ""}`.trim();
 const formatHm = (iso?: string | null) => (iso ? new Date(iso).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "");
 
-// -------------------- UI / DOM --------------------
 const q = ref(""); // search threads
 const input = ref(""); // composer
 const listEl = ref<HTMLElement | null>(null);
@@ -24,13 +21,11 @@ const scrollToBottom = async () => {
   el.scrollTop = el.scrollHeight;
 };
 
-// -------------------- Threads --------------------
 const threads = ref<ChatThread[]>([]);
 
 const activeId = ref("");
 const activeThread = computed(() => threads.value.find((t) => t.id === activeId.value) ?? null);
 
-// Draft: thread only created when first message is sent
 const draft = ref<ChatDraft | null>(null);
 
 const hydrateThreadParticipants = async (items: ChatThread[]) => {
@@ -75,7 +70,6 @@ const fetchThreads = async () => {
   } catch {}
 };
 
-// "soft refresh" debounce (edge cases: unknown thread, membership changed)
 let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 const refreshThreadsSoon = () => {
   if (refreshTimer) return;
@@ -85,7 +79,6 @@ const refreshThreadsSoon = () => {
   }, 250);
 };
 
-// Local fast patch for list, WhatsApp-like behavior (move to top, unread)
 const touchThread = (threadId: string, body: string, at: string, meta?: ChatThreadMeta, isOutgoing = false) => {
   const idx = threads.value.findIndex((t) => t.id === threadId);
   if (idx === -1) {
@@ -134,7 +127,6 @@ const filteredThreads = computed(() => {
   });
 });
 
-// -------------------- Messages --------------------
 const messages = ref<ChatMessage[]>([]);
 const messagesLoading = ref(false);
 const threadParticipants = ref<Record<string, ChatParticipant[]>>({});
@@ -163,12 +155,11 @@ const fetchMessages = async (threadId: string) => {
   await markRead(threadId);
 };
 
-// --- Day separators (WhatsApp-like) ---
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
 const dayKey = (iso: string) => {
   const d = new Date(iso);
-  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; // YYYY-MM-DD
+  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 };
 
 const dayLabel = (iso: string) => {
@@ -206,8 +197,6 @@ const timeline = computed<ChatTimelineItem[]>(() => {
   return out;
 });
 
-// -------------------- Participants / Header helpers --------------------
-
 const participantsOfThread = (threadId: string) => {
   if (!threadId) return [] as ChatParticipant[];
   return threadParticipants.value[threadId] ?? [];
@@ -240,25 +229,20 @@ const displayName = (p: ChatParticipant) => (p.auth_user_id === meId.value ? "Se
 
 const dmOtherOfThread = (threadId: string) => participantsOfThread(threadId).find((p) => p.auth_user_id && p.auth_user_id !== meId.value) ?? null;
 
-const dmAvatarPathOfThread = (threadId: string) => {
-  return dmOtherOfThread(threadId)?.avatar_path ?? null;
-};
+const dmAvatarPathOfThread = (threadId: string) => dmOtherOfThread(threadId)?.avatar_path ?? null;
 
 const groupAvatarsOfThread = (threadId: string) => {
   const ps = participantsOfThread(threadId).filter((p) => p.auth_user_id !== meId.value);
   return ps.slice(0, 3);
 };
 
-const dmDescriptionOfThread = (threadId: string) => {
-  return dmOtherOfThread(threadId)?.description || "";
-};
+const dmDescriptionOfThread = (threadId: string) => dmOtherOfThread(threadId)?.description || "";
 
 const groupNamesOfThread = (threadId: string) => {
   const ps = participantsOfThread(threadId);
   return ps.map(displayName).filter(Boolean).join(", ");
 };
 
-// Draft header helpers
 const draftDmUser = computed(() => (draft.value?.type === "dm" ? (draft.value.users[0] ?? null) : null));
 const draftGroupInfo = computed(() => {
   if (draft.value?.type !== "group") return null;
@@ -336,7 +320,6 @@ const threadTitle = (t: ChatThread) => {
 
 const threadPreview = (t: ChatThread) => t.last_message_body || (t.type === "dm" ? "DM" : "Grup");
 
-// -------------------- Active selection --------------------
 const resetRightPane = () => {
   messages.value = [];
   input.value = "";
@@ -350,7 +333,6 @@ const setActive = async (id: string) => {
   await fetchMessages(id);
 };
 
-// Create thread only when first message is sent
 const ensureThread = async () => {
   if (activeId.value) return activeId.value;
   if (!draft.value) throw new Error("No draft/thread selected");
@@ -371,7 +353,6 @@ const ensureThread = async () => {
   return res.id;
 };
 
-// -------------------- Send (optimistic) --------------------
 const send = async () => {
   const text = input.value.trim();
   if (!text || !meId.value) return;
@@ -404,7 +385,6 @@ const send = async () => {
 
     await markRead(threadId);
   } catch (e) {
-    // rollback
     messages.value = messages.value.filter((m) => m.id !== optimistic.id);
     input.value = text;
     throw e;
@@ -412,15 +392,12 @@ const send = async () => {
 };
 
 const onComposerKeydown = async (e: KeyboardEvent) => {
-  if (e.isComposing) return;
-  if (e.key !== "Enter") return;
-  if (e.shiftKey) return;
+  if (e.isComposing || e.key !== "Enter" || e.shiftKey) return;
   e.preventDefault();
   if ((!activeId.value && !draft.value) || !input.value.trim()) return;
   await send();
 };
 
-// -------------------- Delete message / thread --------------------
 const deleteMessage = async (id: string) => {
   const m = messages.value.find((x) => x.id === id);
   if (!m || m.pending) return;
@@ -455,7 +432,6 @@ const deleteThread = async (threadId: string) => {
   }
 };
 
-// -------------------- New chat (draft) --------------------
 const showNewChat = ref(false);
 const newType = computed<ChatThreadType>(() => (selectedIds.value.length > 1 ? "group" : "dm"));
 const newTitle = ref("");
@@ -532,14 +508,10 @@ const createDraft = () => {
 };
 
 const continueNewChat = () => {
-  if (newType.value === "group") {
-    newStep.value = 2;
-    return;
-  }
-  createDraft();
+  if (newType.value === "group") newStep.value = 2;
+  else createDraft();
 };
 
-// -------------------- Realtime (Supabase) --------------------
 const typingIds = ref<Record<string, number>>({});
 
 const nowMs = () => Date.now();
@@ -576,7 +548,6 @@ const unsubscribeActive = async () => {
   typingIds.value = {};
 };
 
-// Org list channel: keep sidebar fresh
 const subscribeThreadList = () => {
   if (!orgId.value || !meId.value) return;
 
@@ -596,7 +567,6 @@ const subscribeThreadList = () => {
     .subscribe();
 };
 
-// Active thread channel: messages + typing + presence + deletes
 const subscribeActiveThread = (threadId: string) => {
   if (!threadId || !meId.value) return;
 
@@ -607,10 +577,7 @@ const subscribeActiveThread = (threadId: string) => {
 
     .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: `thread_id=eq.${threadId}` }, async (payload) => {
       const msg = payload.new as ChatMessage;
-      if (!msg?.id) return;
-
-      // ignore duplicates (optimistic replaced or already in list)
-      if (messages.value.some((m) => m.id === msg.id)) return;
+      if (!msg?.id || messages.value.some((m) => m.id === msg.id)) return;
 
       if (msg.author_id !== meId.value) {
         messages.value.push(msg);
@@ -645,13 +612,11 @@ watch(
   },
 );
 
-// typing broadcast (throttle)
 let lastTypingSentAt = 0;
 watch(
   () => input.value,
   async (val) => {
-    if (!activeChannel) return;
-    if (!val?.trim()) return;
+    if (!activeChannel || !val?.trim()) return;
 
     const t = nowMs();
     if (t - lastTypingSentAt < 450) return;
@@ -665,7 +630,6 @@ watch(
   },
 );
 
-// -------------------- Group settings (for Nuxt UI modal usage) --------------------
 const groupOpen = ref(false);
 const groupTitle = ref("");
 const groupBusy = ref(false);
@@ -746,7 +710,6 @@ const deleteGroup = async () => {
   }
 };
 
-// -------------------- Lifecycle --------------------
 let typingTimer: ReturnType<typeof setInterval> | null = null;
 
 onMounted(async () => {
@@ -765,7 +728,6 @@ onBeforeUnmount(async () => {
 
 <template>
   <section class="flex h-full w-full">
-    <!-- LEFT: Chats (WhatsApp-like list) -->
     <aside class="flex w-md flex-col overflow-auto border-r border-black/15">
       <div class="flex items-center gap-2 border-b border-black/10 p-2">
         <input v-model="q" placeholder="Sohbet ara…" class="w-full flex-1 rounded-lg border border-black/10 px-3 py-2 outline-none" />
@@ -818,7 +780,6 @@ onBeforeUnmount(async () => {
       </div>
     </aside>
 
-    <!-- RIGHT: Chat -->
     <main class="bg-desert-storm-75 flex min-h-0 min-w-0 flex-1 flex-col bg-[radial-gradient(var(--color-desert-storm-150)_1px,transparent_1px)] bg-size-[12px_12px]">
       <div v-if="!activeId && !draft" key="empty" class="flex h-full flex-col items-center justify-between px-6 py-10 text-center">
         <div />
@@ -839,7 +800,6 @@ onBeforeUnmount(async () => {
       </div>
 
       <template v-else>
-        <!-- Header -->
         <header class="flex items-center justify-between gap-3 border-b border-black/10 bg-white px-3 py-2">
           <div class="flex min-w-0 items-center gap-3">
             <UAvatarGroup v-if="headerGroupAvatars.length" size="sm" class="shrink-0">
@@ -859,18 +819,15 @@ onBeforeUnmount(async () => {
           </div>
         </header>
 
-        <!-- Messages -->
         <div ref="listEl" class="min-h-0 flex-1 overflow-auto px-3 py-4">
           <div class="space-y-3">
             <template v-for="it in timeline" :key="it.key">
-              <!-- Day separator -->
               <div v-if="it.kind === 'day'" class="flex justify-center py-2">
                 <div class="rounded-full bg-white px-3 py-1 text-black/70 shadow">
                   {{ it.label }}
                 </div>
               </div>
 
-              <!-- Message -->
               <div v-else class="flex items-end gap-2" :class="it.msg.author_id === me?.auth_user_id ? 'justify-end' : 'justify-start'">
                 <div v-if="activeThread?.type === 'group' && it.msg.author_id !== me?.auth_user_id" class="shrink-0 self-end">
                   <AppAvatar :path="avatarPathOf(it.msg.author_id)" :name="nameOf(it.msg.author_id)" size="xs" />
@@ -903,12 +860,10 @@ onBeforeUnmount(async () => {
           </div>
         </div>
 
-        <!-- Typing indicator -->
         <Transition name="fade">
           <span v-if="typingText" class="mx-4">{{ typingText }}</span>
         </Transition>
 
-        <!-- Composer (WhatsApp-like) -->
         <form @submit.prevent="send" class="flex items-end gap-2 p-3">
           <UTextarea
             v-model="input"
@@ -927,7 +882,6 @@ onBeforeUnmount(async () => {
           </button>
         </form>
       </template>
-      <!-- NEW CHAT (Nuxt UI Modal) -->
       <UModal v-model:open="showNewChat">
         <template #body>
           <div class="space-y-3">
@@ -1000,7 +954,6 @@ onBeforeUnmount(async () => {
         </template>
       </UModal>
 
-      <!-- GROUP SETTINGS (Nuxt UI Modal) -->
       <UModal v-model:open="groupOpen" :title="activeThread?.title || activeThread?.display_title || 'Grup Ayarları'">
         <template #body>
           <div class="space-y-4">
@@ -1069,7 +1022,6 @@ onBeforeUnmount(async () => {
   opacity: 0;
 }
 
-/* Step transition */
 .step-enter-active,
 .step-leave-active {
   transition:
@@ -1082,7 +1034,6 @@ onBeforeUnmount(async () => {
   transform: translateY(6px);
 }
 
-/* Lists */
 .list-move,
 .list-enter-active,
 .list-leave-active {

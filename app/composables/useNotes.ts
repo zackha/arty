@@ -52,15 +52,7 @@ export const useNotes = () => {
     if (!trimmedBody || creating.value) return;
 
     const tempId = `temp:${crypto.randomUUID()}`;
-    const optimisticNote: StickyNote = {
-      id: tempId,
-      key: tempId,
-      body: trimmedBody,
-      color,
-      updated_at: new Date().toISOString(),
-    };
-
-    notes.value = [optimisticNote, ...notes.value];
+    notes.value.unshift({ id: tempId, key: tempId, body: trimmedBody, color, updated_at: new Date().toISOString() });
     creating.value = true;
 
     $fetch<StickyNote>("/api/notes", {
@@ -71,16 +63,13 @@ export const useNotes = () => {
         const current = notes.value.find((item) => item.id === tempId);
         if (!current) return;
 
-        const latestBody = current.body;
-        const latestColor = current.color;
+        const { body: latestBody, color: latestColor } = current;
 
         Object.assign(current, note);
 
         if (latestBody !== note.body || latestColor !== note.color) {
           snapshots.set(note.id, { ...note });
-          current.body = latestBody;
-          current.color = latestColor;
-          current.updated_at = new Date().toISOString();
+          Object.assign(current, { body: latestBody, color: latestColor, updated_at: new Date().toISOString() });
           saveNote(current);
         }
       })
@@ -101,9 +90,7 @@ export const useNotes = () => {
 
     if (note.id.startsWith("temp:")) return;
 
-    const timer = saveTimers.get(note.id);
-    if (timer) clearTimeout(timer);
-
+    clearTimeout(saveTimers.get(note.id));
     saveTimers.set(
       note.id,
       setTimeout(() => {
@@ -116,12 +103,8 @@ export const useNotes = () => {
   const flushNote = (note: StickyNote) => {
     if (note.id.startsWith("temp:") || !snapshots.has(note.id)) return;
 
-    const timer = saveTimers.get(note.id);
-    if (timer) {
-      clearTimeout(timer);
-      saveTimers.delete(note.id);
-    }
-
+    clearTimeout(saveTimers.get(note.id));
+    saveTimers.delete(note.id);
     saveNote(note);
   };
 
@@ -133,29 +116,19 @@ export const useNotes = () => {
     note.color = color;
     note.updated_at = new Date().toISOString();
 
-    const timer = saveTimers.get(note.id);
-    if (timer) {
-      clearTimeout(timer);
-      saveTimers.delete(note.id);
-    }
-
+    clearTimeout(saveTimers.get(note.id));
+    saveTimers.delete(note.id);
     saveNote(note);
   };
 
   const removeNote = (noteId: string) => {
-    const timer = saveTimers.get(noteId);
-    if (timer) {
-      clearTimeout(timer);
-      saveTimers.delete(noteId);
-    }
+    clearTimeout(saveTimers.get(noteId));
+    saveTimers.delete(noteId);
 
     const index = notes.value.findIndex((item) => item.id === noteId);
     if (index < 0) return;
 
-    const removedNote = notes.value[index];
-    if (!removedNote) return;
-
-    notes.value.splice(index, 1);
+    const removedNote = notes.value.splice(index, 1)[0]!;
 
     snapshots.delete(noteId);
     requestIds.delete(noteId);

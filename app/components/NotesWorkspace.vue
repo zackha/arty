@@ -4,7 +4,7 @@ useSeoMeta({ title: "Notlar" });
 const { notes, creating, pending, createNote, updateNote, flushNote, setNoteColor, removeNote } = useNotes();
 
 const noteColors = ["#d6d6d8", "#fed5d7", "#fdd4e3", "#ffe3cd", "#c3f0de", "#c6eff9", "#c8dafb", "#e2d8fd"];
-const pickRandomColor = () => noteColors[Math.floor(Math.random() * noteColors.length)] || "#d6d6d8";
+const pickRandomColor = () => noteColors[Math.floor(Math.random() * noteColors.length)]!;
 
 const draft = ref("");
 const draftColor = ref(pickRandomColor());

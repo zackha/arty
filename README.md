@@ -28,6 +28,9 @@ Imzalama / notarization:
 - macOS dagitimi icin Apple Developer ID Application sertifikasi gerekir. `electron-builder` sertifikayi sistem keychain'inden ya da `CSC_LINK` / `CSC_NAME` ile kullanabilir.
 - Notarization icin `electron-builder` resmi akisa gore Apple credentials bekler. Desteklenen yollardan biri App Store Connect API key (`APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`), digeri Apple ID tabanli akistir.
 - Windows tarafinda imza yoksa SmartScreen uyarisi alinabilir.
+- GitHub release workflow'u, repo secret'lari tam ise macOS asset'ini signed/notarized olarak uretir.
+- Beklenen GitHub secret'lari: `APPLE_API_KEY` (raw `.p8` icerigi), `APPLE_API_KEY_ID`, `APPLE_API_ISSUER` ve signing icin `CSC_NAME` veya `CSC_LINK` + `CSC_KEY_PASSWORD`.
+- Bu secret'lar eksikse workflow unsigned macOS `.dmg` yuklemeye devam eder.
 
 ## Talep Mail Alıcı Kuralları
 

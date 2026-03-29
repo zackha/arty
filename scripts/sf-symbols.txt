@@ -23,3 +23,5 @@ bookmark.fill
 paintpalette
 trash
 heart
+bubble.left.and.text.bubble.right.fill
+paperplane.fill

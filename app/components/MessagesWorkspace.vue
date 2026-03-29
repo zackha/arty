@@ -744,39 +744,61 @@ onScopeDispose(async () => {
 
 <template>
   <section class="flex h-full w-full">
-    <aside class="flex w-md flex-col overflow-auto border-r border-black/15">
-      <div class="flex items-center gap-2 border-b border-black/10 p-2">
-        <input v-model="q" placeholder="Sohbet ara…" class="w-full flex-1 rounded-lg border border-black/10 px-3 py-2 outline-none" />
-        <button type="button" class="rounded-lg border border-black/10 px-3 py-2" @click="showNewChat = true" aria-label="Yeni sohbet">+</button>
+    <aside class="flex w-md flex-col overflow-auto border-r border-black/15 p-4">
+      <div class="mb-3 flex items-center justify-between gap-2">
+        <div class="text-[22px] font-normal">Mesajlar</div>
+        <button
+          type="button"
+          class="hover:bg-desert-storm-50 inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition"
+          @click="showNewChat = true">
+          <SfIcon name="plus.circle" weight="medium" class="size-6 text-black" />
+        </button>
       </div>
+      <div class="space-y-3">
+        <UInput
+          v-model="q"
+          placeholder="Mesaj ara ya da yeni talep yaz"
+          class="bg-desert-storm-50 w-full rounded-full"
+          :ui="{ trailing: 'pe-1', leading: 'ps-4', base: 'py-2 placeholder:text-black/60 placeholder:text-sm' }"
+          size="xl"
+          variant="none">
+          <template #leading>
+            <SfIcon name="magnifyingglass" weight="medium" class="size-4 text-black/60" />
+          </template>
 
-      <div class="min-h-0 flex-1 overflow-auto">
-        <TransitionGroup name="list" tag="div">
+          <template v-if="q" #trailing>
+            <div class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-black/60 transition hover:bg-black/10 hover:text-black" @click="q = ''">
+              <SfIcon name="xmark" weight="medium" class="size-3.5" />
+            </div>
+          </template>
+        </UInput>
+
+        <TransitionGroup name="list" tag="div" class="space-y-1">
           <button
             v-for="t in filteredThreads"
             :key="t.id"
             type="button"
-            class="group relative w-full border-b border-black/10 px-3 py-2 text-left"
-            :class="t.id === activeId ? 'bg-black/5' : 'bg-transparent'"
+            class="group hover:bg-desert-storm-50 relative w-full cursor-pointer rounded-2xl p-3 text-left transition"
+            :class="t.id === activeId ? 'bg-desert-storm-50' : 'bg-transparent'"
             @click="setActive(t.id)">
             <div class="flex items-center gap-3">
-              <UAvatarGroup v-if="t.type === 'group'" size="sm" class="shrink-0">
+              <UAvatarGroup v-if="t.type === 'group'" size="3xl" class="shrink-0">
                 <AppAvatar v-for="u in groupAvatarsOfThread(t.id)" :key="u.auth_user_id" :path="u.avatar_path" :name="(u.first_name + ' ' + u.last_name).trim()" />
               </UAvatarGroup>
-              <AppAvatar v-else :path="dmAvatarPathOfThread(t.id)" :name="fullName(dmOtherOfThread(t.id)) || 'DM'" size="sm" class="shrink-0" />
+              <AppAvatar v-else :path="dmAvatarPathOfThread(t.id)" :name="fullName(dmOtherOfThread(t.id)) || 'DM'" size="3xl" class="shrink-0" />
 
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-2">
-                  <div class="truncate font-medium">{{ threadTitle(t) }}</div>
+                  <div class="truncate text-base">{{ threadTitle(t) }}</div>
                   <div
-                    class="shrink-0 transition-transform duration-200"
-                    :class="[(t.unread || 0) > 0 ? 'text-green-600' : 'text-gray-500', t.type === 'dm' ? 'group-hover:-translate-x-6' : '']">
-                    {{ formatHm(t.last_message_at) }}
+                    class="shrink-0 text-xs transition-transform duration-200"
+                    :class="[(t.unread || 0) > 0 ? 'text-green-600' : 'text-black/70', t.type === 'dm' ? 'group-hover:-translate-x-6' : '']">
+                    <NuxtTime :datetime="t.last_message_at || ''" locale="tr-TR" relative />
                   </div>
                 </div>
 
                 <div class="flex items-center justify-between gap-2">
-                  <div class="truncate">{{ threadPreview(t) }}</div>
+                  <div class="truncate text-black/60">{{ threadPreview(t) }}</div>
                   <Transition name="scale">
                     <UKbd v-if="(t.unread || 0) > 0" class="rounded-full" variant="solid" color="success" size="sm">{{ t.unread }}</UKbd>
                   </Transition>
@@ -787,7 +809,7 @@ onScopeDispose(async () => {
             <button
               v-if="t.type === 'dm'"
               type="button"
-              class="absolute top-2 right-2 text-gray-400 opacity-0 transition group-hover:opacity-100 hover:text-gray-700"
+              class="absolute top-3.5 right-3.5 cursor-pointer text-black/40 opacity-0 transition group-hover:opacity-100 hover:text-black"
               @click.stop="deleteThread(t.id)">
               sil
             </button>
@@ -796,70 +818,69 @@ onScopeDispose(async () => {
       </div>
     </aside>
 
-    <main class="bg-desert-storm-75 flex min-h-0 min-w-0 flex-1 flex-col bg-[radial-gradient(var(--color-desert-storm-150)_1px,transparent_1px)] bg-size-[12px_12px]">
-      <div v-if="!activeId && !draft" key="empty" class="flex h-full flex-col items-center justify-between px-6 py-10 text-center">
+    <Transition name="page" mode="out-in" class="bg-desert-storm-75 flex min-h-0 min-w-0 flex-1 flex-col">
+      <div v-if="!activeId && !draft" key="empty" class="bg-desert-storm-50 flex h-full flex-col items-center justify-between px-6 py-10 text-center">
         <div />
 
-        <div class="flex max-w-sm flex-col items-center gap-4">
-          <UIcon name="i-akar-icons-chat-dots" class="size-16 text-black/20" />
+        <div class="flex flex-col items-center">
+          <SfIcon name="bubble.left.and.text.bubble.right.fill" weight="medium" class="size-40 text-black/20" />
 
-          <div class="space-y-2">
-            <p class="text-xl font-semibold text-zinc-900">Mesajlaşmaya Başla</p>
-            <p class="text-black/55">Ekibinizle doğrudan yazışın, grup sohbetleri oluşturun ve konuşmaları tek yerde takip edin.</p>
-          </div>
+          <p class="mt-4 text-4xl font-light">Mesajlaşmaya Başla</p>
+          <p class="mt-4 text-black/70">Ekibinizle doğrudan yazışın, grup sohbetleri oluşturun ve konuşmaları tek yerde takip edin.</p>
         </div>
 
-        <div class="flex items-center gap-2 text-black/35">
-          <UIcon name="i-akar-icons-lock-on" />
+        <div class="flex items-center gap-2 text-black/50">
+          <SfIcon name="lock" weight="medium" class="size-5" />
           <p>Mesajlarınız, ekip içinde güvenli şekilde görüntülenir.</p>
         </div>
       </div>
-
-      <template v-else>
-        <header class="flex items-center justify-between gap-3 border-b border-black/10 bg-white px-3 py-2">
+      <div v-else key="message">
+        <header class="flex items-center justify-between bg-white px-4 py-2.5 shadow">
           <div class="flex min-w-0 items-center gap-3">
-            <UAvatarGroup v-if="headerGroupAvatars.length" size="sm" class="shrink-0">
+            <UAvatarGroup v-if="headerGroupAvatars.length" size="xl" class="shrink-0">
               <AppAvatar v-for="u in headerGroupAvatars" :key="u.auth_user_id" :path="u.avatar_path" :name="fullName(u)" />
             </UAvatarGroup>
-            <AppAvatar v-else :path="headerSingleAvatar.avatar_path" :name="headerSingleAvatar.alt" size="sm" class="shrink-0" />
+            <AppAvatar v-else :path="headerSingleAvatar.avatar_path" :name="headerSingleAvatar.alt" size="xl" class="shrink-0" />
 
             <div class="min-w-0">
-              <div class="truncate font-medium">{{ headerTitle }}</div>
-              <div v-if="headerSubtitle" class="truncate">{{ headerSubtitle }}</div>
+              <div class="truncate text-base">{{ headerTitle }}</div>
+              <div v-if="headerSubtitle" class="truncate text-black/70">{{ headerSubtitle }}</div>
             </div>
           </div>
-
-          <div class="flex shrink-0 items-center gap-2">
-            <UButton v-if="activeThread?.type === 'group'" icon="i-akar-icons-settings-horizontal" color="neutral" variant="link" size="sm" @click="openGroup" />
-          </div>
+          <UButton
+            v-if="activeThread?.type === 'group'"
+            class="cursor-pointer"
+            icon="i-akar-icons-settings-horizontal"
+            color="neutral"
+            variant="link"
+            size="sm"
+            @click="openGroup" />
         </header>
 
-        <div ref="listEl" class="min-h-0 flex-1 overflow-auto px-3 py-4">
+        <div ref="listEl" class="min-h-0 flex-1 overflow-auto px-16 py-8">
           <div class="space-y-3">
             <template v-for="it in timeline" :key="it.key">
               <div v-if="it.kind === 'day'" class="flex justify-center py-2">
-                <div class="rounded-full bg-white px-3 py-1 text-black/70 shadow">
+                <div class="rounded-lg bg-white px-2 py-1 text-xs font-medium text-black/70 shadow">
                   {{ it.label }}
                 </div>
               </div>
 
               <div v-else class="flex items-end gap-2" :class="it.msg.author_id === me?.auth_user_id ? 'justify-end' : 'justify-start'">
-                <div v-if="activeThread?.type === 'group' && it.msg.author_id !== me?.auth_user_id" class="shrink-0 self-end">
+                <div v-if="activeThread?.type === 'group' && it.msg.author_id !== me?.auth_user_id" class="shrink-0 self-start">
                   <AppAvatar :path="avatarPathOf(it.msg.author_id)" :name="nameOf(it.msg.author_id)" size="xs" />
                 </div>
 
                 <div class="max-w-[78%]">
                   <div
-                    class="group relative rounded-lg px-3 py-2 shadow-sm backdrop-blur-2xl"
-                    :class="it.msg.author_id === me?.auth_user_id ? 'bg-snowy-mint-100 rounded-br-sm' : 'rounded-bl-sm bg-white'">
-                    <div v-if="activeThread?.type === 'group' && it.msg.author_id !== me?.auth_user_id" class="font-bold text-black/30">~{{ nameOf(it.msg.author_id) }}</div>
-                    <div class="wrap-break-word whitespace-pre-wrap">
+                    class="group relative rounded-2xl px-3 py-2 shadow"
+                    :class="it.msg.author_id === me?.auth_user_id ? 'bg-snowy-mint-100 rounded-tr-md' : 'rounded-tl-md bg-white'">
+                    <div v-if="activeThread?.type === 'group' && it.msg.author_id !== me?.auth_user_id" class="font-semibold text-black/30">{{ nameOf(it.msg.author_id) }}</div>
+                    <div class="font-medium wrap-break-word whitespace-pre-wrap">
                       {{ it.msg.body }}
                     </div>
 
-                    <div class="mt-1 flex items-center justify-end gap-2 text-gray-500">
-                      <NuxtTime :datetime="it.msg.created_at" relative locale="tr" />
-                    </div>
+                    <NuxtTime :datetime="it.msg.created_at" relative locale="tr" class="mt-1 flex justify-end text-xs text-black/50" />
 
                     <button
                       v-if="it.msg.author_id === me?.auth_user_id"
@@ -876,138 +897,143 @@ onScopeDispose(async () => {
         </div>
 
         <Transition name="fade">
-          <span v-if="typingText" class="mx-4">{{ typingText }}</span>
+          <span v-if="typingText" class="mx-6 mb-3">{{ typingText }}</span>
         </Transition>
 
-        <form @submit.prevent="send" class="flex items-end gap-2 p-3">
+        <form @submit.prevent="send" class="m-3 mt-0 flex items-center justify-between gap-2 rounded-full bg-white p-1.5 shadow-md">
           <UTextarea
+            :ui="{ base: 'placeholder:text-black/70 placeholder:font-light' }"
             v-model="input"
             autoresize
             :rows="1"
             :placeholder="draft ? 'İlk mesajı yaz…' : 'Mesaj yaz…'"
-            class="w-full"
+            size="xl"
+            class="flex-1 font-medium"
+            variant="none"
             :disabled="!activeId && !draft"
             @keydown="onComposerKeydown" />
 
-          <button
-            type="submit"
-            class="flex h-8 w-8 items-center justify-center rounded-full bg-green-300 transition hover:bg-green-400 disabled:opacity-20"
-            :disabled="(!activeId && !draft) || !input.trim()">
-            <UIcon name="i-akar-icons-send" class="ml-0.5 size-3 text-black" />
-          </button>
+          <Transition name="fade">
+            <button
+              v-if="input.trim()"
+              type="submit"
+              class="inline-flex size-10 cursor-pointer items-center justify-center rounded-full bg-black transition hover:scale-105 disabled:opacity-20">
+              <SfIcon name="paperplane.fill" weight="medium" class="-ml-1 size-6 rotate-45 text-white" />
+            </button>
+          </Transition>
         </form>
-      </template>
-      <UModal v-model:open="showNewChat">
-        <template #body>
-          <div class="space-y-3">
-            <div class="flex items-center justify-between">
-              <div class="text-black/40">{{ newStep }}/2</div>
-            </div>
-
-            <Transition name="step" mode="out-in">
-              <div v-if="newStep === 1" key="step-1">
-                <UInput v-model="newChatQuery" placeholder="Kullanıcı ara…" icon="i-akar-icons-search" />
-
-                <div class="max-h-[55vh] overflow-auto rounded-xl border border-black/10">
-                  <TransitionGroup name="list" tag="div">
-                    <button
-                      v-for="u in filteredOrgUsers"
-                      :key="u.auth_user_id"
-                      type="button"
-                      class="w-full border-b border-black/10 p-3 text-left transition last:border-0"
-                      :class="selectedIds.includes(u.auth_user_id) ? 'bg-black/5' : 'hover:bg-black/5'"
-                      @click="toggleUser(u.auth_user_id)">
-                      <div class="flex items-center gap-3">
-                        <AppAvatar :path="u.avatar_path" :name="(u.first_name + ' ' + u.last_name).trim()" size="sm" class="shrink-0" />
-                        <div class="min-w-0 flex-1">
-                          <div class="truncate font-medium">{{ (u.first_name + " " + u.last_name).trim() }}</div>
-                          <div class="truncate text-black/60">{{ u.description }}</div>
-                        </div>
-                        <div
-                          class="ml-2 flex size-5 items-center justify-center rounded-full border border-black/20"
-                          :class="selectedIds.includes(u.auth_user_id) ? 'bg-black text-white' : 'bg-transparent text-transparent'">
-                          <UIcon name="i-akar-icons-check" class="size-3" />
-                        </div>
-                      </div>
-                    </button>
-                  </TransitionGroup>
-
-                  <Transition name="fade">
-                    <div v-if="filteredOrgUsers.length === 0" class="p-3 text-black/60">Kullanıcı yok</div>
-                  </Transition>
-                </div>
-              </div>
-
-              <div v-else key="step-2" class="space-y-2">
-                <div class="text-black/60">Grup adı</div>
-                <UInput v-model="newTitle" placeholder="Grup adı (opsiyonel)" />
-                <div class="text-black/50">Üyeler: {{ selectedIds.length }}</div>
-              </div>
-            </Transition>
+      </div>
+    </Transition>
+    <UModal v-model:open="showNewChat">
+      <template #body>
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="text-black/40">{{ newStep }}/2</div>
           </div>
-        </template>
 
-        <template #footer>
-          <div class="flex w-full items-center justify-between">
-            <UButton v-if="newStep === 2" label="Geri" color="neutral" variant="subtle" @click="newStep = 1" />
+          <Transition name="step" mode="out-in">
+            <div v-if="newStep === 1" key="step-1">
+              <UInput v-model="newChatQuery" placeholder="Kullanıcı ara…" icon="i-akar-icons-search" />
 
-            <div class="flex items-center gap-2">
-              <UButton
-                v-if="newStep === 1"
-                :label="newType === 'dm' ? 'DM Başlat' : 'Devam'"
-                color="neutral"
-                variant="solid"
-                :disabled="newType === 'dm' ? selectedIds.length !== 1 : selectedIds.length < 2"
-                @click="continueNewChat" />
-              <UButton v-else label="Grubu Oluştur" color="neutral" variant="solid" :disabled="selectedIds.length < 2" @click="createDraft" />
-            </div>
-          </div>
-        </template>
-      </UModal>
-
-      <UModal v-model:open="groupOpen" :title="activeThread?.title || activeThread?.display_title || 'Grup Ayarları'">
-        <template #body>
-          <div class="space-y-4">
-            <div>
-              <div class="mb-1">Grup adı</div>
-              <UInput v-model="groupTitle" placeholder="Örn: Frontend Ekibi" />
-            </div>
-
-            <div>
-              <div class="mb-2">Üyeler ({{ activeParticipants.length }})</div>
-
-              <div class="max-h-56 divide-y divide-black/5 overflow-auto rounded-xl border border-black/10">
+              <div class="max-h-[55vh] overflow-auto rounded-xl border border-black/10">
                 <TransitionGroup name="list" tag="div">
-                  <div v-for="u in activeParticipants" :key="u.auth_user_id" class="flex items-center justify-between px-3 py-2">
-                    <div class="flex min-w-0 items-center gap-2">
-                      <AppAvatar :path="u.avatar_path" :name="fullName(u)" size="xs" />
-                      <div class="min-w-0">
-                        <div class="truncate font-medium">
-                          {{ fullName(u) }}
-                          <span v-if="u.auth_user_id === me?.auth_user_id" class="text-gray-400"> (sen) </span>
-                        </div>
-                        <div class="truncate">{{ u.description }}</div>
+                  <button
+                    v-for="u in filteredOrgUsers"
+                    :key="u.auth_user_id"
+                    type="button"
+                    class="w-full border-b border-black/10 p-3 text-left transition last:border-0"
+                    :class="selectedIds.includes(u.auth_user_id) ? 'bg-black/5' : 'hover:bg-black/5'"
+                    @click="toggleUser(u.auth_user_id)">
+                    <div class="flex items-center gap-3">
+                      <AppAvatar :path="u.avatar_path" :name="(u.first_name + ' ' + u.last_name).trim()" size="sm" class="shrink-0" />
+                      <div class="min-w-0 flex-1">
+                        <div class="truncate font-medium">{{ (u.first_name + " " + u.last_name).trim() }}</div>
+                        <div class="truncate text-black/60">{{ u.description }}</div>
+                      </div>
+                      <div
+                        class="ml-2 flex size-5 items-center justify-center rounded-full border border-black/20"
+                        :class="selectedIds.includes(u.auth_user_id) ? 'bg-black text-white' : 'bg-transparent text-transparent'">
+                        <UIcon name="i-akar-icons-check" class="size-3" />
                       </div>
                     </div>
-                  </div>
+                  </button>
                 </TransitionGroup>
+
+                <Transition name="fade">
+                  <div v-if="filteredOrgUsers.length === 0" class="p-3 text-black/60">Kullanıcı yok</div>
+                </Transition>
               </div>
             </div>
-          </div>
-        </template>
 
-        <template #footer>
-          <div class="flex w-full items-center justify-between gap-2">
-            <div class="flex gap-2">
-              <UButton label="Kaydet" color="neutral" variant="solid" :loading="groupBusy" :disabled="!groupTitle.trim()" @click="renameGroup" />
-              <UButton label="Çık" color="neutral" variant="subtle" :loading="groupBusy" @click="leaveGroup" />
+            <div v-else key="step-2" class="space-y-2">
+              <div class="text-black/60">Grup adı</div>
+              <UInput v-model="newTitle" placeholder="Grup adı (opsiyonel)" />
+              <div class="text-black/50">Üyeler: {{ selectedIds.length }}</div>
             </div>
+          </Transition>
+        </div>
+      </template>
 
-            <UButton label="Grubu Sil" color="error" variant="subtle" :loading="groupBusy" @click="deleteGroup" />
+      <template #footer>
+        <div class="flex w-full items-center justify-between">
+          <UButton v-if="newStep === 2" label="Geri" color="neutral" variant="subtle" @click="newStep = 1" />
+
+          <div class="flex items-center gap-2">
+            <UButton
+              v-if="newStep === 1"
+              :label="newType === 'dm' ? 'DM Başlat' : 'Devam'"
+              color="neutral"
+              variant="solid"
+              :disabled="newType === 'dm' ? selectedIds.length !== 1 : selectedIds.length < 2"
+              @click="continueNewChat" />
+            <UButton v-else label="Grubu Oluştur" color="neutral" variant="solid" :disabled="selectedIds.length < 2" @click="createDraft" />
           </div>
-        </template>
-      </UModal>
-    </main>
+        </div>
+      </template>
+    </UModal>
+
+    <UModal v-model:open="groupOpen" :title="activeThread?.title || activeThread?.display_title || 'Grup Ayarları'">
+      <template #body>
+        <div class="space-y-4">
+          <div>
+            <div class="mb-1">Grup adı</div>
+            <UInput v-model="groupTitle" placeholder="Örn: Frontend Ekibi" />
+          </div>
+
+          <div>
+            <div class="mb-2">Üyeler ({{ activeParticipants.length }})</div>
+
+            <div class="max-h-56 divide-y divide-black/5 overflow-auto rounded-xl border border-black/10">
+              <TransitionGroup name="list" tag="div">
+                <div v-for="u in activeParticipants" :key="u.auth_user_id" class="flex items-center justify-between px-3 py-2">
+                  <div class="flex min-w-0 items-center gap-2">
+                    <AppAvatar :path="u.avatar_path" :name="fullName(u)" size="xs" />
+                    <div class="min-w-0">
+                      <div class="truncate font-medium">
+                        {{ fullName(u) }}
+                        <span v-if="u.auth_user_id === me?.auth_user_id" class="text-gray-400"> (sen) </span>
+                      </div>
+                      <div class="truncate">{{ u.description }}</div>
+                    </div>
+                  </div>
+                </div>
+              </TransitionGroup>
+            </div>
+          </div>
+        </div>
+      </template>
+
+      <template #footer>
+        <div class="flex w-full items-center justify-between gap-2">
+          <div class="flex gap-2">
+            <UButton label="Kaydet" color="neutral" variant="solid" :loading="groupBusy" :disabled="!groupTitle.trim()" @click="renameGroup" />
+            <UButton label="Çık" color="neutral" variant="subtle" :loading="groupBusy" @click="leaveGroup" />
+          </div>
+
+          <UButton label="Grubu Sil" color="error" variant="subtle" :loading="groupBusy" @click="deleteGroup" />
+        </div>
+      </template>
+    </UModal>
   </section>
 </template>
 

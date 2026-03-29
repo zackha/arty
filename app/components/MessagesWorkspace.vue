@@ -8,7 +8,6 @@ const orgId = computed(() => me.value?.org_id || "");
 
 const asArray = <T,>(data: unknown) => (Array.isArray(data) ? (data as T[]) : []);
 const fullName = (u?: Pick<ChatPerson, "first_name" | "last_name"> | null) => `${u?.first_name ?? ""} ${u?.last_name ?? ""}`.trim();
-const formatHm = (iso?: string | null) => (iso ? new Date(iso).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : "");
 
 const q = useState("messages:q", () => "");
 const input = useState("messages:input", () => "");
@@ -34,10 +33,9 @@ const hydrateThreadParticipants = async (items: ChatThread[]) => {
     ids.map(async (id) => {
       if (threadParticipants.value[id]) return;
       try {
-        const data = await $fetch<ChatParticipant[]>(`/api/chat/threads/${id}/participants`);
-        threadParticipants.value = { ...threadParticipants.value, [id]: Array.isArray(data) ? data : [] };
+        threadParticipants.value[id] = asArray<ChatParticipant>(await $fetch(`/api/chat/threads/${id}/participants`));
       } catch {
-        threadParticipants.value = { ...threadParticipants.value, [id]: [] };
+        threadParticipants.value[id] = [];
       }
     }),
   );
@@ -121,27 +119,13 @@ const touchThread = (threadId: string, body: string, at: string, meta?: ChatThre
 
 const filteredThreads = computed(() => {
   const needle = q.value.trim().toLowerCase();
-  const list = needle
-    ? threads.value.filter((t) => {
-        const title = (t.display_title || t.title || "").toLowerCase();
-        const preview = (t.last_message_body || "").toLowerCase();
-        return `${title} ${preview} ${t.type}`.includes(needle);
-      })
-    : threads.value.slice();
-
-  return list.sort((a, b) => {
-    const at = a.last_message_at ? new Date(a.last_message_at).getTime() : 0;
-    const bt = b.last_message_at ? new Date(b.last_message_at).getTime() : 0;
-    return bt - at;
-  });
+  return (
+    needle ? threads.value.filter((t) => `${t.display_title || t.title || ""} ${t.last_message_body || ""} ${t.type}`.toLowerCase().includes(needle)) : threads.value.slice()
+  ).sort((a, b) => (b.last_message_at ? new Date(b.last_message_at).getTime() : 0) - (a.last_message_at ? new Date(a.last_message_at).getTime() : 0));
 });
 
 const messages = useState<ChatMessage[]>("messages:list", () => []);
 const threadParticipants = useState<Record<string, ChatParticipant[]>>("messages:participants", () => ({}));
-
-const setThreadParticipants = (threadId: string, ps: ChatParticipant[]) => {
-  threadParticipants.value = { ...threadParticipants.value, [threadId]: ps };
-};
 
 const markRead = async (threadId: string) => {
   if (!threadId) return;
@@ -150,48 +134,11 @@ const markRead = async (threadId: string) => {
   if (t) t.unread = 0;
 };
 
-const messagesRequest = useLazyFetch<ChatMessage[]>(() => `/api/chat/threads/${activeId.value}/messages`, {
-  key: () => `messages:detail:${activeId.value}`,
-  immediate: !!activeId.value,
-  watch: [activeId],
-  default: () => [],
-  transform: (data) => {
-    messages.value = asArray<ChatMessage>(data);
-    return messages.value;
-  },
-});
-
 const fetchMessages = async (threadId: string) => {
   if (!threadId) return;
-  await messagesRequest.refresh();
+  messages.value = asArray<ChatMessage>(await $fetch(`/api/chat/threads/${threadId}/messages`).catch(() => []));
   await scrollToBottom();
   await markRead(threadId);
-};
-
-const pad2 = (n: number) => String(n).padStart(2, "0");
-
-const dayKey = (iso: string) => {
-  const d = new Date(iso);
-  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-};
-
-const dayLabel = (iso: string) => {
-  const d = new Date(iso);
-  const now = new Date();
-
-  const a = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-  const b = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const diffDays = Math.round((a - b) / 86400000);
-
-  if (diffDays === 0) return "Bugün";
-  if (diffDays === -1) return "Dün";
-
-  return d.toLocaleDateString("tr-TR", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-    weekday: "long",
-  });
 };
 
 const timeline = computed<ChatTimelineItem[]>(() => {
@@ -199,10 +146,19 @@ const timeline = computed<ChatTimelineItem[]>(() => {
   let lastDay = "";
 
   for (const m of messages.value) {
-    const k = dayKey(m.created_at);
+    const d = new Date(m.created_at);
+    const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     if (k !== lastDay) {
       lastDay = k;
-      out.push({ kind: "day", key: `day:${k}`, label: dayLabel(m.created_at) });
+      const now = new Date();
+      const diffDays = Math.round(
+        (new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86400000,
+      );
+      out.push({
+        kind: "day",
+        key: `day:${k}`,
+        label: diffDays === 0 ? "Bugün" : diffDays === -1 ? "Dün" : d.toLocaleDateString("tr-TR", { day: "2-digit", month: "long", year: "numeric", weekday: "long" }),
+      });
     }
     out.push({ kind: "msg", key: `msg:${m.id}`, msg: m });
   }
@@ -210,20 +166,14 @@ const timeline = computed<ChatTimelineItem[]>(() => {
   return out;
 });
 
-const participantsOfThread = (threadId: string) => {
-  if (!threadId) return [] as ChatParticipant[];
-  return threadParticipants.value[threadId] ?? [];
-};
-
-const activeParticipants = computed(() => participantsOfThread(activeId.value));
+const activeParticipants = computed(() => threadParticipants.value[activeId.value] ?? []);
 
 const fetchParticipants = async (threadId: string) => {
   if (!threadId) return;
   try {
-    const data = await $fetch<ChatParticipant[]>(`/api/chat/threads/${threadId}/participants`);
-    setThreadParticipants(threadId, asArray<ChatParticipant>(data));
+    threadParticipants.value[threadId] = asArray<ChatParticipant>(await $fetch(`/api/chat/threads/${threadId}/participants`));
   } catch {
-    setThreadParticipants(threadId, []);
+    threadParticipants.value[threadId] = [];
   }
 };
 
@@ -238,49 +188,30 @@ const avatarPathOf = (userId: string) => {
   return u?.avatar_path ?? null;
 };
 
-const displayName = (p: ChatParticipant) => (p.auth_user_id === meId.value ? "Sen" : fullName(p));
-
-const dmOtherOfThread = (threadId: string) => participantsOfThread(threadId).find((p) => p.auth_user_id && p.auth_user_id !== meId.value) ?? null;
+const dmOtherOfThread = (threadId: string) => (threadParticipants.value[threadId] ?? []).find((p) => p.auth_user_id && p.auth_user_id !== meId.value) ?? null;
 
 const dmAvatarPathOfThread = (threadId: string) => dmOtherOfThread(threadId)?.avatar_path ?? null;
 
 const groupAvatarsOfThread = (threadId: string) => {
-  const ps = participantsOfThread(threadId).filter((p) => p.auth_user_id !== meId.value);
+  const ps = (threadParticipants.value[threadId] ?? []).filter((p) => p.auth_user_id !== meId.value);
   return ps.slice(0, 3);
 };
 
 const dmDescriptionOfThread = (threadId: string) => dmOtherOfThread(threadId)?.description || "";
 
-const groupNamesOfThread = (threadId: string) => {
-  const ps = participantsOfThread(threadId);
-  return ps.map(displayName).filter(Boolean).join(", ");
-};
+const groupNamesOfThread = (threadId: string) =>
+  (threadParticipants.value[threadId] ?? [])
+    .map((p) => (p.auth_user_id === meId.value ? "Sen" : fullName(p)))
+    .filter(Boolean)
+    .join(", ");
 
 const draftDmUser = computed(() => (draft.value?.type === "dm" ? (draft.value.users[0] ?? null) : null));
-const draftGroupInfo = computed(() => {
-  if (draft.value?.type !== "group") return null;
-  const title = (draft.value.title || "Grup").trim() || "Grup";
-  const members = draft.value.users.length + 1; // +1 = you
-  const preview = draft.value.users
-    .slice(0, 3)
-    .map((u) => fullName(u))
-    .join(", ");
-  const more = Math.max(draft.value.users.length - 3, 0);
-  return { title, members, preview, more };
-});
-
-const draftGroupNames = computed(() => {
-  if (draft.value?.type !== "group") return "";
-  const names = draft.value.users.map((u) => fullName(u)).filter(Boolean);
-  return [...names, "Sen"].join(", ");
-});
-
 const isDraftView = computed(() => !activeId.value && !!draft.value);
 
 const headerTitle = computed(() => {
   if (isDraftView.value && draft.value) {
     if (draft.value.type === "dm") return fullName(draftDmUser.value) || "DM";
-    return draftGroupInfo.value?.title || "Grup";
+    return draft.value.title?.trim() || "Grup";
   }
 
   const t = activeThread.value;
@@ -291,7 +222,7 @@ const headerTitle = computed(() => {
 const headerSubtitle = computed(() => {
   if (isDraftView.value && draft.value) {
     if (draft.value.type === "dm") return draftDmUser.value?.description || "";
-    return draftGroupNames.value;
+    return [...draft.value.users.map((u) => fullName(u)).filter(Boolean), "Sen"].join(", ");
   }
 
   const t = activeThread.value;
@@ -308,21 +239,9 @@ const headerGroupAvatars = computed(() => {
 });
 
 const headerSingleAvatar = computed(() => {
-  if (isDraftView.value && draft.value?.type === "dm") {
-    return {
-      avatar_path: draftDmUser.value?.avatar_path ?? null,
-      alt: fullName(draftDmUser.value) || "",
-    };
-  }
-
-  const id = activeThread.value?.id;
-  if (!id) return { avatar_path: null, alt: "" };
-
-  const other = dmOtherOfThread(id);
-  return {
-    avatar_path: other?.avatar_path ?? null,
-    alt: fullName(other) || "",
-  };
+  if (isDraftView.value && draft.value?.type === "dm") return { avatar_path: draftDmUser.value?.avatar_path ?? null, alt: fullName(draftDmUser.value) || "" };
+  const other = activeThread.value?.id ? dmOtherOfThread(activeThread.value.id) : null;
+  return { avatar_path: other?.avatar_path ?? null, alt: fullName(other) || "" };
 });
 
 const threadTitle = (t: ChatThread) => {
@@ -330,8 +249,6 @@ const threadTitle = (t: ChatThread) => {
   if (t.type === "dm") return fullName(dmOtherOfThread(t.id)) || "DM";
   return "Grup";
 };
-
-const threadPreview = (t: ChatThread) => t.last_message_body || (t.type === "dm" ? "DM" : "Grup");
 
 const resetRightPane = () => {
   messages.value = [];
@@ -466,7 +383,7 @@ const orgUsers = computed<ChatPerson[]>(() =>
 
 watch(
   () => showNewChat.value,
-  async (open) => {
+  (open) => {
     if (!open) return;
     newTitle.value = "";
     newChatQuery.value = "";
@@ -520,17 +437,10 @@ const createDraft = () => {
   resetRightPane();
 };
 
-const continueNewChat = () => {
-  if (newType.value === "group") newStep.value = 2;
-  else createDraft();
-};
-
 const typingIds = useState<Record<string, number>>("messages:typingIds", () => ({}));
 
-const nowMs = () => Date.now();
-
 const cleanupTyping = () => {
-  const n = nowMs();
+  const n = Date.now();
   const next = { ...typingIds.value };
   for (const [uid, exp] of Object.entries(next)) if (exp <= n) delete next[uid];
   typingIds.value = next;
@@ -610,7 +520,7 @@ const subscribeActiveThread = (threadId: string) => {
     .on("broadcast", { event: "typing" }, (payload) => {
       const from = payload?.payload?.user_id as string | undefined;
       if (!from || from === meId.value) return;
-      typingIds.value = { ...typingIds.value, [from]: nowMs() + 2000 };
+      typingIds.value = { ...typingIds.value, [from]: Date.now() + 2000 };
     })
 
     .subscribe();
@@ -631,7 +541,7 @@ watch(
   async (val) => {
     if (!activeChannel || !val?.trim()) return;
 
-    const t = nowMs();
+    const t = Date.now();
     if (t - lastTypingSentAt < 450) return;
     lastTypingSentAt = t;
 
@@ -646,14 +556,6 @@ watch(
 const groupOpen = useState("messages:groupOpen", () => false);
 const groupTitle = useState("messages:groupTitle", () => "");
 const groupBusy = useState("messages:groupBusy", () => false);
-
-watch(
-  () => activeThread.value?.id,
-  () => {
-    groupTitle.value = (activeThread.value?.title || activeThread.value?.display_title || "").trim();
-  },
-  { immediate: true },
-);
 
 const openGroup = () => {
   if (activeThread.value?.type !== "group") return;
@@ -798,7 +700,7 @@ onScopeDispose(async () => {
                 </div>
 
                 <div class="flex items-center justify-between gap-2">
-                  <div class="truncate text-black/60">{{ threadPreview(t) }}</div>
+                  <div class="truncate text-black/60">{{ t.last_message_body || (t.type === "dm" ? "DM" : "Grup") }}</div>
                   <Transition name="scale">
                     <UKbd v-if="(t.unread || 0) > 0" class="rounded-full" variant="solid" color="success" size="sm">{{ t.unread }}</UKbd>
                   </Transition>
@@ -987,7 +889,7 @@ onScopeDispose(async () => {
               color="neutral"
               variant="solid"
               :disabled="newType === 'dm' ? selectedIds.length !== 1 : selectedIds.length < 2"
-              @click="continueNewChat" />
+              @click="newType === 'group' ? (newStep = 2) : createDraft()" />
             <UButton v-else label="Grubu Oluştur" color="neutral" variant="solid" :disabled="selectedIds.length < 2" @click="createDraft" />
           </div>
         </div>

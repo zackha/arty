@@ -1,121 +1,59 @@
 <script setup lang="ts">
 useSeoMeta({ title: "Mesajlar" });
+
 const supabase = useSupabaseClient();
 const { me, users: workspaceUsers } = useWorkspace();
+
+const asArray = <T,>(x: unknown) => (Array.isArray(x) ? (x as T[]) : []);
+const fullName = (u?: Pick<ChatPerson, "first_name" | "last_name"> | null) => `${u?.first_name ?? ""} ${u?.last_name ?? ""}`.trim();
 
 const meId = computed(() => me.value?.auth_user_id || "");
 const orgId = computed(() => me.value?.org_id || "");
 
-const asArray = <T,>(data: unknown) => (Array.isArray(data) ? (data as T[]) : []);
-const fullName = (u?: Pick<ChatPerson, "first_name" | "last_name"> | null) => `${u?.first_name ?? ""} ${u?.last_name ?? ""}`.trim();
-
 const q = useState("messages:q", () => "");
 const input = useState("messages:input", () => "");
-const listEl = ref<HTMLElement | null>(null);
-
-const scrollToBottom = async () => {
-  await nextTick();
-  const el = listEl.value;
-  if (!el) return;
-  el.scrollTop = el.scrollHeight;
-};
-
 const threads = useState<ChatThread[]>("messages:threads", () => []);
-
-const activeId = useState("messages:activeId", () => "");
-const activeThread = computed(() => threads.value.find((t) => t.id === activeId.value) ?? null);
-
+const messages = useState<ChatMessage[]>("messages:list", () => []);
 const draft = useState<ChatDraft | null>("messages:draft", () => null);
+const activeId = useState("messages:activeId", () => "");
+const threadParticipants = useState<Record<string, ChatParticipant[]>>("messages:participants", () => ({}));
 
-const hydrateThreadParticipants = async (items: ChatThread[]) => {
-  const ids = items.map((t) => t.id).filter(Boolean);
-  await Promise.all(
-    ids.map(async (id) => {
-      if (threadParticipants.value[id]) return;
-      try {
-        threadParticipants.value[id] = asArray<ChatParticipant>(await $fetch(`/api/chat/threads/${id}/participants`));
-      } catch {
-        threadParticipants.value[id] = [];
-      }
-    }),
-  );
-};
+const showNewChat = useState("messages:newChatOpen", () => false);
+const newTitle = useState("messages:newTitle", () => "");
+const newChatQuery = useState("messages:newChatQuery", () => "");
+const selectedIds = useState<string[]>("messages:selectedIds", () => []);
+const newStep = useState<1 | 2>("messages:newStep", () => 1);
 
-const mergeThreads = async (data: ChatThread[]) => {
-  const incoming = asArray<ChatThread>(data);
-  const prevById = new Map(threads.value.map((t) => [t.id, t] as const));
-  threads.value = incoming.map((t) => {
-    const prev = prevById.get(t.id);
-    const merged =
-      !t.last_message_at && prev?.last_message_at
-        ? {
-            ...t,
-            last_message_at: prev.last_message_at,
-            last_message_body: prev.last_message_body,
-            unread: prev.unread,
-          }
-        : t;
+const typingIds = useState<Record<string, number>>("messages:typingIds", () => ({}));
+const groupOpen = useState("messages:groupOpen", () => false);
+const groupTitle = useState("messages:groupTitle", () => "");
+const groupBusy = useState("messages:groupBusy", () => false);
 
-    if (prev && prev.unread === 0 && prev.last_message_at && merged.last_message_at === prev.last_message_at) {
-      return { ...merged, unread: 0 };
-    }
+const listEl = ref<HTMLElement | null>(null);
+const activeThread = computed(() => threads.value.find((t) => t.id === activeId.value) ?? null);
+const activeParticipants = computed(() => threadParticipants.value[activeId.value] ?? []);
+const activeOthers = computed(() => activeParticipants.value.filter((p) => p.auth_user_id !== meId.value));
+const newType = computed<ChatThreadType>(() => (selectedIds.value.length > 1 ? "group" : "dm"));
 
-    return merged;
-  });
-  await hydrateThreadParticipants(threads.value);
-  return incoming;
-};
+const orgUsers = computed<ChatPerson[]>(() =>
+  (workspaceUsers.value || [])
+    .filter((u) => u.auth_user_id !== meId.value)
+    .map((u) => ({
+      auth_user_id: u.auth_user_id,
+      first_name: u.first_name || "",
+      last_name: u.last_name || "",
+      description: u.description || "",
+      avatar_path: u.avatar_path ?? null,
+    })),
+);
 
-const threadsList = useLazyFetch<ChatThread[]>("/api/chat/threads", {
-  key: "messages:threads",
-  default: () => [],
-  transform: mergeThreads,
-  onResponseError() {
-    threads.value = [];
-  },
-});
-
-const refreshThreads = () => threadsList.refresh();
-
-let refreshTimer: ReturnType<typeof setTimeout> | null = null;
-const refreshThreadsSoon = () => {
-  if (refreshTimer) return;
-  refreshTimer = setTimeout(async () => {
-    refreshTimer = null;
-    await refreshThreads();
-  }, 250);
-};
-
-const touchThread = (threadId: string, body: string, at: string, meta?: ChatThreadMeta, isOutgoing = false) => {
-  const idx = threads.value.findIndex((t) => t.id === threadId);
-  if (idx === -1) {
-    if (!meta) return refreshThreadsSoon();
-    const unread = isOutgoing || activeId.value === threadId ? 0 : 1;
-    const t: ChatThread = {
-      id: threadId,
-      type: meta.type,
-      title: meta.title ?? null,
-      display_title: meta.display_title ?? null,
-      last_message_at: at,
-      last_message_body: body,
-      created_at: at,
-      unread,
-    };
-    threads.value = [t, ...threads.value];
-    return;
-  }
-
-  const t = threads.value[idx];
-  if (!t) return refreshThreadsSoon();
-
-  t.last_message_at = at;
-  t.last_message_body = body;
-
-  if (isOutgoing || activeId.value === threadId) t.unread = 0;
-  else t.unread = (t.unread || 0) + 1;
-
-  threads.value = [t, ...threads.value.filter((x) => x.id !== threadId)];
-};
+const selectedUsers = computed(() => orgUsers.value.filter((u) => selectedIds.value.includes(u.auth_user_id)));
+const draftGroupNames = computed(() => [...(draft.value?.users.map((u) => fullName(u)).filter(Boolean) ?? []), "Sen"].join(", "));
+const filteredOrgUsers = computed(() =>
+  !newChatQuery.value.trim()
+    ? orgUsers.value
+    : orgUsers.value.filter((u) => `${u.first_name} ${u.last_name} ${u.description}`.toLowerCase().includes(newChatQuery.value.trim().toLowerCase())),
+);
 
 const filteredThreads = computed(() => {
   const needle = q.value.trim().toLowerCase();
@@ -124,8 +62,141 @@ const filteredThreads = computed(() => {
   ).sort((a, b) => (b.last_message_at ? new Date(b.last_message_at).getTime() : 0) - (a.last_message_at ? new Date(a.last_message_at).getTime() : 0));
 });
 
-const messages = useState<ChatMessage[]>("messages:list", () => []);
-const threadParticipants = useState<Record<string, ChatParticipant[]>>("messages:participants", () => ({}));
+const timeline = computed<ChatTimelineItem[]>(() => {
+  const items: ChatTimelineItem[] = [];
+  let last = "";
+  for (const msg of messages.value) {
+    const d = new Date(msg.created_at);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    if (key !== last) {
+      last = key;
+      const today = new Date();
+      const diff = Math.round(
+        (new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime()) / 86400000,
+      );
+      items.push({
+        kind: "day",
+        key: `day:${key}`,
+        label: diff === 0 ? "Bugün" : diff === -1 ? "Dün" : d.toLocaleDateString("tr-TR", { day: "2-digit", month: "long", year: "numeric", weekday: "long" }),
+      });
+    }
+    items.push({ kind: "msg", key: `msg:${msg.id}`, msg });
+  }
+  return items;
+});
+
+const participantOf = (userId: string) => activeParticipants.value.find((p) => p.auth_user_id === userId);
+const threadPeople = (threadId: string) => threadParticipants.value[threadId] ?? [];
+const otherOf = (threadId: string) => threadPeople(threadId).find((p) => p.auth_user_id && p.auth_user_id !== meId.value) ?? null;
+
+const nameOf = (userId: string) => fullName(participantOf(userId)) || "Birisi";
+const avatarPathOf = (userId: string) => participantOf(userId)?.avatar_path ?? null;
+const dmAvatarPathOfThread = (threadId: string) => otherOf(threadId)?.avatar_path ?? null;
+const groupAvatarsOfThread = (threadId: string) =>
+  threadPeople(threadId)
+    .filter((p) => p.auth_user_id !== meId.value)
+    .slice(0, 3);
+
+const threadTitle = (t: ChatThread) => t.display_title || t.title || (t.type === "dm" ? fullName(otherOf(t.id)) || "DM" : "Grup");
+
+const headerTitle = computed(() => {
+  if (draft.value) return draft.value.type === "dm" ? fullName(draft.value.users[0]) || "DM" : draft.value.title?.trim() || "Grup";
+  return (
+    activeThread.value?.display_title ||
+    activeThread.value?.title ||
+    (activeThread.value?.type === "dm" ? fullName(activeOthers.value[0]) || "DM" : activeThread.value?.type === "group" ? "Grup" : "Sohbet")
+  );
+});
+
+const headerSubtitle = computed(() => {
+  if (draft.value) return draft.value.type === "dm" ? draft.value.users[0]?.description || "" : draftGroupNames.value;
+  return activeThread.value?.type === "dm"
+    ? activeOthers.value[0]?.description || ""
+    : activeThread.value?.type === "group"
+      ? activeParticipants.value
+          .map((p) => (p.auth_user_id === meId.value ? "Sen" : fullName(p)))
+          .filter(Boolean)
+          .join(", ")
+      : "";
+});
+
+const headerGroupAvatars = computed(() =>
+  draft.value?.type === "group" ? draft.value.users.slice(0, 3) : activeThread.value?.type === "group" ? activeOthers.value.slice(0, 3) : [],
+);
+const headerSingleAvatar = computed(() => {
+  const other = draft.value?.type === "dm" ? draft.value.users[0] : activeOthers.value[0];
+  return { avatar_path: other?.avatar_path ?? null, alt: fullName(other) || "" };
+});
+
+const typingText = computed(() => {
+  const names = Object.keys(typingIds.value)
+    .filter((id) => id && id !== meId.value)
+    .map(nameOf);
+  return !names.length
+    ? ""
+    : names.length === 1
+      ? `${names[0]} yazıyor…`
+      : names.length === 2
+        ? `${names[0]} ve ${names[1]} yazıyor…`
+        : `${names.slice(0, 2).join(", ")} ve ${names.length - 2} kişi yazıyor…`;
+});
+
+const scrollToBottom = async () => {
+  await nextTick();
+  if (listEl.value) listEl.value.scrollTop = listEl.value.scrollHeight;
+};
+
+const resetRightPane = () => ((messages.value = []), (input.value = ""));
+
+const fetchParticipants = async (threadId: string, force = false) => {
+  if (!threadId || (!force && threadParticipants.value[threadId])) return;
+  threadParticipants.value[threadId] = asArray<ChatParticipant>(await $fetch(`/api/chat/threads/${threadId}/participants`).catch(() => []));
+};
+
+const refreshThreads = async () => {
+  const incoming = asArray<ChatThread>(await $fetch("/api/chat/threads").catch(() => []));
+  const prev = new Map(threads.value.map((t) => [t.id, t] as const));
+  threads.value = incoming.map((t) => {
+    const old = prev.get(t.id);
+    if (!old) return t;
+    if (!t.last_message_at && old.last_message_at) return { ...t, last_message_at: old.last_message_at, last_message_body: old.last_message_body, unread: old.unread };
+    return old.unread === 0 && old.last_message_at && t.last_message_at === old.last_message_at ? { ...t, unread: 0 } : t;
+  });
+  await Promise.all(threads.value.map((t) => fetchParticipants(t.id)));
+};
+
+let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+const refreshThreadsSoon = () => {
+  if (refreshTimer) return;
+  refreshTimer = setTimeout(() => {
+    refreshTimer = null;
+    refreshThreads();
+  }, 250);
+};
+
+const touchThread = (threadId: string, body: string, at: string, meta?: ChatThreadMeta, outgoing = false) => {
+  const current = threads.value.find((t) => t.id === threadId);
+  if (!current) {
+    if (!meta) return refreshThreadsSoon();
+    return void (threads.value = [
+      {
+        id: threadId,
+        type: meta.type,
+        title: meta.title ?? null,
+        display_title: meta.display_title ?? null,
+        last_message_at: at,
+        last_message_body: body,
+        created_at: at,
+        unread: outgoing || activeId.value === threadId ? 0 : 1,
+      },
+      ...threads.value,
+    ]);
+  }
+  threads.value = [
+    { ...current, last_message_at: at, last_message_body: body, unread: outgoing || activeId.value === threadId ? 0 : (current.unread || 0) + 1 },
+    ...threads.value.filter((t) => t.id !== threadId),
+  ];
+};
 
 const markRead = async (threadId: string) => {
   if (!threadId) return;
@@ -141,183 +212,45 @@ const fetchMessages = async (threadId: string) => {
   await markRead(threadId);
 };
 
-const timeline = computed<ChatTimelineItem[]>(() => {
-  const out: ChatTimelineItem[] = [];
-  let lastDay = "";
-
-  for (const m of messages.value) {
-    const d = new Date(m.created_at);
-    const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    if (k !== lastDay) {
-      lastDay = k;
-      const now = new Date();
-      const diffDays = Math.round(
-        (new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86400000,
-      );
-      out.push({
-        kind: "day",
-        key: `day:${k}`,
-        label: diffDays === 0 ? "Bugün" : diffDays === -1 ? "Dün" : d.toLocaleDateString("tr-TR", { day: "2-digit", month: "long", year: "numeric", weekday: "long" }),
-      });
-    }
-    out.push({ kind: "msg", key: `msg:${m.id}`, msg: m });
-  }
-
-  return out;
-});
-
-const activeParticipants = computed(() => threadParticipants.value[activeId.value] ?? []);
-
-const fetchParticipants = async (threadId: string) => {
-  if (!threadId) return;
-  try {
-    threadParticipants.value[threadId] = asArray<ChatParticipant>(await $fetch(`/api/chat/threads/${threadId}/participants`));
-  } catch {
-    threadParticipants.value[threadId] = [];
-  }
-};
-
-const nameOf = (userId: string) => {
-  const u = activeParticipants.value.find((x) => x.auth_user_id === userId);
-  if (!u) return "Birisi";
-  return fullName(u) || "Birisi";
-};
-
-const avatarPathOf = (userId: string) => {
-  const u = activeParticipants.value.find((x) => x.auth_user_id === userId);
-  return u?.avatar_path ?? null;
-};
-
-const dmOtherOfThread = (threadId: string) => (threadParticipants.value[threadId] ?? []).find((p) => p.auth_user_id && p.auth_user_id !== meId.value) ?? null;
-
-const dmAvatarPathOfThread = (threadId: string) => dmOtherOfThread(threadId)?.avatar_path ?? null;
-
-const groupAvatarsOfThread = (threadId: string) => {
-  const ps = (threadParticipants.value[threadId] ?? []).filter((p) => p.auth_user_id !== meId.value);
-  return ps.slice(0, 3);
-};
-
-const dmDescriptionOfThread = (threadId: string) => dmOtherOfThread(threadId)?.description || "";
-
-const groupNamesOfThread = (threadId: string) =>
-  (threadParticipants.value[threadId] ?? [])
-    .map((p) => (p.auth_user_id === meId.value ? "Sen" : fullName(p)))
-    .filter(Boolean)
-    .join(", ");
-
-const draftDmUser = computed(() => (draft.value?.type === "dm" ? (draft.value.users[0] ?? null) : null));
-const isDraftView = computed(() => !activeId.value && !!draft.value);
-
-const headerTitle = computed(() => {
-  if (isDraftView.value && draft.value) {
-    if (draft.value.type === "dm") return fullName(draftDmUser.value) || "DM";
-    return draft.value.title?.trim() || "Grup";
-  }
-
-  const t = activeThread.value;
-  if (!t) return "Sohbet";
-  return t.display_title || t.title || (t.type === "dm" ? "DM" : t.type === "group" ? "Grup" : "Sohbet");
-});
-
-const headerSubtitle = computed(() => {
-  if (isDraftView.value && draft.value) {
-    if (draft.value.type === "dm") return draftDmUser.value?.description || "";
-    return [...draft.value.users.map((u) => fullName(u)).filter(Boolean), "Sen"].join(", ");
-  }
-
-  const t = activeThread.value;
-  if (!t) return "";
-  if (t.type === "dm") return dmDescriptionOfThread(t.id);
-  if (t.type === "group") return groupNamesOfThread(t.id);
-  return "";
-});
-
-const headerGroupAvatars = computed(() => {
-  if (isDraftView.value && draft.value?.type === "group") return draft.value.users.slice(0, 3);
-  if (activeThread.value?.type === "group" && activeThread.value.id) return groupAvatarsOfThread(activeThread.value.id);
-  return [] as Array<ChatPerson | ChatParticipant>;
-});
-
-const headerSingleAvatar = computed(() => {
-  if (isDraftView.value && draft.value?.type === "dm") return { avatar_path: draftDmUser.value?.avatar_path ?? null, alt: fullName(draftDmUser.value) || "" };
-  const other = activeThread.value?.id ? dmOtherOfThread(activeThread.value.id) : null;
-  return { avatar_path: other?.avatar_path ?? null, alt: fullName(other) || "" };
-});
-
-const threadTitle = (t: ChatThread) => {
-  if (t.display_title || t.title) return (t.display_title || t.title) as string;
-  if (t.type === "dm") return fullName(dmOtherOfThread(t.id)) || "DM";
-  return "Grup";
-};
-
-const resetRightPane = () => {
-  messages.value = [];
-  input.value = "";
-};
-
 const setActive = async (id: string) => {
   if (!id) return;
   draft.value = null;
   activeId.value = id;
-  await fetchParticipants(id);
-  await fetchMessages(id);
+  await Promise.all([fetchParticipants(id), fetchMessages(id)]);
 };
 
 const ensureThread = async () => {
   if (activeId.value) return activeId.value;
-  if (!draft.value) throw new Error("No draft/thread selected");
-
+  if (!draft.value) throw new Error("No draft selected");
   const res = await $fetch<{ id: string }>("/api/chat/threads", {
     method: "POST",
-    body: {
-      type: draft.value.type,
-      participantIds: draft.value.participantIds,
-      ...(draft.value.type === "group" ? { title: draft.value.title } : {}),
-    },
+    body: { type: draft.value.type, participantIds: draft.value.participantIds, ...(draft.value.type === "group" ? { title: draft.value.title } : {}) },
   });
-
   draft.value = null;
   activeId.value = res.id;
-  await fetchParticipants(res.id);
-
+  await fetchParticipants(res.id, true);
   return res.id;
 };
 
 const send = async () => {
   const text = input.value.trim();
   if (!text || !meId.value) return;
-
   input.value = "";
-
-  const draftMeta = draft.value;
+  const meta = draft.value ? { type: draft.value.type, title: draft.value.type === "group" ? draft.value.title : null } : undefined;
   const threadId = await ensureThread();
-
-  const optimistic: ChatMessage = {
-    id: crypto.randomUUID(),
-    author_id: meId.value,
-    body: text,
-    created_at: new Date().toISOString(),
-    pending: true,
-  };
-
+  const optimistic: ChatMessage = { id: crypto.randomUUID(), author_id: meId.value, body: text, created_at: new Date().toISOString(), pending: true };
   messages.value.push(optimistic);
   await scrollToBottom();
-  touchThread(threadId, optimistic.body, optimistic.created_at, draftMeta ? { type: draftMeta.type, title: draftMeta.type === "group" ? draftMeta.title : null } : undefined, true);
-
+  touchThread(threadId, text, optimistic.created_at, meta, true);
   try {
-    const real = await $fetch<ChatMessage>(`/api/chat/threads/${threadId}/messages`, {
-      method: "POST",
-      body: { body: text },
-    });
-
+    const real = await $fetch<ChatMessage>(`/api/chat/threads/${threadId}/messages`, { method: "POST", body: { body: text } });
     const i = messages.value.findIndex((m) => m.id === optimistic.id);
     if (i !== -1) messages.value[i] = real;
-
     await markRead(threadId);
-  } catch (e) {
+  } catch (error) {
     messages.value = messages.value.filter((m) => m.id !== optimistic.id);
     input.value = text;
-    throw e;
+    throw error;
   }
 };
 
@@ -329,12 +262,10 @@ const onComposerKeydown = async (e: KeyboardEvent) => {
 };
 
 const deleteMessage = async (id: string) => {
-  const m = messages.value.find((x) => x.id === id);
-  if (!m || m.pending) return;
-
+  const msg = messages.value.find((m) => m.id === id);
+  if (!msg || msg.pending) return;
   const backup = messages.value.slice();
-  messages.value = messages.value.filter((x) => x.id !== id);
-
+  messages.value = messages.value.filter((m) => m.id !== id);
   try {
     await $fetch(`/api/chat/messages/${id}/delete`, { method: "POST" });
   } catch {
@@ -343,18 +274,15 @@ const deleteMessage = async (id: string) => {
 };
 
 const deleteThread = async (threadId: string) => {
-  const t = threads.value.find((x) => x.id === threadId);
-  if (!t || t.type !== "dm") return;
-
+  const thread = threads.value.find((t) => t.id === threadId);
+  if (!thread || thread.type !== "dm") return;
   const backup = threads.value.slice();
-  threads.value = threads.value.filter((x) => x.id !== threadId);
-
+  threads.value = threads.value.filter((t) => t.id !== threadId);
   if (activeId.value === threadId) {
     activeId.value = "";
     draft.value = null;
     resetRightPane();
   }
-
   try {
     await $fetch(`/api/chat/threads/${threadId}`, { method: "DELETE" });
   } catch {
@@ -362,200 +290,14 @@ const deleteThread = async (threadId: string) => {
   }
 };
 
-const showNewChat = useState("messages:newChatOpen", () => false);
-const newType = computed<ChatThreadType>(() => (selectedIds.value.length > 1 ? "group" : "dm"));
-const newTitle = useState("messages:newTitle", () => "");
-const newChatQuery = useState("messages:newChatQuery", () => "");
-const selectedIds = useState<string[]>("messages:selectedIds", () => []);
-const newStep = useState<1 | 2>("messages:newStep", () => 1);
-
-const orgUsers = computed<ChatPerson[]>(() =>
-  (workspaceUsers.value || [])
-    .filter((u) => u.auth_user_id !== me.value?.auth_user_id)
-    .map((u) => ({
-      auth_user_id: u.auth_user_id,
-      first_name: u.first_name || "",
-      last_name: u.last_name || "",
-      description: u.description || "",
-      avatar_path: u.avatar_path ?? null,
-    })),
-);
-
-watch(
-  () => showNewChat.value,
-  (open) => {
-    if (!open) return;
-    newTitle.value = "";
-    newChatQuery.value = "";
-    selectedIds.value = [];
-    newStep.value = 1;
-  },
-);
-
-watch(
-  () => selectedIds.value.length,
-  (len) => {
-    if (newStep.value === 2 && len < 2) newStep.value = 1;
-  },
-);
-
-const toggleUser = (id: string) => {
-  if (selectedIds.value.includes(id)) {
-    selectedIds.value = selectedIds.value.filter((x) => x !== id);
-    return;
-  }
-  selectedIds.value = [...selectedIds.value, id];
-};
-
-const filteredOrgUsers = computed(() => {
-  const needle = newChatQuery.value.trim().toLowerCase();
-  if (!needle) return orgUsers.value;
-  return orgUsers.value.filter((u) => `${u.first_name} ${u.last_name} ${u.description}`.toLowerCase().includes(needle));
-});
+const toggleUser = (id: string) => (selectedIds.value = selectedIds.value.includes(id) ? selectedIds.value.filter((x) => x !== id) : [...selectedIds.value, id]);
 
 const createDraft = () => {
-  const users: ChatPerson[] = orgUsers.value
-    .filter((u) => selectedIds.value.includes(u.auth_user_id))
-    .map((u) => ({
-      auth_user_id: u.auth_user_id,
-      first_name: u.first_name,
-      last_name: u.last_name,
-      description: u.description,
-      avatar_path: u.avatar_path,
-    }));
-
-  const type = newType.value;
-  draft.value = {
-    type,
-    title: type === "group" ? newTitle.value.trim() : "",
-    participantIds: [...selectedIds.value],
-    users,
-  };
-
+  draft.value = { type: newType.value, title: newType.value === "group" ? newTitle.value.trim() : "", participantIds: [...selectedIds.value], users: selectedUsers.value };
   showNewChat.value = false;
   activeId.value = "";
   resetRightPane();
 };
-
-const typingIds = useState<Record<string, number>>("messages:typingIds", () => ({}));
-
-const cleanupTyping = () => {
-  const n = Date.now();
-  const next = { ...typingIds.value };
-  for (const [uid, exp] of Object.entries(next)) if (exp <= n) delete next[uid];
-  typingIds.value = next;
-};
-
-const typingText = computed(() => {
-  const ids = Object.keys(typingIds.value).filter((id) => id && id !== meId.value);
-  if (!ids.length) return "";
-  const names = ids.map(nameOf);
-  if (names.length === 1) return `${names[0]} yazıyor…`;
-  if (names.length === 2) return `${names[0]} ve ${names[1]} yazıyor…`;
-  return `${names.slice(0, 2).join(", ")} ve ${names.length - 2} kişi yazıyor…`;
-});
-
-let listChannel: any = null;
-let activeChannel: any = null;
-
-const unsubscribeList = async () => {
-  if (!listChannel) return;
-  await supabase.removeChannel(listChannel);
-  listChannel = null;
-};
-
-const unsubscribeActive = async () => {
-  if (!activeChannel) return;
-  await supabase.removeChannel(activeChannel);
-  activeChannel = null;
-  typingIds.value = {};
-};
-
-const subscribeThreadList = () => {
-  if (!orgId.value || !meId.value) return;
-
-  listChannel = supabase
-    .channel(`chat:list:${orgId.value}`)
-    .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: `org_id=eq.${orgId.value}` }, async (payload) => {
-      const row = payload.new as any;
-      if (!row?.thread_id) return;
-
-      const outgoing = row.author_id === meId.value;
-      touchThread(row.thread_id, row.body, row.created_at, undefined, outgoing);
-
-      if (row.thread_id === activeId.value) await markRead(row.thread_id);
-    })
-    .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_participants", filter: `user_id=eq.${meId.value}` }, () => refreshThreadsSoon())
-    .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_participants", filter: `user_id=eq.${meId.value}` }, () => refreshThreadsSoon())
-    .subscribe();
-};
-
-const subscribeActiveThread = (threadId: string) => {
-  if (!threadId || !meId.value) return;
-
-  typingIds.value = {};
-
-  activeChannel = supabase
-    .channel(`chat:${threadId}`)
-
-    .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: `thread_id=eq.${threadId}` }, async (payload) => {
-      const msg = payload.new as ChatMessage;
-      if (!msg?.id || messages.value.some((m) => m.id === msg.id)) return;
-
-      if (msg.author_id !== meId.value) {
-        messages.value.push(msg);
-        await scrollToBottom();
-      }
-
-      touchThread(threadId, msg.body, msg.created_at, undefined, msg.author_id === meId.value);
-      await markRead(threadId);
-    })
-
-    .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chat_messages", filter: `thread_id=eq.${threadId}` }, (payload) => {
-      const row = payload.new as any;
-      if (!row?.deleted_at) return;
-      messages.value = messages.value.filter((m) => m.id !== row.id);
-    })
-
-    .on("broadcast", { event: "typing" }, (payload) => {
-      const from = payload?.payload?.user_id as string | undefined;
-      if (!from || from === meId.value) return;
-      typingIds.value = { ...typingIds.value, [from]: Date.now() + 2000 };
-    })
-
-    .subscribe();
-};
-
-watch(
-  () => activeId.value,
-  async (id, prev) => {
-    if (prev) await unsubscribeActive();
-    if (!id) return;
-    subscribeActiveThread(id);
-  },
-);
-
-let lastTypingSentAt = 0;
-watch(
-  () => input.value,
-  async (val) => {
-    if (!activeChannel || !val?.trim()) return;
-
-    const t = Date.now();
-    if (t - lastTypingSentAt < 450) return;
-    lastTypingSentAt = t;
-
-    await activeChannel.send({
-      type: "broadcast",
-      event: "typing",
-      payload: { user_id: meId.value },
-    });
-  },
-);
-
-const groupOpen = useState("messages:groupOpen", () => false);
-const groupTitle = useState("messages:groupTitle", () => "");
-const groupBusy = useState("messages:groupBusy", () => false);
 
 const openGroup = () => {
   if (activeThread.value?.type !== "group") return;
@@ -564,20 +306,14 @@ const openGroup = () => {
 };
 
 const renameGroup = async () => {
-  const t = activeThread.value;
+  const thread = activeThread.value;
   const title = groupTitle.value.trim();
-  if (!t || t.type !== "group" || !title) return;
-
+  if (!thread || thread.type !== "group" || !title) return;
   groupBusy.value = true;
   try {
-    const updated = await $fetch<{ id: string; title: string }>(`/api/chat/threads/${t.id}`, {
-      method: "PATCH",
-      body: { title },
-    });
-
-    const local = threads.value.find((x) => x.id === updated.id);
+    const updated = await $fetch<{ id: string; title: string }>(`/api/chat/threads/${thread.id}`, { method: "PATCH", body: { title } });
+    const local = threads.value.find((t) => t.id === updated.id);
     if (local) local.title = updated.title;
-
     groupOpen.value = false;
     await refreshThreads();
   } finally {
@@ -586,17 +322,14 @@ const renameGroup = async () => {
 };
 
 const leaveGroup = async () => {
-  const t = activeThread.value;
-  if (!t || t.type !== "group") return;
-
+  const thread = activeThread.value;
+  if (!thread || thread.type !== "group") return;
   groupBusy.value = true;
   try {
-    await $fetch(`/api/chat/threads/${t.id}/leave`, { method: "POST" });
-
-    threads.value = threads.value.filter((x) => x.id !== t.id);
+    await $fetch(`/api/chat/threads/${thread.id}/leave`, { method: "POST" });
+    threads.value = threads.value.filter((t) => t.id !== thread.id);
     groupOpen.value = false;
-
-    if (activeId.value === t.id) {
+    if (activeId.value === thread.id) {
       activeId.value = "";
       resetRightPane();
     }
@@ -606,17 +339,14 @@ const leaveGroup = async () => {
 };
 
 const deleteGroup = async () => {
-  const t = activeThread.value;
-  if (!t || t.type !== "group") return;
-
+  const thread = activeThread.value;
+  if (!thread || thread.type !== "group") return;
   groupBusy.value = true;
   try {
-    await $fetch(`/api/chat/threads/${t.id}`, { method: "DELETE" });
-
-    threads.value = threads.value.filter((x) => x.id !== t.id);
+    await $fetch(`/api/chat/threads/${thread.id}`, { method: "DELETE" });
+    threads.value = threads.value.filter((t) => t.id !== thread.id);
     groupOpen.value = false;
-
-    if (activeId.value === t.id) {
+    if (activeId.value === thread.id) {
       activeId.value = "";
       resetRightPane();
     }
@@ -625,13 +355,88 @@ const deleteGroup = async () => {
   }
 };
 
+const cleanupTyping = () => (typingIds.value = Object.fromEntries(Object.entries(typingIds.value).filter(([, exp]) => exp > Date.now())));
+
+let listChannel: any = null;
+let activeChannel: any = null;
+
+const unsubscribeList = async () => listChannel && (await supabase.removeChannel(listChannel), (listChannel = null));
+const unsubscribeActive = async () => activeChannel && (await supabase.removeChannel(activeChannel), (activeChannel = null), (typingIds.value = {}));
+
+const subscribeThreadList = () => {
+  if (!orgId.value || !meId.value) return;
+  listChannel = supabase
+    .channel(`chat:list:${orgId.value}`)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: `org_id=eq.${orgId.value}` }, async ({ new: row }: any) => {
+      if (!row?.thread_id) return;
+      touchThread(row.thread_id, row.body, row.created_at, undefined, row.author_id === meId.value);
+      if (row.thread_id === activeId.value) await markRead(row.thread_id);
+    })
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_participants", filter: `user_id=eq.${meId.value}` }, refreshThreadsSoon)
+    .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_participants", filter: `user_id=eq.${meId.value}` }, refreshThreadsSoon)
+    .subscribe();
+};
+
+const subscribeActiveThread = (threadId: string) => {
+  if (!threadId || !meId.value) return;
+  typingIds.value = {};
+  activeChannel = supabase
+    .channel(`chat:${threadId}`)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: `thread_id=eq.${threadId}` }, async ({ new: msg }: any) => {
+      if (!msg?.id || messages.value.some((m) => m.id === msg.id)) return;
+      if (msg.author_id !== meId.value) {
+        messages.value.push(msg);
+        await scrollToBottom();
+      }
+      touchThread(threadId, msg.body, msg.created_at, undefined, msg.author_id === meId.value);
+      await markRead(threadId);
+    })
+    .on(
+      "postgres_changes",
+      { event: "UPDATE", schema: "public", table: "chat_messages", filter: `thread_id=eq.${threadId}` },
+      ({ new: row }: any) => row?.deleted_at && (messages.value = messages.value.filter((m) => m.id !== row.id)),
+    )
+    .on("broadcast", { event: "typing" }, ({ payload }: any) => {
+      const from = payload?.user_id as string | undefined;
+      if (!from || from === meId.value) return;
+      typingIds.value = { ...typingIds.value, [from]: Date.now() + 2000 };
+    })
+    .subscribe();
+};
+
+watch(
+  () => showNewChat.value,
+  (open) => open && ((newTitle.value = ""), (newChatQuery.value = ""), (selectedIds.value = []), (newStep.value = 1)),
+);
+watch(
+  () => selectedIds.value.length,
+  (len) => len < 2 && newStep.value === 2 && (newStep.value = 1),
+);
+watch(
+  () => activeId.value,
+  async (id, prev) => (prev && (await unsubscribeActive()), id && subscribeActiveThread(id)),
+);
+
+let lastTypingSentAt = 0;
+watch(
+  () => input.value,
+  async (val) => {
+    if (!activeChannel || !val?.trim()) return;
+    const now = Date.now();
+    if (now - lastTypingSentAt < 450) return;
+    lastTypingSentAt = now;
+    await activeChannel.send({ type: "broadcast", event: "typing", payload: { user_id: meId.value } });
+  },
+);
+
 const typingTimer = setInterval(cleanupTyping, 700);
 
 watch(
   () => [orgId.value, meId.value] as const,
-  async ([org, me]) => {
+  async ([org, uid]) => {
     await unsubscribeList();
-    if (!org || !me) return;
+    if (!org || !uid) return;
+    await refreshThreads();
     subscribeThreadList();
   },
   { immediate: true },
@@ -656,6 +461,7 @@ onScopeDispose(async () => {
           <SfIcon name="plus.circle" weight="medium" class="size-6 text-black" />
         </button>
       </div>
+
       <div class="space-y-3">
         <UInput
           v-model="q"
@@ -667,7 +473,6 @@ onScopeDispose(async () => {
           <template #leading>
             <SfIcon name="magnifyingglass" weight="medium" class="size-4 text-black/60" />
           </template>
-
           <template v-if="q" #trailing>
             <div class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-black/60 transition hover:bg-black/10 hover:text-black" @click="q = ''">
               <SfIcon name="xmark" weight="medium" class="size-3.5" />
@@ -685,9 +490,9 @@ onScopeDispose(async () => {
             @click="setActive(t.id)">
             <div class="flex items-center gap-3">
               <UAvatarGroup v-if="t.type === 'group'" size="3xl" class="shrink-0">
-                <AppAvatar v-for="u in groupAvatarsOfThread(t.id)" :key="u.auth_user_id" :path="u.avatar_path" :name="(u.first_name + ' ' + u.last_name).trim()" />
+                <AppAvatar v-for="u in groupAvatarsOfThread(t.id)" :key="u.auth_user_id" :path="u.avatar_path" :name="fullName(u)" />
               </UAvatarGroup>
-              <AppAvatar v-else :path="dmAvatarPathOfThread(t.id)" :name="fullName(dmOtherOfThread(t.id)) || 'DM'" size="3xl" class="shrink-0" />
+              <AppAvatar v-else :path="dmAvatarPathOfThread(t.id)" :name="fullName(otherOf(t.id)) || 'DM'" size="3xl" class="shrink-0" />
 
               <div class="min-w-0 flex-1">
                 <div class="flex items-center justify-between gap-2">
@@ -727,7 +532,6 @@ onScopeDispose(async () => {
 
           <div class="flex flex-col items-center">
             <SfIcon name="bubble.left.and.text.bubble.right.fill" weight="medium" class="size-40 text-black/20" />
-
             <p class="mt-4 text-4xl font-light">Mesajlaşmaya Başla</p>
             <p class="mt-4 text-black/70">Ekibinizle doğrudan yazışın, grup sohbetleri oluşturun ve konuşmaları tek yerde takip edin.</p>
           </div>
@@ -737,6 +541,7 @@ onScopeDispose(async () => {
             <p>Mesajlarınız, ekip içinde güvenli şekilde görüntülenir.</p>
           </div>
         </div>
+
         <div v-else key="message" class="bg-desert-storm-75 flex h-full flex-col bg-[url(/chat3.svg)] bg-size-[300px]">
           <header class="flex items-center justify-between bg-white px-4 py-2.5 shadow">
             <div class="flex min-w-0 items-center gap-3">
@@ -750,6 +555,7 @@ onScopeDispose(async () => {
                 <div v-if="headerSubtitle" class="truncate text-xs text-black/70">{{ headerSubtitle }}</div>
               </div>
             </div>
+
             <UButton
               v-if="activeThread?.type === 'group'"
               class="cursor-pointer"
@@ -769,24 +575,19 @@ onScopeDispose(async () => {
                   </div>
                 </div>
 
-                <div v-else class="flex items-end gap-2" :class="it.msg.author_id === me?.auth_user_id ? 'justify-end' : 'justify-start'">
-                  <div v-if="activeThread?.type === 'group' && it.msg.author_id !== me?.auth_user_id" class="shrink-0 self-start">
+                <div v-else class="flex items-end gap-2" :class="it.msg.author_id === meId ? 'justify-end' : 'justify-start'">
+                  <div v-if="activeThread?.type === 'group' && it.msg.author_id !== meId" class="shrink-0 self-start">
                     <AppAvatar :path="avatarPathOf(it.msg.author_id)" :name="nameOf(it.msg.author_id)" size="xs" />
                   </div>
 
                   <div class="max-w-[78%]">
-                    <div
-                      class="group relative rounded-2xl px-3 py-2 shadow"
-                      :class="it.msg.author_id === me?.auth_user_id ? 'bg-snowy-mint-100 rounded-tr-md' : 'rounded-tl-md bg-white'">
-                      <div v-if="activeThread?.type === 'group' && it.msg.author_id !== me?.auth_user_id" class="font-semibold text-black/30">{{ nameOf(it.msg.author_id) }}</div>
-                      <div class="font-medium wrap-break-word whitespace-pre-wrap">
-                        {{ it.msg.body }}
-                      </div>
-
+                    <div class="group relative rounded-2xl px-3 py-2 shadow" :class="it.msg.author_id === meId ? 'bg-snowy-mint-100 rounded-tr-md' : 'rounded-tl-md bg-white'">
+                      <div v-if="activeThread?.type === 'group' && it.msg.author_id !== meId" class="font-semibold text-black/30">{{ nameOf(it.msg.author_id) }}</div>
+                      <div class="font-medium wrap-break-word whitespace-pre-wrap">{{ it.msg.body }}</div>
                       <NuxtTime :datetime="it.msg.created_at" relative locale="tr" class="mt-1 flex justify-end text-xs text-black/50" />
 
                       <button
-                        v-if="it.msg.author_id === me?.auth_user_id"
+                        v-if="it.msg.author_id === meId"
                         type="button"
                         class="absolute top-2 right-2 flex size-5 items-center justify-center rounded bg-black/30 opacity-0 transition group-hover:opacity-100"
                         @click="deleteMessage(it.msg.id)">
@@ -805,8 +606,8 @@ onScopeDispose(async () => {
 
           <form @submit.prevent="send" class="m-3 mt-0 flex items-center justify-between gap-2 rounded-full bg-white p-1.5 shadow-md">
             <UTextarea
-              :ui="{ base: 'placeholder:text-black/70 placeholder:font-light' }"
               v-model="input"
+              :ui="{ base: 'placeholder:text-black/70 placeholder:font-light' }"
               autoresize
               :rows="1"
               :placeholder="draft ? 'İlk mesajı yaz…' : 'Mesaj yaz…'"
@@ -828,6 +629,7 @@ onScopeDispose(async () => {
         </div>
       </Transition>
     </main>
+
     <UModal v-model:open="showNewChat">
       <template #body>
         <div class="space-y-3">
@@ -849,11 +651,13 @@ onScopeDispose(async () => {
                     :class="selectedIds.includes(u.auth_user_id) ? 'bg-black/5' : 'hover:bg-black/5'"
                     @click="toggleUser(u.auth_user_id)">
                     <div class="flex items-center gap-3">
-                      <AppAvatar :path="u.avatar_path" :name="(u.first_name + ' ' + u.last_name).trim()" size="sm" class="shrink-0" />
+                      <AppAvatar :path="u.avatar_path" :name="fullName(u)" size="sm" class="shrink-0" />
+
                       <div class="min-w-0 flex-1">
-                        <div class="truncate font-medium">{{ (u.first_name + " " + u.last_name).trim() }}</div>
+                        <div class="truncate font-medium">{{ fullName(u) }}</div>
                         <div class="truncate text-black/60">{{ u.description }}</div>
                       </div>
+
                       <div
                         class="ml-2 flex size-5 items-center justify-center rounded-full border border-black/20"
                         :class="selectedIds.includes(u.auth_user_id) ? 'bg-black text-white' : 'bg-transparent text-transparent'">
@@ -915,7 +719,7 @@ onScopeDispose(async () => {
                     <div class="min-w-0">
                       <div class="truncate font-medium">
                         {{ fullName(u) }}
-                        <span v-if="u.auth_user_id === me?.auth_user_id" class="text-gray-400"> (sen) </span>
+                        <span v-if="u.auth_user_id === meId" class="text-gray-400"> (sen) </span>
                       </div>
                       <div class="truncate">{{ u.description }}</div>
                     </div>
@@ -946,6 +750,7 @@ onScopeDispose(async () => {
 .fade-leave-active {
   transition: opacity 140ms ease;
 }
+
 .fade-enter-from,
 .fade-leave-to {
   opacity: 0;
@@ -957,6 +762,7 @@ onScopeDispose(async () => {
     transform 150ms ease,
     opacity 150ms ease;
 }
+
 .scale-enter-from,
 .scale-leave-to {
   transform: scale(0.96);
@@ -969,6 +775,7 @@ onScopeDispose(async () => {
     opacity 180ms ease,
     transform 180ms ease;
 }
+
 .step-enter-from,
 .step-leave-to {
   opacity: 0;
@@ -982,11 +789,13 @@ onScopeDispose(async () => {
     transform 160ms ease,
     opacity 160ms ease;
 }
+
 .list-enter-from,
 .list-leave-to {
   opacity: 0;
   transform: translateY(6px);
 }
+
 .list-leave-active {
   position: absolute;
   width: 100%;

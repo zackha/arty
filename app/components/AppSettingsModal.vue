@@ -48,6 +48,7 @@ const teamSaving = ref(false);
 const teamDeletingId = ref("");
 const memberSavingKey = ref("");
 const supervisorSavingKey = ref("");
+let teamNameDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 const teamSelections = reactive<Record<string, string>>({});
 const supervisorSelections = reactive<Record<string, string>>({});
 const createSupervisorId = ref("");
@@ -248,7 +249,10 @@ const deleteOrganizationAccount = async () => {
   }
 };
 
-onBeforeUnmount(() => orgNameDebounceTimer && clearTimeout(orgNameDebounceTimer));
+onBeforeUnmount(() => {
+  if (orgNameDebounceTimer) clearTimeout(orgNameDebounceTimer);
+  if (teamNameDebounceTimer) clearTimeout(teamNameDebounceTimer);
+});
 
 const availableUsersForTeam = (teamId: string) => {
   const team = teams.value.find((entry) => entry.id === teamId);
@@ -309,11 +313,19 @@ const submitTeam = () => {
   teamSaving.value = true;
 
   (teamMode.value === "create" ? createTeam({ name, supervisorIds: createSupervisorIds.value, memberIds: createMemberIds.value }) : updateTeam(teamId.value, { name }))
-    .then(closeTeamModal)
+    .then(() => {
+      if (teamMode.value === "create") closeTeamModal();
+    })
     .catch(showError)
     .finally(() => {
       teamSaving.value = false;
     });
+};
+
+const queueTeamSave = () => {
+  if (teamMode.value !== "edit" || !currentTeam.value) return;
+  if (teamNameDebounceTimer) clearTimeout(teamNameDebounceTimer);
+  teamNameDebounceTimer = setTimeout(() => currentTeam.value && teamForm.name.trim() && teamForm.name.trim() !== currentTeam.value.name && submitTeam(), 450);
 };
 
 const requestDeleteCurrentTeam = (teamId: string) => {
@@ -723,7 +735,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
         <div class="space-y-4">
           <label class="flex flex-col gap-1 rounded-lg border border-black/15 p-2.5">
             <span class="text-black/40">Takım adı</span>
-            <input v-model="teamForm.name" placeholder="Takım adı" class="w-full outline-none" @keydown.enter.prevent="submitTeam" />
+            <input v-model="teamForm.name" placeholder="Takım adı" class="w-full outline-none" @input="queueTeamSave" @keydown.enter.prevent="submitTeam" />
           </label>
 
           <div v-if="teamMode === 'create'" class="space-y-3 rounded-lg border border-black/10 p-3">
@@ -773,9 +785,9 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
             </select>
           </div>
 
-          <div class="flex justify-end">
+          <div v-if="teamMode === 'create'" class="flex justify-end">
             <button type="button" class="rounded-lg bg-black px-3 py-2 text-white disabled:opacity-50" :disabled="teamSaving || !teamForm.name.trim()" @click="submitTeam">
-              {{ teamSaving ? "Kaydediliyor" : teamMode === "create" ? "Oluştur" : "Kaydet" }}
+              {{ teamSaving ? "Kaydediliyor" : "Oluştur" }}
             </button>
           </div>
 

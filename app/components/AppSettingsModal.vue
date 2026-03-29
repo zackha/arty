@@ -389,9 +389,9 @@ const deleteTeamSupervisor = (teamId: string, userId: string) => {
 const userTeams = (userId: string) => teams.value.filter((team) => team.members.some((member) => member.auth_user_id === userId));
 
 const settingsSections = [
-  { key: "users", label: "Kullanıcılar", icon: "i-akar-icons-person" },
-  { key: "teams", label: "Takımlar", icon: "i-akar-icons-people-group" },
-  { key: "help", label: "Yardım", icon: "i-akar-icons-question" },
+  { key: "users", label: "Kullanıcılar", icon: "person" },
+  { key: "teams", label: "Takımlar", icon: "peoplegroup" },
+  { key: "help", label: "Yardım", icon: "questionmark.circle" },
 ] as const;
 
 const proFeatures = [
@@ -443,12 +443,12 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
 
           <button
             type="button"
-            class="flex items-center gap-3 rounded-xl px-3 py-3 text-left transition"
+            class="mb-1 flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left transition"
             :class="activeSection === 'organization' ? 'bg-black/5' : 'hover:bg-black/5'"
             @click="activeSection = 'organization'">
             <UAvatar :src="orgLogoUrl" :alt="orgForm.name || data.organization.name" size="lg" class="shrink-0" />
-            <div class="min-w-0">
-              <p class="truncate font-semibold">{{ orgForm.name || data.organization.name }}</p>
+            <div class="flex flex-col">
+              <p class="truncate font-medium">{{ orgForm.name || data.organization.name }}</p>
               <p class="text-black/35">Free</p>
             </div>
           </button>
@@ -457,18 +457,18 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
             v-for="section in settingsSections"
             :key="section.key"
             type="button"
-            class="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition"
+            class="mb-1 flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left transition"
             :class="activeSection === section.key ? 'bg-black/5' : 'hover:bg-black/5'"
             @click="activeSection = section.key">
-            <UIcon :name="section.icon" class="size-3 shrink-0" />
-            <span>{{ section.label }}</span>
+            <SfIcon :name="section.icon" weight="medium" class="size-4.5 shrink-0" />
+            <span class="font-medium">{{ section.label }}</span>
           </button>
         </aside>
 
         <main class="flex-1 overflow-y-auto p-6">
           <section v-if="activeSection === 'organization'" class="space-y-4">
             <header class="flex items-center justify-between">
-              <p class="font-semibold">Hesap Bilgileri</p>
+              <p class="text-base font-medium">Hesap Bilgileri</p>
               <AppSpinner v-if="orgSaving" class="size-4 text-black/40" />
             </header>
 
@@ -476,8 +476,8 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
               <AppImageUploadField
                 :preview-url="orgLogoUrl"
                 preview-alt="Logo"
-                select-label="Logo sec"
-                remove-label="Logoyu kaldir"
+                select-label="Logo seç"
+                remove-label="Logoyu kaldır"
                 @select="onOrgFileChange"
                 @remove="markOrgLogoForRemoval">
                 <template #preview>
@@ -486,20 +486,20 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
               </AppImageUploadField>
 
               <label class="flex w-full flex-col gap-1 rounded-lg border border-black/15 p-2.5">
-                <span class="text-black/40">Organizasyon adı</span>
-                <input v-model="orgForm.name" placeholder="Organizasyon adı" class="w-full outline-none" @input="queueOrganizationSave" />
+                <span class="text-black/30">Organizasyon adı</span>
+                <input v-model="orgForm.name" placeholder="Organizasyon adı" class="w-full font-medium outline-none" @input="queueOrganizationSave" />
               </label>
 
               <section class="w-full space-y-4">
                 <article class="bg-desert-storm-50 rounded-xl border border-black/10 px-4 py-3">
                   <div class="flex items-center justify-between gap-4">
                     <div class="flex flex-col gap-1">
-                      <p class="font-semibold">Skarp Free</p>
+                      <p class="font-medium">Skarp Free</p>
                       <p class="text-black/45">5 kullanıcıya kadar ücretsiz</p>
                     </div>
-                    <p class="text-right">
-                      <span class="block text-black/50">Kullanıcı</span>
-                      <span class="block text-lg">{{ data.users.length }}</span>
+                    <p class="flex flex-col gap-1 text-right">
+                      <span class="text-black/50">Kullanıcı</span>
+                      <span class="text-lg">{{ data.users.length }}</span>
                     </p>
                   </div>
                 </article>
@@ -507,7 +507,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                 <article class="bg-desert-storm-50 rounded-xl border border-black/10 p-4">
                   <header class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
                     <div class="space-y-1">
-                      <p class="font-semibold">Skarp PRO planına geç</p>
+                      <p class="font-medium">Skarp PRO planına geç</p>
                       <p class="text-black/45">$12 kullanıcı/ay</p>
                     </div>
 
@@ -526,20 +526,18 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                   </ul>
                 </article>
 
-                <article class="rounded-xl border border-red-200 bg-red-50/40 p-4">
-                  <div class="flex items-center justify-between gap-3">
-                    <div class="space-y-1">
-                      <p class="font-semibold text-red-700">Hesabı Sil</p>
-                      <p class="text-red-600/80">Organizasyonu, kullanıcıları, talepleri, mesajları ve ilişkili dosyaları kalıcı olarak siler.</p>
-                    </div>
-                    <button
-                      type="button"
-                      class="rounded-lg border border-red-200 px-3 py-2 text-red-700 disabled:opacity-50"
-                      :disabled="orgDeleting"
-                      @click="deleteOrgConfirmOpen = true">
-                      Sil
-                    </button>
+                <article class="bg-desert-storm-50 rounded-xl border border-black/10 p-4">
+                  <div class="space-y-1">
+                    <p class="font-medium">Hesabı Sil</p>
+                    <p class="text-black/45">Organizasyonu, kullanıcıları, talepleri, mesajları ve ilişkili dosyaları kalıcı olarak siler.</p>
                   </div>
+                  <button
+                    type="button"
+                    class="mt-3 cursor-pointer rounded-full border border-black/15 bg-red-600 px-4 py-1 text-white hover:bg-red-700"
+                    :disabled="orgDeleting"
+                    @click="deleteOrgConfirmOpen = true">
+                    Hesabımı Sil
+                  </button>
                 </article>
               </section>
             </div>

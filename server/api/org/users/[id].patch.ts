@@ -1,4 +1,5 @@
 import { admin, bad, body, mustManager } from "~~/server/lib/app";
+import { resolveAuthRedirectForEvent } from "~~/server/utils/auth-redirect";
 import { UpdateOrgUserSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {
@@ -43,7 +44,7 @@ export default defineEventHandler(async (event) => {
       email: nextEmail,
       options: {
         shouldCreateUser: false,
-        emailRedirectTo: `${getRequestURL(event).origin}/confirm`,
+        emailRedirectTo: resolveAuthRedirectForEvent(event),
       },
     });
 

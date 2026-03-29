@@ -1,5 +1,9 @@
 // app/composables/useAuth.ts
+import { getAuthRedirectBase, withAuthMode } from "~~/shared/auth-redirect";
+
 const origin = () => (process.client ? window.location.origin : useRequestURL().origin);
+const userAgent = () => (process.client ? window.navigator.userAgent : "");
+const authRedirect = (mode?: string) => withAuthMode(getAuthRedirectBase(origin(), userAgent()), mode);
 
 const redirectAfterAuth = async (u?: any) => {
   const su = useSupabaseUser(); // reactive fallback
@@ -21,7 +25,7 @@ export const useAuth = () => {
     const { data: signUp, error: signUpErr } = await supabase.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: `${origin()}/confirm` },
+      options: { emailRedirectTo: authRedirect() },
     });
     if (signUpErr) return { ok: false, message: signUpErr.message };
 
@@ -35,13 +39,13 @@ export const useAuth = () => {
   const sendMagicLink = async (email: string): Promise<AuthResult> => {
     const { error } = await supabase.auth.signInWithOtp({
       email,
-      options: { shouldCreateUser: true, emailRedirectTo: `${origin()}/confirm` },
+      options: { shouldCreateUser: true, emailRedirectTo: authRedirect() },
     });
     return error ? { ok: false, message: error.message } : { ok: true, message: "Magic link gönderildi. Email kutunu kontrol et." };
   };
 
   const sendResetLink = async (email: string): Promise<AuthResult> => {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${origin()}/confirm?mode=recovery` });
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: authRedirect("recovery") });
     return error ? { ok: false, message: error.message } : { ok: true, message: "Şifre sıfırlama linki gönderildi. Email kutunu kontrol et." };
   };
 

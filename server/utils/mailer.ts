@@ -2,13 +2,26 @@ import { Resend } from "resend";
 import { H3Event } from "h3";
 import { serverSupabaseServiceRole } from "#supabase/server";
 
-const resend = new Resend(process.env.RESEND_API_KEY!);
 const STATUS_LABEL_TR: Record<TicketStatus, string> = { open: "Açık", in_progress: "İşleniyor", resolved: "Tamamlandı", closed: "Kapandı" };
 const PRIORITY_LABEL_TR: Record<TicketPriority, string> = { low: "Düşük", medium: "Normal", high: "Yüksek", urgent: "Acil" };
-const MAIL_FROM = `Skarp <${process.env.MAIL_FROM!}>`;
 const BASE_FONT = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
 const BODY_STYLE = `${BASE_FONT}font-size:12px;line-height:1.5;color:#111;-webkit-text-size-adjust:100%;`;
 const HEADER_STYLE = `${BASE_FONT}font-size:12px;line-height:1.5;color:#111;`;
+let resend: Resend | null = null;
+
+const getMailFrom = () => {
+  if (!process.env.MAIL_FROM) throw new Error("MAIL_FROM is missing");
+  return `Skarp <${process.env.MAIL_FROM}>`;
+};
+
+const getResend = () => {
+  if (resend) return resend;
+  if (!process.env.RESEND_API_KEY) throw new Error("RESEND_API_KEY is missing");
+
+  resend = new Resend(process.env.RESEND_API_KEY);
+  return resend;
+};
+
 const footerHtml = () => `<div style="margin-top:12px;font-size:12px;line-height:1.5;color:#666;">
         —<br>
         Bu bildirimi, talep size veya sorumlusu olduğunuz bir takıma yönlendirildiği için alıyorsunuz.
@@ -40,8 +53,8 @@ export const sendTicketAssignedEmail = (event: H3Event, payload: TicketMailPaylo
   const description = (payload.ticket.description ?? "").replace(/^\s+/, "");
   const avatarUrl = payload.avatarPath ? serverSupabaseServiceRole(event).storage.from("user-avatars").getPublicUrl(payload.avatarPath).data.publicUrl : null;
 
-  return resend.emails.send({
-    from: MAIL_FROM,
+  return getResend().emails.send({
+    from: getMailFrom(),
     to: payload.to,
     cc: payload.cc,
     bcc: payload.bcc,
@@ -59,8 +72,8 @@ export const sendTicketCommentEmail = (event: H3Event, payload: TicketCommentMai
   const comment = payload.comment.replace(/^\s+/, "");
   const avatarUrl = payload.avatarPath ? serverSupabaseServiceRole(event).storage.from("user-avatars").getPublicUrl(payload.avatarPath).data.publicUrl : null;
 
-  return resend.emails.send({
-    from: MAIL_FROM,
+  return getResend().emails.send({
+    from: getMailFrom(),
     to: payload.to,
     cc: payload.cc,
     bcc: payload.bcc,
@@ -74,8 +87,8 @@ export const sendTicketCommentEmail = (event: H3Event, payload: TicketCommentMai
 };
 
 export const sendTicketStatusUpdatedEmail = (payload: TicketStatusUpdatedMailPayload) => {
-  return resend.emails.send({
-    from: MAIL_FROM,
+  return getResend().emails.send({
+    from: getMailFrom(),
     to: payload.to,
     cc: payload.cc,
     bcc: payload.bcc,
@@ -88,8 +101,8 @@ export const sendTicketStatusUpdatedEmail = (payload: TicketStatusUpdatedMailPay
 };
 
 export const sendTicketPriorityUpdatedEmail = (payload: TicketPriorityUpdatedMailPayload) => {
-  return resend.emails.send({
-    from: MAIL_FROM,
+  return getResend().emails.send({
+    from: getMailFrom(),
     to: payload.to,
     cc: payload.cc,
     bcc: payload.bcc,
@@ -105,8 +118,8 @@ export const sendTicketAssigneeUpdatedEmail = (payload: TicketAssigneeUpdatedMai
   const assigneeFrom = payload.assigneeFromName ? `<strong>${payload.assigneeFromName}</strong>` : "atanmamış bir kullanıcı";
   const assigneeTo = payload.assigneeToName ? `<strong>${payload.assigneeToName}</strong>` : "başka bir kullanıcı";
 
-  return resend.emails.send({
-    from: MAIL_FROM,
+  return getResend().emails.send({
+    from: getMailFrom(),
     to: payload.to,
     cc: payload.cc,
     bcc: payload.bcc,

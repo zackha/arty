@@ -2,6 +2,33 @@ supabase gen types typescript \
  --project-id xfkrdceircebpvdjeghn \
  --schema public > app/types/database.types.ts
 
+## Desktop Build
+
+Bu repo artik Electron ile masaustu paketlenebilir.
+
+- Gelistirme: `pnpm desktop:dev`
+- macOS Apple Silicon (`.dmg`): `pnpm desktop:dist:mac`
+- macOS Apple Silicon signed/notarized aday build: `pnpm desktop:dist:mac:signed`
+- macOS Universal (`.dmg`): `pnpm desktop:dist:mac:universal`
+- macOS Universal signed/notarized aday build: `pnpm desktop:dist:mac:universal:signed`
+- Windows x64 (`.exe` / NSIS): `pnpm desktop:dist:win`
+- Cikti klasoru: `dist-electron/`
+
+Notlar:
+
+- Desktop paket, Nuxt/Nitro `node-server` ciktisini uygulama icinde lokal olarak ayaga kaldirir.
+- Desktop auth deep-link'i icin custom protocol `skarp://confirm` kullanilir.
+- Supabase Auth ayarlarinda ek redirect URL olarak `skarp://confirm` tanimlanmali.
+- `OPENAI_API_KEY`, `RESEND_API_KEY`, `MAIL_FROM`, `GITHUB_TOKEN` gibi server secret'larini son kullaniciya dagitilan build icine gommek guvenli degildir. Uretim dagitiminda bu endpoint'leri uzak backend'te tutmak daha dogrudur.
+
+Imzalama / notarization:
+
+- Varsayilan local macOS build unsigned uretilir; bu, sertifika yokken app'in acilabilmesi icin bilinclidir.
+- Release icin `SKARP_ENABLE_MAC_SIGNING=1` ile signing modu acilir.
+- macOS dagitimi icin Apple Developer ID Application sertifikasi gerekir. `electron-builder` sertifikayi sistem keychain'inden ya da `CSC_LINK` / `CSC_NAME` ile kullanabilir.
+- Notarization icin `electron-builder` resmi akisa gore Apple credentials bekler. Desteklenen yollardan biri App Store Connect API key (`APPLE_API_KEY`, `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`), digeri Apple ID tabanli akistir.
+- Windows tarafinda imza yoksa SmartScreen uyarisi alinabilir.
+
 ## Talep Mail Alıcı Kuralları
 
 `Sorumlu`, ilgili kullanıcının dahil olduğu takımların sorumlularını ifade eder.

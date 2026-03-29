@@ -818,112 +818,114 @@ onScopeDispose(async () => {
       </div>
     </aside>
 
-    <Transition name="page" mode="out-in" class="bg-desert-storm-75 flex min-h-0 min-w-0 flex-1 flex-col">
-      <div v-if="!activeId && !draft" key="empty" class="bg-desert-storm-50 flex h-full flex-col items-center justify-between px-6 py-10 text-center">
-        <div />
+    <main class="flex-1">
+      <Transition name="page" mode="out-in">
+        <div v-if="!activeId && !draft" key="empty" class="bg-desert-storm-50 flex h-full flex-col items-center justify-between px-6 py-10 text-center">
+          <div />
 
-        <div class="flex flex-col items-center">
-          <SfIcon name="bubble.left.and.text.bubble.right.fill" weight="medium" class="size-40 text-black/20" />
+          <div class="flex flex-col items-center">
+            <SfIcon name="bubble.left.and.text.bubble.right.fill" weight="medium" class="size-40 text-black/20" />
 
-          <p class="mt-4 text-4xl font-light">Mesajlaşmaya Başla</p>
-          <p class="mt-4 text-black/70">Ekibinizle doğrudan yazışın, grup sohbetleri oluşturun ve konuşmaları tek yerde takip edin.</p>
-        </div>
-
-        <div class="flex items-center gap-2 text-black/50">
-          <SfIcon name="lock" weight="medium" class="size-5" />
-          <p>Mesajlarınız, ekip içinde güvenli şekilde görüntülenir.</p>
-        </div>
-      </div>
-      <div v-else key="message">
-        <header class="flex items-center justify-between bg-white px-4 py-2.5 shadow">
-          <div class="flex min-w-0 items-center gap-3">
-            <UAvatarGroup v-if="headerGroupAvatars.length" size="xl" class="shrink-0">
-              <AppAvatar v-for="u in headerGroupAvatars" :key="u.auth_user_id" :path="u.avatar_path" :name="fullName(u)" />
-            </UAvatarGroup>
-            <AppAvatar v-else :path="headerSingleAvatar.avatar_path" :name="headerSingleAvatar.alt" size="xl" class="shrink-0" />
-
-            <div class="min-w-0">
-              <div class="truncate text-base">{{ headerTitle }}</div>
-              <div v-if="headerSubtitle" class="truncate text-black/70">{{ headerSubtitle }}</div>
-            </div>
+            <p class="mt-4 text-4xl font-light">Mesajlaşmaya Başla</p>
+            <p class="mt-4 text-black/70">Ekibinizle doğrudan yazışın, grup sohbetleri oluşturun ve konuşmaları tek yerde takip edin.</p>
           </div>
-          <UButton
-            v-if="activeThread?.type === 'group'"
-            class="cursor-pointer"
-            icon="i-akar-icons-settings-horizontal"
-            color="neutral"
-            variant="link"
-            size="sm"
-            @click="openGroup" />
-        </header>
 
-        <div ref="listEl" class="min-h-0 flex-1 overflow-auto px-16 py-8">
-          <div class="space-y-3">
-            <template v-for="it in timeline" :key="it.key">
-              <div v-if="it.kind === 'day'" class="flex justify-center py-2">
-                <div class="rounded-lg bg-white px-2 py-1 text-xs font-medium text-black/70 shadow">
-                  {{ it.label }}
-                </div>
+          <div class="flex items-center gap-2 text-black/50">
+            <SfIcon name="lock" weight="medium" class="size-5" />
+            <p>Mesajlarınız, ekip içinde güvenli şekilde görüntülenir.</p>
+          </div>
+        </div>
+        <div v-else key="message" class="bg-desert-storm-75 flex h-full flex-col bg-[url(/chat3.svg)] bg-size-[300px]">
+          <header class="flex items-center justify-between bg-white px-4 py-2.5 shadow">
+            <div class="flex min-w-0 items-center gap-3">
+              <UAvatarGroup v-if="headerGroupAvatars.length" size="xl" class="shrink-0">
+                <AppAvatar v-for="u in headerGroupAvatars" :key="u.auth_user_id" :path="u.avatar_path" :name="fullName(u)" />
+              </UAvatarGroup>
+              <AppAvatar v-else :path="headerSingleAvatar.avatar_path" :name="headerSingleAvatar.alt" size="xl" class="shrink-0" />
+
+              <div class="min-w-0">
+                <div class="truncate text-base">{{ headerTitle }}</div>
+                <div v-if="headerSubtitle" class="truncate text-xs text-black/70">{{ headerSubtitle }}</div>
               </div>
+            </div>
+            <UButton
+              v-if="activeThread?.type === 'group'"
+              class="cursor-pointer"
+              icon="i-akar-icons-settings-horizontal"
+              color="neutral"
+              variant="link"
+              size="sm"
+              @click="openGroup" />
+          </header>
 
-              <div v-else class="flex items-end gap-2" :class="it.msg.author_id === me?.auth_user_id ? 'justify-end' : 'justify-start'">
-                <div v-if="activeThread?.type === 'group' && it.msg.author_id !== me?.auth_user_id" class="shrink-0 self-start">
-                  <AppAvatar :path="avatarPathOf(it.msg.author_id)" :name="nameOf(it.msg.author_id)" size="xs" />
-                </div>
-
-                <div class="max-w-[78%]">
-                  <div
-                    class="group relative rounded-2xl px-3 py-2 shadow"
-                    :class="it.msg.author_id === me?.auth_user_id ? 'bg-snowy-mint-100 rounded-tr-md' : 'rounded-tl-md bg-white'">
-                    <div v-if="activeThread?.type === 'group' && it.msg.author_id !== me?.auth_user_id" class="font-semibold text-black/30">{{ nameOf(it.msg.author_id) }}</div>
-                    <div class="font-medium wrap-break-word whitespace-pre-wrap">
-                      {{ it.msg.body }}
-                    </div>
-
-                    <NuxtTime :datetime="it.msg.created_at" relative locale="tr" class="mt-1 flex justify-end text-xs text-black/50" />
-
-                    <button
-                      v-if="it.msg.author_id === me?.auth_user_id"
-                      type="button"
-                      class="absolute top-2 right-2 flex size-5 items-center justify-center rounded bg-black/30 opacity-0 transition group-hover:opacity-100"
-                      @click="deleteMessage(it.msg.id)">
-                      <UIcon name="i-akar-icons-trash-can" class="size-2.5 text-white" />
-                    </button>
+          <div ref="listEl" class="min-h-0 flex-1 overflow-auto px-16 py-8">
+            <div class="space-y-3">
+              <template v-for="it in timeline" :key="it.key">
+                <div v-if="it.kind === 'day'" class="flex justify-center py-2">
+                  <div class="rounded-lg bg-white px-2 py-1 text-xs font-medium text-black/70 shadow">
+                    {{ it.label }}
                   </div>
                 </div>
-              </div>
-            </template>
+
+                <div v-else class="flex items-end gap-2" :class="it.msg.author_id === me?.auth_user_id ? 'justify-end' : 'justify-start'">
+                  <div v-if="activeThread?.type === 'group' && it.msg.author_id !== me?.auth_user_id" class="shrink-0 self-start">
+                    <AppAvatar :path="avatarPathOf(it.msg.author_id)" :name="nameOf(it.msg.author_id)" size="xs" />
+                  </div>
+
+                  <div class="max-w-[78%]">
+                    <div
+                      class="group relative rounded-2xl px-3 py-2 shadow"
+                      :class="it.msg.author_id === me?.auth_user_id ? 'bg-snowy-mint-100 rounded-tr-md' : 'rounded-tl-md bg-white'">
+                      <div v-if="activeThread?.type === 'group' && it.msg.author_id !== me?.auth_user_id" class="font-semibold text-black/30">{{ nameOf(it.msg.author_id) }}</div>
+                      <div class="font-medium wrap-break-word whitespace-pre-wrap">
+                        {{ it.msg.body }}
+                      </div>
+
+                      <NuxtTime :datetime="it.msg.created_at" relative locale="tr" class="mt-1 flex justify-end text-xs text-black/50" />
+
+                      <button
+                        v-if="it.msg.author_id === me?.auth_user_id"
+                        type="button"
+                        class="absolute top-2 right-2 flex size-5 items-center justify-center rounded bg-black/30 opacity-0 transition group-hover:opacity-100"
+                        @click="deleteMessage(it.msg.id)">
+                        <UIcon name="i-akar-icons-trash-can" class="size-2.5 text-white" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </template>
+            </div>
           </div>
-        </div>
-
-        <Transition name="fade">
-          <span v-if="typingText" class="mx-6 mb-3">{{ typingText }}</span>
-        </Transition>
-
-        <form @submit.prevent="send" class="m-3 mt-0 flex items-center justify-between gap-2 rounded-full bg-white p-1.5 shadow-md">
-          <UTextarea
-            :ui="{ base: 'placeholder:text-black/70 placeholder:font-light' }"
-            v-model="input"
-            autoresize
-            :rows="1"
-            :placeholder="draft ? 'İlk mesajı yaz…' : 'Mesaj yaz…'"
-            size="xl"
-            class="flex-1 font-medium"
-            variant="none"
-            :disabled="!activeId && !draft"
-            @keydown="onComposerKeydown" />
 
           <Transition name="fade">
-            <button
-              v-if="input.trim()"
-              type="submit"
-              class="inline-flex size-10 cursor-pointer items-center justify-center rounded-full bg-black transition hover:scale-105 disabled:opacity-20">
-              <SfIcon name="paperplane.fill" weight="medium" class="-ml-1 size-6 rotate-45 text-white" />
-            </button>
+            <span v-if="typingText" class="mx-6 mb-3">{{ typingText }}</span>
           </Transition>
-        </form>
-      </div>
-    </Transition>
+
+          <form @submit.prevent="send" class="m-3 mt-0 flex items-center justify-between gap-2 rounded-full bg-white p-1.5 shadow-md">
+            <UTextarea
+              :ui="{ base: 'placeholder:text-black/70 placeholder:font-light' }"
+              v-model="input"
+              autoresize
+              :rows="1"
+              :placeholder="draft ? 'İlk mesajı yaz…' : 'Mesaj yaz…'"
+              size="xl"
+              class="flex-1 font-medium"
+              variant="none"
+              :disabled="!activeId && !draft"
+              @keydown="onComposerKeydown" />
+
+            <Transition name="fade">
+              <button
+                v-if="input.trim()"
+                type="submit"
+                class="inline-flex size-10 cursor-pointer items-center justify-center rounded-full bg-black transition hover:scale-105 disabled:opacity-20">
+                <SfIcon name="paperplane.fill" weight="medium" class="-ml-1 size-6 rotate-45 text-white" />
+              </button>
+            </Transition>
+          </form>
+        </div>
+      </Transition>
+    </main>
     <UModal v-model:open="showNewChat">
       <template #body>
         <div class="space-y-3">

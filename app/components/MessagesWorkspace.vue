@@ -461,68 +461,66 @@ onScopeDispose(async () => {
           <SfIcon name="plus.circle" weight="medium" class="size-6 text-black" />
         </button>
       </div>
+      <UInput
+        v-model="q"
+        placeholder="Mesaj ara ya da yeni mesaj yaz..."
+        class="bg-desert-storm-50 mb-3 w-full rounded-full"
+        :ui="{ trailing: 'pe-1', leading: 'ps-4', base: 'py-2 placeholder:text-black/60 placeholder:text-sm' }"
+        size="xl"
+        variant="none">
+        <template #leading>
+          <SfIcon name="magnifyingglass" weight="medium" class="size-4 text-black/60" />
+        </template>
+        <template v-if="q" #trailing>
+          <div class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-black/60 transition hover:bg-black/10 hover:text-black" @click="q = ''">
+            <SfIcon name="xmark" weight="medium" class="size-3.5" />
+          </div>
+        </template>
+      </UInput>
 
-      <div class="space-y-3">
-        <UInput
-          v-model="q"
-          placeholder="Mesaj ara ya da yeni talep yaz"
-          class="bg-desert-storm-50 w-full rounded-full"
-          :ui="{ trailing: 'pe-1', leading: 'ps-4', base: 'py-2 placeholder:text-black/60 placeholder:text-sm' }"
-          size="xl"
-          variant="none">
-          <template #leading>
-            <SfIcon name="magnifyingglass" weight="medium" class="size-4 text-black/60" />
-          </template>
-          <template v-if="q" #trailing>
-            <div class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-black/60 transition hover:bg-black/10 hover:text-black" @click="q = ''">
-              <SfIcon name="xmark" weight="medium" class="size-3.5" />
-            </div>
-          </template>
-        </UInput>
+      <div v-if="!filteredThreads.length" class="flex flex-1 items-center justify-center font-medium text-black/40">Mesaj yok</div>
 
-        <TransitionGroup name="list" tag="div" class="space-y-1">
-          <button
-            v-for="t in filteredThreads"
-            :key="t.id"
-            type="button"
-            class="group hover:bg-desert-storm-50 relative w-full cursor-pointer rounded-2xl p-3 text-left transition"
-            :class="t.id === activeId ? 'bg-desert-storm-50' : 'bg-transparent'"
-            @click="setActive(t.id)">
-            <div class="flex items-center gap-3">
-              <UAvatarGroup v-if="t.type === 'group'" size="3xl" class="shrink-0">
-                <AppAvatar v-for="u in groupAvatarsOfThread(t.id)" :key="u.auth_user_id" :path="u.avatar_path" :name="fullName(u)" />
-              </UAvatarGroup>
-              <AppAvatar v-else :path="dmAvatarPathOfThread(t.id)" :name="fullName(otherOf(t.id)) || 'DM'" size="3xl" class="shrink-0" />
+      <TransitionGroup v-else name="list" tag="div" class="space-y-1">
+        <div
+          v-for="t in filteredThreads"
+          :key="t.id"
+          class="group hover:bg-desert-storm-50 relative w-full cursor-pointer rounded-2xl p-3 text-left transition"
+          :class="t.id === activeId ? 'bg-desert-storm-50' : 'bg-transparent'"
+          @click="setActive(t.id)">
+          <div class="flex items-center gap-3">
+            <UAvatarGroup v-if="t.type === 'group'" size="3xl" class="shrink-0">
+              <AppAvatar v-for="u in groupAvatarsOfThread(t.id)" :key="u.auth_user_id" :path="u.avatar_path" :name="fullName(u)" />
+            </UAvatarGroup>
+            <AppAvatar v-else :path="dmAvatarPathOfThread(t.id)" :name="fullName(otherOf(t.id)) || 'DM'" size="3xl" class="shrink-0" />
 
-              <div class="min-w-0 flex-1">
-                <div class="flex items-center justify-between gap-2">
-                  <div class="truncate text-base">{{ threadTitle(t) }}</div>
-                  <div
-                    class="shrink-0 text-xs transition-transform duration-200"
-                    :class="[(t.unread || 0) > 0 ? 'text-green-600' : 'text-black/70', t.type === 'dm' ? 'group-hover:-translate-x-6' : '']">
-                    <NuxtTime :datetime="t.last_message_at || ''" locale="tr-TR" relative />
-                  </div>
-                </div>
-
-                <div class="flex items-center justify-between gap-2">
-                  <div class="truncate text-black/60">{{ t.last_message_body || (t.type === "dm" ? "DM" : "Grup") }}</div>
-                  <Transition name="scale">
-                    <UKbd v-if="(t.unread || 0) > 0" class="rounded-full" variant="solid" color="success" size="sm">{{ t.unread }}</UKbd>
-                  </Transition>
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center justify-between gap-2">
+                <div class="truncate text-base">{{ threadTitle(t) }}</div>
+                <div
+                  class="shrink-0 text-xs transition-transform duration-200"
+                  :class="[(t.unread || 0) > 0 ? 'text-green-600' : 'text-black/70', t.type === 'dm' ? 'group-hover:-translate-x-6' : '']">
+                  <NuxtTime :datetime="t.last_message_at || ''" locale="tr-TR" relative />
                 </div>
               </div>
-            </div>
 
-            <button
-              v-if="t.type === 'dm'"
-              type="button"
-              class="absolute top-3.5 right-3.5 cursor-pointer text-black/40 opacity-0 transition group-hover:opacity-100 hover:text-black"
-              @click.stop="deleteThread(t.id)">
-              sil
-            </button>
+              <div class="flex items-center justify-between gap-2">
+                <div class="truncate text-black/60">{{ t.last_message_body || (t.type === "dm" ? "DM" : "Grup") }}</div>
+                <Transition name="scale">
+                  <UKbd v-if="(t.unread || 0) > 0" class="rounded-full" variant="solid" color="success" size="sm">{{ t.unread }}</UKbd>
+                </Transition>
+              </div>
+            </div>
+          </div>
+
+          <button
+            v-if="t.type === 'dm'"
+            type="button"
+            class="absolute top-3.5 right-3.5 cursor-pointer text-black/40 opacity-0 transition group-hover:opacity-100 hover:text-black"
+            @click.stop="deleteThread(t.id)">
+            sil
           </button>
-        </TransitionGroup>
-      </div>
+        </div>
+      </TransitionGroup>
     </aside>
 
     <main class="flex-1">
@@ -631,7 +629,7 @@ onScopeDispose(async () => {
     </main>
 
     <UModal v-model:open="showNewChat">
-      <template #body>
+      <template #content>
         <div class="space-y-3">
           <div class="flex items-center justify-between">
             <div class="text-black/40">{{ newStep }}/2</div>
@@ -680,9 +678,7 @@ onScopeDispose(async () => {
             </div>
           </Transition>
         </div>
-      </template>
 
-      <template #footer>
         <div class="flex w-full items-center justify-between">
           <UButton v-if="newStep === 2" label="Geri" color="neutral" variant="subtle" @click="newStep = 1" />
 

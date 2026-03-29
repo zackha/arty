@@ -118,28 +118,22 @@ const openUserEdit = (id: string) => {
   profileOpen.value = true;
 };
 const currentTeam = computed(() => teams.value.find((team) => team.id === teamId.value) ?? null);
-const openTeamCreate = () => {
-  teamMode.value = "create";
-  teamId.value = "";
-  teamForm.name = "";
+const openTeam = (team?: WorkspaceTeam) => {
+  teamMode.value = team ? "edit" : "create";
+  teamId.value = team?.id ?? "";
+  teamForm.name = team?.name ?? "";
   createSupervisorId.value = "";
   createSupervisorIds.value = [];
   createMemberId.value = "";
   createMemberIds.value = [];
+  if (team) {
+    teamSelections[team.id] ||= "";
+    supervisorSelections[team.id] ||= "";
+  }
   teamOpen.value = true;
 };
-const openTeamEdit = (team: WorkspaceTeam) => {
-  teamMode.value = "edit";
-  teamId.value = team.id;
-  teamForm.name = team.name;
-  teamSelections[team.id] ||= "";
-  supervisorSelections[team.id] ||= "";
-  createSupervisorId.value = "";
-  createSupervisorIds.value = [];
-  createMemberId.value = "";
-  createMemberIds.value = [];
-  teamOpen.value = true;
-};
+const openTeamCreate = () => openTeam();
+const openTeamEdit = (team: WorkspaceTeam) => openTeam(team);
 const closeTeamModal = () => {
   teamOpen.value = false;
   teamMode.value = "create";
@@ -254,59 +248,34 @@ onBeforeUnmount(() => {
   if (teamNameDebounceTimer) clearTimeout(teamNameDebounceTimer);
 });
 
-const availableUsersForTeam = (teamId: string) => {
-  const team = teams.value.find((entry) => entry.id === teamId);
-  const memberIds = new Set((team?.members ?? []).map((member) => member.auth_user_id));
-  return users.value.filter((user) => !memberIds.has(user.auth_user_id));
+const pick = (kind: "member" | "supervisor") => (kind === "member" ? createMemberId : createSupervisorId);
+const pickedIds = (kind: "member" | "supervisor") => (kind === "member" ? createMemberIds : createSupervisorIds);
+const selectedValue = (kind: "member" | "supervisor") => (teamMode.value === "create" ? pick(kind).value : selection(kind)[teamId.value] || "");
+const setSelectedValue = (kind: "member" | "supervisor", value: string) => {
+  if (teamMode.value === "create") pick(kind).value = value;
+  else selection(kind)[teamId.value] = value;
 };
-
-const availableSupervisorsForCreate = computed(() => {
-  const ids = new Set(createSupervisorIds.value);
+const pickedUsers = (kind: "member" | "supervisor") =>
+  users.value.filter((user) =>
+    teamMode.value === "create"
+      ? pickedIds(kind).value.includes(user.auth_user_id)
+      : (kind === "member" ? currentTeam.value?.members : currentTeam.value?.supervisors)?.some((x) => x.auth_user_id === user.auth_user_id),
+  );
+const availableUsers = (kind: "member" | "supervisor") => {
+  const ids = new Set(pickedUsers(kind).map((user) => user.auth_user_id));
   return users.value.filter((user) => !ids.has(user.auth_user_id));
-});
-
-const createSupervisors = computed(() => {
-  const ids = new Set(createSupervisorIds.value);
-  return users.value.filter((user) => ids.has(user.auth_user_id));
-});
-
-const availableMembersForCreate = computed(() => {
-  const ids = new Set(createMemberIds.value);
-  return users.value.filter((user) => !ids.has(user.auth_user_id));
-});
-
-const createMembers = computed(() => {
-  const ids = new Set(createMemberIds.value);
-  return users.value.filter((user) => ids.has(user.auth_user_id));
-});
-
-const availableSupervisorsForTeam = (teamId: string) => {
-  const team = teams.value.find((entry) => entry.id === teamId);
-  const supervisorIds = new Set((team?.supervisors ?? []).map((user) => user.auth_user_id));
-  return users.value.filter((user) => !supervisorIds.has(user.auth_user_id));
+};
+const addPickedUser = (kind: "member" | "supervisor") => {
+  const id = pick(kind).value;
+  if (!id || pickedIds(kind).value.includes(id)) return;
+  pickedIds(kind).value.push(id);
+  pick(kind).value = "";
+};
+const removePickedUser = (kind: "member" | "supervisor", userId: string) => {
+  pickedIds(kind).value = pickedIds(kind).value.filter((id) => id !== userId);
 };
 
-const addCreateSupervisor = () => {
-  if (!createSupervisorId.value || createSupervisorIds.value.includes(createSupervisorId.value)) return;
-  createSupervisorIds.value.push(createSupervisorId.value);
-  createSupervisorId.value = "";
-};
-
-const removeCreateSupervisor = (userId: string) => {
-  createSupervisorIds.value = createSupervisorIds.value.filter((id) => id !== userId);
-};
-
-const addCreateMember = () => {
-  if (!createMemberId.value || createMemberIds.value.includes(createMemberId.value)) return;
-  createMemberIds.value.push(createMemberId.value);
-  createMemberId.value = "";
-};
-
-const removeCreateMember = (userId: string) => {
-  createMemberIds.value = createMemberIds.value.filter((id) => id !== userId);
-};
-
-const submitTeam = () => {
+const saveTeam = () => {
   const name = teamForm.name.trim();
   if (!name) return;
 
@@ -325,7 +294,7 @@ const submitTeam = () => {
 const queueTeamSave = () => {
   if (teamMode.value !== "edit" || !currentTeam.value) return;
   if (teamNameDebounceTimer) clearTimeout(teamNameDebounceTimer);
-  teamNameDebounceTimer = setTimeout(() => currentTeam.value && teamForm.name.trim() && teamForm.name.trim() !== currentTeam.value.name && submitTeam(), 450);
+  teamNameDebounceTimer = setTimeout(() => currentTeam.value && teamForm.name.trim() && teamForm.name.trim() !== currentTeam.value.name && saveTeam(), 450);
 };
 
 const requestDeleteCurrentTeam = (teamId: string) => {
@@ -346,57 +315,49 @@ const deleteCurrentTeam = (teamIdValue: string) => {
     });
 };
 
-const submitTeamMember = (teamId: string) => {
-  const userId = teamSelections[teamId];
-  if (!userId) return;
+const selection = (kind: "member" | "supervisor") => (kind === "member" ? teamSelections : supervisorSelections);
+const saveKey = (kind: "member" | "supervisor", userId: string) => `${teamId.value}:${userId}:${kind}`;
+const savingKey = (kind: "member" | "supervisor") => (kind === "member" ? memberSavingKey : supervisorSavingKey);
+const teamAction = (kind: "member" | "supervisor", userId?: string, remove = false) => {
+  const id = userId ?? selection(kind)[teamId.value];
+  if (!teamId.value || !id) return;
 
-  memberSavingKey.value = `${teamId}:${userId}`;
+  savingKey(kind).value = saveKey(kind, id);
 
-  addTeamMember(teamId, { userId })
+  const run =
+    kind === "member"
+      ? remove
+        ? removeTeamMember(teamId.value, id)
+        : addTeamMember(teamId.value, { userId: id })
+      : remove
+        ? removeTeamSupervisor(teamId.value, id)
+        : addTeamSupervisor(teamId.value, { userId: id });
+
+  run
     .then(() => {
-      teamSelections[teamId] = "";
+      if (!remove) selection(kind)[teamId.value] = "";
     })
     .catch(showError)
     .finally(() => {
-      memberSavingKey.value = "";
+      savingKey(kind).value = "";
     });
 };
 
-const deleteTeamMember = (teamId: string, userId: string) => {
-  memberSavingKey.value = `${teamId}:${userId}`;
-
-  removeTeamMember(teamId, userId)
-    .catch(showError)
-    .finally(() => {
-      memberSavingKey.value = "";
-    });
-};
-
-const submitTeamSupervisor = (teamId: string) => {
-  const userId = supervisorSelections[teamId];
+const submitTeamMember = () => {
+  const userId = teamSelections[teamId.value];
   if (!userId) return;
-
-  supervisorSavingKey.value = `${teamId}:${userId}`;
-
-  addTeamSupervisor(teamId, { userId })
-    .then(() => {
-      supervisorSelections[teamId] = "";
-    })
-    .catch(showError)
-    .finally(() => {
-      supervisorSavingKey.value = "";
-    });
+  teamAction("member", userId);
 };
 
-const deleteTeamSupervisor = (teamId: string, userId: string) => {
-  supervisorSavingKey.value = `${teamId}:${userId}`;
+const deleteTeamMember = (userId: string) => teamAction("member", userId, true);
 
-  removeTeamSupervisor(teamId, userId)
-    .catch(showError)
-    .finally(() => {
-      supervisorSavingKey.value = "";
-    });
+const submitTeamSupervisor = () => {
+  const userId = supervisorSelections[teamId.value];
+  if (!userId) return;
+  teamAction("supervisor", userId);
 };
+
+const deleteTeamSupervisor = (userId: string) => teamAction("supervisor", userId, true);
 
 const userTeams = (userId: string) => teams.value.filter((team) => team.members.some((member) => member.auth_user_id === userId));
 
@@ -721,7 +682,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
         <header class="flex items-center justify-between gap-3 border-b border-black/10 pb-3">
           <div>
             <p class="font-semibold">{{ teamMode === "create" ? "Takım oluştur" : "Takımı düzenle" }}</p>
-            <p class="text-black/45">{{ teamMode === "create" ? "Yeni takım adını gir." : "Takım adını ve üyelerini buradan yönet." }}</p>
+            <p class="text-black/45">{{ teamMode === "create" ? "Takım adı ve kişileri seç." : "Takım adı ve kişileri buradan yönet." }}</p>
           </div>
           <button
             type="button"
@@ -735,136 +696,86 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
         <div class="space-y-4">
           <label class="flex flex-col gap-1 rounded-lg border border-black/15 p-2.5">
             <span class="text-black/40">Takım adı</span>
-            <input v-model="teamForm.name" placeholder="Takım adı" class="w-full outline-none" @input="queueTeamSave" @keydown.enter.prevent="submitTeam" />
+            <input v-model="teamForm.name" placeholder="Takım adı" class="w-full outline-none" @input="queueTeamSave" @keydown.enter.prevent="saveTeam" />
           </label>
 
-          <div v-if="teamMode === 'create'" class="space-y-3 rounded-lg border border-black/10 p-3">
+          <div class="space-y-3 rounded-lg border border-black/10 p-3">
             <div>
               <p class="font-semibold">Takım sorumluları</p>
-              <p class="text-black/45">Takıma atanan kişilerin taleplerini daha sonra görebilecek kişiler. İstersen boş bırakabilirsin; takım üyesi olmaları gerekmez.</p>
+              <p class="text-black/45">İstersen boş bırakabilirsin.</p>
             </div>
 
-            <div v-if="createSupervisors.length" class="flex flex-wrap gap-2">
-              <div v-for="supervisor in createSupervisors" :key="supervisor.auth_user_id" class="inline-flex items-center gap-2 rounded-full bg-black/5 px-2.5 py-1">
+            <div v-if="pickedUsers('supervisor').length" class="flex flex-wrap gap-2">
+              <div v-for="supervisor in pickedUsers('supervisor')" :key="supervisor.auth_user_id" class="inline-flex items-center gap-2 rounded-full bg-black/5 px-2.5 py-1">
                 <AppAvatar :path="supervisor.avatar_path" :name="[supervisor.first_name, supervisor.last_name].filter(Boolean).join(' ')" size="xs" />
-                <span class="">{{ supervisor.first_name }} {{ supervisor.last_name }}</span>
-                <button type="button" class="text-black/40 transition hover:text-red-600" @click="removeCreateSupervisor(supervisor.auth_user_id)">
+                <span>{{ supervisor.first_name }} {{ supervisor.last_name }}</span>
+                <button
+                  v-if="teamMode === 'create' || canManageTeams"
+                  type="button"
+                  class="text-black/40 transition hover:text-red-600 disabled:opacity-50"
+                  :disabled="supervisorSavingKey === saveKey('supervisor', supervisor.auth_user_id)"
+                  @click="teamMode === 'create' ? removePickedUser('supervisor', supervisor.auth_user_id) : deleteTeamSupervisor(supervisor.auth_user_id)">
                   <UIcon name="i-akar-icons-cross" class="size-3" />
                 </button>
               </div>
             </div>
 
             <select
-              v-model="createSupervisorId"
+              v-if="teamMode === 'create' || canManageTeams"
+              :value="selectedValue('supervisor')"
               class="flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none"
-              @change="createSupervisorId && addCreateSupervisor()">
+              @change="setSelectedValue('supervisor', ($event.target as HTMLSelectElement).value); teamMode === 'create' ? addPickedUser('supervisor') : submitTeamSupervisor()">
               <option value="">Sorumlu seç</option>
-              <option v-for="user in availableSupervisorsForCreate" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
+              <option v-for="user in availableUsers('supervisor')" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
             </select>
           </div>
 
-          <div v-if="teamMode === 'create'" class="space-y-3 rounded-lg border border-black/10 p-3">
+          <div class="space-y-3 rounded-lg border border-black/10 p-3">
             <div>
               <p class="font-semibold">Takım üyeleri</p>
-              <p class="text-black/45">Takımı oluştururken başlangıç üyelerini ekleyebilirsin.</p>
+              <p class="text-black/45">İstersen boş bırakabilirsin.</p>
             </div>
 
-            <div v-if="createMembers.length" class="flex flex-wrap gap-2">
-              <div v-for="member in createMembers" :key="member.auth_user_id" class="inline-flex items-center gap-2 rounded-full bg-black/5 px-2.5 py-1">
+            <div v-if="pickedUsers('member').length" class="flex flex-wrap gap-2">
+              <div v-for="member in pickedUsers('member')" :key="member.auth_user_id" class="inline-flex items-center gap-2 rounded-full bg-black/5 px-2.5 py-1">
                 <AppAvatar :path="member.avatar_path" :name="[member.first_name, member.last_name].filter(Boolean).join(' ')" size="xs" />
-                <span class="">{{ member.first_name }} {{ member.last_name }}</span>
-                <button type="button" class="text-black/40 transition hover:text-red-600" @click="removeCreateMember(member.auth_user_id)">
+                <span>{{ member.first_name }} {{ member.last_name }}</span>
+                <button
+                  v-if="teamMode === 'create' || canManageTeams"
+                  type="button"
+                  class="text-black/40 transition hover:text-red-600 disabled:opacity-50"
+                  :disabled="memberSavingKey === saveKey('member', member.auth_user_id)"
+                  @click="teamMode === 'create' ? removePickedUser('member', member.auth_user_id) : deleteTeamMember(member.auth_user_id)">
                   <UIcon name="i-akar-icons-cross" class="size-3" />
                 </button>
               </div>
             </div>
 
-            <select v-model="createMemberId" class="flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none" @change="createMemberId && addCreateMember()">
+            <select
+              v-if="teamMode === 'create' || canManageTeams"
+              :value="selectedValue('member')"
+              class="flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none"
+              @change="setSelectedValue('member', ($event.target as HTMLSelectElement).value); teamMode === 'create' ? addPickedUser('member') : submitTeamMember()">
               <option value="">Üye seç</option>
-              <option v-for="user in availableMembersForCreate" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
+              <option v-for="user in availableUsers('member')" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
             </select>
           </div>
 
           <div v-if="teamMode === 'create'" class="flex justify-end">
-            <button type="button" class="rounded-lg bg-black px-3 py-2 text-white disabled:opacity-50" :disabled="teamSaving || !teamForm.name.trim()" @click="submitTeam">
+            <button type="button" class="rounded-lg bg-black px-3 py-2 text-white disabled:opacity-50" :disabled="teamSaving || !teamForm.name.trim()" @click="saveTeam">
               {{ teamSaving ? "Kaydediliyor" : "Oluştur" }}
             </button>
           </div>
 
-          <template v-if="teamMode === 'edit' && currentTeam">
-            <div class="space-y-3 border-t border-black/10 pt-4">
-              <p class="font-semibold">Takım sorumluları</p>
-
-              <div v-if="currentTeam.supervisors.length" class="flex flex-wrap gap-2">
-                <div v-for="supervisor in currentTeam.supervisors" :key="supervisor.auth_user_id" class="inline-flex items-center gap-2 rounded-full bg-black/5 px-2.5 py-1">
-                  <AppAvatar :path="supervisor.avatar_path" :name="[supervisor.first_name, supervisor.last_name].filter(Boolean).join(' ')" size="xs" />
-                  <span class="">{{ supervisor.first_name }} {{ supervisor.last_name }}</span>
-                  <button
-                    v-if="canManageTeams"
-                    type="button"
-                    class="text-black/40 transition hover:text-red-600 disabled:opacity-50"
-                    :disabled="supervisorSavingKey === `${currentTeam.id}:${supervisor.auth_user_id}`"
-                    @click="deleteTeamSupervisor(currentTeam.id, supervisor.auth_user_id)">
-                    <UIcon name="i-akar-icons-cross" class="size-3" />
-                  </button>
-                </div>
-              </div>
-              <div v-if="canManageTeams && availableSupervisorsForTeam(currentTeam.id).length" class="flex items-center gap-2">
-                <select
-                  v-model="supervisorSelections[currentTeam.id]"
-                  class="flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none"
-                  @change="supervisorSelections[currentTeam.id] && submitTeamSupervisor(currentTeam.id)">
-                  <option value="">Sorumlu seç</option>
-                  <option v-for="user in availableSupervisorsForTeam(currentTeam.id)" :key="user.auth_user_id" :value="user.auth_user_id">
-                    {{ user.first_name }} {{ user.last_name }}
-                  </option>
-                </select>
-              </div>
-
-              <div class="border-t border-black/10 pt-4"></div>
-
-              <p class="font-semibold">Üyeler</p>
-
-              <div v-if="currentTeam.members.length" class="flex flex-wrap gap-2">
-                <div v-for="member in currentTeam.members" :key="member.auth_user_id" class="inline-flex items-center gap-2 rounded-full bg-black/5 px-2.5 py-1">
-                  <AppAvatar :path="member.avatar_path" :name="[member.first_name, member.last_name].filter(Boolean).join(' ')" size="xs" />
-                  <span class="">{{ member.first_name }} {{ member.last_name }}</span>
-                  <button
-                    v-if="canManageTeams"
-                    type="button"
-                    class="text-black/40 transition hover:text-red-600"
-                    :disabled="memberSavingKey === `${currentTeam.id}:${member.auth_user_id}`"
-                    @click="deleteTeamMember(currentTeam.id, member.auth_user_id)">
-                    <UIcon name="i-akar-icons-cross" class="size-3" />
-                  </button>
-                </div>
-              </div>
-
-              <p v-else class="text-black/45">Henüz üye yok.</p>
-
-              <div v-if="canManageTeams && availableUsersForTeam(currentTeam.id).length" class="flex items-center gap-2">
-                <select
-                  v-model="teamSelections[currentTeam.id]"
-                  class="flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none"
-                  @change="teamSelections[currentTeam.id] && submitTeamMember(currentTeam.id)">
-                  <option value="">Kullanıcı seç</option>
-                  <option v-for="user in availableUsersForTeam(currentTeam.id)" :key="user.auth_user_id" :value="user.auth_user_id">
-                    {{ user.first_name }} {{ user.last_name }}
-                  </option>
-                </select>
-              </div>
-
-              <div v-if="canManageTeams" class="flex justify-end border-t border-black/10 pt-4">
-                <button
-                  type="button"
-                  class="rounded-lg border border-red-200 px-3 py-2 text-red-700 disabled:opacity-50"
-                  :disabled="teamDeletingId === currentTeam.id"
-                  @click="requestDeleteCurrentTeam(currentTeam.id)">
-                  Takımı sil
-                </button>
-              </div>
-            </div>
-          </template>
+          <div v-if="teamMode === 'edit' && canManageTeams" class="flex justify-end border-t border-black/10 pt-4">
+            <button
+              type="button"
+              class="rounded-lg border border-red-200 px-3 py-2 text-red-700 disabled:opacity-50"
+              :disabled="teamDeletingId === teamId"
+              @click="requestDeleteCurrentTeam(teamId)">
+              Takımı sil
+            </button>
+          </div>
         </div>
       </section>
     </template>

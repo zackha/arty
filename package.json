@@ -5,19 +5,19 @@
   "scripts": {
     "build": "nuxt build",
     "dev": "nuxt dev",
-    "desktop:build": "pnpm build && electron-builder --config electron-builder.config.cjs --dir",
+    "desktop:build": "pnpm build && electron-builder --config electron-builder.config.cjs --publish never --dir",
     "desktop:dev": "node electron/dev-runner.cjs",
-    "desktop:dist": "pnpm build && electron-builder --config electron-builder.config.cjs",
-    "desktop:dist:mac": "pnpm build && electron-builder --config electron-builder.config.cjs --mac dmg --arm64",
-    "desktop:dist:mac:signed": "SKARP_ENABLE_MAC_SIGNING=1 pnpm build && electron-builder --config electron-builder.config.cjs --mac dmg --arm64",
-    "desktop:dist:mac:universal": "pnpm build && electron-builder --config electron-builder.config.cjs --mac dmg --universal",
-    "desktop:dist:mac:universal:signed": "SKARP_ENABLE_MAC_SIGNING=1 pnpm build && electron-builder --config electron-builder.config.cjs --mac dmg --universal",
-    "desktop:dist:win": "pnpm build && electron-builder --config electron-builder.config.cjs --win nsis --x64",
+    "desktop:dist": "pnpm build && electron-builder --config electron-builder.config.cjs --publish never",
+    "desktop:dist:mac": "pnpm build && electron-builder --config electron-builder.config.cjs --publish never --mac dmg --arm64",
+    "desktop:dist:mac:signed": "SKARP_ENABLE_MAC_SIGNING=1 pnpm build && electron-builder --config electron-builder.config.cjs --publish never --mac dmg --arm64",
+    "desktop:dist:mac:universal": "pnpm build && electron-builder --config electron-builder.config.cjs --publish never --mac dmg --universal",
+    "desktop:dist:mac:universal:signed": "SKARP_ENABLE_MAC_SIGNING=1 pnpm build && electron-builder --config electron-builder.config.cjs --publish never --mac dmg --universal",
+    "desktop:dist:win": "pnpm build && electron-builder --config electron-builder.config.cjs --publish never --win nsis --x64",
     "generate": "nuxt generate",
     "generate:sf": "sf-symbols-svg --output ./public/icons/sf --icons-list ./scripts/sf-symbols.txt --fonts-dir \"${SF_SYMBOLS_FONTS_DIR:-/Library/Fonts}\"",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
-    "release": "prettier . --write && pnpm dlx bumpp"
+    "release": "pnpm exec prettier . --write && pnpm dlx bumpp --git-check --no-push --no-commit --no-tag -x \"node scripts/release-local.mjs\""
   },
   "dependencies": {
     "@nuxt/ui": "^4.6.0",

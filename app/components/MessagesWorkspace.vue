@@ -628,94 +628,147 @@ onScopeDispose(async () => {
       </Transition>
     </main>
 
-    <UModal v-model:open="showNewChat" :ui="{ content: 'rounded-3xl max-w-xs ring-0', overlay: 'backdrop-blur-sm bg-elevated/10' }">
+    <UModal
+      v-model:open="showNewChat"
+      :ui="{
+        content: 'w-xs rounded-3xl ring-0',
+        overlay: 'bg-black/10 backdrop-blur-sm',
+      }">
       <template #content>
-        <div>
-          <div>{{ newStep }}/2</div>
-          <Transition name="step" mode="out-in">
-            <div v-if="newStep === 1" key="step-1">
-              <UInput v-model="newChatQuery" placeholder="Kullanıcı ara…" />
-              <div
-                v-for="u in filteredOrgUsers"
-                :key="u.auth_user_id"
-                :class="selectedIds.includes(u.auth_user_id) ? 'bg-black/5' : 'hover:bg-black/5'"
-                @click="toggleUser(u.auth_user_id)">
-                <div class="flex items-center justify-between">
-                  <div class="flex items-center">
-                    <AppAvatar :path="u.avatar_path" :name="fullName(u)" size="sm" class="shrink-0" />
+        <div class="flex min-h-96 flex-col p-5">
+          <div class="mb-4 flex items-center justify-between">
+            <div class="font-medium">Yeni Mesaj</div>
+            <UButton icon="i-lucide-x" color="neutral" class="cursor-pointer" variant="ghost" @click="showNewChat = false" />
+          </div>
 
-                    <div>
-                      <div class="truncate">{{ fullName(u) }}</div>
-                      <div class="truncate text-black/60">{{ u.description }}</div>
+          <Transition name="step" mode="out-in">
+            <div v-if="newStep === 1" key="step-1" class="flex flex-1 flex-col gap-3">
+              <UInput v-model="newChatQuery" placeholder="Kullanıcı ara…" />
+
+              <div class="flex flex-1 flex-col gap-2 overflow-y-auto">
+                <button
+                  v-for="u in filteredOrgUsers"
+                  :key="u.auth_user_id"
+                  type="button"
+                  class="flex cursor-pointer items-center justify-between rounded-2xl px-3 py-2 text-left transition"
+                  :class="selectedIds.includes(u.auth_user_id) ? 'bg-black/5' : 'hover:bg-black/5'"
+                  @click="toggleUser(u.auth_user_id)">
+                  <div class="flex min-w-0 items-center gap-3">
+                    <AppAvatar :path="u.avatar_path" :name="fullName(u)" size="sm" />
+
+                    <div class="min-w-0">
+                      <div class="truncate font-medium">
+                        {{ fullName(u) }}
+                      </div>
+                      <div class="text-muted truncate text-xs">
+                        {{ u.description }}
+                      </div>
                     </div>
                   </div>
 
                   <div
-                    class="flex size-5 items-center justify-center rounded-full border border-black/20"
-                    :class="selectedIds.includes(u.auth_user_id) ? 'bg-black text-white' : 'bg-transparent text-transparent'"></div>
-                </div>
+                    class="flex size-5 items-center justify-center rounded-full border transition"
+                    :class="selectedIds.includes(u.auth_user_id) ? 'border-black/20 bg-green-500' : 'border-default'">
+                    <SfIcon v-if="selectedIds.includes(u.auth_user_id)" name="checkmark" weight="medium" class="size-2 text-white" />
+                  </div>
+                </button>
               </div>
             </div>
 
-            <div v-else key="step-2">
-              <div>Grup adı</div>
-              <UInput v-model="newTitle" placeholder="Grup adı (opsiyonel)" />
-              <div>Üyeler: {{ selectedIds.length }}</div>
+            <div v-else key="step-2" class="flex flex-1 flex-col gap-4">
+              <div class="space-y-2">
+                <div class="font-medium">Grup adı</div>
+                <UInput v-model="newTitle" placeholder="Grup adı (opsiyonel)" class="w-full" />
+              </div>
+
+              <div class="bg-muted/50 flex items-center gap-3 rounded-2xl p-3">
+                <UAvatarGroup :max="5">
+                  <AppAvatar v-for="u in selectedUsers" :key="u.auth_user_id" :path="u.avatar_path" :name="fullName(u)" size="sm" />
+                </UAvatarGroup>
+
+                <div class="min-w-0">
+                  <div class="font-medium">
+                    {{ newTitle.trim() || `${selectedUsers.length} üye` }}
+                  </div>
+
+                  <div class="text-muted truncate text-xs">
+                    {{ selectedUsers.map((u) => fullName(u)).join(", ") }}
+                  </div>
+                </div>
+              </div>
             </div>
           </Transition>
 
-          <UButton v-if="newStep === 2" label="Geri" color="neutral" variant="subtle" @click="newStep = 1" />
-          <UButton
-            v-if="newStep === 1"
-            :label="newType === 'dm' ? 'DM Başlat' : 'Devam'"
-            color="neutral"
-            variant="solid"
-            :disabled="newType === 'dm' ? selectedIds.length !== 1 : selectedIds.length < 2"
-            @click="newType === 'group' ? (newStep = 2) : createDraft()" />
-          <UButton v-else label="Grubu Oluştur" color="neutral" variant="solid" :disabled="selectedIds.length < 2" @click="createDraft" />
+          <div class="mt-5 flex gap-2">
+            <UButton v-if="newStep === 2" class="cursor-pointer rounded-full" label="Geri" color="neutral" variant="subtle" @click="newStep = 1" />
+
+            <UButton
+              class="w-full cursor-pointer justify-center rounded-full"
+              :trailing-icon="newStep === 1 && newType === 'group' ? 'i-akar-icons-arrow-right' : undefined"
+              :label="newStep === 2 ? 'Grubu Oluştur' : newType === 'dm' ? 'DM Başlat' : 'Devam'"
+              color="neutral"
+              variant="solid"
+              :disabled="newStep === 2 ? selectedIds.length < 2 : newType === 'dm' ? selectedIds.length !== 1 : selectedIds.length < 2"
+              @click="newType === 'group' && newStep === 1 ? (newStep = 2) : createDraft()" />
+          </div>
         </div>
       </template>
     </UModal>
 
-    <UModal v-model:open="groupOpen" :title="activeThread?.title || activeThread?.display_title || 'Grup Ayarları'">
-      <template #body>
-        <div class="space-y-4">
-          <div>
-            <div class="mb-1">Grup adı</div>
-            <UInput v-model="groupTitle" placeholder="Örn: Frontend Ekibi" />
+    <UModal
+      v-model:open="groupOpen"
+      :ui="{
+        content: 'w-xs rounded-3xl ring-0',
+        overlay: 'bg-black/10 backdrop-blur-sm',
+      }">
+      <template #content>
+        <div class="flex min-h-96 flex-col p-5">
+          <div class="mb-4 flex items-center justify-between">
+            <div class="font-medium">
+              {{ activeThread?.title || activeThread?.display_title || "Grup Ayarları" }}
+            </div>
+
+            <UButton icon="i-lucide-x" color="neutral" variant="ghost" @click="groupOpen = false" />
           </div>
 
-          <div>
-            <div class="mb-2">Üyeler ({{ activeParticipants.length }})</div>
+          <div class="flex flex-1 flex-col gap-4">
+            <div class="space-y-2">
+              <div class="font-medium">Grup adı</div>
+              <UInput v-model="groupTitle" placeholder="Örn: Frontend Ekibi" class="w-full" />
+            </div>
 
-            <div class="max-h-56 divide-y divide-black/5 overflow-auto rounded-xl border border-black/10">
-              <TransitionGroup name="list" tag="div">
-                <div v-for="u in activeParticipants" :key="u.auth_user_id" class="flex items-center justify-between px-3 py-2">
-                  <div class="flex min-w-0 items-center gap-2">
-                    <AppAvatar :path="u.avatar_path" :name="fullName(u)" size="xs" />
-                    <div class="min-w-0">
-                      <div class="truncate font-medium">
-                        {{ fullName(u) }}
-                        <span v-if="u.auth_user_id === meId" class="text-gray-400"> (sen) </span>
-                      </div>
-                      <div class="truncate">{{ u.description }}</div>
+            <div class="space-y-2">
+              <div class="font-medium">
+                Üyeler
+                <span class="text-muted font-normal">({{ activeParticipants.length }})</span>
+              </div>
+
+              <div class="flex flex-1 flex-col gap-2 space-y-1 overflow-y-auto">
+                <div v-for="u in activeParticipants" :key="u.auth_user_id" class="flex items-center gap-3">
+                  <AppAvatar :path="u.avatar_path" :name="fullName(u)" />
+
+                  <div class="min-w-0">
+                    <div class="truncate font-medium">
+                      {{ fullName(u) }}
+                      <span v-if="u.auth_user_id === meId" class="text-muted font-normal"> (sen) </span>
+                    </div>
+
+                    <div class="text-muted truncate text-xs">
+                      {{ u.description }}
                     </div>
                   </div>
                 </div>
-              </TransitionGroup>
+              </div>
             </div>
           </div>
-        </div>
-      </template>
 
-      <template #footer>
-        <div class="flex w-full items-center justify-between gap-2">
-          <div class="flex gap-2">
-            <UButton label="Kaydet" color="neutral" variant="solid" :loading="groupBusy" :disabled="!groupTitle.trim()" @click="renameGroup" />
-            <UButton label="Çık" color="neutral" variant="subtle" :loading="groupBusy" @click="leaveGroup" />
+          <div class="mt-5 flex gap-2">
+            <UButton class="cursor-pointer rounded-full" label="Çık" color="neutral" variant="subtle" @click="leaveGroup" />
+
+            <UButton class="w-full cursor-pointer justify-center rounded-full" label="Kaydet" color="neutral" variant="solid" :disabled="!groupTitle.trim()" @click="renameGroup" />
           </div>
 
-          <UButton label="Grubu Sil" color="error" variant="subtle" :loading="groupBusy" @click="deleteGroup" />
+          <UButton class="mt-2 cursor-pointer justify-center rounded-full" label="Grubu Sil" color="error" variant="ghost" @click="deleteGroup" />
         </div>
       </template>
     </UModal>

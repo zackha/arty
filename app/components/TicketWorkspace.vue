@@ -75,7 +75,7 @@ const emptyDescription = computed(() =>
       <aside class="flex w-md flex-col overflow-auto border-r border-black/15">
         <div class="p-4">
           <div class="mb-3 flex items-center justify-between gap-2">
-            <div class="text-[22px] font-normal">Talepler</div>
+            <img src="/Skarp.svg" class="pointer-events-none h-7 select-none" />
 
             <div class="flex gap-2">
               <button

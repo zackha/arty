@@ -1,59 +1,59 @@
-const { spawn } = require("node:child_process")
-const http = require("node:http")
-const path = require("node:path")
+const { spawn } = require("node:child_process");
+const http = require("node:http");
+const path = require("node:path");
 
-const cwd = path.resolve(__dirname, "..")
-const devUrl = process.env.ELECTRON_START_URL || "http://127.0.0.1:3000"
-const pnpmBin = process.platform === "win32" ? "pnpm.cmd" : "pnpm"
-const electronBin = require("electron")
+const cwd = path.resolve(__dirname, "..");
+const devUrl = process.env.ELECTRON_START_URL || "http://127.0.0.1:3000";
+const pnpmBin = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
+const electronBin = require("electron");
 
-let nuxtProcess = null
-let electronProcess = null
-let shuttingDown = false
+let nuxtProcess = null;
+let electronProcess = null;
+let shuttingDown = false;
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function requestStatus(url) {
   return new Promise((resolve, reject) => {
     const request = http.get(url, (response) => {
-      response.resume()
-      resolve(response.statusCode ?? 500)
-    })
+      response.resume();
+      resolve(response.statusCode ?? 500);
+    });
 
-    request.on("error", reject)
-  })
+    request.on("error", reject);
+  });
 }
 
 async function waitForUrl(url, timeoutMs = 30000) {
-  const startedAt = Date.now()
-  let lastError = null
+  const startedAt = Date.now();
+  let lastError = null;
 
   while (Date.now() - startedAt < timeoutMs) {
     try {
-      const statusCode = await requestStatus(url)
-      if (statusCode < 500) return
+      const statusCode = await requestStatus(url);
+      if (statusCode < 500) return;
     } catch (error) {
-      lastError = error
+      lastError = error;
     }
 
-    await sleep(250)
+    await sleep(250);
   }
 
-  throw lastError ?? new Error(`Timed out while waiting for ${url}`)
+  throw lastError ?? new Error(`Timed out while waiting for ${url}`);
 }
 
 function stopProcess(child) {
-  if (!child || child.killed) return
-  child.kill()
+  if (!child || child.killed) return;
+  child.kill();
 }
 
 function shutdown(code = 0) {
-  if (shuttingDown) return
-  shuttingDown = true
+  if (shuttingDown) return;
+  shuttingDown = true;
 
-  stopProcess(electronProcess)
-  stopProcess(nuxtProcess)
-  process.exit(code)
+  stopProcess(electronProcess);
+  stopProcess(nuxtProcess);
+  process.exit(code);
 }
 
 async function run() {
@@ -61,14 +61,14 @@ async function run() {
     cwd,
     env: process.env,
     stdio: "inherit",
-  })
+  });
 
   nuxtProcess.on("exit", (code) => {
-    if (shuttingDown) return
-    shutdown(code ?? 1)
-  })
+    if (shuttingDown) return;
+    shutdown(code ?? 1);
+  });
 
-  await waitForUrl(`${devUrl}/login`)
+  await waitForUrl(`${devUrl}/login`);
 
   electronProcess = spawn(electronBin, ["."], {
     cwd,
@@ -77,15 +77,15 @@ async function run() {
       ELECTRON_START_URL: devUrl,
     },
     stdio: "inherit",
-  })
+  });
 
-  electronProcess.on("exit", (code) => shutdown(code ?? 0))
+  electronProcess.on("exit", (code) => shutdown(code ?? 0));
 }
 
-process.on("SIGINT", () => shutdown(0))
-process.on("SIGTERM", () => shutdown(0))
+process.on("SIGINT", () => shutdown(0));
+process.on("SIGTERM", () => shutdown(0));
 
 run().catch((error) => {
-  console.error(error)
-  shutdown(1)
-})
+  console.error(error);
+  shutdown(1);
+});

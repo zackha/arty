@@ -27,6 +27,17 @@ export default defineNuxtConfig({
     colorMode: false,
   },
 
+  fonts: {
+    families: [
+      {
+        name: "Inter",
+        provider: "google",
+        weights: ["100 900"],
+        styles: ["normal", "italic"],
+      },
+    ],
+  },
+
   supabase: {
     redirect: false,
   },

@@ -628,70 +628,51 @@ onScopeDispose(async () => {
       </Transition>
     </main>
 
-    <UModal v-model:open="showNewChat">
+    <UModal v-model:open="showNewChat" :ui="{ content: 'rounded-3xl max-w-xs ring-0', overlay: 'backdrop-blur-sm bg-elevated/10' }">
       <template #content>
-        <div class="space-y-3">
-          <div class="flex items-center justify-between">
-            <div class="text-black/40">{{ newStep }}/2</div>
-          </div>
-
+        <div>
+          <div>{{ newStep }}/2</div>
           <Transition name="step" mode="out-in">
             <div v-if="newStep === 1" key="step-1">
-              <UInput v-model="newChatQuery" placeholder="Kullanıcı ara…" icon="i-akar-icons-search" />
+              <UInput v-model="newChatQuery" placeholder="Kullanıcı ara…" />
+              <div
+                v-for="u in filteredOrgUsers"
+                :key="u.auth_user_id"
+                :class="selectedIds.includes(u.auth_user_id) ? 'bg-black/5' : 'hover:bg-black/5'"
+                @click="toggleUser(u.auth_user_id)">
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center">
+                    <AppAvatar :path="u.avatar_path" :name="fullName(u)" size="sm" class="shrink-0" />
 
-              <div class="max-h-[55vh] overflow-auto rounded-xl border border-black/10">
-                <TransitionGroup name="list" tag="div">
-                  <button
-                    v-for="u in filteredOrgUsers"
-                    :key="u.auth_user_id"
-                    type="button"
-                    class="w-full border-b border-black/10 p-3 text-left transition last:border-0"
-                    :class="selectedIds.includes(u.auth_user_id) ? 'bg-black/5' : 'hover:bg-black/5'"
-                    @click="toggleUser(u.auth_user_id)">
-                    <div class="flex items-center gap-3">
-                      <AppAvatar :path="u.avatar_path" :name="fullName(u)" size="sm" class="shrink-0" />
-
-                      <div class="min-w-0 flex-1">
-                        <div class="truncate font-medium">{{ fullName(u) }}</div>
-                        <div class="truncate text-black/60">{{ u.description }}</div>
-                      </div>
-
-                      <div
-                        class="ml-2 flex size-5 items-center justify-center rounded-full border border-black/20"
-                        :class="selectedIds.includes(u.auth_user_id) ? 'bg-black text-white' : 'bg-transparent text-transparent'">
-                        <UIcon name="i-akar-icons-check" class="size-3" />
-                      </div>
+                    <div>
+                      <div class="truncate">{{ fullName(u) }}</div>
+                      <div class="truncate text-black/60">{{ u.description }}</div>
                     </div>
-                  </button>
-                </TransitionGroup>
+                  </div>
 
-                <Transition name="fade">
-                  <div v-if="filteredOrgUsers.length === 0" class="p-3 text-black/60">Kullanıcı yok</div>
-                </Transition>
+                  <div
+                    class="flex size-5 items-center justify-center rounded-full border border-black/20"
+                    :class="selectedIds.includes(u.auth_user_id) ? 'bg-black text-white' : 'bg-transparent text-transparent'"></div>
+                </div>
               </div>
             </div>
 
-            <div v-else key="step-2" class="space-y-2">
-              <div class="text-black/60">Grup adı</div>
+            <div v-else key="step-2">
+              <div>Grup adı</div>
               <UInput v-model="newTitle" placeholder="Grup adı (opsiyonel)" />
-              <div class="text-black/50">Üyeler: {{ selectedIds.length }}</div>
+              <div>Üyeler: {{ selectedIds.length }}</div>
             </div>
           </Transition>
-        </div>
 
-        <div class="flex w-full items-center justify-between">
           <UButton v-if="newStep === 2" label="Geri" color="neutral" variant="subtle" @click="newStep = 1" />
-
-          <div class="flex items-center gap-2">
-            <UButton
-              v-if="newStep === 1"
-              :label="newType === 'dm' ? 'DM Başlat' : 'Devam'"
-              color="neutral"
-              variant="solid"
-              :disabled="newType === 'dm' ? selectedIds.length !== 1 : selectedIds.length < 2"
-              @click="newType === 'group' ? (newStep = 2) : createDraft()" />
-            <UButton v-else label="Grubu Oluştur" color="neutral" variant="solid" :disabled="selectedIds.length < 2" @click="createDraft" />
-          </div>
+          <UButton
+            v-if="newStep === 1"
+            :label="newType === 'dm' ? 'DM Başlat' : 'Devam'"
+            color="neutral"
+            variant="solid"
+            :disabled="newType === 'dm' ? selectedIds.length !== 1 : selectedIds.length < 2"
+            @click="newType === 'group' ? (newStep = 2) : createDraft()" />
+          <UButton v-else label="Grubu Oluştur" color="neutral" variant="solid" :disabled="selectedIds.length < 2" @click="createDraft" />
         </div>
       </template>
     </UModal>

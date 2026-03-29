@@ -348,7 +348,7 @@ const deleteTicket = () => confirm("Talebi silmek istiyor musun?");
 </script>
 
 <template>
-  <main class="flex-1 overflow-auto bg-black/1">
+  <main class="flex-1 overflow-auto bg-[#fafafa]">
     <Transition name="page" mode="out-in">
       <div v-if="pending" key="loading" class="flex h-full items-center justify-center">
         <AppSpinner class="size-5 text-black/40" />
@@ -407,7 +407,7 @@ const deleteTicket = () => confirm("Talebi silmek istiyor musun?");
                   :path="ticket.created_by_user?.avatar_path"
                   :name="`${ticket.created_by_user?.first_name ?? ''} ${ticket.created_by_user?.last_name ?? ''}`.trim()" />
                 <div class="ticket-description flex-1 overflow-auto">
-                  <header class="ticket-description-header flex items-center justify-between gap-2 px-4 py-2">
+                  <header class="flex items-center justify-between gap-2 px-4 py-2">
                     <p class="space-x-2">
                       <span class="font-semibold">{{ ticket.created_by_user?.first_name }} {{ ticket.created_by_user?.last_name }}</span>
                       <span class="text-black/40">
@@ -428,7 +428,7 @@ const deleteTicket = () => confirm("Talebi silmek istiyor musun?");
                       <UButton icon="i-akar-icons-more-horizontal" size="xs" class="cursor-pointer" variant="ghost" color="neutral" />
                     </UDropdownMenu>
                   </header>
-                  <div class="space-y-2">
+                  <div class="flex w-full shrink-0 flex-col overflow-hidden rounded-t-xl border-t border-black/10 bg-white">
                     <template v-if="isEditingDescription">
                       <UTextarea v-model="editDescription" autoresize class="w-full" variant="none" :ui="{ base: 'p-4' }" />
                       <div class="flex justify-end gap-2 p-3 pt-0">
@@ -453,7 +453,7 @@ const deleteTicket = () => confirm("Talebi silmek istiyor musun?");
                       :name="`${ticket.user_map?.[item.actor_id]?.first_name ?? ''} ${ticket.user_map?.[item.actor_id]?.last_name ?? ''}`.trim()" />
 
                     <div class="ticket-comment flex-1 overflow-auto">
-                      <header class="ticket-comment-header flex items-center justify-between gap-2 px-4 py-2">
+                      <header class="flex items-center justify-between gap-2 px-4 py-2">
                         <p class="space-x-2">
                           <span class="font-semibold">{{ ticket.user_map?.[item.actor_id]?.first_name }} {{ ticket.user_map?.[item.actor_id]?.last_name }}</span>
                           <span class="text-black/40">
@@ -489,7 +489,7 @@ const deleteTicket = () => confirm("Talebi silmek istiyor musun?");
                         </div>
                       </div>
 
-                      <div v-else class="p-4 whitespace-pre-wrap">
+                      <div v-else class="flex w-full shrink-0 flex-col overflow-hidden rounded-t-xl border-t border-black/10 bg-white p-4 whitespace-pre-wrap">
                         {{ item.data.message }}
 
                         <div v-if="ticket.comment_attachments?.[item.data.commentId]?.length" class="mt-3">
@@ -546,7 +546,7 @@ const deleteTicket = () => confirm("Talebi silmek istiyor musun?");
               <div class="mt-2 flex flex-1 flex-col space-y-4">
                 <p class="font-semibold">Yorum yaz</p>
 
-                <div class="ticket-comment overflow-auto rounded-lg border p-3">
+                <div class="ticket-comment overflow-auto rounded-lg bg-white p-3">
                   <UTextarea
                     v-model="comment"
                     placeholder="ek bilgi, güncelleme veya not paylaşın..."
@@ -671,16 +671,10 @@ const deleteTicket = () => confirm("Talebi silmek istiyor musun?");
 
 .ticket-description,
 .ticket-comment {
-  background-color: white;
   border-radius: 12px;
-  border: 1px solid lch(91.9 0 282);
   box-shadow:
-    lch(0 0 0 / 0.02) 0px 3px 6px -2px,
-    lch(0 0 0 / 0.04) 0px 1px 1px;
-}
-.ticket-description-header,
-.ticket-comment-header {
-  border-bottom: 1px solid lch(91.9 0 282);
-  background-color: #f7f7f7;
+    0 0px 0px 1px rgba(0, 0, 0, 0.06),
+    0 1px 1px -0.5px rgba(0, 0, 0, 0.06),
+    0 3px 3px -1.5px rgba(0, 0, 0, 0.06);
 }
 </style>

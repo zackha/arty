@@ -51,7 +51,7 @@ const openItem = (item: any) => {
         :is="item?.url || isImage(item) ? 'button' : 'div'"
         :type="item?.url || isImage(item) ? 'button' : undefined"
         class="inline-flex min-w-0 items-center gap-2 truncate text-left">
-        <img v-if="isImage(item)" :src="urlOf(item)" :alt="item.name || 'Preview'" class="size-4 shrink-0 rounded-full object-cover" />
+        <img v-if="isImage(item)" :src="urlOf(item)" :alt="item.name || 'Preview'" class="size-4 shrink-0 rounded-full bg-black/5 object-cover" loading="lazy" />
         <SfIcon v-else name="text.document" weight="medium" class="ml-0.5 size-3.5 shrink-0" />
         <p class="inline-flex items-center gap-1 truncate">
           <span class="max-w-80 truncate">{{ item.name || "Dosya" }}</span>

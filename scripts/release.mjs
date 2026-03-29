@@ -9,6 +9,7 @@ const distDir = join(rootDir, "dist-electron");
 const envPath = join(rootDir, ".env");
 
 const readVersion = () => JSON.parse(readFileSync(packageJsonPath, "utf8")).version;
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const run = (command, args, options = {}) => {
   const result = spawnSync(command, args, {
@@ -70,6 +71,25 @@ const getAssets = () => {
     .map((name) => join(distDir, name));
 };
 
+const waitForGitHubTag = async (repo, token, tag) => {
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    const response = await fetch(`https://api.github.com/repos/${repo}/git/ref/tags/${tag}`, {
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${token}`,
+        "User-Agent": "skarp-release-script",
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+    });
+
+    if (response.ok) return;
+    await sleep(1000);
+  }
+
+  console.error(`GitHub tag gorunur olmadi: ${tag}`);
+  process.exit(1);
+};
+
 loadDotEnv();
 
 const version = readVersion();
@@ -96,8 +116,10 @@ run("pnpm", ["exec", "electron-builder", "--config", "electron-builder.config.cj
 
 run("git", ["add", "-A"]);
 run("git", ["commit", "-m", `release: ${tag}`]);
-run("git", ["tag", tag]);
-run("git", ["push", "--follow-tags"]);
+run("git", ["tag", "-a", tag, "-m", tag]);
+run("git", ["push", "origin", "HEAD"]);
+run("git", ["push", "origin", tag]);
+await waitForGitHubTag(githubRepo, githubToken, tag);
 
 const changelogArgs = ["dlx", "changelogithub", "--token", githubToken, "--github", githubRepo, "--release-github", githubRepo, "--to", tag, "--name", tag];
 

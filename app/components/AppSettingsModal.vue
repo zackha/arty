@@ -544,12 +544,16 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
           </section>
 
           <section v-else-if="activeSection === 'users'" class="space-y-6">
-            <header class="flex items-center justify-between">
+            <header class="flex items-start justify-between">
               <div class="flex items-center gap-2">
                 <p class="text-base font-medium">Kullanıcılar</p>
                 <div class="rounded-md border border-black/5 bg-black/5 px-1.5 font-medium">{{ data.users.length }}</div>
               </div>
-              <div @click="openUserCreate">+ Kullanıcı ekle</div>
+              <div
+                @click="openUserCreate"
+                class="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-black px-3 py-2 text-xs font-semibold text-white transition hover:bg-black/70">
+                <SfIcon name="plus" weight="medium" class="size-3 text-white/60" /> Kullanıcı ekle
+              </div>
             </header>
 
             <div class="rounded-2xl border border-black/5 bg-black/5">
@@ -578,7 +582,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                       </div>
 
                       <div class="text-muted truncate text-xs">
-                        {{ user.description || "—" }}
+                        {{ user.description }}
                       </div>
                     </div>
                   </div>
@@ -588,58 +592,83 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                     <span v-for="team in userTeams(user.auth_user_id)" :key="team.id" class="rounded-full border border-black/6 bg-black/3 px-2 py-0.5 text-[11px] text-black/55">
                       {{ team.name }}
                     </span>
-
-                    <span v-if="!userTeams(user.auth_user_id).length" class="text-muted text-xs"> — </span>
                   </div>
                 </button>
               </div>
             </div>
           </section>
 
-          <section v-else-if="activeSection === 'teams'" class="space-y-3">
-            <header>
-              <p class="font-semibold">{{ data.teams.length }} takım</p>
+          <section v-else-if="activeSection === 'teams'" class="space-y-6">
+            <header class="flex items-start justify-between">
+              <div class="flex items-center gap-2">
+                <p class="text-base font-medium">Takımlar</p>
+                <div class="rounded-md border border-black/5 bg-black/5 px-1.5 font-medium">
+                  {{ data.teams.length }}
+                </div>
+              </div>
+
+              <div
+                v-if="canManageTeams"
+                @click="openTeamCreate"
+                class="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-black px-3 py-2 text-xs font-semibold text-white transition hover:bg-black/70">
+                <SfIcon name="plus" weight="medium" class="size-3 text-white/60" />
+                Takım oluştur
+              </div>
             </header>
 
-            <div class="flex flex-col rounded-xl bg-black/5 p-2">
-              <button v-if="canManageTeams" type="button" class="flex cursor-pointer items-center gap-2 rounded-lg p-3 hover:bg-black/5" @click="openTeamCreate">
-                <div class="flex size-7 items-center justify-center rounded-full bg-[#e1e1e1] text-2xl text-[#a3a3a3]" aria-hidden="true"><span>+</span></div>
-                <div>Takım oluştur</div>
-              </button>
+            <div v-if="!data.teams.length" class="flex h-115 flex-col items-center justify-center gap-2 text-black/45">
+              <SfIcon name="peoplegroup" weight="medium" class="size-10" /><span class="font-semibold">Henüz takım yok</span>
+            </div>
 
-              <button
-                v-for="team in data.teams"
-                :key="team.id"
-                type="button"
-                class="flex w-full cursor-pointer justify-between rounded-lg p-3 text-left hover:bg-black/5"
-                @click="openTeamEdit(team)">
-                <div class="space-y-1">
-                  <p>{{ team.name }}</p>
-                  <p class="text-black/60">{{ team.members.length }} üye</p>
+            <div v-else class="rounded-2xl border border-black/5 bg-black/5">
+              <div class="grid grid-cols-[1.2fr_2fr_1.2fr] px-6 pt-2 font-medium text-black/50">
+                <div>Takım</div>
+                <div>Üyeler</div>
+                <div class="text-right">Sorumlular</div>
+              </div>
 
-                  <div v-if="team.supervisors.length" class="flex flex-wrap gap-1.5">
-                    <span
-                      v-for="supervisor in team.supervisors"
-                      :key="supervisor.auth_user_id"
-                      class="bg-desert-storm-50 inline-flex items-center rounded-full px-2 py-0.5 text-black/55 ring-1 ring-black/8">
-                      Sorumlu: {{ supervisor.first_name }} {{ supervisor.last_name }}
+              <div class="m-2 overflow-hidden rounded-xl bg-white shadow">
+                <button
+                  v-for="team in data.teams"
+                  :key="team.id"
+                  type="button"
+                  class="grid w-full cursor-pointer grid-cols-[1.2fr_2fr_1.2fr] items-start px-4 py-3.5 text-left transition hover:bg-black/3"
+                  :class="{ 'border-t border-black/5': data.teams.indexOf(team) !== 0 }"
+                  @click="openTeamEdit(team)">
+                  <!-- TEAM -->
+                  <div class="min-w-0 pr-4">
+                    <span class="truncate font-medium">
+                      {{ team.name }}
                     </span>
+
+                    <div class="text-muted truncate text-xs">{{ team.members.length }} üye</div>
                   </div>
 
-                  <div v-if="team.members.length" class="flex flex-wrap gap-1.5">
+                  <!-- MEMBERS -->
+                  <div class="flex min-w-0 flex-wrap gap-1.5">
                     <span
                       v-for="member in team.members"
-                      :key="member.auth_user_id"
-                      class="inline-flex items-center rounded-full bg-white px-2 py-0.5 text-black/55 ring-1 ring-black/8">
+                      :key="`member-${member.auth_user_id}`"
+                      class="rounded-full border border-black/6 bg-black/3 px-2 py-0.5 text-[11px] text-black/55">
                       {{ member.first_name }} {{ member.last_name }}
                     </span>
+
+                    <span v-if="!team.members.length" class="text-muted text-xs"> — </span>
                   </div>
-                </div>
 
-                <UIcon name="i-akar-icons-chevron-right" class="mt-1 size-3 shrink-0 text-black/35" />
-              </button>
+                  <!-- SUPERVISORS (RIGHT) -->
+                  <div class="flex min-w-0 flex-wrap justify-end gap-1.5 text-right">
+                    <span
+                      v-for="supervisor in team.supervisors"
+                      :key="`supervisor-${supervisor.auth_user_id}`"
+                      class="rounded-full border border-black/6 bg-black/6 px-2 py-0.5 text-[11px] font-medium text-black/60">
+                      {{ supervisor.first_name }} {{ supervisor.last_name }}
+                    </span>
 
-              <p v-if="!data.teams.length" class="rounded-xl border border-dashed border-black/10 px-3 py-4 text-black/45">Henüz takım yok.</p>
+                    <span v-if="!team.supervisors.length" class="text-muted text-xs"> — </span>
+                  </div>
+                </button>
+              </div>
             </div>
           </section>
 

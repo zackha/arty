@@ -26,3 +26,5 @@ heart
 bubble.left.and.text.bubble.right.fill
 paperplane.fill
 checkmark
+person
+questionmark.circle

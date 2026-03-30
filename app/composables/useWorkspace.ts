@@ -144,9 +144,7 @@ export const useWorkspace = () => {
     const user = users.value.find((u) => u.auth_user_id === body.userId);
     if (user) {
       teams.value = teams.value.map((team) =>
-        team.id !== teamId || team.members.some((member) => member.auth_user_id === body.userId)
-          ? team
-          : { ...team, members: [...team.members, user] },
+        team.id !== teamId || team.members.some((member) => member.auth_user_id === body.userId) ? team : { ...team, members: [...team.members, user] },
       );
     }
 
@@ -164,9 +162,7 @@ export const useWorkspace = () => {
     const user = users.value.find((u) => u.auth_user_id === body.userId);
     if (user) {
       teams.value = teams.value.map((team) =>
-        team.id !== teamId || team.supervisors.some((supervisor) => supervisor.auth_user_id === body.userId)
-          ? team
-          : { ...team, supervisors: [...team.supervisors, user] },
+        team.id !== teamId || team.supervisors.some((supervisor) => supervisor.auth_user_id === body.userId) ? team : { ...team, supervisors: [...team.supervisors, user] },
       );
     }
 
@@ -193,9 +189,7 @@ export const useWorkspace = () => {
 
   const removeTeamSupervisor = async (teamId: string, userId: string) => {
     const prev = [...teams.value];
-    teams.value = teams.value.map((team) =>
-      team.id !== teamId ? team : { ...team, supervisors: team.supervisors.filter((supervisor) => supervisor.auth_user_id !== userId) },
-    );
+    teams.value = teams.value.map((team) => (team.id !== teamId ? team : { ...team, supervisors: team.supervisors.filter((supervisor) => supervisor.auth_user_id !== userId) }));
 
     try {
       await teamApiFetch(`/api/org/teams/${teamId}/assignments/supervisor/${userId}`, { method: "DELETE" });

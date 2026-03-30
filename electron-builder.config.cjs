@@ -1,4 +1,4 @@
-const isMacSigningEnabled = process.env.SKARP_ENABLE_MAC_SIGNING === "1"
+const isMacSigningEnabled = process.env.SKARP_ENABLE_MAC_SIGNING === "1";
 
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
@@ -47,4 +47,4 @@ module.exports = {
     oneClick: false,
     allowToChangeInstallationDirectory: true,
   },
-}
+};

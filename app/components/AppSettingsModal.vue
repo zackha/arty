@@ -255,12 +255,12 @@ const saveTeam = () => {
   teamSaving.value = true;
 
   (!teamId.value
-      ? createTeam({
-          name,
-          supervisorIds: teamState.users.filter((item) => item.role === "supervisor").map((item) => item.userId),
-          memberIds: teamState.users.filter((item) => item.role === "member").map((item) => item.userId),
-        })
-      : updateTeam(teamId.value, { name })
+    ? createTeam({
+        name,
+        supervisorIds: teamState.users.filter((item) => item.role === "supervisor").map((item) => item.userId),
+        memberIds: teamState.users.filter((item) => item.role === "member").map((item) => item.userId),
+      })
+    : updateTeam(teamId.value, { name })
   )
     .then(() => {
       if (!teamId.value) closeTeamModal();
@@ -279,7 +279,9 @@ const queueTeamSave = () => {
 
 const confirmDeleteTeam = () => {
   if (!teamId.value || !confirm("Takımı silmek istiyor musun?")) return;
-  deleteTeam(teamId.value).then(() => closeTeamModal()).catch(showError);
+  deleteTeam(teamId.value)
+    .then(() => closeTeamModal())
+    .catch(showError);
 };
 
 const addTeamUser = () => {
@@ -314,10 +316,9 @@ const setTeamUserRole = (userId: string, role: TeamRole) => {
   teamState.users = teamState.users.map((item) => (item.userId === userId ? { ...item, role } : item));
   if (!teamId.value) return;
 
-  (
-    role === "supervisor"
-      ? addTeamSupervisor(teamId.value, { userId }).then(() => removeTeamMember(teamId.value, userId))
-      : addTeamMember(teamId.value, { userId }).then(() => removeTeamSupervisor(teamId.value, userId))
+  (role === "supervisor"
+    ? addTeamSupervisor(teamId.value, { userId }).then(() => removeTeamMember(teamId.value, userId))
+    : addTeamMember(teamId.value, { userId }).then(() => removeTeamSupervisor(teamId.value, userId))
   ).catch((error) => {
     teamState.users = prev;
     showError(error);
@@ -722,10 +723,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
           </div>
 
           <div v-if="teamId">
-            <button
-              type="button"
-              class="cursor-pointer rounded-full bg-red-700 px-3 py-1 font-medium text-white transition hover:opacity-80"
-              @click="confirmDeleteTeam">
+            <button type="button" class="cursor-pointer rounded-full bg-red-700 px-3 py-1 font-medium text-white transition hover:opacity-80" @click="confirmDeleteTeam">
               Takımı sil
             </button>
           </div>

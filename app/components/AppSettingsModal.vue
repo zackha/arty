@@ -429,7 +429,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
   <UModal
     :open="modelValue"
     @update:open="emit('update:modelValue', $event)"
-    :ui="{ content: 'rounded-3xl  overflow-hidden max-h-[85vh] max-md:min-h-[60vh] md:h-150 md:max-w-170', overlay: 'backdrop-blur-sm bg-elevated/10' }">
+    :ui="{ content: 'rounded-3xl  overflow-hidden max-h-[85vh] ring-0 max-md:min-h-[60vh] md:h-150 md:max-w-170', overlay: 'backdrop-blur-sm bg-elevated/10' }">
     <template #content>
       <div v-if="data" class="flex h-168 overflow-y-auto">
         <aside class="bg-desert-storm-50 flex h-full flex-col border-r border-black/5 p-3">
@@ -466,7 +466,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
         </aside>
 
         <main class="flex-1 overflow-y-auto p-6">
-          <section v-if="activeSection === 'organization'" class="space-y-4">
+          <section v-if="activeSection === 'organization'" class="space-y-6">
             <header class="flex items-center justify-between">
               <p class="text-base font-medium">Hesap Bilgileri</p>
               <AppSpinner v-if="orgSaving" class="size-4 text-black/40" />
@@ -543,43 +543,56 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
             </div>
           </section>
 
-          <section v-else-if="activeSection === 'users'" class="space-y-3">
-            <header>
-              <p class="font-semibold">{{ data.users.length }} kullanıcı</p>
+          <section v-else-if="activeSection === 'users'" class="space-y-6">
+            <header class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <p class="text-base font-medium">Kullanıcılar</p>
+                <div class="rounded-md border border-black/5 bg-black/5 px-1.5 font-medium">{{ data.users.length }}</div>
+              </div>
+              <div @click="openUserCreate">+ Kullanıcı ekle</div>
             </header>
 
-            <div class="flex flex-col rounded-xl bg-black/5 p-2">
-              <button @click="openUserCreate" class="flex cursor-pointer items-center gap-2 rounded-lg p-3 hover:bg-black/5">
-                <div class="flex size-7 items-center justify-center rounded-full bg-[#e1e1e1] text-2xl text-[#a3a3a3]" aria-hidden="true"><span>+</span></div>
-                <div>Kullanıcı ekle</div>
-              </button>
+            <div class="rounded-2xl border border-black/5 bg-black/5">
+              <div class="grid grid-cols-[2.2fr_1.4fr] px-6 pt-2 font-medium text-black/50">
+                <div>Kullanıcı</div>
+                <div>Takım</div>
+              </div>
 
-              <button
-                v-for="user in data.users"
-                :key="user.auth_user_id"
-                type="button"
-                class="flex w-full cursor-pointer justify-between rounded-lg p-3 text-left hover:bg-black/5"
-                @click="openUserEdit(user.auth_user_id)">
-                <div class="flex gap-2">
-                  <AppAvatar :path="user.avatar_path" :name="[user.first_name, user.last_name].filter(Boolean).join(' ')" size="sm" />
+              <div class="m-2 divide-y divide-black/5 overflow-hidden rounded-xl bg-white shadow">
+                <button
+                  v-for="user in data.users"
+                  :key="user.auth_user_id"
+                  type="button"
+                  class="grid w-full cursor-pointer grid-cols-[2.2fr_1.4fr] items-center px-4 py-3.5 text-left transition hover:bg-black/3"
+                  @click="openUserEdit(user.auth_user_id)">
+                  <!-- USER -->
+                  <div class="flex min-w-0 items-center gap-3">
+                    <AppAvatar :path="user.avatar_path" :name="[user.first_name, user.last_name].filter(Boolean).join(' ')" size="sm" />
 
-                  <div class="flex flex-col gap-1">
-                    <span>{{ user.first_name }} {{ user.last_name }}</span>
-                    <span class="text-black/60">{{ user.description }}</span>
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2">
+                        <span class="truncate font-medium"> {{ user.first_name }} {{ user.last_name }} </span>
 
-                    <div v-if="userTeams(user.auth_user_id).length" class="flex flex-wrap gap-1.5">
-                      <span
-                        v-for="team in userTeams(user.auth_user_id)"
-                        :key="team.id"
-                        class="inline-flex items-center rounded-full bg-white px-2 py-0.5 text-black/55 ring-1 ring-black/8">
-                        {{ team.name }}
-                      </span>
+                        <!-- ADMIN BADGE -->
+                        <span v-if="user.role === 'manager'" class="rounded-full bg-black/10 px-1 text-[9px] text-black/60"> Admin </span>
+                      </div>
+
+                      <div class="text-muted truncate text-xs">
+                        {{ user.description || "—" }}
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <span v-if="user.role === 'manager'" class="text-black/60">admin</span>
-              </button>
+                  <!-- TEAMS -->
+                  <div class="flex min-w-0 flex-wrap gap-1.5">
+                    <span v-for="team in userTeams(user.auth_user_id)" :key="team.id" class="rounded-full border border-black/6 bg-black/3 px-2 py-0.5 text-[11px] text-black/55">
+                      {{ team.name }}
+                    </span>
+
+                    <span v-if="!userTeams(user.auth_user_id).length" class="text-muted text-xs"> — </span>
+                  </div>
+                </button>
+              </div>
             </div>
           </section>
 
@@ -698,7 +711,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
             </div>
 
             <div class="flex items-center gap-2">
-              <select v-model="createSupervisorId" class="min-w-0 flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none">
+              <select v-model="createSupervisorId" class="flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none">
                 <option value="">Sorumlu seç</option>
                 <option v-for="user in availableSupervisorsForCreate" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
               </select>
@@ -726,7 +739,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
             </div>
 
             <div class="flex items-center gap-2">
-              <select v-model="createMemberId" class="min-w-0 flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none">
+              <select v-model="createMemberId" class="flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none">
                 <option value="">Üye seç</option>
                 <option v-for="user in availableMembersForCreate" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
               </select>
@@ -760,7 +773,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                 </div>
               </div>
               <div v-if="canManageTeams && availableSupervisorsForTeam(currentTeam.id).length" class="flex items-center gap-2">
-                <select v-model="supervisorSelections[currentTeam.id]" class="min-w-0 flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none">
+                <select v-model="supervisorSelections[currentTeam.id]" class="flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none">
                   <option value="">Sorumlu seç</option>
                   <option v-for="user in availableSupervisorsForTeam(currentTeam.id)" :key="user.auth_user_id" :value="user.auth_user_id">
                     {{ user.first_name }} {{ user.last_name }}
@@ -798,7 +811,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
               <p v-else class="text-black/45">Henüz üye yok.</p>
 
               <div v-if="canManageTeams && availableUsersForTeam(currentTeam.id).length" class="flex items-center gap-2">
-                <select v-model="teamSelections[currentTeam.id]" class="min-w-0 flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none">
+                <select v-model="teamSelections[currentTeam.id]" class="flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none">
                   <option value="">Kullanıcı seç</option>
                   <option v-for="user in availableUsersForTeam(currentTeam.id)" :key="user.auth_user_id" :value="user.auth_user_id">
                     {{ user.first_name }} {{ user.last_name }}

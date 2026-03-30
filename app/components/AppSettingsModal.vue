@@ -35,7 +35,6 @@ const profileOpen = ref(false);
 const profileMode = ref<"create" | "edit">("edit");
 const profileUserId = ref<string | null>(null);
 const teamOpen = ref(false);
-const teamMode = ref<"create" | "edit">("create");
 const teamId = ref("");
 const deleteOrgConfirmOpen = ref(false);
 const releaseNotesOpen = ref(false);
@@ -46,8 +45,8 @@ type TeamDraftUser = { userId: string; role: TeamRole };
 
 const teamSaving = ref(false);
 let teamNameDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+const teamInitialName = ref("");
 const teamState = reactive({
-  id: "",
   name: "",
   selectedUserId: "",
   users: [] as TeamDraftUser[],
@@ -114,18 +113,9 @@ const openUserEdit = (id: string) => {
   profileUserId.value = id;
   profileOpen.value = true;
 };
-const currentTeam = computed(() => teams.value.find((team) => team.id === teamId.value) ?? null);
-const resetTeamState = () => {
-  teamId.value = "";
-  teamState.id = "";
-  teamState.name = "";
-  teamState.selectedUserId = "";
-  teamState.users = [];
-};
 const openTeam = (team?: WorkspaceTeam) => {
-  teamMode.value = team ? "edit" : "create";
   teamId.value = team?.id ?? "";
-  teamState.id = team?.id ?? "";
+  teamInitialName.value = team?.name ?? "";
   teamState.name = team?.name ?? "";
   teamState.selectedUserId = "";
   teamState.users = team
@@ -136,12 +126,13 @@ const openTeam = (team?: WorkspaceTeam) => {
     : [];
   teamOpen.value = true;
 };
-const openTeamCreate = () => openTeam();
-const openTeamEdit = (team: WorkspaceTeam) => openTeam(team);
 const closeTeamModal = () => {
   teamOpen.value = false;
-  teamMode.value = "create";
-  resetTeamState();
+  teamId.value = "";
+  teamInitialName.value = "";
+  teamState.name = "";
+  teamState.selectedUserId = "";
+  teamState.users = [];
 };
 
 const orgLogoUrl = computed(() => orgPreviewUrl.value || (!orgRemoveLogo.value && orgForm.logoPath ? getPublicUrl("org-logos", orgForm.logoPath) : ""));
@@ -263,16 +254,16 @@ const saveTeam = () => {
 
   teamSaving.value = true;
 
-  (teamMode.value === "create"
-    ? createTeam({
-        name,
-        supervisorIds: teamState.users.filter((item) => item.role === "supervisor").map((item) => item.userId),
-        memberIds: teamState.users.filter((item) => item.role === "member").map((item) => item.userId),
-      })
-    : updateTeam(teamState.id, { name })
+  (!teamId.value
+      ? createTeam({
+          name,
+          supervisorIds: teamState.users.filter((item) => item.role === "supervisor").map((item) => item.userId),
+          memberIds: teamState.users.filter((item) => item.role === "member").map((item) => item.userId),
+        })
+      : updateTeam(teamId.value, { name })
   )
     .then(() => {
-      if (teamMode.value === "create") closeTeamModal();
+      if (!teamId.value) closeTeamModal();
     })
     .catch(showError)
     .finally(() => {
@@ -281,33 +272,24 @@ const saveTeam = () => {
 };
 
 const queueTeamSave = () => {
-  if (teamMode.value !== "edit" || !currentTeam.value) return;
+  if (!teamId.value) return;
   if (teamNameDebounceTimer) clearTimeout(teamNameDebounceTimer);
-  teamNameDebounceTimer = setTimeout(() => currentTeam.value && teamState.name.trim() && teamState.name.trim() !== currentTeam.value.name && saveTeam(), 450);
+  teamNameDebounceTimer = setTimeout(() => teamState.name.trim() && teamState.name.trim() !== teamInitialName.value && saveTeam(), 450);
 };
 
-const requestDeleteCurrentTeam = (teamId: string) => {
-  if (confirm("Takımı silmek istiyor musun?")) void deleteCurrentTeam(teamId);
+const confirmDeleteTeam = () => {
+  if (!teamId.value || !confirm("Takımı silmek istiyor musun?")) return;
+  deleteTeam(teamId.value).then(() => closeTeamModal()).catch(showError);
 };
-
-const deleteCurrentTeam = (teamIdValue: string) => {
-  deleteTeam(teamIdValue)
-    .then(() => {
-      if (teamIdValue === teamId.value) closeTeamModal();
-    })
-    .catch(showError);
-};
-
-const teamUserKey = (userId: string) => `${teamId.value}:${userId}`;
 
 const addTeamUser = () => {
   if (!teamState.selectedUserId) return;
   const userId = teamState.selectedUserId;
   teamState.users.push({ userId, role: "member" });
   teamState.selectedUserId = "";
-  if (teamMode.value === "create") return;
+  if (!teamId.value) return;
 
-  addTeamMember(teamState.id, { userId }).catch((error) => {
+  addTeamMember(teamId.value, { userId }).catch((error) => {
     teamState.users = teamState.users.filter((item) => item.userId !== userId);
     showError(error);
   });
@@ -316,23 +298,12 @@ const addTeamUser = () => {
 const removeTeamUser = (userId: string, role: TeamRole) => {
   const prev = [...teamState.users];
   teamState.users = teamState.users.filter((item) => item.userId !== userId);
-  if (teamMode.value === "create") return;
+  if (!teamId.value) return;
 
-  (role === "supervisor" ? removeTeamSupervisor(teamState.id, userId) : removeTeamMember(teamState.id, userId)).catch((error) => {
+  (role === "supervisor" ? removeTeamSupervisor(teamId.value, userId) : removeTeamMember(teamId.value, userId)).catch((error) => {
     teamState.users = prev;
     showError(error);
   });
-};
-
-const syncTeamRole = async (userId: string, from: TeamRole, to: TeamRole) => {
-  if (from === to) return;
-  if (to === "supervisor") {
-    await addTeamSupervisor(teamState.id, { userId });
-    await removeTeamMember(teamState.id, userId);
-    return;
-  }
-  await addTeamMember(teamState.id, { userId });
-  await removeTeamSupervisor(teamState.id, userId);
 };
 
 const setTeamUserRole = (userId: string, role: TeamRole) => {
@@ -341,9 +312,13 @@ const setTeamUserRole = (userId: string, role: TeamRole) => {
 
   const prev = [...teamState.users];
   teamState.users = teamState.users.map((item) => (item.userId === userId ? { ...item, role } : item));
-  if (teamMode.value === "create") return;
+  if (!teamId.value) return;
 
-  syncTeamRole(userId, currentRole, role).catch((error) => {
+  (
+    role === "supervisor"
+      ? addTeamSupervisor(teamId.value, { userId }).then(() => removeTeamMember(teamId.value, userId))
+      : addTeamMember(teamId.value, { userId }).then(() => removeTeamSupervisor(teamId.value, userId))
+  ).catch((error) => {
     teamState.users = prev;
     showError(error);
   });
@@ -594,7 +569,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
               </div>
 
               <div
-                @click="openTeamCreate"
+                @click="openTeam()"
                 class="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-black px-3 py-2 text-xs font-semibold text-white transition hover:bg-black/70">
                 <SfIcon name="plus" weight="medium" class="size-3 text-white/60" />
                 Takım oluştur
@@ -619,7 +594,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                   type="button"
                   class="grid w-full cursor-pointer grid-cols-[1.2fr_2fr_1.2fr] items-start px-4 py-3.5 text-left transition hover:bg-black/3"
                   :class="{ 'border-t border-black/5': data.teams.indexOf(team) !== 0 }"
-                  @click="openTeamEdit(team)">
+                  @click="openTeam(team)">
                   <!-- TEAM -->
                   <div class="min-w-0 pr-4">
                     <span class="truncate font-medium">
@@ -693,7 +668,7 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
       <section class="max-h-[75vh] space-y-3 overflow-y-auto p-6">
         <header class="flex items-center justify-between">
           <div>
-            <p class="font-semibold">{{ teamMode === "create" ? "Takım oluştur" : "Takımı düzenle" }}</p>
+            <p class="font-semibold">{{ teamId ? "Takımı düzenle" : "Takım oluştur" }}</p>
           </div>
           <button
             type="button"
@@ -716,7 +691,6 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
               v-if="availableTeamUsers.length"
               v-model="teamState.selectedUserId"
               class="w-full rounded-lg border border-black/10 bg-white px-3 py-2 outline-none"
-              :disabled="!availableTeamUsers.length"
               @change="addTeamUser">
               <option value="">Kullanıcı seç</option>
               <option v-for="user in availableTeamUsers" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
@@ -741,17 +715,17 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
             <p v-else class="rounded-2xl border border-dashed border-black/10 px-3 py-6 text-center text-black/45">Henüz kullanıcı yok.</p>
           </div>
 
-          <div v-if="teamMode === 'create'" class="flex justify-end">
+          <div v-if="!teamId" class="flex justify-end">
             <button type="button" class="rounded-lg bg-black px-3 py-2 text-white disabled:opacity-50" :disabled="teamSaving || !teamState.name.trim()" @click="saveTeam">
               {{ teamSaving ? "Kaydediliyor" : "Oluştur" }}
             </button>
           </div>
 
-          <div v-if="teamMode === 'edit'">
+          <div v-if="teamId">
             <button
               type="button"
               class="cursor-pointer rounded-full bg-red-700 px-3 py-1 font-medium text-white transition hover:opacity-80"
-              @click="requestDeleteCurrentTeam(teamId)">
+              @click="confirmDeleteTeam">
               Takımı sil
             </button>
           </div>

@@ -17,7 +17,7 @@
     "generate:sf": "sf-symbols-svg --output ./public/icons/sf --icons-list ./scripts/sf-symbols.txt --fonts-dir \"${SF_SYMBOLS_FONTS_DIR:-/Library/Fonts}\"",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
-    "release": "pnpm exec prettier . --write && pnpm dlx bumpp --git-check --no-push --no-commit --no-tag -x \"node scripts/release-local.mjs\""
+    "release": "pnpm exec prettier . --write && pnpm dlx bumpp --git-check --no-push --no-commit --no-tag -x \"node scripts/release.mjs\""
   },
   "dependencies": {
     "@nuxt/ui": "^4.6.0",

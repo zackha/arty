@@ -685,7 +685,10 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                 <span class="text-black/40">{{ item.description }}</span>
               </a>
 
-              <button type="button" class="bg-desert-storm-50 flex flex-col gap-1 rounded-md border border-black/5 p-3 text-left hover:bg-black/5" @click="openReleaseNotes">
+              <button
+                type="button"
+                class="bg-desert-storm-50 flex cursor-pointer flex-col gap-1 rounded-md border border-black/5 p-3 text-left hover:bg-black/5"
+                @click="openReleaseNotes">
                 <span class="font-semibold text-black/60">Sürüm notları</span>
                 <span class="text-black/40">Skarp'ın en son güncellemelerinin sürüm notları</span>
               </button>
@@ -739,16 +742,13 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
               </div>
             </div>
 
-            <div class="flex items-center gap-2">
-              <select v-model="createSupervisorId" class="flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none">
-                <option value="">Sorumlu seç</option>
-                <option v-for="user in availableSupervisorsForCreate" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
-              </select>
-
-              <button type="button" class="rounded-lg border border-black/10 px-3 py-2 disabled:opacity-50" :disabled="!createSupervisorId" @click="addCreateSupervisor">
-                Ekle
-              </button>
-            </div>
+            <select
+              v-model="createSupervisorId"
+              class="flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none"
+              @change="createSupervisorId && addCreateSupervisor()">
+              <option value="">Sorumlu seç</option>
+              <option v-for="user in availableSupervisorsForCreate" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
+            </select>
           </div>
 
           <div v-if="teamMode === 'create'" class="space-y-3 rounded-lg border border-black/10 p-3">
@@ -767,14 +767,10 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
               </div>
             </div>
 
-            <div class="flex items-center gap-2">
-              <select v-model="createMemberId" class="flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none">
-                <option value="">Üye seç</option>
-                <option v-for="user in availableMembersForCreate" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
-              </select>
-
-              <button type="button" class="rounded-lg border border-black/10 px-3 py-2 disabled:opacity-50" :disabled="!createMemberId" @click="addCreateMember">Ekle</button>
-            </div>
+            <select v-model="createMemberId" class="flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none" @change="createMemberId && addCreateMember()">
+              <option value="">Üye seç</option>
+              <option v-for="user in availableMembersForCreate" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
+            </select>
           </div>
 
           <div class="flex justify-end">
@@ -802,20 +798,15 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                 </div>
               </div>
               <div v-if="canManageTeams && availableSupervisorsForTeam(currentTeam.id).length" class="flex items-center gap-2">
-                <select v-model="supervisorSelections[currentTeam.id]" class="flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none">
+                <select
+                  v-model="supervisorSelections[currentTeam.id]"
+                  class="flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none"
+                  @change="supervisorSelections[currentTeam.id] && submitTeamSupervisor(currentTeam.id)">
                   <option value="">Sorumlu seç</option>
                   <option v-for="user in availableSupervisorsForTeam(currentTeam.id)" :key="user.auth_user_id" :value="user.auth_user_id">
                     {{ user.first_name }} {{ user.last_name }}
                   </option>
                 </select>
-
-                <button
-                  type="button"
-                  class="rounded-lg border border-black/10 px-3 py-2 disabled:opacity-50"
-                  :disabled="!supervisorSelections[currentTeam.id] || supervisorSavingKey === `${currentTeam.id}:${supervisorSelections[currentTeam.id]}`"
-                  @click="submitTeamSupervisor(currentTeam.id)">
-                  Ekle
-                </button>
               </div>
 
               <div class="border-t border-black/10 pt-4"></div>
@@ -840,20 +831,15 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
               <p v-else class="text-black/45">Henüz üye yok.</p>
 
               <div v-if="canManageTeams && availableUsersForTeam(currentTeam.id).length" class="flex items-center gap-2">
-                <select v-model="teamSelections[currentTeam.id]" class="flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none">
+                <select
+                  v-model="teamSelections[currentTeam.id]"
+                  class="flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none"
+                  @change="teamSelections[currentTeam.id] && submitTeamMember(currentTeam.id)">
                   <option value="">Kullanıcı seç</option>
                   <option v-for="user in availableUsersForTeam(currentTeam.id)" :key="user.auth_user_id" :value="user.auth_user_id">
                     {{ user.first_name }} {{ user.last_name }}
                   </option>
                 </select>
-
-                <button
-                  type="button"
-                  class="rounded-lg border border-black/10 px-3 py-2 disabled:opacity-50"
-                  :disabled="!teamSelections[currentTeam.id] || memberSavingKey === `${currentTeam.id}:${teamSelections[currentTeam.id]}`"
-                  @click="submitTeamMember(currentTeam.id)">
-                  Üye ekle
-                </button>
               </div>
 
               <div v-if="canManageTeams" class="flex justify-end border-t border-black/10 pt-4">

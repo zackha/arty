@@ -31,8 +31,6 @@ const {
   removeTeamSupervisor,
 } = useWorkspace();
 const data = computed(() => (organization.value ? { organization: organization.value, users: users.value, teams: teams.value } : null));
-const canManageTeams = computed(() => me.value?.role === "manager");
-
 const profileOpen = ref(false);
 const profileMode = ref<"create" | "edit">("edit");
 const profileUserId = ref<string | null>(null);
@@ -47,8 +45,6 @@ type TeamRole = "member" | "supervisor";
 type TeamDraftUser = { userId: string; role: TeamRole };
 
 const teamSaving = ref(false);
-const teamDeletingId = ref("");
-const teamUserSavingKey = ref("");
 let teamNameDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 const teamState = reactive({
   id: "",
@@ -253,9 +249,7 @@ onBeforeUnmount(() => {
 
 const teamUsers = computed(() => {
   const roles = new Map(teamState.users.map((item) => [item.userId, item.role]));
-  return users.value
-    .filter((user) => roles.has(user.auth_user_id))
-    .map((user) => ({ ...user, teamRole: roles.get(user.auth_user_id)! }));
+  return users.value.filter((user) => roles.has(user.auth_user_id)).map((user) => ({ ...user, teamRole: roles.get(user.auth_user_id)! }));
 });
 
 const availableTeamUsers = computed(() => {
@@ -269,14 +263,13 @@ const saveTeam = () => {
 
   teamSaving.value = true;
 
-  (
-    teamMode.value === "create"
-      ? createTeam({
-          name,
-          supervisorIds: teamState.users.filter((item) => item.role === "supervisor").map((item) => item.userId),
-          memberIds: teamState.users.filter((item) => item.role === "member").map((item) => item.userId),
-        })
-      : updateTeam(teamState.id, { name })
+  (teamMode.value === "create"
+    ? createTeam({
+        name,
+        supervisorIds: teamState.users.filter((item) => item.role === "supervisor").map((item) => item.userId),
+        memberIds: teamState.users.filter((item) => item.role === "member").map((item) => item.userId),
+      })
+    : updateTeam(teamState.id, { name })
   )
     .then(() => {
       if (teamMode.value === "create") closeTeamModal();
@@ -298,16 +291,11 @@ const requestDeleteCurrentTeam = (teamId: string) => {
 };
 
 const deleteCurrentTeam = (teamIdValue: string) => {
-  teamDeletingId.value = teamIdValue;
-
   deleteTeam(teamIdValue)
     .then(() => {
       if (teamIdValue === teamId.value) closeTeamModal();
     })
-    .catch(showError)
-    .finally(() => {
-      teamDeletingId.value = "";
-    });
+    .catch(showError);
 };
 
 const teamUserKey = (userId: string) => `${teamId.value}:${userId}`;
@@ -319,15 +307,10 @@ const addTeamUser = () => {
   teamState.selectedUserId = "";
   if (teamMode.value === "create") return;
 
-  teamUserSavingKey.value = teamUserKey(userId);
-  addTeamMember(teamState.id, { userId })
-    .catch((error) => {
-      teamState.users = teamState.users.filter((item) => item.userId !== userId);
-      showError(error);
-    })
-    .finally(() => {
-      teamUserSavingKey.value = "";
-    });
+  addTeamMember(teamState.id, { userId }).catch((error) => {
+    teamState.users = teamState.users.filter((item) => item.userId !== userId);
+    showError(error);
+  });
 };
 
 const removeTeamUser = (userId: string, role: TeamRole) => {
@@ -335,15 +318,10 @@ const removeTeamUser = (userId: string, role: TeamRole) => {
   teamState.users = teamState.users.filter((item) => item.userId !== userId);
   if (teamMode.value === "create") return;
 
-  teamUserSavingKey.value = teamUserKey(userId);
-  (role === "supervisor" ? removeTeamSupervisor(teamState.id, userId) : removeTeamMember(teamState.id, userId))
-    .catch((error) => {
-      teamState.users = prev;
-      showError(error);
-    })
-    .finally(() => {
-      teamUserSavingKey.value = "";
-    });
+  (role === "supervisor" ? removeTeamSupervisor(teamState.id, userId) : removeTeamMember(teamState.id, userId)).catch((error) => {
+    teamState.users = prev;
+    showError(error);
+  });
 };
 
 const syncTeamRole = async (userId: string, from: TeamRole, to: TeamRole) => {
@@ -365,35 +343,30 @@ const setTeamUserRole = (userId: string, role: TeamRole) => {
   teamState.users = teamState.users.map((item) => (item.userId === userId ? { ...item, role } : item));
   if (teamMode.value === "create") return;
 
-  teamUserSavingKey.value = teamUserKey(userId);
-  syncTeamRole(userId, currentRole, role)
-    .catch((error) => {
-      teamState.users = prev;
-      showError(error);
-    })
-    .finally(() => {
-      teamUserSavingKey.value = "";
-    });
+  syncTeamRole(userId, currentRole, role).catch((error) => {
+    teamState.users = prev;
+    showError(error);
+  });
 };
 
 const teamUserMenuItems = (userId: string, role: TeamRole) => [
   [
     {
-      label: "Uye",
+      label: "Üye",
       icon: role === "member" ? "i-akar-icons-check" : undefined,
-      disabled: role === "member" || teamUserSavingKey.value === teamUserKey(userId),
       onSelect: () => setTeamUserRole(userId, "member"),
     },
     {
       label: "Sorumlu",
       icon: role === "supervisor" ? "i-akar-icons-check" : undefined,
-      disabled: role === "supervisor" || teamUserSavingKey.value === teamUserKey(userId),
       onSelect: () => setTeamUserRole(userId, "supervisor"),
     },
+  ],
+  [
     {
       label: "Sil",
       color: "error" as const,
-      disabled: teamUserSavingKey.value === teamUserKey(userId),
+      icon: "i-akar-icons-trash-can" as const,
       onSelect: () => removeTeamUser(userId, role),
     },
   ],
@@ -621,7 +594,6 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
               </div>
 
               <div
-                v-if="canManageTeams"
                 @click="openTeamCreate"
                 class="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-black px-3 py-2 text-xs font-semibold text-white transition hover:bg-black/70">
                 <SfIcon name="plus" weight="medium" class="size-3 text-white/60" />
@@ -716,13 +688,12 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
     </template>
   </UModal>
 
-  <UModal v-model:open="teamOpen" :ui="{ content: 'rounded-3xl overflow-hidden max-w-xl', overlay: 'backdrop-blur-sm bg-elevated/10' }">
+  <UModal v-model:open="teamOpen" :ui="{ content: 'rounded-3xl overflow-hidden ring-0 max-w-sm', overlay: 'backdrop-blur-sm bg-elevated/10' }">
     <template #content>
-      <section class="max-h-[75vh] space-y-5 overflow-y-auto p-5">
-        <header class="flex items-center justify-between gap-3 border-b border-black/10 pb-3">
+      <section class="max-h-[75vh] space-y-3 overflow-y-auto p-6">
+        <header class="flex items-center justify-between">
           <div>
             <p class="font-semibold">{{ teamMode === "create" ? "Takım oluştur" : "Takımı düzenle" }}</p>
-            <p class="text-black/45">{{ teamMode === "create" ? "Takım adı ve kişileri seç." : "Takım adı ve kişileri buradan yönet." }}</p>
           </div>
           <button
             type="button"
@@ -736,47 +707,38 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
         <div class="space-y-4">
           <label class="flex flex-col gap-1 rounded-lg border border-black/15 p-2.5">
             <span class="text-black/40">Takım adı</span>
-            <input v-model="teamState.name" placeholder="Takım adı" class="w-full outline-none" @input="queueTeamSave" @keydown.enter.prevent="saveTeam" />
+            <input v-model="teamState.name" class="w-full font-medium outline-none" @input="queueTeamSave" @keydown.enter.prevent="saveTeam" />
           </label>
 
-          <div class="space-y-3 rounded-lg border border-black/10 p-3">
-            <div>
-              <p class="font-semibold">Kullanıcılar</p>
-              <p class="text-black/45">Sorumlu seçilmeyen herkes üye olur.</p>
-            </div>
-
+          <div class="space-y-2">
+            <p class="font-semibold">Takım Üyeleri {{ teamUsers.length }}</p>
+            <select
+              v-if="availableTeamUsers.length"
+              v-model="teamState.selectedUserId"
+              class="w-full rounded-lg border border-black/10 bg-white px-3 py-2 outline-none"
+              :disabled="!availableTeamUsers.length"
+              @change="addTeamUser">
+              <option value="">Kullanıcı seç</option>
+              <option v-for="user in availableTeamUsers" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
+            </select>
             <div v-if="teamUsers.length" class="overflow-hidden rounded-2xl border border-black/10">
               <div v-for="user in teamUsers" :key="user.auth_user_id" class="flex items-center gap-3 border-t border-black/8 px-3 py-2.5 first:border-t-0">
-                <AppAvatar :path="user.avatar_path" :name="[user.first_name, user.last_name].filter(Boolean).join(' ')" size="sm" />
+                <AppAvatar :path="user.avatar_path" :name="[user.first_name, user.last_name].filter(Boolean).join(' ')" size="lg" />
                 <div class="min-w-0 flex-1">
                   <div class="flex items-center gap-2">
                     <p class="truncate font-medium">{{ user.first_name }} {{ user.last_name }}</p>
-                    <span v-if="user.teamRole === 'supervisor'" class="rounded-full border border-black/10 bg-black/5 px-2 py-0.5 text-[11px] font-medium text-black/60">Sorumlu</span>
+                    <span v-if="user.teamRole === 'supervisor'" class="rounded-full bg-black/5 px-2 py-0.5 text-[9px] font-medium text-black/60">Sorumlu</span>
                   </div>
-                  <p class="truncate text-sm text-black/45">{{ user.description || "—" }}</p>
+                  <p class="truncate text-sm text-black/45">{{ user.description }}</p>
                 </div>
-                <span v-if="teamMode !== 'create' && !canManageTeams" class="text-sm text-black/55">{{ user.teamRole === "supervisor" ? "Sorumlu" : "Uye" }}</span>
-                <UDropdownMenu v-else :items="teamUserMenuItems(user.auth_user_id, user.teamRole)" :content="{ align: 'end', side: 'bottom', sideOffset: 6 }">
-                  <button
-                    type="button"
-                    class="inline-flex size-8 items-center justify-center rounded-lg text-black/35 transition hover:bg-black/5 hover:text-black disabled:opacity-50"
-                    :disabled="teamUserSavingKey === teamUserKey(user.auth_user_id)">
+                <UDropdownMenu :items="teamUserMenuItems(user.auth_user_id, user.teamRole)" :content="{ align: 'end', side: 'bottom', sideOffset: 6 }">
+                  <button type="button" class="inline-flex size-8 cursor-pointer items-center justify-center rounded-lg text-black/35 transition">
                     <SfIcon name="ellipsis" weight="medium" class="size-4" />
                   </button>
                 </UDropdownMenu>
               </div>
             </div>
-            <p v-else class="rounded-2xl border border-dashed border-black/10 px-3 py-6 text-center text-black/45">Henuz kullanici yok.</p>
-
-            <select
-              v-if="teamMode === 'create' || canManageTeams"
-              v-model="teamState.selectedUserId"
-              class="w-full rounded-lg border border-black/10 bg-white px-3 py-2 outline-none"
-              :disabled="!availableTeamUsers.length"
-              @change="addTeamUser">
-              <option value="">{{ availableTeamUsers.length ? "Kullanici sec" : "Eklenebilecek kullanici yok" }}</option>
-              <option v-for="user in availableTeamUsers" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
-            </select>
+            <p v-else class="rounded-2xl border border-dashed border-black/10 px-3 py-6 text-center text-black/45">Henüz kullanıcı yok.</p>
           </div>
 
           <div v-if="teamMode === 'create'" class="flex justify-end">
@@ -785,11 +747,10 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
             </button>
           </div>
 
-          <div v-if="teamMode === 'edit' && canManageTeams" class="flex justify-end border-t border-black/10 pt-4">
+          <div v-if="teamMode === 'edit'">
             <button
               type="button"
-              class="rounded-lg border border-red-200 px-3 py-2 text-red-700 disabled:opacity-50"
-              :disabled="teamDeletingId === teamId"
+              class="cursor-pointer rounded-full bg-red-700 px-3 py-1 font-medium text-white transition hover:opacity-80"
               @click="requestDeleteCurrentTeam(teamId)">
               Takımı sil
             </button>

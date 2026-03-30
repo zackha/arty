@@ -1,9 +1,18 @@
 {
   "name": "skarp",
   "version": "1.0.0-alpha.8",
+  "main": "electron/main.cjs",
   "scripts": {
     "build": "nuxt build",
     "dev": "nuxt dev",
+    "desktop:build": "pnpm build && electron-builder --config electron-builder.config.cjs --dir",
+    "desktop:dev": "node electron/dev-runner.cjs",
+    "desktop:dist": "pnpm build && electron-builder --config electron-builder.config.cjs",
+    "desktop:dist:mac": "pnpm build && electron-builder --config electron-builder.config.cjs --mac dmg --arm64",
+    "desktop:dist:mac:signed": "SKARP_ENABLE_MAC_SIGNING=1 pnpm build && electron-builder --config electron-builder.config.cjs --mac dmg --arm64",
+    "desktop:dist:mac:universal": "pnpm build && electron-builder --config electron-builder.config.cjs --mac dmg --universal",
+    "desktop:dist:mac:universal:signed": "SKARP_ENABLE_MAC_SIGNING=1 pnpm build && electron-builder --config electron-builder.config.cjs --mac dmg --universal",
+    "desktop:dist:win": "pnpm build && electron-builder --config electron-builder.config.cjs --win nsis --x64",
     "generate": "nuxt generate",
     "generate:sf": "sf-symbols-svg --output ./public/icons/sf --icons-list ./scripts/sf-symbols.txt --fonts-dir \"${SF_SYMBOLS_FONTS_DIR:-/Library/Fonts}\"",
     "preview": "nuxt preview",
@@ -25,6 +34,8 @@
   "devDependencies": {
     "@iconify-json/akar-icons": "^1.2.7",
     "@types/markdown-it": "^14.1.2",
+    "electron": "^41.1.0",
+    "electron-builder": "^26.8.1",
     "prettier": "^3.8.1",
     "prettier-plugin-tailwindcss": "^0.7.2",
     "sf-symbols-svg": "^7.2.0",

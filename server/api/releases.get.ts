@@ -3,7 +3,7 @@ export default defineEventHandler(async () => {
 
   return await $fetch<GitHubRelease[]>(`https://api.github.com/repos/${githubRepo}/releases`, {
     headers: {
-      Authorization: `Bearer ${githubToken}`,
+      ...(githubToken ? { Authorization: `Bearer ${githubToken}` } : {}),
       Accept: "application/vnd.github+json",
     },
     query: {

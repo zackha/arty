@@ -5,6 +5,9 @@
 .nitro
 .cache
 dist
+dist-electron
+build.iconset
+build/win-icons
 
 # Node dependencies
 node_modules

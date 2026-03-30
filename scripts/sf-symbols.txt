@@ -28,3 +28,4 @@ paperplane.fill
 checkmark
 person
 questionmark.circle
+plus

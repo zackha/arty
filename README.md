@@ -21,8 +21,8 @@ Notlar:
 - Desktop auth deep-link'i icin custom protocol `skarp://confirm` kullanilir.
 - Supabase Auth ayarlarinda ek redirect URL olarak `skarp://confirm` tanimlanmali.
 - `OPENAI_API_KEY`, `RESEND_API_KEY`, `MAIL_FROM`, `GITHUB_TOKEN` gibi server secret'larini son kullaniciya dagitilan build icine gommek guvenli degildir. Uretim dagitiminda bu endpoint'leri uzak backend'te tutmak daha dogrudur.
-- `pnpm release`, yerelde `bumpp`, `electron-builder` ve `gh` kullanarak release akisini tek komutta tamamlar.
-- Release body, GitHub Release Notes API ile uretilir ve asset'lar ayni release'e yuklenir.
+- `pnpm release`, yerelde `bumpp`, `electron-builder`, `gh` ve `changelogithub` kullanarak release akisini tek komutta tamamlar.
+- Release body, `changelogithub` ile uretilir ve asset'lar ayni release'e yuklenir.
 - Release script'i `GITHUB_TOKEN` degerini once ortam degiskenlerinden, yoksa repo kokundeki `.env` dosyasindan okur.
 
 Imzalama / notarization:

@@ -1,5 +1,5 @@
 import { admin, bad, body, mustManager } from "~~/server/lib/app";
-import { resolveAuthRedirectForEvent } from "~~/server/utils/auth-redirect";
+import { resolveServerAuthRedirect } from "~~/shared/auth-redirect";
 import { UpdateOrgUserSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {
@@ -44,7 +44,7 @@ export default defineEventHandler(async (event) => {
       email: nextEmail,
       options: {
         shouldCreateUser: false,
-        emailRedirectTo: resolveAuthRedirectForEvent(event),
+        emailRedirectTo: resolveServerAuthRedirect(getRequestURL(event).origin, getHeader(event, "x-auth-redirect-to")),
       },
     });
 

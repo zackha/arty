@@ -5,17 +5,11 @@ module.exports = {
   appId: "com.skarp.desktop",
   productName: "Skarp",
   asar: true,
-  protocols: [
-    {
-      name: "Skarp",
-      schemes: ["skarp"],
-    },
-  ],
   directories: {
-    output: "dist-electron",
     buildResources: "build",
+    output: "dist-electron",
   },
-  files: ["electron/**/*", "package.json"],
+  files: ["electron/main.cjs", "electron/nitro-launcher.cjs", "package.json"],
   extraResources: [
     {
       from: ".output",
@@ -23,10 +17,16 @@ module.exports = {
       filter: ["**/*"],
     },
   ],
+  protocols: [
+    {
+      name: "Skarp",
+      schemes: ["skarp"],
+    },
+  ],
   mac: {
+    artifactName: "${productName}-${version}-mac-${arch}.${ext}",
     category: "public.app-category.productivity",
     icon: "build/icon.icns",
-    artifactName: "${productName}-${version}-mac-${arch}.${ext}",
     ...(isMacSigningEnabled
       ? {
           hardenedRuntime: true,
@@ -39,9 +39,9 @@ module.exports = {
         }),
   },
   win: {
+    artifactName: "${productName}-${version}-win-${arch}-setup.${ext}",
     icon: "build/icon.ico",
     target: ["nsis"],
-    artifactName: "${productName}-${version}-win-${arch}-setup.${ext}",
   },
   nsis: {
     oneClick: false,

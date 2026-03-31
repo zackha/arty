@@ -1,45 +1,36 @@
 const { spawn } = require("node:child_process");
-const http = require("node:http");
 const path = require("node:path");
 
 const cwd = path.resolve(__dirname, "..");
 const devUrl = process.env.ELECTRON_START_URL || "http://127.0.0.1:3000";
-const pnpmBin = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
-const electronBin = require("electron");
+const electronBinary = require("electron");
+const pnpmBinary = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
 
-let nuxtProcess = null;
 let electronProcess = null;
+let nuxtProcess = null;
 let shuttingDown = false;
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function requestStatus(url) {
-  return new Promise((resolve, reject) => {
-    const request = http.get(url, (response) => {
-      response.resume();
-      resolve(response.statusCode ?? 500);
-    });
-
-    request.on("error", reject);
-  });
-}
-
-async function waitForUrl(url, timeoutMs = 30000) {
+async function waitForUrl(baseUrl, timeoutMs = 30000) {
   const startedAt = Date.now();
+  const probes = [new URL("/login", `${baseUrl}/`).toString(), baseUrl];
   let lastError = null;
 
   while (Date.now() - startedAt < timeoutMs) {
-    try {
-      const statusCode = await requestStatus(url);
-      if (statusCode < 500) return;
-    } catch (error) {
-      lastError = error;
+    for (const url of probes) {
+      try {
+        const response = await fetch(url, { method: "GET", cache: "no-store" });
+        if (response.ok || response.status < 500) return;
+      } catch (error) {
+        lastError = error;
+      }
     }
 
-    await sleep(250);
+    await wait(250);
   }
 
-  throw lastError ?? new Error(`Timed out while waiting for ${url}`);
+  throw lastError ?? new Error(`Timed out while waiting for ${baseUrl}`);
 }
 
 function stopProcess(child) {
@@ -57,20 +48,19 @@ function shutdown(code = 0) {
 }
 
 async function run() {
-  nuxtProcess = spawn(pnpmBin, ["exec", "nuxt", "dev", "--host", "127.0.0.1", "--port", "3000"], {
+  nuxtProcess = spawn(pnpmBinary, ["exec", "nuxt", "dev", "--host", "127.0.0.1", "--port", "3000"], {
     cwd,
     env: process.env,
     stdio: "inherit",
   });
 
-  nuxtProcess.on("exit", (code) => {
-    if (shuttingDown) return;
-    shutdown(code ?? 1);
+  nuxtProcess.once("exit", (code) => {
+    if (!shuttingDown) shutdown(code ?? 1);
   });
 
-  await waitForUrl(`${devUrl}/login`);
+  await waitForUrl(devUrl);
 
-  electronProcess = spawn(electronBin, ["."], {
+  electronProcess = spawn(electronBinary, ["."], {
     cwd,
     env: {
       ...process.env,
@@ -79,7 +69,7 @@ async function run() {
     stdio: "inherit",
   });
 
-  electronProcess.on("exit", (code) => shutdown(code ?? 0));
+  electronProcess.once("exit", (code) => shutdown(code ?? 0));
 }
 
 process.on("SIGINT", () => shutdown(0));

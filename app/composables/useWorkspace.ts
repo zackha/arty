@@ -1,14 +1,9 @@
-import { DESKTOP_AUTH_REDIRECT, getAuthRedirectBase, isDesktopAuthRedirect } from "~~/shared/auth-redirect";
+import { getDesktopAuthRedirectHeaders } from "~~/shared/auth-redirect";
 
 export const useWorkspace = () => {
   const apiFetch = useRequestFetch();
   const teamApiFetch = apiFetch as <T>(request: string, options?: { method?: string; body?: unknown; headers?: Record<string, string> }) => Promise<T>;
-  const authRedirectHeaders = () => {
-    const origin = process.client ? window.location.origin : useRequestURL().origin;
-    const userAgent = process.client ? window.navigator.userAgent : "";
-    const redirectBase = getAuthRedirectBase(origin, userAgent);
-    return isDesktopAuthRedirect(redirectBase) ? { "x-auth-redirect-to": DESKTOP_AUTH_REDIRECT } : undefined;
-  };
+  const authRedirectHeaders = () => getDesktopAuthRedirectHeaders(process.client ? window.navigator.userAgent : "");
 
   const me = useState<WorkspaceMe | null>("workspace:me", () => null);
   const organization = useState<WorkspaceOrganization | null>("workspace:organization", () => null);

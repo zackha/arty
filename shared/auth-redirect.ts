@@ -1,13 +1,20 @@
-export const DESKTOP_PROTOCOL_SCHEME = "skarp";
-export const DESKTOP_AUTH_REDIRECT = `${DESKTOP_PROTOCOL_SCHEME}://confirm`;
+export const DESKTOP_AUTH_REDIRECT = "skarp://confirm";
 
-export const isElectronUserAgent = (userAgent = "") => /\bElectron\/\d+/i.test(userAgent);
+const isElectronUserAgent = (userAgent = "") => /\bElectron\/\d+/i.test(userAgent);
 
-export const getAuthRedirectBase = (origin: string, userAgent = "") => (isElectronUserAgent(userAgent) ? DESKTOP_AUTH_REDIRECT : new URL("/confirm", origin).toString());
-
-export const withAuthMode = (url: string, mode?: string) => {
+const withAuthMode = (url: string, mode?: string) => {
   if (!mode) return url;
   return `${url}${url.includes("?") ? "&" : "?"}mode=${encodeURIComponent(mode)}`;
 };
 
-export const isDesktopAuthRedirect = (url?: string | null) => url === DESKTOP_AUTH_REDIRECT;
+export const resolveClientAuthRedirect = (origin: string, userAgent = "", mode?: string) => {
+  const baseUrl = isElectronUserAgent(userAgent) ? DESKTOP_AUTH_REDIRECT : new URL("/confirm", origin).toString();
+  return withAuthMode(baseUrl, mode);
+};
+
+export const resolveServerAuthRedirect = (origin: string, requested?: string | null, mode?: string) => {
+  const baseUrl = requested === DESKTOP_AUTH_REDIRECT ? DESKTOP_AUTH_REDIRECT : new URL("/confirm", origin).toString();
+  return withAuthMode(baseUrl, mode);
+};
+
+export const getDesktopAuthRedirectHeaders = (userAgent = "") => (isElectronUserAgent(userAgent) ? { "x-auth-redirect-to": DESKTOP_AUTH_REDIRECT } : undefined);

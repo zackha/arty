@@ -3,36 +3,49 @@ const net = require("node:net");
 const path = require("node:path");
 
 const HOST = "127.0.0.1";
+const PRODUCT_NAME = "Skarp";
 const PROTOCOL_SCHEME = "skarp";
-const DEV_URL = process.env.ELECTRON_START_URL;
+const DEV_URL = process.env.ELECTRON_START_URL || null;
 
-let mainWindow = null;
-let nitroProcess = null;
-let nitroBaseUrl = null;
-let isQuitting = false;
-let pendingProtocolUrl = process.argv.find((value) => typeof value === "string" && value.startsWith(`${PROTOCOL_SCHEME}://`)) ?? null;
+const state = {
+  window: null,
+  serverBaseUrl: null,
+  serverProcess: null,
+  isQuitting: false,
+  pendingProtocolUrl: findProtocolUrl(process.argv),
+};
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function findProtocolUrl(values = []) {
+  return values.find((value) => typeof value === "string" && value.startsWith(`${PROTOCOL_SCHEME}://`)) ?? null;
+}
+
+function showError(title, error) {
+  console.error(error);
+  dialog.showErrorBox(title, error instanceof Error ? error.message : String(error));
+}
+
+function focusWindow() {
+  if (!state.window) return;
+  if (state.window.isMinimized()) state.window.restore();
+  state.window.show();
+  state.window.focus();
+}
 
 function registerProtocolClient() {
-  if (process.defaultApp) {
-    if (process.argv.length >= 2) {
-      app.setAsDefaultProtocolClient(PROTOCOL_SCHEME, process.execPath, [path.resolve(process.argv[1])]);
-    }
+  if (process.defaultApp && process.argv.length >= 2) {
+    app.setAsDefaultProtocolClient(PROTOCOL_SCHEME, process.execPath, [path.resolve(process.argv[1])]);
     return;
   }
 
   app.setAsDefaultProtocolClient(PROTOCOL_SCHEME);
 }
 
-function findProtocolUrl(values = []) {
-  return values.find((value) => typeof value === "string" && value.startsWith(`${PROTOCOL_SCHEME}://`)) ?? null;
-}
-
-function getAppRouteFromProtocolUrl(protocolUrl) {
+function protocolUrlToRoute(protocolUrl) {
   const parsed = new URL(protocolUrl);
-  const hostPath = parsed.host ? `/${parsed.host}${parsed.pathname === "/" ? "" : parsed.pathname}` : parsed.pathname || "/";
-  const normalizedPath = hostPath.length > 1 ? hostPath.replace(/\/$/, "") : hostPath;
+  const routePath = parsed.host ? `/${parsed.host}${parsed.pathname === "/" ? "" : parsed.pathname}` : parsed.pathname || "/";
+  const normalizedPath = routePath.length > 1 ? routePath.replace(/\/$/, "") : routePath;
   return `${normalizedPath || "/"}${parsed.search}${parsed.hash}`;
 }
 
@@ -48,7 +61,16 @@ function getLauncherEntry() {
   return path.join(__dirname, "nitro-launcher.cjs");
 }
 
-function getAvailablePort() {
+function pipeProcessOutput(name, stream) {
+  if (!stream) return;
+
+  stream.on("data", (chunk) => {
+    const text = Buffer.isBuffer(chunk) ? chunk.toString("utf8") : String(chunk);
+    process[name === "stderr" ? "stderr" : "stdout"].write(`[nitro:${name}] ${text}`);
+  });
+}
+
+function getFreePort() {
   return new Promise((resolve, reject) => {
     const server = net.createServer();
 
@@ -56,6 +78,7 @@ function getAvailablePort() {
     server.on("error", reject);
     server.listen(0, HOST, () => {
       const address = server.address();
+
       if (!address || typeof address === "string") {
         server.close(() => reject(new Error("A free localhost port could not be resolved.")));
         return;
@@ -69,93 +92,85 @@ function getAvailablePort() {
   });
 }
 
-async function waitForServer(url, timeoutMs = 30000) {
+async function waitForServer(baseUrl, timeoutMs = 30000) {
   const startedAt = Date.now();
+  const probes = [new URL("/login", `${baseUrl}/`).toString(), baseUrl];
   let lastError = null;
 
   while (Date.now() - startedAt < timeoutMs) {
-    try {
-      const response = await fetch(url, { method: "GET", cache: "no-store" });
-      if (response.ok || response.status < 500) return;
-    } catch (error) {
-      lastError = error;
+    for (const url of probes) {
+      try {
+        const response = await fetch(url, { method: "GET", cache: "no-store" });
+        if (response.ok || response.status < 500) return;
+      } catch (error) {
+        lastError = error;
+      }
     }
 
-    await sleep(250);
+    await wait(250);
   }
 
-  throw lastError ?? new Error(`Timed out while waiting for ${url}`);
+  throw lastError ?? new Error(`Timed out while waiting for ${baseUrl}`);
 }
 
-function logProcessStream(prefix, stream) {
-  if (!stream) return;
-
-  stream.on("data", (chunk) => {
-    const text = Buffer.isBuffer(chunk) ? chunk.toString("utf8") : String(chunk);
-    process[prefix === "stderr" ? "stderr" : "stdout"].write(`[nitro:${prefix}] ${text}`);
-  });
-}
-
-async function startNitroServer() {
+async function startServer() {
   if (DEV_URL) return DEV_URL;
-  if (nitroBaseUrl) return nitroBaseUrl;
+  if (state.serverBaseUrl) return state.serverBaseUrl;
 
-  const port = await getAvailablePort();
-  const serverRoot = getServerRoot();
-  const serverEntry = getServerEntry();
-
-  nitroProcess = utilityProcess.fork(getLauncherEntry(), [], {
-    cwd: serverRoot,
+  const port = await getFreePort();
+  const baseUrl = `http://${HOST}:${port}`;
+  let expectedExit = false;
+  const child = utilityProcess.fork(getLauncherEntry(), [], {
+    cwd: getServerRoot(),
     env: {
       ...process.env,
       HOST,
       NITRO_HOST: HOST,
       PORT: String(port),
       NITRO_PORT: String(port),
-      RAYSDESK_SERVER_ENTRY: serverEntry,
+      SKARP_SERVER_ENTRY: getServerEntry(),
     },
     stdio: "pipe",
   });
 
-  logProcessStream("stdout", nitroProcess.stdout);
-  logProcessStream("stderr", nitroProcess.stderr);
+  state.serverBaseUrl = baseUrl;
+  state.serverProcess = child;
 
-  nitroProcess.on("exit", (code) => {
-    nitroProcess = null;
+  pipeProcessOutput("stdout", child.stdout);
+  pipeProcessOutput("stderr", child.stderr);
 
-    if (isQuitting) return;
+  child.once("exit", (code) => {
+    state.serverBaseUrl = null;
+    state.serverProcess = null;
+
+    if (state.isQuitting || expectedExit) return;
 
     const detail = `Bundled Nuxt server exited unexpectedly${typeof code === "number" ? ` (code ${code})` : ""}.`;
-    dialog.showErrorBox("Skarp server stopped", detail);
+    showError(`${PRODUCT_NAME} server stopped`, detail);
     app.quit();
   });
 
-  nitroBaseUrl = `http://${HOST}:${port}`;
-
-  await waitForServer(`${nitroBaseUrl}/login`).catch(() => waitForServer(nitroBaseUrl));
-  return nitroBaseUrl;
+  try {
+    await waitForServer(baseUrl);
+    return baseUrl;
+  } catch (error) {
+    expectedExit = true;
+    child.kill();
+    state.serverBaseUrl = null;
+    state.serverProcess = null;
+    throw error;
+  }
 }
 
-async function openProtocolUrl(protocolUrl) {
-  pendingProtocolUrl = protocolUrl;
-
-  if (!mainWindow) {
-    await createMainWindow();
-    return;
-  }
-
-  const baseUrl = await startNitroServer();
-  const targetUrl = new URL(getAppRouteFromProtocolUrl(protocolUrl), `${baseUrl}/`).toString();
-
-  if (mainWindow.isMinimized()) mainWindow.restore();
-  mainWindow.show();
-  await mainWindow.loadURL(targetUrl);
-  pendingProtocolUrl = null;
+async function getAppUrl(protocolUrl = null) {
+  const baseUrl = await startServer();
+  const route = protocolUrl ? protocolUrlToRoute(protocolUrl) : "/";
+  return new URL(route, `${baseUrl}/`).toString();
 }
 
 function attachNavigationGuards(window) {
   window.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    void shell.openExternal(url);
     return { action: "deny" };
   });
 
@@ -163,28 +178,26 @@ function attachNavigationGuards(window) {
     const currentUrl = window.webContents.getURL();
     if (!currentUrl) return;
 
-    const currentOrigin = new URL(currentUrl).origin;
-    const nextOrigin = new URL(targetUrl).origin;
-    if (currentOrigin === nextOrigin) return;
+    try {
+      if (new URL(currentUrl).origin === new URL(targetUrl).origin) return;
+    } catch {
+      // Treat invalid or non-standard URLs as external navigations.
+    }
 
     event.preventDefault();
-    shell.openExternal(targetUrl);
+    void shell.openExternal(targetUrl);
   });
 }
 
-async function createMainWindow() {
-  const startUrl = await startNitroServer();
-  const initialUrl = pendingProtocolUrl ? new URL(getAppRouteFromProtocolUrl(pendingProtocolUrl), `${startUrl}/`).toString() : startUrl;
-  pendingProtocolUrl = null;
-
-  mainWindow = new BrowserWindow({
+async function createWindow() {
+  const window = new BrowserWindow({
     width: 1440,
     height: 920,
     minWidth: 1180,
     minHeight: 760,
     show: false,
     backgroundColor: "#ffffff",
-    title: "Skarp",
+    title: PRODUCT_NAME,
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,
@@ -192,67 +205,94 @@ async function createMainWindow() {
     },
   });
 
-  attachNavigationGuards(mainWindow);
+  state.window = window;
 
-  mainWindow.once("ready-to-show", () => {
-    mainWindow?.show();
+  attachNavigationGuards(window);
+
+  window.once("ready-to-show", () => {
+    window.show();
   });
 
-  mainWindow.on("closed", () => {
-    mainWindow = null;
+  window.on("closed", () => {
+    if (state.window === window) state.window = null;
   });
 
-  await mainWindow.loadURL(initialUrl);
+  const pendingProtocolUrl = state.pendingProtocolUrl;
+  await window.loadURL(await getAppUrl(pendingProtocolUrl));
+  if (state.pendingProtocolUrl === pendingProtocolUrl) state.pendingProtocolUrl = null;
+
+  return window;
+}
+
+async function ensureWindow() {
+  if (state.window) {
+    focusWindow();
+    return state.window;
+  }
+
+  return createWindow();
+}
+
+async function openProtocolUrl(protocolUrl) {
+  state.pendingProtocolUrl = protocolUrl;
+
+  if (!state.window) {
+    await createWindow();
+    return;
+  }
+
+  focusWindow();
+  await state.window.loadURL(await getAppUrl(protocolUrl));
+  if (state.pendingProtocolUrl === protocolUrl) state.pendingProtocolUrl = null;
 }
 
 registerProtocolClient();
 
-const gotTheLock = app.requestSingleInstanceLock();
+const hasSingleInstanceLock = app.requestSingleInstanceLock();
 
-if (!gotTheLock) {
+if (!hasSingleInstanceLock) {
   app.quit();
 } else {
   app.on("second-instance", (_event, commandLine) => {
     const protocolUrl = findProtocolUrl(commandLine);
+
     if (protocolUrl) {
-      void openProtocolUrl(protocolUrl);
+      void openProtocolUrl(protocolUrl).catch((error) => showError(`${PRODUCT_NAME} could not open link`, error));
       return;
     }
 
-    if (mainWindow) {
-      if (mainWindow.isMinimized()) mainWindow.restore();
-      mainWindow.focus();
-      mainWindow.show();
+    void ensureWindow().catch((error) => showError(`${PRODUCT_NAME} could not start`, error));
+  });
+
+  app.on("open-url", (event, protocolUrl) => {
+    event.preventDefault();
+
+    if (!app.isReady()) {
+      state.pendingProtocolUrl = protocolUrl;
+      return;
     }
+
+    void openProtocolUrl(protocolUrl).catch((error) => showError(`${PRODUCT_NAME} could not open link`, error));
   });
+
+  app.on("before-quit", () => {
+    state.isQuitting = true;
+    state.serverProcess?.kill();
+  });
+
+  app.on("window-all-closed", () => {
+    if (process.platform !== "darwin") app.quit();
+  });
+
+  app.on("activate", () => {
+    void ensureWindow().catch((error) => showError(`${PRODUCT_NAME} could not start`, error));
+  });
+
+  app
+    .whenReady()
+    .then(() => ensureWindow())
+    .catch((error) => {
+      showError(`${PRODUCT_NAME} could not start`, error);
+      app.quit();
+    });
 }
-
-app.on("open-url", (event, url) => {
-  event.preventDefault();
-  void openProtocolUrl(url);
-});
-
-app.on("before-quit", () => {
-  isQuitting = true;
-  nitroProcess?.kill();
-});
-
-app.on("window-all-closed", () => {
-  if (process.platform !== "darwin") app.quit();
-});
-
-app.on("activate", async () => {
-  if (BrowserWindow.getAllWindows().length) return;
-  await createMainWindow();
-});
-
-app
-  .whenReady()
-  .then(async () => {
-    await createMainWindow();
-  })
-  .catch((error) => {
-    console.error(error);
-    dialog.showErrorBox("Skarp could not start", error instanceof Error ? error.message : String(error));
-    app.quit();
-  });

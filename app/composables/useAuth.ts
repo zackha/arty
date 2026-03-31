@@ -1,9 +1,8 @@
 // app/composables/useAuth.ts
-import { getAuthRedirectBase, withAuthMode } from "~~/shared/auth-redirect";
+import { resolveClientAuthRedirect } from "~~/shared/auth-redirect";
 
 const origin = () => (process.client ? window.location.origin : useRequestURL().origin);
-const userAgent = () => (process.client ? window.navigator.userAgent : "");
-const authRedirect = (mode?: string) => withAuthMode(getAuthRedirectBase(origin(), userAgent()), mode);
+const authRedirect = (mode?: string) => resolveClientAuthRedirect(origin(), process.client ? window.navigator.userAgent : "", mode);
 
 const redirectAfterAuth = async (u?: any) => {
   const su = useSupabaseUser(); // reactive fallback

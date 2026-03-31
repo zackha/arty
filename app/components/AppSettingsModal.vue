@@ -797,6 +797,17 @@ const renderReleaseBody = (body?: string | null) => markdown.render(body || "");
                 <div class="px-5 pb-5">
                   <NuxtTime v-if="release.published_at" :datetime="release.published_at" locale="tr-TR" year="numeric" month="long" day="2-digit" class="font-semibold" />
                   <p class="text-black/50">{{ release.name || release.tag_name }}</p>
+                  <div v-if="index === 0 && release.assets?.length" class="mt-3 flex flex-wrap gap-2">
+                    <a
+                      v-for="asset in release.assets"
+                      :key="asset.id"
+                      :href="asset.browser_download_url"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="rounded-full border border-black/10 px-3 py-1 text-sm text-black/60 hover:bg-black/5">
+                      {{ asset.name }}
+                    </a>
+                  </div>
                 </div>
                 <div class="release-body overflow-x-auto pb-5 wrap-break-word text-black/50" v-html="renderReleaseBody(release.body)"></div>
               </div>

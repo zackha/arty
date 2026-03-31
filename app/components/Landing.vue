@@ -1,4 +1,17 @@
 <script setup lang="ts">
+const { data: releases } = await useLazyFetch<GitHubRelease[]>("/api/releases", { default: () => [] });
+const ua = import.meta.server ? (useRequestHeaders(["user-agent"])["user-agent"] ?? "") : navigator.userAgent;
+const platform = /Windows/i.test(ua) ? "win" : /Macintosh|MacIntel|MacPPC|Mac68K/i.test(ua) ? "mac" : "";
+const download = computed(() => {
+  const release = releases.value?.[0];
+  const asset = release?.assets?.find(({ name }) => (platform === "mac" ? /mac|dmg/i.test(name) : platform === "win" ? /win|exe/i.test(name) : false));
+  return {
+    href: asset?.browser_download_url || release?.html_url || "https://github.com/zackha/raysdesk/releases",
+    label: platform === "mac" ? "Mac için indir" : platform === "win" ? "Windows için indir" : "İndir",
+    icon: platform === "mac" ? "/apple.svg" : platform === "win" ? "/windows.svg" : "",
+  };
+});
+
 const landingCapabilities = [
   {
     icon: "i-akar-icons-paper-airplane",
@@ -58,11 +71,14 @@ const landingCapabilities = [
           class="inline-flex rounded-full bg-zinc-900 px-6 py-2 font-semibold text-white transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-700 active:translate-y-0 active:scale-[0.99]">
           Giriş Yap
         </NuxtLink>
-        <NuxtLink
-          to="/"
-          class="inline-flex rounded-full border border-zinc-300 bg-white px-6 py-2 font-semibold text-zinc-900 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-100 active:translate-y-0 active:scale-[0.99]">
-          İndir
-        </NuxtLink>
+        <a
+          :href="download.href"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center gap-3 rounded-full border border-zinc-300 bg-white px-5 py-2 font-semibold text-zinc-900 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-100 active:translate-y-0 active:scale-[0.99]">
+          <img v-if="download.icon" :src="download.icon" alt="" aria-hidden="true" class="-mt-0.5 h-4" />
+          {{ download.label }}
+        </a>
       </div>
     </header>
 

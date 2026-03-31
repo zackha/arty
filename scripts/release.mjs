@@ -30,7 +30,7 @@ const prerelease = version.includes("-");
 const assets = () =>
   existsSync(distDir)
     ? readdirSync(distDir)
-        .filter((name) => [/\.dmg$/i, /\.dmg\.blockmap$/i, /\.exe$/i, /\.exe\.blockmap$/i, /^latest.*\.yml$/i].some((pattern) => pattern.test(name)))
+        .filter((name) => [/\.dmg$/i, /\.exe$/i].some((pattern) => pattern.test(name)))
         .sort()
         .map((name) => join(distDir, name))
     : [];

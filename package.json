@@ -1,6 +1,6 @@
 {
   "name": "skarp",
-  "version": "1.0.0-alpha.20",
+  "version": "1.0.0-alpha.21",
   "main": "electron/main.cjs",
   "scripts": {
     "build": "nuxt build",

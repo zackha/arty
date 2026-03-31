@@ -164,7 +164,7 @@ async function startServer() {
 
 async function getAppUrl(protocolUrl = null) {
   const baseUrl = await startServer();
-  const route = protocolUrl ? protocolUrlToRoute(protocolUrl) : "/";
+  const route = protocolUrl ? protocolUrlToRoute(protocolUrl) : "/login";
   return new URL(route, `${baseUrl}/`).toString();
 }
 

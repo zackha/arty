@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { data: releases } = await useLazyFetch<GitHubRelease[]>("/api/releases", { default: () => [] });
+const { data: releases } = useLazyFetch<GitHubRelease[]>("/api/releases", { default: () => [] });
 const ua = import.meta.server ? (useRequestHeaders(["user-agent"])["user-agent"] ?? "") : navigator.userAgent;
 const platform = /Windows/i.test(ua) ? "win" : /Macintosh|MacIntel|MacPPC|Mac68K/i.test(ua) ? "mac" : "";
 const download = computed(() => {

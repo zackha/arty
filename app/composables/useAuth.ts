@@ -57,7 +57,11 @@ export const useAuth = () => {
 
   const signOut = async () => {
     await supabase.auth.signOut();
+    useSupabaseUser().value = null;
     workspace.reset();
+    clearNuxtData();
+    clearNuxtState();
+    await navigateTo(process.client && /\bElectron\/\d+/i.test(window.navigator.userAgent) ? "/login" : "/");
   };
 
   return { signInWithPassword, sendMagicLink, sendResetLink, updatePassword, signOut };

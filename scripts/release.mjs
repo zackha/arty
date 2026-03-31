@@ -13,7 +13,6 @@ const exec = (command, args, { pipe = false, allowFailure = false } = {}) => {
   const result = spawnSync(command, args, {
     cwd: rootDir,
     encoding: "utf8",
-    shell: process.platform === "win32",
     stdio: pipe ? "pipe" : "inherit",
   });
 

@@ -75,9 +75,11 @@ const landingCapabilities = [
           :href="download.href"
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex items-center gap-3 rounded-full border border-zinc-300 bg-white px-5 py-2 font-semibold text-zinc-900 transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-100 active:translate-y-0 active:scale-[0.99]">
-          <img v-if="download.icon" :src="download.icon" alt="" aria-hidden="true" class="-mt-0.5 h-4" />
-          {{ download.label }}
+          class="rounded-full bg-white px-5 py-2 font-semibold text-zinc-900 shadow transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-100 active:translate-y-0 active:scale-[0.99]">
+          <div class="mt-0.5 flex items-center gap-3">
+            <img v-if="download.icon" :src="download.icon" alt="" aria-hidden="true" class="-mt-0.5 h-4" />
+            <span>{{ download.label }}</span>
+          </div>
         </a>
       </div>
     </header>

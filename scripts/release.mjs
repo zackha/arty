@@ -67,7 +67,7 @@ const changelogArgs = ["dlx", "changelogithub", "--token", process.env.GH_TOKEN,
 
 if (previousTag) changelogArgs.push("--from", previousTag);
 if (prerelease) changelogArgs.push("--prerelease");
-if (files.length) changelogArgs.push("--assets", ...files);
 
 exec("pnpm", changelogArgs);
+exec("gh", ["release", "upload", tag, "--repo", repo, "--clobber", ...files]);
 exec("git", ["fetch", "--tags", "origin"]);

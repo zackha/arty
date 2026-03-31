@@ -172,66 +172,19 @@ const landingCapabilities = [
       </section>
     </main>
 
-    <footer class="mt-20 flex-col text-center">
-      <nav class="flex flex-wrap items-center justify-center gap-4 text-zinc-600">
-        <a href="#özellikler" class="decoration-transparent underline-offset-4 transition-all duration-200 hover:text-zinc-900 hover:underline hover:decoration-current">
-          Özellikler
-        </a>
-        <a href="#fiyatlandırma" class="decoration-transparent underline-offset-4 transition-all duration-200 hover:text-zinc-900 hover:underline hover:decoration-current">
-          Fiyatlandırma
-        </a>
-        <NuxtLink to="/changelog" class="decoration-transparent underline-offset-4 transition-all duration-200 hover:text-zinc-900 hover:underline hover:decoration-current">
-          Changelog
-        </NuxtLink>
-      </nav>
-
-      <p class="mt-4 text-zinc-500">© {{ new Date().getFullYear() }} Skarp — Ekip verimliliği için temiz bir sistem</p>
-      <div class="a3-139 py-20 text-6xl">
-        Eğer <br />
-        gerçekten <br />
-        inanmışsanız <br />
-        en üstün <br />
-        olan <br />
-        sizsiniz <br />
-        3:139 <br />
+    <footer class="mt-20 flex justify-between text-black/50">
+      <div class="flex flex-col gap-1 text-left">
+        <p><strong>Skarp LLC.</strong></p>
+        <p>© {{ new Date().getFullYear() }} Skarp. All rights reserved.</p>
+        <a href="https://quran.com/ali-imran/139" target="_blank" rel="noopener noreferrer" class="mt-1 text-xs text-black/30 transition hover:text-black"
+          >Eğer gerçekten inanmışsanız en üstün olan sizsiniz 3:139</a
+        >
       </div>
+      <nav class="flex flex-col gap-1 text-right">
+        <a href="#özellikler" class="transition hover:underline"> Özellikler </a>
+        <a href="#fiyatlandırma" class="transition hover:underline"> Fiyatlandırma </a>
+        <NuxtLink to="/changelog" class="transition hover:underline"> Changelog </NuxtLink>
+      </nav>
     </footer>
   </section>
 </template>
-
-<style>
-.a3-139 {
-  text-rendering: optimizeLegibility;
-  color: #e6e6e6;
-  text-shadow:
-    1px -1px 0 #ffffff,
-    -1px 2px 1px #737272,
-    -2px 4px 1px #767474,
-    -3px 6px 1px #787777,
-    -4px 8px 1px #7b7a7a,
-    -5px 10px 1px #7f7d7d,
-    -6px 12px 1px #828181,
-    -7px 14px 1px #868585,
-    -8px 16px 1px #8b8a89,
-    -9px 18px 1px #8f8e8d,
-    -10px 20px 1px #949392,
-    -11px 22px 1px #999897,
-    -12px 24px 1px #9e9c9c,
-    -13px 26px 1px #a3a1a1,
-    -14px 28px 1px #a8a6a6,
-    -15px 30px 1px #adabab,
-    -16px 32px 1px #b2b1b0,
-    -17px 34px 1px #b7b6b5,
-    -18px 36px 1px #bcbbba,
-    -19px 38px 1px #c1bfbf,
-    -20px 40px 1px #c6c4c4,
-    -21px 42px 1px #cbc9c8,
-    -22px 44px 1px #cfcdcd,
-    -23px 46px 1px #d4d2d1,
-    -24px 48px 1px #d8d6d5,
-    -25px 50px 1px #dbdad9,
-    -26px 52px 1px #dfdddc,
-    -27px 54px 1px #e2e0df,
-    -28px 56px 1px #e4e3e2;
-}
-</style>

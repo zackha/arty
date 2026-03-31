@@ -17,6 +17,7 @@ const messages = useState<ChatMessage[]>("messages:list", () => []);
 const draft = useState<ChatDraft | null>("messages:draft", () => null);
 const activeId = useState("messages:activeId", () => "");
 const threadParticipants = useState<Record<string, ChatParticipant[]>>("messages:participants", () => ({}));
+const threadsLoading = useState("messages:threadsLoading", () => false);
 
 const showNewChat = useState("messages:newChatOpen", () => false);
 const newTitle = useState("messages:newTitle", () => "");
@@ -154,15 +155,20 @@ const fetchParticipants = async (threadId: string, force = false) => {
 };
 
 const refreshThreads = async () => {
-  const incoming = asArray<ChatThread>(await $fetch("/api/chat/threads").catch(() => []));
-  const prev = new Map(threads.value.map((t) => [t.id, t] as const));
-  threads.value = incoming.map((t) => {
-    const old = prev.get(t.id);
-    if (!old) return t;
-    if (!t.last_message_at && old.last_message_at) return { ...t, last_message_at: old.last_message_at, last_message_body: old.last_message_body, unread: old.unread };
-    return old.unread === 0 && old.last_message_at && t.last_message_at === old.last_message_at ? { ...t, unread: 0 } : t;
-  });
-  await Promise.all(threads.value.map((t) => fetchParticipants(t.id)));
+  threadsLoading.value = true;
+  try {
+    const incoming = asArray<ChatThread>(await $fetch("/api/chat/threads").catch(() => []));
+    const prev = new Map(threads.value.map((t) => [t.id, t] as const));
+    threads.value = incoming.map((t) => {
+      const old = prev.get(t.id);
+      if (!old) return t;
+      if (!t.last_message_at && old.last_message_at) return { ...t, last_message_at: old.last_message_at, last_message_body: old.last_message_body, unread: old.unread };
+      return old.unread === 0 && old.last_message_at && t.last_message_at === old.last_message_at ? { ...t, unread: 0 } : t;
+    });
+    await Promise.all(threads.value.map((t) => fetchParticipants(t.id)));
+  } finally {
+    threadsLoading.value = false;
+  }
 };
 
 let refreshTimer: ReturnType<typeof setTimeout> | null = null;
@@ -478,7 +484,17 @@ onScopeDispose(async () => {
         </template>
       </UInput>
 
-      <div v-if="!filteredThreads.length" class="flex flex-1 items-center justify-center font-medium text-black/40">Mesaj yok</div>
+      <div v-if="threadsLoading && !threads.length" class="space-y-2">
+        <div v-for="i in 6" :key="i" class="flex items-center gap-3 rounded-2xl p-3">
+          <div class="size-12 animate-pulse rounded-full bg-black/10"></div>
+          <div class="min-w-0 flex-1 space-y-2">
+            <div class="h-4 w-2/5 animate-pulse rounded bg-black/10"></div>
+            <div class="h-3 w-4/5 animate-pulse rounded bg-black/10"></div>
+          </div>
+        </div>
+      </div>
+
+      <div v-else-if="!filteredThreads.length" class="flex flex-1 items-center justify-center font-medium text-black/40">Mesaj yok</div>
 
       <TransitionGroup v-else name="list" tag="div" class="space-y-1">
         <div

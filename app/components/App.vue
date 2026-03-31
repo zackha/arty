@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const { me, ensure } = useWorkspace();
 const rightPane = useState("right-pane", () => "tickets");
-await ensure();
+void ensure();
 </script>
 
 <template>

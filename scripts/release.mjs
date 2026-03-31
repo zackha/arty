@@ -18,7 +18,7 @@ const exec = (command, args, { pipe = false, allowFailure = false } = {}) => {
   });
 
   if (!allowFailure && result.status !== 0) process.exit(result.status ?? 1);
-  return result.status === 0 ? result.stdout.trim() : "";
+  return result.status === 0 && typeof result.stdout === "string" ? result.stdout.trim() : "";
 };
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

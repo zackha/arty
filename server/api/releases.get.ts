@@ -9,5 +9,5 @@ export default defineEventHandler(async () => {
     query: {
       per_page: 20,
     },
-  }).catch(() => []);
+  });
 });

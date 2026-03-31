@@ -20,6 +20,7 @@ logs
 .DS_Store
 .fleet
 .idea
+public/downloads/
 
 # Local env files
 .env

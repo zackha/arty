@@ -91,11 +91,6 @@ export type GitHubRelease = {
   body: string | null;
   published_at: string | null;
   html_url: string;
-  assets?: Array<{
-    id: number;
-    name: string;
-    browser_download_url: string;
-  }>;
 };
 
 export type UpdateOrgUserInput = {

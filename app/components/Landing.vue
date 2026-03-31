@@ -1,16 +1,13 @@
 <script setup lang="ts">
-const { data: releases } = useLazyFetch<GitHubRelease[]>("/api/releases", { default: () => [] });
+const {
+  public: { version },
+} = useRuntimeConfig();
 const ua = import.meta.server ? (useRequestHeaders(["user-agent"])["user-agent"] ?? "") : navigator.userAgent;
 const platform = /Windows/i.test(ua) ? "win" : /Macintosh|MacIntel|MacPPC|Mac68K/i.test(ua) ? "mac" : "";
-const download = computed(() => {
-  const release = releases.value?.[0];
-  const asset = release?.assets?.find(({ name }) => (platform === "mac" ? /mac|dmg/i.test(name) : platform === "win" ? /win|exe/i.test(name) : false));
-  return {
-    href: asset?.browser_download_url || release?.html_url || "https://github.com/zackha/raysdesk/releases",
-    label: platform === "mac" ? "Mac için indir" : platform === "win" ? "Windows için indir" : "İndir",
-    icon: platform === "mac" ? "/apple.svg" : platform === "win" ? "/windows.svg" : "",
-  };
-});
+const download =
+  platform === "win"
+    ? { href: `/downloads/Skarp-${version}-win-x64-setup.exe`, label: "Windows için indir", icon: "/windows.svg" }
+    : { href: `/downloads/Skarp-${version}-mac-arm64.dmg`, label: platform === "mac" ? "Mac için indir" : "İndir", icon: platform === "mac" ? "/apple.svg" : "" };
 
 const landingCapabilities = [
   {

@@ -4,6 +4,9 @@
   "main": "electron/main.cjs",
   "scripts": {
     "build": "nuxt build",
+    "clean:cache": "pnpm clean:nuxt && pnpm clean:electron",
+    "clean:electron": "node -e \"require('node:fs').rmSync('dist-electron', { recursive: true, force: true })\"",
+    "clean:nuxt": "node -e \"for (const path of ['.nuxt', '.output', 'node_modules/.cache']) require('node:fs').rmSync(path, { recursive: true, force: true })\"",
     "dev": "nuxt dev",
     "desktop:build": "pnpm build && electron-builder --config electron-builder.config.cjs --publish never --dir",
     "desktop:dev": "node electron/dev-runner.cjs",

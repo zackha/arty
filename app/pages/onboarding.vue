@@ -10,158 +10,175 @@ const { updateMe, updateOrganization } = useWorkspace();
 const { uploadOrgLogo } = useFileStorage();
 
 const authUser = (await supabase.auth.getUser()).data.user;
-const [emailFirstName = "", ...emailLastName] = (String(authUser?.email ?? "").split("@")[0] || "")
-  .replace(/[._-]+/g, " ")
-  .trim()
-  .split(/\s+/)
-  .filter(Boolean);
-const formatName = (value: string) => (value ? value.charAt(0).toUpperCase() + value.slice(1) : "");
+const initialName = (String(authUser?.email ?? "").split("@")[0] || "").replace(/[._-]+/g, " ").trim();
 
-const step = ref<1 | 2>(1);
-const pending = ref(false);
-
-const fullName = [formatName(emailFirstName), emailLastName.map(formatName).join(" ")].filter(Boolean).join(" ");
-const me = reactive({ name: fullName });
-const defaultOrganizationName = `${fullName} Organizasyonu`.trim();
-
-const organization = reactive({
-  name: defaultOrganizationName,
+const state = reactive({
+  step: 1 as 1 | 2,
+  pending: false,
+  name: initialName,
+  organizationName: `${initialName} Organizasyonu`.trim(),
   logoFile: null as File | null,
   logoPreview: "",
+  invites: [{ firstName: "", lastName: "", email: "" }],
 });
 
-const invites = ref([{ firstName: "", lastName: "", email: "" }]);
+const updateLogo = (file: File | null) => {
+  state.logoFile = file;
+  state.logoPreview = file ? URL.createObjectURL(file) : "";
+};
 
-const inviteRows = computed(() =>
-  invites.value
+const submit = async () => {
+  const name = state.name.trim();
+  const organizationName = state.organizationName.trim();
+  if (!name || !organizationName) return;
+  if (state.step === 1) return void (state.step = 2);
+
+  const [firstName = "", ...rest] = name.split(/\s+/).filter(Boolean);
+  const lastName = rest.join(" ") || firstName;
+  const users = state.invites
     .map((invite) => ({
       firstName: invite.firstName.trim(),
       lastName: invite.lastName.trim(),
       email: invite.email.trim(),
     }))
-    .filter((invite) => invite.firstName || invite.lastName || invite.email),
-);
+    .filter((invite) => invite.firstName || invite.lastName || invite.email);
 
-const owner = computed(() => {
-  const [firstName = "", ...lastName] = me.name.trim().split(/\s+/).filter(Boolean);
-  return { firstName, lastName: lastName.join(" ") || firstName };
-});
-const canContinue = computed(() => Boolean(organization.name.trim() && owner.value.firstName));
-const canSubmit = computed(() => canContinue.value && !inviteRows.value.some((invite) => !invite.firstName || !invite.lastName || !invite.email) && !pending.value);
+  if (users.some((invite) => !invite.firstName || !invite.lastName || !invite.email)) return;
 
-const setLogo = (file: File | null) => {
-  if (organization.logoPreview) URL.revokeObjectURL(organization.logoPreview);
-  organization.logoFile = file;
-  organization.logoPreview = file ? URL.createObjectURL(file) : "";
-};
-
-const submit = async () => {
-  if (!canSubmit.value) return;
-
-  pending.value = true;
+  state.pending = true;
 
   try {
-    const { firstName, lastName } = owner.value;
-    const name = organization.name.trim();
-
-    const result = await requestFetch<{ orgId: string }>("/api/onboarding/complete", {
+    const { orgId } = await requestFetch<{ orgId: string }>("/api/onboarding/complete", {
       method: "POST",
-      body: { firstName, lastName, organizationName: name, users: inviteRows.value },
+      body: { firstName, lastName, organizationName, users },
     });
 
     await updateMe({ firstName, lastName });
-    await updateOrganization({ name, logoPath: organization.logoFile ? await uploadOrgLogo(result.orgId, organization.logoFile) : undefined });
+    await updateOrganization({ name: organizationName, logoPath: state.logoFile ? await uploadOrgLogo(orgId, state.logoFile) : undefined });
     await supabase.auth.refreshSession();
     await navigateTo("/");
   } catch (error: any) {
     toast.error(error?.data?.statusMessage || error?.message || "Kurulum tamamlanamadi.");
   } finally {
-    pending.value = false;
+    state.pending = false;
   }
 };
 </script>
 
 <template>
   <UiAuthLayout>
-    <section class="container my-auto h-full w-full px-10 py-10">
-      <div class="relative flex size-full flex-col overflow-hidden rounded-3xl bg-white shadow-xl">
-        <div class="flex h-[calc(100%-80px)] w-full flex-col pt-12">
-          <div class="mx-auto flex w-md flex-col space-y-3 px-12">
-            <img src="/logo.svg" alt="Logo" class="flex size-18" />
-            <div v-if="step === 1" class="flex w-full flex-col px-3 text-left">
-              <div class="mb-6 flex flex-row">
-                <div class="flex flex-col">
-                  <h1 class="text-3xl font-bold tracking-tight text-balance text-black">Ekibinizin çalışma alanını kişiselleştirin</h1>
-                </div>
+    <section class="container my-auto h-full w-full px-6 py-10 sm:px-10">
+      <form class="flex size-full flex-col overflow-hidden rounded-3xl bg-white shadow-xl" @submit.prevent="submit">
+        <div class="flex flex-1 flex-col px-6 py-10 sm:px-12 sm:py-12">
+          <img src="/logo.svg" alt="Skarp" class="size-18" />
+
+          <div class="mx-auto w-full max-w-md">
+            <h1 class="text-3xl font-bold tracking-tight text-balance text-black">
+              {{ state.step === 1 ? "Ekibinizin çalışma alanını kişiselleştirin" : "Ekibinizi davet edin" }}
+            </h1>
+            <p class="mt-2 text-base leading-6 text-zinc-500">
+              {{ state.step === 1 ? "İlk ayarları girin, kalan her şey hazır." : "İstersen şimdi kullanıcı ekle, istersen bu adımı boş geç." }}
+            </p>
+
+            <div v-if="state.step === 1" class="mt-8 space-y-6">
+              <UiImageUploadField
+                :preview-url="state.logoPreview"
+                :preview-alt="state.organizationName"
+                select-label="Logo seç"
+                remove-label="Logoyu kaldır"
+                @select="updateLogo"
+                @remove="updateLogo(null)">
+                <template #preview>
+                  <UiAvatar :src="state.logoPreview" :alt="state.organizationName" size="3xl" class="size-28 shadow-xl" />
+                </template>
+              </UiImageUploadField>
+
+              <div class="mt-8 space-y-2 text-left">
+                <label class="block px-1 font-medium text-black">Organizasyon Adı</label>
+                <input
+                  v-model="state.organizationName"
+                  maxlength="200"
+                  placeholder="Çalışma alanınızın adı..."
+                  class="h-14 w-full rounded-xl border border-black/10 bg-white px-4 text-base text-zinc-900 transition outline-none focus:border-black/25 focus:shadow-sm" />
               </div>
-              <div class="mb-8 flex">
-                <UiImageUploadField
-                  :preview-url="organization.logoPreview"
-                  preview-alt="Logo"
-                  select-label="Logo seç"
-                  remove-label="Logoyu kaldır"
-                  @select="setLogo($event)"
-                  @remove="setLogo(null)">
-                  <template #preview>
-                    <UiAvatar :src="organization.logoPreview" :alt="organization.name" size="3xl" class="size-18 shadow-xl" />
-                  </template>
-                </UiImageUploadField>
+
+              <div class="space-y-2 text-left">
+                <label class="block px-1 font-medium text-black">Adınız ve Soyadınız</label>
+                <input
+                  v-model="state.name"
+                  maxlength="200"
+                  placeholder="Sizin adınız ve soyadınız..."
+                  class="h-14 w-full rounded-xl border border-black/10 bg-white px-4 text-base text-zinc-900 transition outline-none focus:border-black/25 focus:shadow-sm" />
               </div>
-              <label class="mb-2 px-1 font-medium text-black">Organizasyon Adı</label>
-              <input
-                v-model="organization.name"
-                placeholder="Çalışma alanınızın adı..."
-                class="mb-6 w-full rounded-xl border border-black/10 px-4 py-3 transition outline-none focus:border-black/30 focus:shadow-sm" />
-              <label class="mb-2 px-1 font-medium text-black">Adınız ve Soyadınız</label>
-              <input
-                v-model="me.name"
-                placeholder="Sizin adınız ve soyadınız..."
-                class="w-full rounded-xl border border-black/10 px-4 py-3 transition outline-none focus:border-black/30 focus:shadow-sm" />
             </div>
 
-            <div v-else class="space-y-3">
-              <div v-for="(invite, index) in invites" :key="index" class="grid gap-3 rounded-2xl border border-black/10 p-4 md:grid-cols-[1fr_1fr_2fr_auto]">
-                <input v-model="invite.firstName" placeholder="Ad" class="rounded-xl border border-black/10 px-4 py-3 outline-none focus:border-black/30" />
-                <input v-model="invite.lastName" placeholder="Soyad" class="rounded-xl border border-black/10 px-4 py-3 outline-none focus:border-black/30" />
-                <input v-model="invite.email" type="email" placeholder="E-posta" class="rounded-xl border border-black/10 px-4 py-3 outline-none focus:border-black/30" />
-                <button type="button" class="rounded-xl border border-black/10 px-3 transition hover:bg-black/5" @click="invites.splice(index, 1)">Sil</button>
+            <div v-else class="mt-8 space-y-3">
+              <div
+                v-for="(invite, index) in state.invites"
+                :key="index"
+                class="grid gap-3 rounded-2xl border border-black/10 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.5fr)_auto]">
+                <input
+                  v-model="invite.firstName"
+                  maxlength="100"
+                  placeholder="Ad"
+                  class="h-12 min-w-0 rounded-xl border border-black/10 bg-white px-4 text-base text-zinc-900 transition outline-none focus:border-black/25 focus:shadow-sm" />
+                <input
+                  v-model="invite.lastName"
+                  maxlength="100"
+                  placeholder="Soyad"
+                  class="h-12 min-w-0 rounded-xl border border-black/10 bg-white px-4 text-base text-zinc-900 transition outline-none focus:border-black/25 focus:shadow-sm" />
+                <input
+                  v-model="invite.email"
+                  type="email"
+                  maxlength="255"
+                  placeholder="E-posta"
+                  class="h-12 min-w-0 rounded-xl border border-black/10 bg-white px-4 text-base text-zinc-900 transition outline-none focus:border-black/25 focus:shadow-sm" />
+                <button
+                  type="button"
+                  class="h-12 rounded-xl border border-black/10 px-4 font-medium text-zinc-700 transition hover:bg-black/5 disabled:opacity-50"
+                  :disabled="state.pending"
+                  @click="state.invites.splice(index, 1)">
+                  Sil
+                </button>
               </div>
 
               <button
                 type="button"
-                class="rounded-xl border border-black/10 px-4 py-3 transition hover:bg-black/5"
-                @click="invites.push({ firstName: '', lastName: '', email: '' })">
+                class="h-12 rounded-xl border border-black/10 px-4 font-medium text-zinc-700 transition hover:bg-black/5"
+                :disabled="state.pending"
+                @click="state.invites.push({ firstName: '', lastName: '', email: '' })">
                 Kullanıcı ekle
               </button>
             </div>
           </div>
         </div>
 
-        <div class="pointer-events-none h-20 w-full">
-          <div class="pointer-events-auto relative flex h-full w-full items-center justify-between border-t border-black/6 bg-zinc-50 py-2">
-            <button
-              type="button"
-              class="rounded-xl border border-black/10 px-4 py-3 transition hover:bg-black/5 disabled:opacity-50"
-              :disabled="step === 1 || pending"
-              @click="step = 1">
-              Geri
-            </button>
+        <div class="flex items-center justify-between border-t border-black/6 bg-zinc-50 px-6 py-4 sm:px-8">
+          <button
+            type="button"
+            class="h-12 rounded-xl border border-black/10 px-4 font-medium text-zinc-700 transition hover:bg-black/5 disabled:opacity-50"
+            :disabled="state.step === 1 || state.pending"
+            @click="state.step = 1">
+            Geri
+          </button>
 
-            <button
-              v-if="step === 1"
-              type="button"
-              class="rounded-xl bg-black px-4 py-3 text-white transition hover:bg-black/85 disabled:opacity-50"
-              :disabled="pending || !canContinue"
-              @click="step = 2">
-              Devam
-            </button>
-
-            <button v-else type="button" class="rounded-xl bg-black px-4 py-3 text-white transition hover:bg-black/85 disabled:opacity-50" :disabled="!canSubmit" @click="submit">
-              {{ pending ? "Kaydediliyor..." : "Kurulumu tamamla" }}
-            </button>
-          </div>
+          <button
+            type="submit"
+            class="h-12 rounded-xl bg-black px-5 font-medium text-white transition hover:bg-black/85 disabled:opacity-50"
+            :disabled="
+              state.pending ||
+              !state.organizationName.trim() ||
+              !state.name.trim() ||
+              (state.step === 2 &&
+                state.invites.some(
+                  (invite) =>
+                    (invite.firstName.trim() || invite.lastName.trim() || invite.email.trim()) && (!invite.firstName.trim() || !invite.lastName.trim() || !invite.email.trim()),
+                ))
+            ">
+            {{ state.step === 1 ? "Devam" : state.pending ? "Kaydediliyor..." : "Kurulumu tamamla" }}
+          </button>
         </div>
-      </div>
+      </form>
     </section>
   </UiAuthLayout>
 </template>

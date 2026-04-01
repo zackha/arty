@@ -49,12 +49,12 @@ const renderBody = (body?: string | null) => markdown.render(body || "");
         </header>
 
         <div class="min-h-0 flex-1 overflow-y-auto">
-          <div v-if="releases?.length === 0 && pending" class="flex h-full items-center justify-center">
+          <div v-if="!releases?.length && pending" class="flex h-full items-center justify-center">
             <UiSpinner class="size-4 text-black/40" />
           </div>
 
           <div v-else-if="releases?.length" class="px-4 py-5">
-            <article v-for="(release, index) in releases" :key="release.id" class="relative pl-6">
+            <article v-for="(release, index) in releases" :key="release.tag_name" class="relative pl-6">
               <div class="absolute left-0 mt-1 flex h-full w-8 justify-center">
                 <span class="mt-1 size-3 shrink-0 rounded-full bg-black"></span>
                 <span v-if="index < releases.length - 1" class="absolute top-6 bottom-0 border-r border-dashed border-black/20"></span>

@@ -85,12 +85,10 @@ export type AddTeamSupervisorInput = {
 };
 
 export type GitHubRelease = {
-  id: number;
-  name: string | null;
-  tag_name: string;
   body: string | null;
+  name: string | null;
   published_at: string | null;
-  html_url: string;
+  tag_name: string;
 };
 
 export type UpdateOrgUserInput = {

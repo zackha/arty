@@ -155,7 +155,7 @@ const submit = async () => {
 </script>
 
 <template>
-  <Auth>
+  <UiAuthLayout>
     <section class="w-full max-w-2xl space-y-4 rounded-xl border border-black/15 p-4">
       <div class="space-y-1">
         <h1 class="text-xl">Onboarding</h1>
@@ -173,7 +173,7 @@ const submit = async () => {
         <input v-model="me.lastName" placeholder="Soyad" class="w-full border border-black/20 px-3 py-2 outline-none" />
         <input v-model="me.description" placeholder="Açıklama" class="w-full border border-black/20 px-3 py-2 outline-none" />
 
-        <AppImageUploadField
+        <UiImageUploadField
           :preview-url="me.avatarPreview"
           preview-alt="Avatar"
           select-label="Avatar sec"
@@ -185,7 +185,7 @@ const submit = async () => {
       <div v-else-if="step === 2" class="space-y-2">
         <input v-model="org.name" placeholder="Organizasyon adı" class="w-full border border-black/20 px-3 py-2 outline-none" />
 
-        <AppImageUploadField :preview-url="org.logoPreview" preview-alt="Logo" select-label="Logo sec" remove-label="Logoyu kaldir" @select="setOrgLogo" @remove="clearOrgLogo" />
+        <UiImageUploadField :preview-url="org.logoPreview" preview-alt="Logo" select-label="Logo sec" remove-label="Logoyu kaldir" @select="setOrgLogo" @remove="clearOrgLogo" />
       </div>
 
       <div v-else class="space-y-2">
@@ -206,7 +206,7 @@ const submit = async () => {
 
           <input v-model="invite.description" placeholder="Açıklama" class="w-full border border-black/20 px-3 py-2 outline-none" />
 
-          <AppImageUploadField
+          <UiImageUploadField
             :preview-url="invite.avatarPreview"
             preview-alt="Avatar"
             select-label="Avatar sec"
@@ -243,5 +243,5 @@ const submit = async () => {
         </button>
       </div>
     </section>
-  </Auth>
+  </UiAuthLayout>
 </template>

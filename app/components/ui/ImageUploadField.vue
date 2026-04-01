@@ -21,8 +21,8 @@ const props = withDefaults(
 );
 
 const emit = defineEmits<{
-  (e: "select", file: File): void;
   (e: "remove"): void;
+  (e: "select", file: File): void;
 }>();
 
 const inputRef = ref<HTMLInputElement | null>(null);
@@ -35,11 +35,13 @@ const onFileChange = (event: Event) => {
   target.value = "";
 
   if (!file) return;
-  const accepted = props.accept
+
+  const acceptedTypes = props.accept
     .split(",")
     .map((value) => value.trim())
     .filter(Boolean);
-  if ((accepted.length && !accepted.includes(file.type)) || file.size > props.maxSize) return;
+
+  if ((acceptedTypes.length && !acceptedTypes.includes(file.type)) || file.size > props.maxSize) return;
 
   emit("select", file);
 };
@@ -74,6 +76,7 @@ const onFileChange = (event: Event) => {
               <UIcon name="i-akar-icons-camera" class="size-3" />
               <span>{{ selectLabel }}</span>
             </button>
+
             <button
               v-if="showRemove && previewUrl"
               type="button"

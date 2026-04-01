@@ -133,7 +133,7 @@ const create = async () => {
     <template #content>
       <div>
         <div class="flex w-full flex-col gap-3 p-3 pb-0">
-          <AppAttachmentList :items="files" muted @remove="files = removeAttachment(files, $event.index)" />
+          <UiAttachmentList :items="files" muted @remove="files = removeAttachment(files, $event.index)" />
           <UTextarea v-model="form.description" autoresize variant="none" :rows="6" :maxrows="18" placeholder="Açıklama yazın..." />
         </div>
 

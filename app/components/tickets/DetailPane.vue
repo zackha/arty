@@ -1,0 +1,35 @@
+<script setup lang="ts">
+defineProps<{
+  pending: boolean;
+  ticket?: any;
+}>();
+</script>
+
+<template>
+  <main class="flex-1 overflow-auto bg-[#fafafa]">
+    <Transition name="page" mode="out-in">
+      <div v-if="pending" key="loading" class="flex h-full items-center justify-center">
+        <UiSpinner class="size-5 text-black/40" />
+      </div>
+
+      <TicketsDetailEmptyState v-else-if="!ticket" key="empty" />
+
+      <div v-else key="detail" class="mx-auto max-w-4xl space-y-7 py-7">
+        <TicketsDetailHeader :ticket="ticket" />
+
+        <div class="flex space-x-9">
+          <main class="w-5/7 space-y-6">
+            <section>
+              <TicketsDetailDescriptionCard :ticket="ticket" />
+              <TicketsDetailTimeline :ticket="ticket" />
+            </section>
+
+            <TicketsDetailCommentForm :ticket="ticket" />
+          </main>
+
+          <TicketsDetailSidebar :ticket="ticket" />
+        </div>
+      </div>
+    </Transition>
+  </main>
+</template>

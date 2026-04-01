@@ -464,7 +464,7 @@ onScopeDispose(async () => {
           type="button"
           class="hover:bg-desert-storm-50 inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition"
           @click="showNewChat = true">
-          <SfIcon name="plus.circle" weight="medium" class="size-6 text-black" />
+          <UiSystemIcon name="plus.circle" weight="medium" class="size-6 text-black" />
         </button>
       </div>
       <UInput
@@ -475,11 +475,11 @@ onScopeDispose(async () => {
         size="xl"
         variant="none">
         <template #leading>
-          <SfIcon name="magnifyingglass" weight="medium" class="size-4 text-black/60" />
+          <UiSystemIcon name="magnifyingglass" weight="medium" class="size-4 text-black/60" />
         </template>
         <template v-if="q" #trailing>
           <div class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-black/60 transition hover:bg-black/10 hover:text-black" @click="q = ''">
-            <SfIcon name="xmark" weight="medium" class="size-3.5" />
+            <UiSystemIcon name="xmark" weight="medium" class="size-3.5" />
           </div>
         </template>
       </UInput>
@@ -505,9 +505,9 @@ onScopeDispose(async () => {
           @click="setActive(t.id)">
           <div class="flex items-center gap-3">
             <UAvatarGroup v-if="t.type === 'group'" size="3xl" class="shrink-0">
-              <AppAvatar v-for="u in groupAvatarsOfThread(t.id)" :key="u.auth_user_id" :path="u.avatar_path" :name="fullName(u)" />
+              <UiAvatar v-for="u in groupAvatarsOfThread(t.id)" :key="u.auth_user_id" :path="u.avatar_path" :name="fullName(u)" />
             </UAvatarGroup>
-            <AppAvatar v-else :path="dmAvatarPathOfThread(t.id)" :name="fullName(otherOf(t.id)) || 'DM'" size="3xl" class="shrink-0" />
+            <UiAvatar v-else :path="dmAvatarPathOfThread(t.id)" :name="fullName(otherOf(t.id)) || 'DM'" size="3xl" class="shrink-0" />
 
             <div class="min-w-0 flex-1">
               <div class="flex items-center justify-between gap-2">
@@ -545,13 +545,13 @@ onScopeDispose(async () => {
           <div />
 
           <div class="flex flex-col items-center">
-            <SfIcon name="bubble.left.and.text.bubble.right.fill" weight="medium" class="size-40 text-black/20" />
+            <UiSystemIcon name="bubble.left.and.text.bubble.right.fill" weight="medium" class="size-40 text-black/20" />
             <p class="mt-4 text-4xl font-light">Mesajlaşmaya Başla</p>
             <p class="mt-4 text-black/70">Ekibinizle doğrudan yazışın, grup sohbetleri oluşturun ve konuşmaları tek yerde takip edin.</p>
           </div>
 
           <div class="flex items-center gap-2 text-black/50">
-            <SfIcon name="lock" weight="medium" class="size-5" />
+            <UiSystemIcon name="lock" weight="medium" class="size-5" />
             <p>Mesajlarınız, ekip içinde güvenli şekilde görüntülenir.</p>
           </div>
         </div>
@@ -560,9 +560,9 @@ onScopeDispose(async () => {
           <header class="flex items-center justify-between bg-white px-4 py-2.5 shadow">
             <div class="flex min-w-0 items-center gap-3">
               <UAvatarGroup v-if="headerGroupAvatars.length" size="xl" class="shrink-0">
-                <AppAvatar v-for="u in headerGroupAvatars" :key="u.auth_user_id" :path="u.avatar_path" :name="fullName(u)" />
+                <UiAvatar v-for="u in headerGroupAvatars" :key="u.auth_user_id" :path="u.avatar_path" :name="fullName(u)" />
               </UAvatarGroup>
-              <AppAvatar v-else :path="headerSingleAvatar.avatar_path" :name="headerSingleAvatar.alt" size="xl" class="shrink-0" />
+              <UiAvatar v-else :path="headerSingleAvatar.avatar_path" :name="headerSingleAvatar.alt" size="xl" class="shrink-0" />
 
               <div class="min-w-0">
                 <div class="truncate text-base">{{ headerTitle }}</div>
@@ -591,7 +591,7 @@ onScopeDispose(async () => {
 
                 <div v-else class="flex items-end gap-2" :class="it.msg.author_id === meId ? 'justify-end' : 'justify-start'">
                   <div v-if="activeThread?.type === 'group' && it.msg.author_id !== meId" class="shrink-0 self-start">
-                    <AppAvatar :path="avatarPathOf(it.msg.author_id)" :name="nameOf(it.msg.author_id)" size="xs" />
+                    <UiAvatar :path="avatarPathOf(it.msg.author_id)" :name="nameOf(it.msg.author_id)" size="xs" />
                   </div>
 
                   <div class="max-w-[78%]">
@@ -636,7 +636,7 @@ onScopeDispose(async () => {
                 v-if="input.trim()"
                 type="submit"
                 class="inline-flex size-10 cursor-pointer items-center justify-center rounded-full bg-black transition hover:scale-105 disabled:opacity-20">
-                <SfIcon name="paperplane.fill" weight="medium" class="-ml-1 size-6 rotate-45 text-white" />
+                <UiSystemIcon name="paperplane.fill" weight="medium" class="-ml-1 size-6 rotate-45 text-white" />
               </button>
             </Transition>
           </form>
@@ -670,7 +670,7 @@ onScopeDispose(async () => {
                   :class="selectedIds.includes(u.auth_user_id) ? 'bg-black/5' : 'hover:bg-black/5'"
                   @click="toggleUser(u.auth_user_id)">
                   <div class="flex min-w-0 items-center gap-3">
-                    <AppAvatar :path="u.avatar_path" :name="fullName(u)" size="sm" />
+                    <UiAvatar :path="u.avatar_path" :name="fullName(u)" size="sm" />
 
                     <div class="min-w-0">
                       <div class="truncate font-medium">
@@ -685,7 +685,7 @@ onScopeDispose(async () => {
                   <div
                     class="flex size-5 items-center justify-center rounded-full border transition"
                     :class="selectedIds.includes(u.auth_user_id) ? 'border-black/20 bg-green-500' : 'border-default'">
-                    <SfIcon v-if="selectedIds.includes(u.auth_user_id)" name="checkmark" weight="medium" class="size-2 text-white" />
+                    <UiSystemIcon v-if="selectedIds.includes(u.auth_user_id)" name="checkmark" weight="medium" class="size-2 text-white" />
                   </div>
                 </button>
               </div>
@@ -699,7 +699,7 @@ onScopeDispose(async () => {
 
               <div class="bg-muted/50 flex items-center gap-3 rounded-2xl p-3">
                 <UAvatarGroup :max="5">
-                  <AppAvatar v-for="u in selectedUsers" :key="u.auth_user_id" :path="u.avatar_path" :name="fullName(u)" size="sm" />
+                  <UiAvatar v-for="u in selectedUsers" :key="u.auth_user_id" :path="u.avatar_path" :name="fullName(u)" size="sm" />
                 </UAvatarGroup>
 
                 <div class="min-w-0">
@@ -761,7 +761,7 @@ onScopeDispose(async () => {
 
               <div class="flex flex-1 flex-col gap-2 space-y-1 overflow-y-auto">
                 <div v-for="u in activeParticipants" :key="u.auth_user_id" class="flex items-center gap-3">
-                  <AppAvatar :path="u.avatar_path" :name="fullName(u)" />
+                  <UiAvatar :path="u.avatar_path" :name="fullName(u)" />
 
                   <div class="min-w-0">
                     <div class="truncate font-medium">

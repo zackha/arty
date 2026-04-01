@@ -76,14 +76,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <Auth>
+  <UiAuthLayout>
     <section class="mx-auto flex w-full max-w-sm flex-col items-center space-y-6 text-center">
-      <AppSpinner class="size-5 text-black/40" />
+      <UiSpinner class="size-5 text-black/40" />
 
       <div class="space-y-2">
         <h1 class="font-semibold">Doğrulanıyor…</h1>
         <p class="text-black/55">Kısa bir süre içinde yönlendirileceksin.</p>
       </div>
     </section>
-  </Auth>
+  </UiAuthLayout>
 </template>

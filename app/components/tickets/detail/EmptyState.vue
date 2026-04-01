@@ -9,7 +9,7 @@ const runtimeLabel = !/\bElectron\/\d+/i.test(userAgent) ? "Skarp Web" : /\bMaci
     <div />
 
     <div class="flex flex-col items-center">
-      <img src="/eye.png" alt="Skarp" class="size-40 rounded-full object-cover" />
+      <img src="/logo.svg" alt="Skarp" class="size-40" />
 
       <p class="mt-4 text-4xl font-light">{{ runtimeLabel }}</p>
       <p class="mt-4 text-black/70">Talepleri yönetin, öncelikleri belirleyin, ekip akışını düzenleyin.</p>

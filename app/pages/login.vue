@@ -53,14 +53,8 @@ const submit = (type: "login" | "magic" | "reset" | "update") => {
     <section class="relative min-h-screen w-full px-6">
       <div class="absolute top-1/2 left-1/2 flex w-full max-w-xl -translate-x-1/2 -translate-y-1/2 justify-center px-6">
         <div class="flex w-full max-w-lg flex-col items-center p-12">
-          <div class="mb-5 flex size-10 text-zinc-900">
-            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" class="size-full" fill="none">
-              <path
-                fill="currentColor"
-                fill-rule="evenodd"
-                d="M32 5.082A18.98 18.98 0 0 0 19.048 0C8.528 0 0 8.528 0 19.048A18.98 18.98 0 0 0 5.082 32 18.98 18.98 0 0 0 0 44.952C0 55.472 8.528 64 19.048 64A18.98 18.98 0 0 0 32 58.919 18.98 18.98 0 0 0 44.952 64C55.472 64 64 55.472 64 44.952A18.98 18.98 0 0 0 58.919 32 18.98 18.98 0 0 0 64 19.048C64 8.528 55.472 0 44.952 0A18.98 18.98 0 0 0 32 5.082Zm-.05 12.105a5.76 5.76 0 0 0-5.76 5.76v17.28a5.76 5.76 0 1 0 11.52 0v-17.28a5.76 5.76 0 0 0-5.76-5.76Z"
-                clip-rule="evenodd" />
-            </svg>
+          <div class="mb-5 flex size-20 text-zinc-900">
+            <img src="/logo.svg" alt="Skarp" class="size-full" />
           </div>
 
           <p class="text-center text-3xl leading-tight font-semibold tracking-tight text-zinc-500">
@@ -81,7 +75,7 @@ const submit = (type: "login" | "magic" | "reset" | "update") => {
             <button
               type="button"
               class="w-full cursor-pointer rounded-xl bg-neutral-800 px-10 py-4 text-base font-semibold text-neutral-100 transition hover:bg-neutral-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-              :disabled="pending"
+              :disabled="activeAction === 'update'"
               @click="submit('update')">
               Şifreyi güncelle
             </button>
@@ -109,7 +103,7 @@ const submit = (type: "login" | "magic" | "reset" | "update") => {
             <button
               type="submit"
               class="relative w-full cursor-pointer rounded-xl bg-neutral-800 px-10 py-4 text-base font-semibold text-neutral-100 transition hover:bg-neutral-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
-              :disabled="pending"
+              :disabled="activeAction === 'login'"
               data-testid="login">
               <span class="button-label" :class="{ loading: activeAction === 'login' }">Giriş yap</span>
               <UiSpinner class="button-loader size-5" :class="{ loading: activeAction === 'login' }" />
@@ -118,7 +112,7 @@ const submit = (type: "login" | "magic" | "reset" | "update") => {
             <button
               type="button"
               class="relative w-full cursor-pointer rounded-xl border border-black/10 px-10 py-4 text-base font-semibold text-zinc-700 transition hover:bg-zinc-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
-              :disabled="pending"
+              :disabled="activeAction === 'magic'"
               @click="submit('magic')">
               <span class="button-label" :class="{ loading: activeAction === 'magic' }">Magic link ile devam et</span>
               <UiSpinner class="button-loader size-5" :class="{ loading: activeAction === 'magic' }" />
@@ -127,7 +121,7 @@ const submit = (type: "login" | "magic" | "reset" | "update") => {
             <button
               type="button"
               class="relative min-h-5 cursor-pointer text-sm text-zinc-500 transition hover:text-zinc-900 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
-              :disabled="pending"
+              :disabled="activeAction === 'reset'"
               @click="submit('reset')">
               <span class="button-label" :class="{ loading: activeAction === 'reset' }">Şifremi unuttum</span>
               <UiSpinner class="button-loader size-4 text-zinc-500" :class="{ loading: activeAction === 'reset' }" />

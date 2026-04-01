@@ -52,7 +52,7 @@ const landingCapabilities = [
   <section class="mx-auto max-w-3xl px-6 py-16 text-zinc-900">
     <header class="space-y-5 text-center">
       <div class="inline-flex items-center">
-        <img src="/eye.png" alt="Eye" class="mx-auto size-24 rounded-full" />
+        <img src="/logo.svg" alt="Skarp" class="mx-auto size-24 rounded-full" />
       </div>
 
       <h1 id="landing-title" class="text-4xl font-light">Skarp</h1>

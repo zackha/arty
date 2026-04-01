@@ -1,6 +1,24 @@
 <script setup lang="ts">
 defineOptions({ inheritAttrs: false });
 
+const avatarPalettes = [
+  ["bg-rose-300", "text-rose-700"],
+  ["bg-orange-300", "text-orange-700"],
+  ["bg-yellow-300", "text-yellow-700"],
+  ["bg-lime-300", "text-lime-700"],
+  ["bg-emerald-300", "text-emerald-700"],
+  ["bg-cyan-300", "text-cyan-700"],
+  ["bg-sky-300", "text-sky-700"],
+  ["bg-blue-300", "text-blue-700"],
+  ["bg-indigo-300", "text-indigo-700"],
+  ["bg-violet-300", "text-violet-700"],
+  ["bg-fuchsia-300", "text-fuchsia-700"],
+  ["bg-zinc-300", "text-zinc-700"],
+  ["bg-stone-300", "text-stone-700"],
+] as const;
+
+const cx = (...classes: Array<string | null | undefined>) => classes.filter(Boolean).join(" ");
+
 const props = withDefaults(
   defineProps<{
     path?: string | null;
@@ -21,11 +39,20 @@ const props = withDefaults(
 );
 
 const attrs = useAttrs();
-const { avatarUrl, avatarUi } = useAvatar();
+const supabase = useSupabaseClient();
 
 const resolvedAlt = computed(() => props.alt ?? props.name ?? "");
-const resolvedSrc = computed(() => props.src || avatarUrl(props.path, props.bucket));
-const resolvedUi = computed(() => avatarUi(props.name || resolvedAlt.value, props.ui));
+const resolvedSrc = computed(() => props.src || (props.path ? supabase.storage.from(props.bucket).getPublicUrl(props.path).data.publicUrl : ""));
+const resolvedUi = computed(() => {
+  const seed = (props.name || resolvedAlt.value).trim() || "?";
+  const [root, fallback] = avatarPalettes[Array.from(seed).reduce((sum, char) => sum + char.charCodeAt(0), 0) % avatarPalettes.length]!;
+
+  return {
+    ...props.ui,
+    root: cx(root, props.ui.root),
+    fallback: cx(fallback, props.ui.fallback),
+  } satisfies AvatarUi;
+});
 </script>
 
 <template>

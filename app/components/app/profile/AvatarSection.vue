@@ -7,13 +7,12 @@ const props = defineProps<{
 
 const selectedFile = defineModel<File | null>("selectedFile", { required: true });
 const removeAvatar = defineModel<boolean>("removeAvatar", { required: true });
-
-const { avatarUrl } = useAvatar();
+const supabase = useSupabaseClient();
 
 const previewUrl = ref("");
 
 const fullName = computed(() => `${props.firstName} ${props.lastName}`.trim());
-const avatarSrc = computed(() => previewUrl.value || (!removeAvatar.value && props.avatarPath ? avatarUrl(props.avatarPath) : ""));
+const avatarSrc = computed(() => previewUrl.value || (!removeAvatar.value && props.avatarPath ? supabase.storage.from("user-avatars").getPublicUrl(props.avatarPath).data.publicUrl : ""));
 
 const clearPreview = () => {
   if (!previewUrl.value) return;

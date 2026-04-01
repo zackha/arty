@@ -4,7 +4,7 @@ const props = defineProps<{ modelValue: boolean }>();
 const emit = defineEmits<{
   (e: "update:modelValue", v: boolean): void;
 }>();
-const { avatarUrl } = useAvatar();
+const supabase = useSupabaseClient();
 const { tickets, createTicket, uploadTicketAttachments, addAttachments, removeAttachment } = useTickets();
 const { me, users: workspaceUsers } = useWorkspace();
 const { ticketAttachmentMaxSize } = useFileStorage();
@@ -34,7 +34,7 @@ const assigneeItems = computed(() =>
         label: `${u.first_name} ${u.last_name}`.trim(),
         value: u.auth_user_id,
         avatar: {
-          src: avatarUrl(u.avatar_path),
+          src: u.avatar_path ? supabase.storage.from("user-avatars").getPublicUrl(u.avatar_path).data.publicUrl : "",
           alt: `${u.first_name} ${u.last_name}`.trim(),
         },
       }) satisfies SelectItem,

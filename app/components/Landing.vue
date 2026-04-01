@@ -1,15 +1,13 @@
 <script setup lang="ts">
 useSeoMeta({ title: "Skarp - Ekip operasyonları için talep ve proje yönetimi" });
 
-const {
-  public: { version },
-} = useRuntimeConfig();
+const config = useRuntimeConfig();
 const ua = import.meta.server ? (useRequestHeaders(["user-agent"])["user-agent"] ?? "") : navigator.userAgent;
 const platform = /Windows/i.test(ua) ? "win" : /Macintosh|MacIntel|MacPPC|Mac68K/i.test(ua) ? "mac" : "";
 const download =
   platform === "win"
-    ? { href: `/downloads/Skarp-${version}-win-x64-setup.exe`, label: "Windows için indir", icon: "/windows.svg" }
-    : { href: `/downloads/Skarp-${version}-mac-arm64.dmg`, label: platform === "mac" ? "Mac için indir" : "İndir", icon: platform === "mac" ? "/apple.svg" : "" };
+    ? { href: `/downloads/Skarp-${config.public.version}-win-x64-setup.exe`, label: "Windows için indir", icon: "/windows.svg" }
+    : { href: `/downloads/Skarp-${config.public.version}-mac-arm64.dmg`, label: platform === "mac" ? "Mac için indir" : "İndir", icon: platform === "mac" ? "/apple.svg" : "" };
 
 const landingCapabilities = [
   {
@@ -67,7 +65,7 @@ const landingCapabilities = [
       <div class="mt-9 flex items-center justify-center gap-3">
         <NuxtLink
           to="/login"
-          class="inline-flex rounded-full bg-zinc-900 px-6 py-2 font-semibold text-white transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-700 active:translate-y-0 active:scale-[0.99]">
+          class="inline-flex cursor-pointer rounded-full bg-zinc-900 px-6 py-2 font-semibold text-white transition-all duration-300 ease-out hover:-translate-y-0.5 hover:bg-zinc-700 active:translate-y-0 active:scale-[0.99]">
           Giriş Yap
         </NuxtLink>
         <a

@@ -29,7 +29,7 @@ export const useAuth = () => {
     });
     if (signUpErr) return { ok: false, message: signUpErr.message };
 
-    if (!(signUp.user?.identities ?? []).length) return { ok: false, message: "Bu email zaten kayıtlı. Şifreni kontrol et." };
+    if (!(signUp.user?.identities ?? []).length) return { ok: false, message: "Şifre hatalı. Lütfen tekrar deneyin." };
     if (!signUp.session) return { ok: true, message: "Kayıt oluşturuldu. Email doğrulama linkini kontrol et." };
 
     await redirectAfterAuth(signUp.user);

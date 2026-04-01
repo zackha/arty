@@ -1,9 +1,9 @@
 import { admin, bad, body, mustManager } from "~~/server/lib/app";
-import { resolveServerAuthRedirect } from "~~/shared/auth-redirect";
 import { UpdateOrgUserSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {
   const me = await mustManager(event);
+  const redirectTo = `${getRequestURL(event).origin}/confirm`;
 
   const id = event.context.params?.id;
   if (!id) throw bad(400, "Missing user id");
@@ -44,7 +44,7 @@ export default defineEventHandler(async (event) => {
       email: nextEmail,
       options: {
         shouldCreateUser: false,
-        emailRedirectTo: resolveServerAuthRedirect(getRequestURL(event).origin, getHeader(event, "x-auth-redirect-to")),
+        emailRedirectTo: redirectTo,
       },
     });
 

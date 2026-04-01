@@ -1,9 +1,6 @@
-import { getDesktopAuthRedirectHeaders } from "~~/shared/auth-redirect";
-
 export const useWorkspace = () => {
   const apiFetch = useRequestFetch();
   const teamApiFetch = apiFetch as <T>(request: string, options?: { method?: string; body?: unknown; headers?: Record<string, string> }) => Promise<T>;
-  const authRedirectHeaders = () => getDesktopAuthRedirectHeaders(process.client ? window.navigator.userAgent : "");
 
   const me = useState<WorkspaceMe | null>("workspace:me", () => null);
   const organization = useState<WorkspaceOrganization | null>("workspace:organization", () => null);
@@ -195,7 +192,7 @@ export const useWorkspace = () => {
   };
 
   const updateOrgUser = async (userId: string, body: UpdateOrgUserInput) => {
-    await apiFetch(`/api/org/users/${userId}`, { method: "PATCH", body, headers: authRedirectHeaders() });
+    await apiFetch(`/api/org/users/${userId}`, { method: "PATCH", body });
 
     patchUser(userId, {
       first_name: body.firstName,

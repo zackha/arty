@@ -1,8 +1,9 @@
-// app/composables/useAuth.ts
-import { resolveClientAuthRedirect } from "~~/shared/auth-redirect";
-
 const origin = () => (process.client ? window.location.origin : useRequestURL().origin);
-const authRedirect = (mode?: string) => resolveClientAuthRedirect(origin(), process.client ? window.navigator.userAgent : "", mode);
+const authRedirect = (mode?: string) => {
+  const url = new URL("/confirm", origin());
+  if (mode) url.searchParams.set("mode", mode);
+  return url.toString();
+};
 
 const redirectAfterAuth = async (u?: any) => {
   const su = useSupabaseUser(); // reactive fallback
@@ -61,7 +62,7 @@ export const useAuth = () => {
     workspace.reset();
     clearNuxtData();
     clearNuxtState();
-    await navigateTo(process.client && /\bElectron\/\d+/i.test(window.navigator.userAgent) ? "/login" : "/");
+    await navigateTo("/");
   };
 
   return { signInWithPassword, sendMagicLink, sendResetLink, updatePassword, signOut };

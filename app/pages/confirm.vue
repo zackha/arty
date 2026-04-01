@@ -1,7 +1,6 @@
 <script setup lang="ts">
 const supabase = useSupabaseClient();
 const route = useRoute();
-const workspace = useWorkspace();
 
 const isRecovery = computed(() => String(route.query.mode || "").toLowerCase() === "recovery");
 
@@ -20,9 +19,7 @@ const finalize = async (u: any) => {
 
   if (isRecovery.value) return go("/login?mode=recovery");
   if (!u) return go("/login");
-  if (u.user_metadata?.onboarding_done) await workspace.ensure();
-
-  return go(u.user_metadata?.onboarding_done ? "/" : "/onboarding");
+  return go("/");
 };
 
 const tryResolveSessionFromUrl = async () => {

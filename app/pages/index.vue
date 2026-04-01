@@ -1,6 +1,8 @@
 <script setup lang="ts">
+definePageMeta({ middleware: "auth" });
+
 const user = useSupabaseUser();
-const showApp = computed(() => !!user.value && user.value.user_metadata?.onboarding_done === true);
+const showApp = computed(() => !!user.value);
 </script>
 
 <template>

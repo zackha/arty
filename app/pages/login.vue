@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { toast } from "vue-sonner";
 
+definePageMeta({ middleware: "auth" });
+
 const route = useRoute();
-const user = useSupabaseUser();
 const auth = useAuth();
 
 useSeoMeta({ title: "Skarp" });
@@ -13,11 +14,6 @@ const password = ref("");
 const newPassword = ref("");
 const pending = ref(false);
 const activeAction = ref<"login" | "magic" | "reset" | "update" | "">("");
-
-watchEffect(() => {
-  if (isRecovery.value || !user.value) return;
-  navigateTo(user.value.user_metadata?.onboarding_done ? "/" : "/onboarding");
-});
 
 const submit = (type: "login" | "magic" | "reset" | "update") => {
   if (pending.value) return;

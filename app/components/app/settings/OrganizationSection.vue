@@ -45,11 +45,7 @@ const onNameInput = (event: Event) => {
 
       <label class="flex w-full flex-col gap-1 rounded-lg border border-black/15 p-2.5">
         <span class="text-black/30">Organizasyon adı</span>
-        <input
-          :value="organizationName"
-          placeholder="Organizasyon adı"
-          class="w-full font-medium outline-none"
-          @input="onNameInput" />
+        <input :value="organizationName" placeholder="Organizasyon adı" class="w-full font-medium outline-none" @input="onNameInput" />
       </label>
 
       <section class="w-full space-y-4">

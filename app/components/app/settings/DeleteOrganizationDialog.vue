@@ -51,7 +51,11 @@ const deleteAccount = async () => {
         <div class="rounded-2xl border border-red-200 bg-red-50/60 px-4 py-3 text-red-700">Bu işlem geri alınamaz.</div>
 
         <div class="flex justify-end gap-3">
-          <button type="button" class="rounded-lg border border-black/10 px-3 py-2 text-black/70 disabled:opacity-50" :disabled="deleting" @click="emit('update:modelValue', false)">
+          <button
+            type="button"
+            class="rounded-lg border border-black/10 px-3 py-2 text-black/70 disabled:opacity-50"
+            :disabled="deleting"
+            @click="emit('update:modelValue', false)">
             Vazgeç
           </button>
           <button type="button" class="rounded-lg bg-red-600 px-3 py-2 text-white disabled:opacity-50" :disabled="deleting" @click="deleteAccount">

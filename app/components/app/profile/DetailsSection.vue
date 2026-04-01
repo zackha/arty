@@ -24,13 +24,7 @@ const description = defineModel<string>("description", { required: true });
 
     <div class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
       <label class="text-black/40"> E-posta </label>
-      <input
-        v-model="email"
-        type="email"
-        :readonly="mode === 'self'"
-        :disabled="mode === 'self'"
-        placeholder="ornek@firma.com"
-        class="w-full outline-none" />
+      <input v-model="email" type="email" :readonly="mode === 'self'" :disabled="mode === 'self'" placeholder="ornek@firma.com" class="w-full outline-none" />
     </div>
 
     <div v-if="mode !== 'self'" class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">

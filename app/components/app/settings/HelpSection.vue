@@ -33,7 +33,10 @@ const helpLinks = [
         <span class="text-black/40">{{ item.description }}</span>
       </a>
 
-      <button type="button" class="bg-desert-storm-50 flex cursor-pointer flex-col gap-1 rounded-md border border-black/5 p-3 text-left hover:bg-black/5" @click="$emit('open-release-notes')">
+      <button
+        type="button"
+        class="bg-desert-storm-50 flex cursor-pointer flex-col gap-1 rounded-md border border-black/5 p-3 text-left hover:bg-black/5"
+        @click="$emit('open-release-notes')">
         <span class="font-semibold text-black/60">Sürüm notları</span>
         <span class="text-black/40">Skarp'ın en son güncellemelerinin sürüm notları</span>
       </button>

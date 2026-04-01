@@ -28,7 +28,10 @@ defineEmits<{
     </div>
 
     <div class="flex min-w-0 flex-wrap justify-end gap-1.5 text-right">
-      <span v-for="supervisor in team.supervisors" :key="`supervisor-${supervisor.auth_user_id}`" class="rounded-full border border-black/6 bg-black/6 px-2 py-0.5 text-[11px] font-medium text-black/60">
+      <span
+        v-for="supervisor in team.supervisors"
+        :key="`supervisor-${supervisor.auth_user_id}`"
+        class="rounded-full border border-black/6 bg-black/6 px-2 py-0.5 text-[11px] font-medium text-black/60">
         {{ supervisor.first_name }} {{ supervisor.last_name }}
       </span>
       <span v-if="!team.supervisors.length" class="text-muted text-xs">—</span>

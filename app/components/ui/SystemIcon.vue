@@ -15,7 +15,7 @@ const props = withDefaults(
 
 const source = computed(() => `/icons/${props.name}${props.weight === "regular" ? "" : `-${props.weight}`}.svg`);
 const ariaHidden = computed(() => (props.decorative && !props.title ? "true" : undefined));
-const ariaLabel = computed(() => (props.decorative && !props.title ? undefined : props.title ?? props.name));
+const ariaLabel = computed(() => (props.decorative && !props.title ? undefined : (props.title ?? props.name)));
 const maskStyle = computed(() => ({
   backgroundColor: "currentColor",
   display: "inline-block",

@@ -80,7 +80,8 @@ const save = () => {
         supervisorIds: state.users.filter((item) => item.role === "supervisor").map((item) => item.userId),
         memberIds: state.users.filter((item) => item.role === "member").map((item) => item.userId),
       })
-    : updateTeam(teamId.value, { name }))
+    : updateTeam(teamId.value, { name })
+  )
     .then(() => {
       if (!teamId.value) close();
     })
@@ -172,7 +173,10 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <UModal :open="modelValue" @update:open="emit('update:modelValue', $event)" :ui="{ content: 'rounded-3xl overflow-hidden ring-0 max-w-sm', overlay: 'backdrop-blur-sm bg-elevated/10' }">
+  <UModal
+    :open="modelValue"
+    @update:open="emit('update:modelValue', $event)"
+    :ui="{ content: 'rounded-3xl overflow-hidden ring-0 max-w-sm', overlay: 'backdrop-blur-sm bg-elevated/10' }">
     <template #content>
       <section class="max-h-[75vh] space-y-3 overflow-y-auto p-6">
         <header class="flex items-center justify-between">
@@ -180,11 +184,7 @@ onBeforeUnmount(() => {
             <p class="font-semibold">{{ teamId ? "Takımı düzenle" : "Takım oluştur" }}</p>
           </div>
 
-          <button
-            type="button"
-            class="inline-flex size-9 items-center justify-center rounded-xl transition hover:bg-black/5"
-            aria-label="Takım modalını kapat"
-            @click="close">
+          <button type="button" class="inline-flex size-9 items-center justify-center rounded-xl transition hover:bg-black/5" aria-label="Takım modalını kapat" @click="close">
             <UIcon name="i-akar-icons-cross" class="size-4" />
           </button>
         </header>

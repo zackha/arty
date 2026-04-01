@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const supabase = useSupabaseClient();
 const route = useRoute();
+const workspace = useWorkspace();
 
 const isRecovery = computed(() => String(route.query.mode || "").toLowerCase() === "recovery");
 
@@ -13,12 +14,13 @@ let stopAuthListener: (() => void) | undefined;
 
 const go = (to: string) => navigateTo(to);
 
-const finalize = (u: any) => {
+const finalize = async (u: any) => {
   if (decided) return;
   decided = true;
 
   if (isRecovery.value) return go("/login?mode=recovery");
   if (!u) return go("/login");
+  if (u.user_metadata?.onboarding_done) await workspace.ensure();
 
   return go(u.user_metadata?.onboarding_done ? "/" : "/onboarding");
 };
@@ -54,20 +56,20 @@ const readCurrentUser = async () => {
 onMounted(() => {
   const { data } = supabase.auth.onAuthStateChange((_event, session) => {
     if (decided) return;
-    if (session?.user) finalize(session.user);
+    if (session?.user) void finalize(session.user);
   });
 
   stopAuthListener = () => data.subscription.unsubscribe();
 
   fallbackTimer = setTimeout(() => {
     if (decided) return;
-    finalize(null);
+    void finalize(null);
   }, MAX_WAIT_MS);
 
   (async () => {
     await tryResolveSessionFromUrl();
     const currentUser = await readCurrentUser();
-    finalize(currentUser);
+    await finalize(currentUser);
   })();
 });
 

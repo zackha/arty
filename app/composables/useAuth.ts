@@ -7,7 +7,9 @@ const authRedirect = (mode?: string) => {
 
 const redirectAfterAuth = async (u?: any) => {
   const su = useSupabaseUser(); // reactive fallback
+  const workspace = useWorkspace();
   const meta = u?.user_metadata ?? su.value?.user_metadata;
+  if (meta?.onboarding_done) await workspace.ensure();
   await navigateTo(meta?.onboarding_done ? "/" : "/onboarding");
 };
 

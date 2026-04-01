@@ -5,6 +5,8 @@ const { signInWithPassword, sendMagicLink, sendResetLink, updatePassword } = use
 
 const isRecovery = computed(() => String(route.query.mode || "").toLowerCase() === "recovery");
 
+useSeoMeta({ title: "Skarp" });
+
 const email = ref("");
 const password = ref("");
 const newPassword = ref("");

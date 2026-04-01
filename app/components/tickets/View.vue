@@ -1,4 +1,6 @@
 <script setup lang="ts">
+useSeoMeta({ title: "Talepler" });
+
 const { detail, useTicketDetail } = useTickets();
 
 const ticketDetail = useTicketDetail();

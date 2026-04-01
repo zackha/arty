@@ -1,4 +1,6 @@
 <script setup lang="ts">
+useSeoMeta({ title: "Skarp - Ekip operasyonları için talep ve proje yönetimi" });
+
 const {
   public: { version },
 } = useRuntimeConfig();

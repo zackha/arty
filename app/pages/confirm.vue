@@ -4,6 +4,8 @@ const route = useRoute();
 
 const isRecovery = computed(() => String(route.query.mode || "").toLowerCase() === "recovery");
 
+useSeoMeta({ title: "Skarp" });
+
 const MAX_WAIT_MS = 2000;
 let decided = false;
 let fallbackTimer: ReturnType<typeof setTimeout> | undefined;

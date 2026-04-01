@@ -1,5 +1,9 @@
 <script setup lang="ts">
 import { Toaster } from "vue-sonner";
+
+useHead({
+  title: "Skarp",
+});
 </script>
 
 <template>

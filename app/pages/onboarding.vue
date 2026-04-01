@@ -1,4 +1,6 @@
 <script setup lang="ts">
+useSeoMeta({ title: "Skarp" });
+
 const supabase = useSupabaseClient();
 const user = useSupabaseUser();
 const { updateMe, updateOrganization, updateOrgUser } = useWorkspace();

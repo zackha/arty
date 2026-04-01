@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import MarkdownIt from "markdown-it";
 
+useSeoMeta({ title: "Skarp - Changelog" });
+
 const markdown = new MarkdownIt({ breaks: true, linkify: true });
 const { data: releases, pending } = useFetch<GitHubRelease[]>("/api/releases");
 </script>

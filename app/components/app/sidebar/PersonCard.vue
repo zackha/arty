@@ -21,7 +21,7 @@ defineEmits<{
         <div class="absolute inset-0 mask-[linear-gradient(to_bottom,black,transparent)] bg-cover bg-center opacity-70" style="background-image: url(/usercard-bg.svg)"></div>
         <div class="absolute inset-0 bg-white/40" />
         <div class="relative mb-2 flex shrink-0">
-          <UiAvatar :name="user.name" :path="user.avatar_path" loading="lazy" size="3xl" class="size-18 shrink-0" />
+          <UiAvatar :name="user.name" :path="user.avatar_path" loading="lazy" size="3xl" class="size-18 shrink-0 shadow-xl ring-3 ring-white/70" />
           <div v-if="user.online" class="absolute right-0 bottom-0 size-5 rounded-full border-2 border-white bg-green-600" />
         </div>
         <p class="relative text-base font-semibold">{{ user.name }}</p>

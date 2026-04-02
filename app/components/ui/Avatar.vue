@@ -26,6 +26,7 @@ const props = withDefaults(
     alt?: string | null;
     name?: string | null;
     bucket?: string;
+    chip?: boolean | Record<string, any>;
     ui?: AvatarUi;
   }>(),
   {
@@ -34,6 +35,7 @@ const props = withDefaults(
     alt: null,
     name: null,
     bucket: "user-avatars",
+    chip: false,
     ui: () => ({}),
   },
 );
@@ -43,6 +45,12 @@ const supabase = useSupabaseClient();
 
 const resolvedAlt = computed(() => props.alt ?? props.name ?? "");
 const resolvedSrc = computed(() => props.src || (props.path ? supabase.storage.from(props.bucket).getPublicUrl(props.path).data.publicUrl : ""));
+const defaultChip = { color: "success" as const, inset: true, size: "3xl" as const };
+const resolvedChip = computed(() => {
+  if (!props.chip) return false;
+  if (props.chip === true) return defaultChip;
+  return { ...defaultChip, ...props.chip };
+});
 const resolvedUi = computed(() => {
   const seed = (props.name || resolvedAlt.value).trim() || "?";
   const [root, fallback] = avatarPalettes[Array.from(seed).reduce((sum, char) => sum + char.charCodeAt(0), 0) % avatarPalettes.length]!;
@@ -56,5 +64,5 @@ const resolvedUi = computed(() => {
 </script>
 
 <template>
-  <UAvatar v-bind="attrs" :src="resolvedSrc" :alt="resolvedAlt" :ui="resolvedUi" />
+  <UAvatar v-bind="attrs" :src="resolvedSrc" :alt="resolvedAlt" :chip="resolvedChip" :ui="resolvedUi" />
 </template>

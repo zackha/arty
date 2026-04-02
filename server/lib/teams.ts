@@ -23,7 +23,7 @@ export async function listTeamsWithMembers(supa: any, orgId: string) {
   if (userIds.length) {
     const { data: users, error: usersErr } = await supa
       .from("users")
-      .select("auth_user_id, first_name, last_name, email, role, created_at, avatar_path, description")
+      .select("auth_user_id, first_name, last_name, email, role, created_at, avatar_path, description, last_seen_at")
       .eq("org_id", orgId)
       .in("auth_user_id", userIds)
       .order("first_name", { ascending: true });

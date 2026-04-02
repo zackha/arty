@@ -1,33 +1,38 @@
 <script setup lang="ts">
+const { users: workspaceUsers, teams } = useWorkspace();
+const { onlineUserIds } = useWorkspacePresence();
+
 defineEmits<{
   (e: "open-ticket"): void;
 }>();
 
-const departments = [
-  {
-    name: "Ürün",
-    users: [
-      { id: "u1", name: "Selin Kaya", title: "Product Manager", online: true, role: "manager", openedTickets: 34, closedTickets: 29 },
-      { id: "u2", name: "Ozan Yılmaz", title: "Product Designer", online: false, role: "staff", openedTickets: 12, closedTickets: 9 },
-      { id: "u3", name: "Derya Öz", title: "UX Researcher", online: true, role: "staff", openedTickets: 8, closedTickets: 7 },
-    ],
-  },
-  {
-    name: "Yazılım",
-    users: [
-      { id: "u4", name: "Ece Demir", title: "Frontend Developer", online: true, role: "staff", openedTickets: 26, closedTickets: 21 },
-      { id: "u5", name: "Mert Aslan", title: "Backend Developer", online: false, role: "staff", openedTickets: 19, closedTickets: 16 },
-    ],
-  },
-  {
-    name: "Operasyon",
-    users: [{ id: "u7", name: "Ayşe Çetin", title: "Operations Lead", online: true, role: "manager", openedTickets: 41, closedTickets: 37 }],
-  },
-] as const;
+const teamNamesByUserId = computed(() => {
+  const map = new Map<string, Set<string>>();
+  for (const team of teams.value) {
+    for (const member of [...team.members, ...team.supervisors]) {
+      if (!map.has(member.auth_user_id)) map.set(member.auth_user_id, new Set());
+      map.get(member.auth_user_id)?.add(team.name);
+    }
+  }
+  return map;
+});
 
 const users = computed<SidebarUser[]>(() =>
-  departments
-    .flatMap((department) => department.users.map((user) => ({ ...user, departmentName: department.name })))
+  workspaceUsers.value
+    .map((user) => {
+      const name = [user.first_name, user.last_name].filter(Boolean).join(" ").trim() || user.email || "İsimsiz kullanıcı";
+      const teamNames = [...(teamNamesByUserId.value.get(user.auth_user_id) ?? new Set())];
+
+      return {
+        id: user.auth_user_id,
+        name,
+        teams: teamNames,
+        description: user.description?.trim() || user.role || "Ekip üyesi",
+        online: onlineUserIds.value.includes(user.auth_user_id),
+        avatar_path: user.avatar_path,
+        last_seen_at: user.last_seen_at,
+      };
+    })
     .sort((a, b) => Number(b.online) - Number(a.online) || a.name.localeCompare(b.name, "tr")),
 );
 </script>

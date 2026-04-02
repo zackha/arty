@@ -61,8 +61,8 @@ const emptyDescription = computed(() =>
 </script>
 
 <template>
-  <aside class="flex w-md flex-col overflow-auto border-r border-black/15">
-    <div class="p-4">
+  <aside class="flex min-h-0 w-md flex-col overflow-hidden border-r border-black/15">
+    <div class="shrink-0 p-4">
       <TicketsSidebarHeader v-model:priority="priority" v-model:mineOnly="mineOnly" :has-tickets="Boolean(tickets.length)" :priorities="priorities" />
 
       <div v-if="tickets.length" class="space-y-3">
@@ -71,18 +71,20 @@ const emptyDescription = computed(() =>
       </div>
     </div>
 
-    <TicketsSidebarLoadingState v-if="ticketsList.pending.value && !tickets.length" />
+    <div class="min-h-0 flex-1 overflow-y-auto">
+      <TicketsSidebarLoadingState v-if="ticketsList.pending.value && !tickets.length" />
 
-    <TicketsSidebarEmptyState
-      v-else-if="!filteredTickets.length"
-      v-model:tab="tab"
-      v-model:query="query"
-      v-model:priority="priority"
-      v-model:mineOnly="mineOnly"
-      :status="activeStatus"
-      :title="emptyTitle"
-      :description="emptyDescription" />
+      <TicketsSidebarEmptyState
+        v-else-if="!filteredTickets.length"
+        v-model:tab="tab"
+        v-model:query="query"
+        v-model:priority="priority"
+        v-model:mineOnly="mineOnly"
+        :status="activeStatus"
+        :title="emptyTitle"
+        :description="emptyDescription" />
 
-    <TicketsSidebarList v-else :tickets="filteredTickets" />
+      <TicketsSidebarList v-else :tickets="filteredTickets" />
+    </div>
   </aside>
 </template>

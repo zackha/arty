@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
 
   const { data: users, error: usersErr } = await a
     .from("users")
-    .select("auth_user_id, first_name, last_name, email, role, created_at, avatar_path, description")
+    .select("auth_user_id, first_name, last_name, email, role, created_at, avatar_path, description, last_seen_at")
     .eq("org_id", me.org_id)
     .order("created_at", { ascending: true });
 

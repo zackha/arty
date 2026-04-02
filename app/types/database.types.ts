@@ -593,6 +593,7 @@ export type Database = {
           email: string;
           first_name: string;
           last_name: string;
+          last_seen_at: string | null;
           org_id: string;
           role: string;
         };
@@ -604,6 +605,7 @@ export type Database = {
           email: string;
           first_name: string;
           last_name: string;
+          last_seen_at?: string | null;
           org_id: string;
           role?: string;
         };
@@ -615,6 +617,7 @@ export type Database = {
           email?: string;
           first_name?: string;
           last_name?: string;
+          last_seen_at?: string | null;
           org_id?: string;
           role?: string;
         };

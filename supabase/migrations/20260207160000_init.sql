@@ -19,6 +19,7 @@ create table public.users (
   role text not null default 'staff',
   avatar_path text,
   description text,
+  last_seen_at timestamptz,
   created_at timestamptz not null default now(),
   constraint users_first_name_not_blank check (btrim(first_name) <> ''),
   constraint users_last_name_not_blank check (btrim(last_name) <> ''),
@@ -28,6 +29,7 @@ create table public.users (
 
 create unique index users_email_lower_unique on public.users (lower(email));
 create index idx_users_org_id on public.users (org_id);
+create index idx_users_org_last_seen_at on public.users (org_id, last_seen_at desc nulls last);
 
 create table public.teams (
   id uuid primary key default gen_random_uuid(),

@@ -26,6 +26,7 @@ export type WorkspaceUser = {
   org_id?: string;
   avatar_path?: string | null;
   description?: string | null;
+  last_seen_at?: string | null;
   created_at?: string;
 };
 
@@ -121,18 +122,14 @@ export type OnboardingInvite = {
   avatarPreview: string;
 };
 
-export type SidebarDepartmentUser = {
+export type SidebarUser = {
   id: string;
   name: string;
-  title: string;
+  teams: string[];
+  description?: string | null;
   online: boolean;
-  role: AppRole;
-  openedTickets: number;
-  closedTickets: number;
-};
-
-export type SidebarUser = SidebarDepartmentUser & {
-  departmentName: string;
+  avatar_path?: string | null;
+  last_seen_at?: string | null;
 };
 
 export type TicketStatus = "open" | "in_progress" | "resolved" | "closed";

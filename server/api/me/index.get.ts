@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
 
   const { data: me, error: meErr } = await supa
     .from("users")
-    .select("auth_user_id, first_name, last_name, email, role, org_id, avatar_path, description")
+    .select("auth_user_id, first_name, last_name, email, role, org_id, avatar_path, description, last_seen_at")
     .eq("auth_user_id", id)
     .maybeSingle();
 

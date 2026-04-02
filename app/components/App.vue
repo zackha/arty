@@ -5,10 +5,10 @@ void ensure();
 </script>
 
 <template>
-  <div class="flex h-screen">
+  <div class="fixed inset-0 flex overflow-hidden">
     <AppSidebar :data="me || undefined" />
-    <main class="flex min-w-0 flex-1 flex-col">
-      <section class="m-3 ml-0 flex h-screen overflow-hidden rounded-2xl border border-black/15 bg-white">
+    <main class="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <section class="m-3 ml-0 flex min-h-0 flex-1 overflow-hidden rounded-2xl border border-black/15 bg-white">
         <Transition name="page" mode="out-in">
           <TicketsView v-if="rightPane === 'tickets'" />
           <MessagesWorkspace v-else-if="rightPane === 'messages'" />

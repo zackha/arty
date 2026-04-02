@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { toast } from "vue-sonner";
+
 const props = withDefaults(
   defineProps<{
     previewUrl?: string;
@@ -29,6 +31,11 @@ const inputRef = ref<HTMLInputElement | null>(null);
 
 const openPicker = () => inputRef.value?.click();
 
+const formatSize = (bytes: number) => {
+  const sizeInMb = bytes / (1024 * 1024);
+  return `${sizeInMb % 1 === 0 ? sizeInMb.toFixed(0) : sizeInMb.toFixed(1)} MB`;
+};
+
 const onFileChange = (event: Event) => {
   const target = event.target as HTMLInputElement;
   const file = target.files?.[0];
@@ -41,7 +48,15 @@ const onFileChange = (event: Event) => {
     .map((value) => value.trim())
     .filter(Boolean);
 
-  if ((acceptedTypes.length && !acceptedTypes.includes(file.type)) || file.size > props.maxSize) return;
+  if (acceptedTypes.length && !acceptedTypes.includes(file.type)) {
+    toast.error("Desteklenmeyen dosya formatı.");
+    return;
+  }
+
+  if (file.size > props.maxSize) {
+    toast.error(`Görsel boyutu en fazla ${formatSize(props.maxSize)} olabilir.`);
+    return;
+  }
 
   emit("select", file);
 };

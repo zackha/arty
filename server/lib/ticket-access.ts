@@ -43,6 +43,7 @@ export function buildTicketVisibilityOrFilter(userId: string, supervisedUserIds:
   const filters = [`created_by.eq.${userId}`, `assigned_to.eq.${userId}`];
 
   if (supervisedUserIds.length) {
+    filters.push(`created_by.in.(${supervisedUserIds.join(",")})`);
     filters.push(`assigned_to.in.(${supervisedUserIds.join(",")})`);
   }
 
@@ -108,6 +109,7 @@ export async function assertTicketAccess(supa: any, orgId: string, userId: strin
 
   if (ticket.created_by === userId) return supervisedUserIds;
   if (ticket.assigned_to === userId) return supervisedUserIds;
+  if (ticket.created_by && supervisedUserIds.includes(ticket.created_by)) return supervisedUserIds;
   if (ticket.assigned_to && supervisedUserIds.includes(ticket.assigned_to)) return supervisedUserIds;
 
   throw bad(403, "Forbidden");

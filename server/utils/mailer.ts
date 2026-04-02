@@ -24,7 +24,7 @@ const getResend = () => {
 
 const footerHtml = () => `<div style="margin-top:12px;font-size:12px;line-height:1.5;color:#666;">
         —<br>
-        Bu bildirimi, talep size veya sorumlusu olduğunuz bir takıma yönlendirildiği için alıyorsunuz.
+  Bu bildirimi, talep size atandığı, sorumlusu olduğunuz takımın bir üyesine atandığı veya bu üyelerden biri tarafından oluşturulduğu için alıyorsunuz.
       </div>`;
 
 const headerHtml = (avatarUrl: string | null, fullName: string, action: string, number: number) =>

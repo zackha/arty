@@ -85,3 +85,131 @@ body {
     @apply opacity-90;
   }
 }
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: opacity 140ms ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+.scale-enter-active,
+.scale-leave-active {
+  transition:
+    transform 150ms ease,
+    opacity 150ms ease;
+}
+
+.scale-enter-from,
+.scale-leave-to {
+  transform: scale(0.96);
+  opacity: 0;
+}
+
+.step-enter-active,
+.step-leave-active {
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+
+.step-enter-from,
+.step-leave-to {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.list-move,
+.list-enter-active,
+.list-leave-active {
+  transition:
+    transform 160ms ease,
+    opacity 160ms ease;
+}
+
+.list-enter-from,
+.list-leave-to {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.list-leave-active {
+  position: absolute;
+  width: 100%;
+}
+
+.note-list-enter-active,
+.note-list-leave-active {
+  will-change: opacity, transform, filter;
+}
+
+.note-list-move {
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.note-list-enter-active {
+  transition:
+    opacity 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.note-list-leave-active {
+  position: absolute;
+  pointer-events: none;
+  transform-origin: top center;
+  transition:
+    opacity 160ms ease,
+    transform 160ms ease,
+    filter 160ms ease;
+}
+
+.note-list-enter-from {
+  opacity: 0;
+  filter: blur(6px);
+  transform: translateY(14px) scale(0.96);
+}
+
+.note-list-leave-to {
+  opacity: 0;
+  filter: blur(2px);
+  transform: translateY(-8px) scale(0.985);
+}
+
+.note-list-enter-to,
+.note-list-leave-from {
+  opacity: 1;
+  filter: blur(0);
+  transform: translateY(0) scale(1);
+}
+
+.timeline-enter-active,
+.timeline-leave-active,
+.timeline-move {
+  transition: all 0.2s ease;
+}
+
+.timeline-enter-from,
+.timeline-leave-to {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
+.shrink-move,
+.shrink-enter-active,
+.shrink-leave-active {
+  transition: all 0.5s cubic-bezier(0.55, 0, 0.1, 1);
+}
+
+.shrink-enter-from,
+.shrink-leave-to {
+  opacity: 0;
+  transform: scale(0.75) translateY(25%);
+}
+
+.shrink-leave-active {
+  position: absolute;
+}

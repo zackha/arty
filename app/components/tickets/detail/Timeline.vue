@@ -45,17 +45,3 @@ const timelineKey = (item: any) =>
     </div>
   </TransitionGroup>
 </template>
-
-<style scoped>
-.timeline-enter-active,
-.timeline-leave-active,
-.timeline-move {
-  transition: all 0.2s ease;
-}
-
-.timeline-enter-from,
-.timeline-leave-to {
-  opacity: 0;
-  transform: translateY(6px);
-}
-</style>

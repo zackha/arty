@@ -49,7 +49,7 @@ const onFileChange = (event: Event) => {
     .filter(Boolean);
 
   if (acceptedTypes.length && !acceptedTypes.includes(file.type)) {
-    toast.error("Desteklenmeyen dosya formatı.");
+    toast.error("Lütfen desteklenen bir görsel formatı seçin.");
     return;
   }
 

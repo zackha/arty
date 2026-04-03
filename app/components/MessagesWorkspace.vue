@@ -25,21 +25,21 @@ const sortedThreads = computed(() =>
 const users = computed(() => workspaceUsers.value.filter((user) => user.auth_user_id !== meId.value));
 const userNames = computed(() => new Map(users.value.map((user) => [user.auth_user_id, name(user)])));
 const activeThread = computed(() => threads.value.find((thread) => thread.id === activeId.value) ?? null);
-const activeParticipantIds = computed(() => new Set(activeThread.value?.participant_user_ids ?? []));
-const groupUsers = computed(() => users.value.filter((user) => activeParticipantIds.value.has(user.auth_user_id)));
-const availableGroupUsers = computed(() => users.value.filter((user) => !activeParticipantIds.value.has(user.auth_user_id)));
+const groupUsers = computed(() => users.value.filter((user) => activeThread.value?.participant_user_ids?.includes(user.auth_user_id)));
+const availableGroupUsers = computed(() => users.value.filter((user) => !activeThread.value?.participant_user_ids?.includes(user.auth_user_id)));
 const isGroupThread = (thread?: ChatThread | null) => !!thread?.title?.trim() || (thread?.participant_user_ids?.length ?? 0) > 1;
 const canStart = computed(() => selectedIds.value.length === 1 || (selectedIds.value.length > 1 && !!groupTitle.value.trim()));
 const title = (thread?: ChatThread | null) => thread?.display_title || "Sohbet";
 const typingText = (thread?: ChatThread | null, inList = false) => {
-  const userId = thread ? typingByThread.value[thread.id] : "";
-  if (!thread || (inList && thread.id === activeId.value) || !userId) return "";
-  return isGroupThread(thread) ? `${userNames.value.get(userId) ?? "İsimsiz"} yaziyor...` : "yaziyor...";
+  const userId = thread && (!inList || thread.id !== activeId.value) ? typingByThread.value[thread.id] : "";
+  return !userId ? "" : isGroupThread(thread) ? `${userNames.value.get(userId) ?? "İsimsiz"} yaziyor...` : "yaziyor...";
 };
 
 let channel: ReturnType<typeof supabase.channel> | null = null;
 let typingTimer: ReturnType<typeof setTimeout> | null = null;
+let readTimer: ReturnType<typeof setTimeout> | null = null;
 const typingSeenTimers = new Map<string, ReturnType<typeof setTimeout>>();
+let lastReadKey = "";
 let typingSent = false;
 const hasThread = (id: string) => threads.value.some((thread) => thread.id === id);
 
@@ -50,11 +50,9 @@ const clearTyping = (threadId?: string) => {
     typingByThread.value = {};
     return;
   }
-
   const next = { ...typingByThread.value };
   delete next[threadId];
   typingByThread.value = next;
-
   const timer = typingSeenTimers.get(threadId);
   if (timer) clearTimeout(timer);
   typingSeenTimers.delete(threadId);
@@ -79,24 +77,11 @@ const scroll = async () => {
 
 const patchThread = (id: string, next: Partial<ChatThread>) => {
   const index = threads.value.findIndex((item) => item.id === id);
-  if (index < 0) return;
-  threads.value[index] = { ...threads.value[index]!, ...next };
+  if (index > -1) threads.value[index] = { ...threads.value[index]!, ...next };
 };
 
 const updateParticipants = (threadId: string, apply: (ids: string[]) => string[]) => {
   patchThread(threadId, { participant_user_ids: apply(threads.value.find((item) => item.id === threadId)?.participant_user_ids ?? []) });
-};
-
-const resetCreate = () => {
-  createOpen.value = false;
-  selectedIds.value = [];
-  groupTitle.value = "";
-};
-
-const resetSettings = () => {
-  settingsOpen.value = false;
-  settingsTitle.value = activeThread.value?.title || "";
-  settingsUserId.value = "";
 };
 
 const dropThread = async (id: string) => {
@@ -144,13 +129,10 @@ const open = async (id: string) => {
   patchThread(id, { unread_count: 0 });
   messages.value = await $fetch<ChatMessage[]>(`/api/chat/threads/${id}/messages`).catch(() => []);
   await scroll();
-  await read(id);
+  read(id);
 };
 
-const load = async () => {
-  if (!meId.value) return;
-  threads.value = await $fetch<ChatThread[]>("/api/chat/threads").catch(() => []);
-};
+const load = async () => meId.value && (threads.value = await $fetch<ChatThread[]>("/api/chat/threads").catch(() => []));
 
 const start = async () => {
   if (!canStart.value) return;
@@ -161,7 +143,7 @@ const start = async () => {
     method: "POST",
     body: { participantIds: ids, title },
   });
-  resetCreate();
+  createOpen.value = false;
   if (thread.reused) return void (await open(thread.id));
   threads.value = [
     {
@@ -191,11 +173,35 @@ const send = async () => {
   await scroll();
 };
 
-const read = async (threadId = activeId.value) => {
-  if (!threadId) return;
-  const last = messages.value[messages.value.length - 1];
-  if (!last || last.author_id === meId.value) return;
-  await $fetch(`/api/chat/threads/${threadId}/read`, { method: "POST" }).catch(() => {});
+const removeMessage = async (messageId: string) => {
+  const threadId = activeId.value;
+  if (!threadId || !confirm("Bu mesaj silinsin mi?")) return;
+  await $fetch(`/api/chat/threads/${threadId}/messages/${messageId}`, { method: "DELETE" });
+  messages.value = messages.value.filter((message) => message.id !== messageId);
+  const last = messages.value.at(-1);
+  patchThread(threadId, { last_message_body: last?.body || "", last_message_at: last?.created_at || null });
+};
+
+const dropMessage = async (messageId: string) => {
+  const exists = messages.value.some((message) => message.id === messageId);
+  if (!exists) return;
+  messages.value = messages.value.filter((message) => message.id !== messageId);
+  const last = messages.value.at(-1);
+  if (activeId.value) patchThread(activeId.value, { last_message_body: last?.body || "", last_message_at: last?.created_at || null });
+};
+
+const read = (threadId = activeId.value) => {
+  const last = messages.value.at(-1);
+  if (!threadId || !last || last.author_id === meId.value) return;
+  const key = `${threadId}:${last.id}`;
+  if (lastReadKey === key) return;
+  clearTimeout(readTimer || undefined);
+  readTimer = setTimeout(async () => {
+    const currentLast = messages.value.at(-1);
+    if (activeId.value !== threadId || !currentLast || currentLast.author_id === meId.value || `${threadId}:${currentLast.id}` !== key) return;
+    lastReadKey = key;
+    await $fetch(`/api/chat/threads/${threadId}/read`, { method: "POST" }).catch(() => lastReadKey === key && (lastReadKey = ""));
+  }, 400);
 };
 
 watch(meId, load, { immediate: true });
@@ -265,7 +271,7 @@ watch(
 
         if (activeId.value === next.thread_id && !messages.value.some((item) => item.id === next.id)) {
           messages.value.push(next);
-          if (next.author_id !== uid) await read(next.thread_id);
+          if (next.author_id !== uid) read(next.thread_id);
           patchThread(next.thread_id, { unread_count: 0, last_message_body: next.body, last_message_at: next.created_at });
           await scroll();
           return;
@@ -279,11 +285,13 @@ watch(
 
         await load();
       })
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_messages", filter: `org_id=eq.${value}` }, ({ old }) => old.id && void dropMessage(String(old.id)))
       .subscribe();
 
     channel = current;
 
     onCleanup(() => {
+      if (readTimer) clearTimeout(readTimer);
       stopTyping();
       clearTyping();
       channel = null;
@@ -295,21 +303,18 @@ watch(
 
 watch(createOpen, (value) => !value && ((selectedIds.value = []), (groupTitle.value = "")));
 
-watch(settingsOpen, (value) => {
-  if (value) settingsTitle.value = activeThread.value?.title || "";
-  else settingsUserId.value = "";
-});
+watch(settingsOpen, (value) => (value ? (settingsTitle.value = activeThread.value?.title || "") : (settingsUserId.value = "")));
 </script>
 
 <template>
   <section class="flex h-full min-h-0">
     <aside class="flex w-72 shrink-0 flex-col gap-2 border-r border-black/10 p-3">
-      <button class="rounded-xl bg-black px-3 py-2 text-sm text-white" @click="createOpen = true">Yeni mesaj</button>
+      <button class="border border-black bg-black px-3 py-2 text-sm text-white" @click="createOpen = true">Yeni mesaj</button>
 
       <button
         v-for="thread in sortedThreads"
         :key="thread.id"
-        class="rounded-2xl px-3 py-2 text-left"
+        class="px-3 py-2 text-left"
         :class="thread.id === activeId ? 'bg-black/5' : 'hover:bg-black/5'"
         @click="open(thread.id)">
         <div class="flex items-center justify-between gap-2">
@@ -322,11 +327,11 @@ watch(settingsOpen, (value) => {
       </button>
     </aside>
 
-    <main class="flex min-w-0 flex-1 flex-col bg-neutral-50">
+    <main class="flex min-w-0 flex-1 flex-col bg-white">
       <div v-if="!activeThread" class="m-auto text-sm text-black/40">Bir sohbet seç.</div>
 
       <template v-else>
-        <header class="border-b border-black/10 bg-white px-4 py-3">
+        <header class="border-b border-black/10 px-4 py-3">
           <div class="flex items-start justify-between gap-3">
             <div>
               <div class="font-medium">{{ title(activeThread) }}</div>
@@ -334,103 +339,94 @@ watch(settingsOpen, (value) => {
             </div>
 
             <div class="flex items-center gap-2">
-              <button
-                v-if="isGroupThread(activeThread)"
-                class="rounded-xl px-2 py-1 text-xs text-black/45 transition hover:bg-black/5 hover:text-black"
-                @click="settingsOpen = true">
-                Ayarlar
-              </button>
-              <button class="rounded-xl px-2 py-1 text-xs text-black/45 transition hover:bg-black/5 hover:text-black" @click="remove">Sil</button>
+              <button v-if="isGroupThread(activeThread)" class="px-2 py-1 text-xs text-black/45 hover:bg-black/5 hover:text-black" @click="settingsOpen = true">Ayarlar</button>
+              <button class="px-2 py-1 text-xs text-black/45 hover:bg-black/5 hover:text-black" @click="remove">Sil</button>
             </div>
           </div>
         </header>
 
-        <div ref="listEl" class="min-h-0 flex-1 space-y-3 overflow-auto p-4">
+        <div ref="listEl" class="min-h-0 flex-1 space-y-2 overflow-auto p-3">
           <div v-for="message in messages" :key="message.id" class="flex" :class="message.author_id === meId ? 'justify-end' : 'justify-start'">
-            <div class="max-w-[75%] rounded-2xl px-3 py-2 text-sm" :class="message.author_id === meId ? 'bg-black text-white' : 'bg-white shadow-sm'">
+            <div class="max-w-[75%] px-3 py-2 text-sm" :class="message.author_id === meId ? 'bg-black text-white' : 'border border-black/10 bg-white'">
               <div class="whitespace-pre-wrap">{{ message.body }}</div>
-              <NuxtTime :datetime="message.created_at" locale="tr-TR" hour="2-digit" minute="2-digit" class="mt-1 block text-[11px] opacity-60" />
+              <div class="mt-1 flex items-center justify-end gap-2 text-[11px] opacity-60">
+                <button v-if="message.author_id === meId" class="transition hover:opacity-100" @click="removeMessage(message.id)">Sil</button>
+                <NuxtTime :datetime="message.created_at" locale="tr-TR" hour="2-digit" minute="2-digit" />
+              </div>
             </div>
           </div>
         </div>
 
-        <form class="flex gap-2 border-t border-black/10 bg-white p-3" @submit.prevent="send">
+        <form class="flex gap-2 border-t border-black/10 p-3" @submit.prevent="send">
           <textarea
             v-model="input"
             rows="1"
-            class="min-h-10 flex-1 resize-none rounded-2xl bg-neutral-100 px-3 py-2 text-sm outline-none"
+            class="min-h-10 flex-1 resize-none border border-black/10 px-3 py-2 text-sm outline-none"
             placeholder="Mesaj yaz..."
             @keydown.enter.exact.prevent="send" />
-          <button class="rounded-2xl bg-black px-4 text-sm text-white" :disabled="!input.trim()">Gonder</button>
+          <button class="border border-black bg-black px-4 text-sm text-white" :disabled="!input.trim()">Gonder</button>
         </form>
       </template>
     </main>
 
-    <UModal :open="createOpen" @update:open="createOpen = $event" :ui="{ content: 'rounded-3xl overflow-hidden ring-0 max-w-md', overlay: 'backdrop-blur-sm bg-elevated/10' }">
+    <UModal :open="createOpen" @update:open="createOpen = $event" :ui="{ content: 'max-w-md overflow-hidden ring-0', overlay: 'bg-black/10' }">
       <template #content>
         <section class="space-y-4 p-5">
           <header class="flex items-center justify-between">
-            <div>
-              <p class="font-semibold">Yeni mesaj</p>
-            </div>
-
-            <button
-              type="button"
-              class="inline-flex size-9 items-center justify-center rounded-xl transition hover:bg-black/5"
-              aria-label="Yeni mesaj modalını kapat"
-              @click="resetCreate">
+            <p class="font-semibold">Yeni mesaj</p>
+            <button type="button" class="inline-flex size-9 items-center justify-center hover:bg-black/5" aria-label="Yeni mesaj modalını kapat" @click="createOpen = false">
               <UIcon name="i-akar-icons-cross" class="size-4" />
             </button>
           </header>
 
-          <div class="space-y-2 rounded-2xl border border-black/10 p-2">
-            <label v-for="user in users" :key="user.auth_user_id" class="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 transition hover:bg-black/5">
+          <div class="space-y-2 border border-black/10 p-2">
+            <label v-for="user in users" :key="user.auth_user_id" class="flex cursor-pointer items-center gap-3 px-3 py-2 hover:bg-black/5">
               <input v-model="selectedIds" type="checkbox" :value="user.auth_user_id" class="size-4 rounded border-black/20" />
               <span class="text-sm">{{ name(user) }}</span>
             </label>
           </div>
 
-          <input v-if="selectedIds.length > 1" v-model="groupTitle" class="h-10 w-full rounded-xl border border-black/10 bg-white px-3 text-sm" placeholder="Grup adı" />
+          <input v-if="selectedIds.length > 1" v-model="groupTitle" class="h-10 w-full border border-black/10 px-3 text-sm" placeholder="Grup adı" />
 
           <div class="flex justify-end">
-            <button type="button" class="rounded-xl bg-black px-4 py-2 text-sm text-white disabled:opacity-50" :disabled="!canStart" @click="start">Ac</button>
+            <button type="button" class="border border-black bg-black px-4 py-2 text-sm text-white disabled:opacity-50" :disabled="!canStart" @click="start">Ac</button>
           </div>
         </section>
       </template>
     </UModal>
 
-    <UModal :open="settingsOpen" @update:open="settingsOpen = $event" :ui="{ content: 'rounded-3xl overflow-hidden ring-0 max-w-md', overlay: 'backdrop-blur-sm bg-elevated/10' }">
+    <UModal :open="settingsOpen" @update:open="settingsOpen = $event" :ui="{ content: 'max-w-md overflow-hidden ring-0', overlay: 'bg-black/10' }">
       <template #content>
         <section class="space-y-4 p-5">
           <header class="flex items-center justify-between">
             <p class="font-semibold">Grup ayarlari</p>
-            <button type="button" class="inline-flex size-9 items-center justify-center rounded-xl transition hover:bg-black/5" @click="resetSettings">
+            <button type="button" class="inline-flex size-9 items-center justify-center hover:bg-black/5" @click="settingsOpen = false">
               <UIcon name="i-akar-icons-cross" class="size-4" />
             </button>
           </header>
 
-          <label class="flex flex-col gap-1 rounded-xl border border-black/10 p-3">
+          <label class="flex flex-col gap-1 border border-black/10 p-3">
             <span class="text-xs text-black/45">Grup adı</span>
             <div class="flex gap-2">
               <input v-model="settingsTitle" class="min-w-0 flex-1 outline-none" placeholder="Grup adı" />
-              <button class="rounded-xl bg-black px-3 text-sm text-white disabled:opacity-50" :disabled="!settingsTitle.trim()" @click="saveSettingsTitle">Kaydet</button>
+              <button class="border border-black bg-black px-3 text-sm text-white disabled:opacity-50" :disabled="!settingsTitle.trim()" @click="saveSettingsTitle">Kaydet</button>
             </div>
           </label>
 
           <div class="space-y-2">
             <div class="font-medium">Uyeler</div>
-            <div v-for="user in groupUsers" :key="user.auth_user_id" class="flex items-center justify-between rounded-xl border border-black/10 px-3 py-2 text-sm">
+            <div v-for="user in groupUsers" :key="user.auth_user_id" class="flex items-center justify-between border border-black/10 px-3 py-2 text-sm">
               <div>{{ name(user) }}</div>
               <button class="text-black/45 transition hover:text-black" @click="removeParticipant(user.auth_user_id)">Cikar</button>
             </div>
           </div>
 
           <div class="flex gap-2">
-            <select v-model="settingsUserId" class="h-10 min-w-0 flex-1 rounded-xl border border-black/10 bg-white px-3 text-sm">
+            <select v-model="settingsUserId" class="h-10 min-w-0 flex-1 border border-black/10 px-3 text-sm">
               <option value="">Kullanıcı seç</option>
               <option v-for="user in availableGroupUsers" :key="user.auth_user_id" :value="user.auth_user_id">{{ name(user) }}</option>
             </select>
-            <button class="rounded-xl bg-black px-3 text-sm text-white disabled:opacity-50" :disabled="!settingsUserId" @click="addParticipant">Ekle</button>
+            <button class="border border-black bg-black px-3 text-sm text-white disabled:opacity-50" :disabled="!settingsUserId" @click="addParticipant">Ekle</button>
           </div>
         </section>
       </template>

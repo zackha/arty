@@ -199,6 +199,8 @@ create table public.chat_messages (
     references public.users (org_id, auth_user_id) on delete restrict
 );
 
+alter table public.chat_messages replica identity full;
+
 create table public.notes (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null,

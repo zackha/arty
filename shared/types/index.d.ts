@@ -157,25 +157,12 @@ export type NewTicket = {
   number: number;
 };
 
-export type ChatThreadType = "dm" | "group";
-
-export type ChatPerson = {
-  auth_user_id: string;
-  first_name: string;
-  last_name: string;
-  description: string;
-  avatar_path: string | null;
-};
-
 export type ChatThread = {
   id: string;
-  type: ChatThreadType;
-  title: string | null;
   display_title?: string | null;
   last_message_at: string | null;
   last_message_body?: string;
   created_at: string;
-  unread?: number;
 };
 
 export type ChatMessage = {
@@ -183,39 +170,13 @@ export type ChatMessage = {
   author_id: string;
   body: string;
   created_at: string;
-  pending?: boolean;
 };
-
-export type ChatParticipant = ChatPerson;
-
-export type ChatDraft = {
-  type: ChatThreadType;
-  title: string;
-  participantIds: string[];
-  users: ChatPerson[];
-};
-
-export type ChatThreadMeta = {
-  type: ChatThreadType;
-  title?: string | null;
-  display_title?: string | null;
-};
-
-export type ChatTimelineItem = { kind: "day"; key: string; label: string } | { kind: "msg"; key: string; msg: ChatMessage };
 
 export type ChatThreadRow = {
   id: string;
   org_id: string;
-  type: ChatThreadType;
-  title: string | null;
   last_message_at: string | null;
   created_at: string;
-};
-
-export type CreateChatThreadBody = {
-  type?: ChatThreadType;
-  title?: string;
-  participantIds: string[];
 };
 
 export type TicketMailPayload = {

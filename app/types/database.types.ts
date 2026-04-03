@@ -4,7 +4,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.1";
+    PostgrestVersion: "14.5";
   };
   public: {
     Tables: {
@@ -13,31 +13,25 @@ export type Database = {
           author_id: string;
           body: string;
           created_at: string;
-          deleted_at: string | null;
           id: string;
           org_id: string;
           thread_id: string;
-          updated_at: string | null;
         };
         Insert: {
           author_id: string;
           body: string;
           created_at?: string;
-          deleted_at?: string | null;
           id?: string;
           org_id: string;
           thread_id: string;
-          updated_at?: string | null;
         };
         Update: {
           author_id?: string;
           body?: string;
           created_at?: string;
-          deleted_at?: string | null;
           id?: string;
           org_id?: string;
           thread_id?: string;
-          updated_at?: string | null;
         };
         Relationships: [
           {
@@ -59,19 +53,16 @@ export type Database = {
       chat_participants: {
         Row: {
           joined_at: string;
-          last_read_at: string | null;
           thread_id: string;
           user_id: string;
         };
         Insert: {
           joined_at?: string;
-          last_read_at?: string | null;
           thread_id: string;
           user_id: string;
         };
         Update: {
           joined_at?: string;
-          last_read_at?: string | null;
           thread_id?: string;
           user_id?: string;
         };
@@ -99,8 +90,6 @@ export type Database = {
           id: string;
           last_message_at: string | null;
           org_id: string;
-          title: string | null;
-          type: string;
         };
         Insert: {
           created_at?: string;
@@ -108,8 +97,6 @@ export type Database = {
           id?: string;
           last_message_at?: string | null;
           org_id: string;
-          title?: string | null;
-          type?: string;
         };
         Update: {
           created_at?: string;
@@ -117,8 +104,6 @@ export type Database = {
           id?: string;
           last_message_at?: string | null;
           org_id?: string;
-          title?: string | null;
-          type?: string;
         };
         Relationships: [
           {

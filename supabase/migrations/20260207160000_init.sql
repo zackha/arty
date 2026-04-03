@@ -169,11 +169,8 @@ create table public.chat_threads (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references public.organizations (id) on delete cascade,
   created_by uuid not null,
-  type text not null default 'dm',
-  title text,
   created_at timestamptz not null default now(),
   last_message_at timestamptz,
-  constraint chat_threads_type_check check (type = any (array['dm'::text, 'group'::text])),
   constraint chat_threads_org_created_by_fkey foreign key (org_id, created_by)
     references public.users (org_id, auth_user_id) on delete restrict,
   constraint chat_threads_org_id_id_unique unique (org_id, id)
@@ -183,7 +180,6 @@ create table public.chat_participants (
   thread_id uuid not null references public.chat_threads (id) on delete cascade,
   user_id uuid not null references public.users (auth_user_id) on delete cascade,
   joined_at timestamptz not null default now(),
-  last_read_at timestamptz,
   primary key (thread_id, user_id)
 );
 
@@ -194,8 +190,6 @@ create table public.chat_messages (
   author_id uuid not null,
   body text not null,
   created_at timestamptz not null default now(),
-  updated_at timestamptz,
-  deleted_at timestamptz,
   constraint chat_messages_body_not_blank check (btrim(body) <> ''),
   constraint chat_messages_org_thread_fkey foreign key (org_id, thread_id)
     references public.chat_threads (org_id, id) on delete cascade,
@@ -237,9 +231,6 @@ create index idx_ticket_seen_user_id on public.ticket_seen (user_id);
 create index idx_chat_threads_org_last_message_at on public.chat_threads (org_id, last_message_at desc nulls last);
 create index idx_chat_participants_user_thread on public.chat_participants (user_id, thread_id);
 create index idx_chat_messages_thread_created_at on public.chat_messages (thread_id, created_at);
-create index idx_chat_messages_thread_created_at_not_deleted
-  on public.chat_messages (thread_id, created_at)
-  where deleted_at is null;
 create index idx_chat_messages_org_thread_created_at on public.chat_messages (org_id, thread_id, created_at);
 create index idx_notes_org_user_updated_at on public.notes (org_id, user_id, updated_at desc);
 
@@ -259,10 +250,6 @@ for each row execute function public.set_updated_at();
 
 create trigger set_ticket_comments_updated_at
 before update on public.ticket_comments
-for each row execute function public.set_updated_at();
-
-create trigger set_chat_messages_updated_at
-before update on public.chat_messages
 for each row execute function public.set_updated_at();
 
 create trigger set_notes_updated_at
@@ -303,8 +290,8 @@ grant select on public.organizations to authenticated;
 grant select on public.teams to authenticated;
 grant select, insert, delete on public.team_assignments to authenticated;
 grant select on public.tickets_with_counts to authenticated;
-grant select, update on public.chat_threads to authenticated;
-grant select, update, delete on public.chat_participants to authenticated;
+grant select on public.chat_threads to authenticated;
+grant select on public.chat_participants to authenticated;
 grant select on public.chat_messages to authenticated;
 grant select, insert, update, delete on public.notes to authenticated;
 
@@ -402,31 +389,11 @@ for select
 to authenticated
 using (public.is_thread_participant(id));
 
-create policy chat_threads_update_group_participant
-on public.chat_threads
-for update
-to authenticated
-using (type = 'group' and public.is_thread_participant(id))
-with check (type = 'group' and public.is_thread_participant(id));
-
 create policy chat_participants_select_visible
 on public.chat_participants
 for select
 to authenticated
 using (user_id = auth.uid() or public.is_thread_participant(thread_id));
-
-create policy chat_participants_update_self
-on public.chat_participants
-for update
-to authenticated
-using (user_id = auth.uid())
-with check (user_id = auth.uid());
-
-create policy chat_participants_delete_self
-on public.chat_participants
-for delete
-to authenticated
-using (user_id = auth.uid());
 
 create policy chat_messages_select_participant
 on public.chat_messages
@@ -575,8 +542,5 @@ using (
   bucket_id = 'ticket-attachments'
   and split_part(name, '/', 1) = 'tickets'
 );
-
-alter publication supabase_realtime add table public.chat_messages;
-alter publication supabase_realtime add table public.chat_participants;
 
 commit;

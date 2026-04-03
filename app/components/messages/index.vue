@@ -46,6 +46,7 @@ const typingText = (thread?: ChatThread | null, inList = false) => {
 let channel: ReturnType<typeof supabase.channel> | null = null;
 let typingTimer: ReturnType<typeof setTimeout> | null = null;
 let readTimer: ReturnType<typeof setTimeout> | null = null;
+let pendingThreadPromise: Promise<{ id: string; iconPath: string | null }> | null = null;
 const typingSeenTimers = new Map<string, ReturnType<typeof setTimeout>>();
 let lastReadKey = "";
 let typingSent = false;
@@ -85,6 +86,20 @@ const focusInput = async () => await detailEl.value?.focus();
 const refreshThreadLast = (threadId: string) => {
   const last = (threadMessages.value[threadId] ?? []).at(-1);
   patchThread(threadId, { last_message_body: last?.body || "", last_message_at: last?.created_at || null });
+};
+
+const ensurePendingThread = async (draft: PendingMessageThread) => {
+  pendingThreadPromise ??= (async () => {
+    const iconPath = isGroupThread(activeThread.value) && draft.iconFile && orgId.value ? await uploadChatThreadIcon(orgId.value, draft.iconFile) : null;
+    const thread = await $fetch<{ id: string }>("/api/chat/threads", { method: "POST", body: { participantIds: draft.participant_user_ids, title: draft.title, iconPath } });
+    return { id: thread.id, iconPath };
+  })();
+
+  try {
+    return await pendingThreadPromise;
+  } finally {
+    pendingThreadPromise = null;
+  }
 };
 
 const dropThread = async (id: string) => {
@@ -142,8 +157,6 @@ const send = async () => {
   const body = input.value.trim();
   if (!id || !body) return;
   const optimistic = { id: optimisticId(), author_id: meId.value, body, created_at: new Date().toISOString() };
-  let createdThreadId = "";
-  let reused = false;
   input.value = "";
   stopTyping();
   setItems(id, [...itemsOf(id), optimistic]);
@@ -152,21 +165,23 @@ const send = async () => {
   try {
     if (isPending(id) && pending.value) {
       const draft = pending.value;
-      const iconPath = isGroupThread(activeThread.value) && draft.iconFile && orgId.value ? await uploadChatThreadIcon(orgId.value, draft.iconFile) : null;
-      const thread = await $fetch<{ id: string; reused?: boolean }>("/api/chat/threads", {
-        method: "POST",
-        body: { participantIds: draft.participant_user_ids, title: draft.title, iconPath },
-      });
-      createdThreadId = thread.id;
-      reused = !!thread.reused;
+      const thread = await ensurePendingThread(draft);
       const message = await $fetch<ChatMessage>(`/api/chat/threads/${thread.id}/messages`, { method: "POST", body: { body } });
       const cached = threadMessages.value[thread.id] ?? [];
       setMessages(thread.id, [...cached, ...draft.messages.filter((item) => !cached.some((cachedItem) => cachedItem.id === item.id))]);
       if (!hasThread(thread.id)) {
-        threads.value = [{ ...draft, id: thread.id, icon_path: iconPath, last_message_at: message.created_at, last_message_body: message.body }, ...threads.value];
-      } else patchThread(thread.id, { unread_count: 0, last_message_body: message.body, last_message_at: message.created_at, ...(iconPath ? { icon_path: iconPath } : {}) });
-      clearPending();
-      activeId.value = thread.id;
+        threads.value = [{ ...draft, id: thread.id, icon_path: thread.iconPath, last_message_at: message.created_at, last_message_body: message.body }, ...threads.value];
+      } else
+        patchThread(thread.id, {
+          unread_count: 0,
+          last_message_body: message.body,
+          last_message_at: message.created_at,
+          ...(thread.iconPath ? { icon_path: thread.iconPath } : {}),
+        });
+      if (pending.value === draft) {
+        clearPending();
+        activeId.value = thread.id;
+      }
       mergeMessage(thread.id, message);
       await scroll();
       void open(thread.id);
@@ -178,7 +193,6 @@ const send = async () => {
     patchThread(id, { unread_count: 0, last_message_body: message.body, last_message_at: message.created_at });
   } catch {
     input.value = body;
-    if (createdThreadId && !reused) await $fetch(`/api/chat/threads/${createdThreadId}`, { method: "DELETE" }).catch(() => {});
     await dropMessage(optimistic.id, id);
     if (!isPending(id)) refreshThreadLast(id);
   }

@@ -5,9 +5,9 @@ const { me, users: workspaceUsers } = useWorkspace();
 const { removeFromBucket, uploadChatThreadIcon } = useFileStorage();
 const supabase = useSupabaseClient();
 
-const threads = ref<ChatThread[]>([]);
-const messages = ref<ChatMessage[]>([]);
-const activeId = ref("");
+const threads = useState<ChatThread[]>("chat:threads", () => []);
+const threadMessages = useState<Record<string, ChatMessage[]>>("chat:messages", () => ({}));
+const activeId = useState("chat:activeId", () => "");
 const createOpen = ref(false);
 const settingsOpen = ref(false);
 const selectedIds = ref<string[]>([]);
@@ -32,6 +32,10 @@ const sortedThreads = computed(() =>
 const users = computed(() => workspaceUsers.value.filter((user) => user.auth_user_id !== meId.value));
 const userNames = computed(() => new Map(users.value.map((user) => [user.auth_user_id, name(user)])));
 const activeThread = computed(() => threads.value.find((thread) => thread.id === activeId.value) ?? null);
+const messages = computed<ChatMessage[]>({
+  get: () => threadMessages.value[activeId.value] ?? [],
+  set: (value) => activeId.value && (threadMessages.value[activeId.value] = value),
+});
 const groupUsers = computed(() => users.value.filter((user) => activeThread.value?.participant_user_ids?.includes(user.auth_user_id)));
 const availableGroupUsers = computed(() => users.value.filter((user) => !activeThread.value?.participant_user_ids?.includes(user.auth_user_id)));
 const isGroupThread = (thread?: ChatThread | null) => !!thread?.title?.trim() || (thread?.participant_user_ids?.length ?? 0) > 1;
@@ -87,16 +91,21 @@ const patchThread = (id: string, next: Partial<ChatThread>) => {
   if (index > -1) threads.value[index] = { ...threads.value[index]!, ...next };
 };
 
+const setMessages = (id: string, value: ChatMessage[]) => (threadMessages.value[id] = value);
+const dropMessages = (id: string) => delete threadMessages.value[id];
+const messageThreadId = (messageId: string, threadId = "") =>
+  threadId || Object.entries(threadMessages.value).find(([, items]) => items.some((item) => item.id === messageId))?.[0] || "";
+
 const updateParticipants = (threadId: string, apply: (ids: string[]) => string[]) => {
   patchThread(threadId, { participant_user_ids: apply(threads.value.find((item) => item.id === threadId)?.participant_user_ids ?? []) });
 };
 
 const dropThread = async (id: string) => {
   threads.value = threads.value.filter((thread) => thread.id !== id);
+  dropMessages(id);
   if (activeId.value !== id) return;
   activeId.value = sortedThreads.value[0]?.id || "";
-  if (!activeId.value) messages.value = [];
-  else await open(activeId.value);
+  if (activeId.value) await open(activeId.value);
 };
 
 const remove = async () => {
@@ -143,12 +152,28 @@ const open = async (id: string) => {
   stopTyping();
   activeId.value = id;
   patchThread(id, { unread_count: 0 });
-  messages.value = await $fetch<ChatMessage[]>(`/api/chat/threads/${id}/messages`).catch(() => []);
-  await scroll();
-  read(id);
+  const sync = async () => {
+    const items = await $fetch<ChatMessage[]>(`/api/chat/threads/${id}/messages`).catch(() => []);
+    if (activeId.value !== id) return;
+    setMessages(id, items);
+    await scroll();
+    read(id);
+  };
+  if (threadMessages.value[id]) {
+    await scroll();
+    read(id);
+    void sync();
+    return;
+  }
+  await sync();
 };
 
-const load = async () => meId.value && (threads.value = await $fetch<ChatThread[]>("/api/chat/threads").catch(() => []));
+const load = async () => {
+  if (!meId.value) return;
+  threads.value = await $fetch<ChatThread[]>("/api/chat/threads").catch(() => []);
+  if (activeId.value && !threads.value.some((thread) => thread.id === activeId.value)) activeId.value = sortedThreads.value[0]?.id || "";
+  if (activeId.value && !threadMessages.value[activeId.value]) await open(activeId.value);
+};
 
 const start = async () => {
   if (!canStart.value) return;
@@ -178,7 +203,7 @@ const start = async () => {
     ...threads.value,
   ];
   activeId.value = thread.id;
-  messages.value = [];
+  setMessages(thread.id, []);
 };
 
 const send = async () => {
@@ -201,12 +226,15 @@ const removeMessage = async (messageId: string) => {
   patchThread(threadId, { last_message_body: last?.body || "", last_message_at: last?.created_at || null });
 };
 
-const dropMessage = async (messageId: string) => {
-  const exists = messages.value.some((message) => message.id === messageId);
-  if (!exists) return;
-  messages.value = messages.value.filter((message) => message.id !== messageId);
-  const last = messages.value.at(-1);
-  if (activeId.value) patchThread(activeId.value, { last_message_body: last?.body || "", last_message_at: last?.created_at || null });
+const dropMessage = async (messageId: string, threadId = activeId.value) => {
+  const items = threadMessages.value[threadId];
+  if (!items?.some((message) => message.id === messageId)) return;
+  setMessages(
+    threadId,
+    items.filter((message) => message.id !== messageId),
+  );
+  const last = (threadMessages.value[threadId] ?? []).at(-1);
+  patchThread(threadId, { last_message_body: last?.body || "", last_message_at: last?.created_at || null });
 };
 
 const read = (threadId = activeId.value) => {
@@ -299,13 +327,19 @@ watch(
 
         if (hasThread(next.thread_id)) {
           const unread = next.author_id === uid ? 0 : (threads.value.find((item) => item.id === next.thread_id)?.unread_count ?? 0) + 1;
+          const cached = threadMessages.value[next.thread_id];
+          if (cached && !cached.some((item) => item.id === next.id)) setMessages(next.thread_id, [...cached, next]);
           patchThread(next.thread_id, { unread_count: unread, last_message_body: next.body, last_message_at: next.created_at });
           return;
         }
 
         await load();
       })
-      .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_messages", filter: `org_id=eq.${value}` }, ({ old }) => old.id && void dropMessage(String(old.id)))
+      .on(
+        "postgres_changes",
+        { event: "DELETE", schema: "public", table: "chat_messages", filter: `org_id=eq.${value}` },
+        ({ old }) => old.id && void dropMessage(String(old.id), messageThreadId(String(old.id), String(old.thread_id || ""))),
+      )
       .subscribe();
 
     channel = current;

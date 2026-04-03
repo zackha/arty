@@ -5,6 +5,17 @@ const { me, users: workspaceUsers } = useWorkspace();
 const { removeFromBucket, uploadChatThreadIcon } = useFileStorage();
 const supabase = useSupabaseClient();
 
+type PendingThread = {
+  title: string | null;
+  display_title: string;
+  participant_user_ids: string[];
+  iconFile: File | null;
+  messages: ChatMessage[];
+  created_at: string;
+};
+
+const pendingId = "new:thread";
+const pending = ref<PendingThread | null>(null);
 const threads = useState<ChatThread[]>("chat:threads", () => []);
 const threadMessages = useState<Record<string, ChatMessage[]>>("chat:messages", () => ({}));
 const activeId = useState("chat:activeId", () => "");
@@ -21,20 +32,55 @@ const settingsIconRemoved = ref(false);
 const input = ref("");
 const typingByThread = ref<Record<string, string>>({});
 const listEl = ref<HTMLElement | null>(null);
+const inputEl = ref<HTMLTextAreaElement | null>(null);
 
 const name = (user?: { first_name?: string | null; last_name?: string | null } | null) => `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim() || "İsimsiz";
 const iconBucket = "chat-thread-icons" as const;
 const meId = computed(() => me.value?.auth_user_id ?? "");
 const orgId = computed(() => me.value?.org_id ?? "");
 const sortedThreads = computed(() =>
-  [...threads.value].sort((a, b) => new Date(b.last_message_at || b.created_at).getTime() - new Date(a.last_message_at || a.created_at).getTime()),
+  [
+    ...threads.value,
+    ...(pending.value?.messages.length
+      ? [
+          {
+            id: pendingId,
+            title: pending.value.title,
+            icon_path: null,
+            display_title: pending.value.display_title,
+            last_message_at: pending.value.messages.at(-1)?.created_at || null,
+            last_message_body: pending.value.messages.at(-1)?.body || "",
+            participant_user_ids: pending.value.participant_user_ids,
+            unread_count: 0,
+            created_at: pending.value.created_at,
+          } satisfies ChatThread,
+        ]
+      : []),
+  ].sort((a, b) => new Date(b.last_message_at || b.created_at).getTime() - new Date(a.last_message_at || a.created_at).getTime()),
 );
 const users = computed(() => workspaceUsers.value.filter((user) => user.auth_user_id !== meId.value));
 const userNames = computed(() => new Map(users.value.map((user) => [user.auth_user_id, name(user)])));
-const activeThread = computed(() => threads.value.find((thread) => thread.id === activeId.value) ?? null);
+const isPending = (id = activeId.value) => id === pendingId;
+const activeThread = computed<ChatThread | null>(
+  () =>
+    threads.value.find((thread) => thread.id === activeId.value) ??
+    (!isPending() || !pending.value
+      ? null
+      : {
+          id: pendingId,
+          title: pending.value.title,
+          icon_path: null,
+          display_title: pending.value.display_title,
+          last_message_at: pending.value.messages.at(-1)?.created_at || null,
+          last_message_body: pending.value.messages.at(-1)?.body || "",
+          participant_user_ids: pending.value.participant_user_ids,
+          unread_count: 0,
+          created_at: pending.value.created_at,
+        }),
+);
 const messages = computed<ChatMessage[]>({
-  get: () => threadMessages.value[activeId.value] ?? [],
-  set: (value) => activeId.value && (threadMessages.value[activeId.value] = value),
+  get: () => (isPending() ? (pending.value?.messages ?? []) : (threadMessages.value[activeId.value] ?? [])),
+  set: (value) => (isPending() ? pending.value && (pending.value.messages = value) : activeId.value && (threadMessages.value[activeId.value] = value)),
 });
 const groupUsers = computed(() => users.value.filter((user) => activeThread.value?.participant_user_ids?.includes(user.auth_user_id)));
 const availableGroupUsers = computed(() => users.value.filter((user) => !activeThread.value?.participant_user_ids?.includes(user.auth_user_id)));
@@ -53,6 +99,9 @@ const typingSeenTimers = new Map<string, ReturnType<typeof setTimeout>>();
 let lastReadKey = "";
 let typingSent = false;
 const hasThread = (id: string) => threads.value.some((thread) => thread.id === id);
+const optimisticId = () => `optimistic:${crypto.randomUUID()}`;
+const itemsOf = (id: string) => (isPending(id) ? (pending.value?.messages ?? []) : (threadMessages.value[id] ?? []));
+const setItems = (id: string, value: ChatMessage[]) => (isPending(id) ? pending.value && (pending.value.messages = value) : setMessages(id, value));
 
 const clearTyping = (threadId?: string) => {
   if (!threadId) {
@@ -70,7 +119,7 @@ const clearTyping = (threadId?: string) => {
 };
 
 const sendTyping = (value: boolean, threadId = activeId.value) => {
-  if (!channel || !threadId || !meId.value) return;
+  if (!channel || !threadId || !meId.value || isPending(threadId)) return;
   typingSent = value;
   void channel.send({ type: "broadcast", event: "typing", payload: { threadId, userId: meId.value, value } });
 };
@@ -86,6 +135,11 @@ const scroll = async () => {
   if (listEl.value) listEl.value.scrollTop = listEl.value.scrollHeight;
 };
 
+const focusInput = async () => {
+  await nextTick();
+  inputEl.value?.focus();
+};
+
 const patchThread = (id: string, next: Partial<ChatThread>) => {
   const index = threads.value.findIndex((item) => item.id === id);
   if (index > -1) threads.value[index] = { ...threads.value[index]!, ...next };
@@ -95,6 +149,20 @@ const setMessages = (id: string, value: ChatMessage[]) => (threadMessages.value[
 const dropMessages = (id: string) => delete threadMessages.value[id];
 const messageThreadId = (messageId: string, threadId = "") =>
   threadId || Object.entries(threadMessages.value).find(([, items]) => items.some((item) => item.id === messageId))?.[0] || "";
+const mergeMessage = (threadId: string, message: ChatMessage) => {
+  const items = itemsOf(threadId);
+  const optimistic = items.find((item) => item.id.startsWith("optimistic:") && item.author_id === message.author_id && item.body === message.body);
+  setItems(
+    threadId,
+    optimistic
+      ? items.map((item) => (item.id === optimistic.id ? message : item)).filter((item, index, array) => array.findIndex((x) => x.id === item.id) === index)
+      : [...items.filter((item) => item.id !== message.id), message],
+  );
+};
+const refreshThreadLast = (threadId: string) => {
+  const last = (threadMessages.value[threadId] ?? []).at(-1);
+  patchThread(threadId, { last_message_body: last?.body || "", last_message_at: last?.created_at || null });
+};
 
 const updateParticipants = (threadId: string, apply: (ids: string[]) => string[]) => {
   patchThread(threadId, { participant_user_ids: apply(threads.value.find((item) => item.id === threadId)?.participant_user_ids ?? []) });
@@ -111,6 +179,12 @@ const dropThread = async (id: string) => {
 const remove = async () => {
   const id = activeId.value;
   if (!id || !confirm("Bu sohbet silinsin mi?")) return;
+  if (isPending(id)) {
+    pending.value = null;
+    activeId.value = sortedThreads.value[0]?.id || "";
+    if (activeId.value && !threadMessages.value[activeId.value]) await open(activeId.value);
+    return;
+  }
   await $fetch(`/api/chat/threads/${id}`, { method: "DELETE" });
   await dropThread(id);
 };
@@ -147,10 +221,11 @@ const removeParticipant = async (userId: string) => {
   updateParticipants(threadId, (ids) => ids.filter((id) => id !== userId));
 };
 
-const open = async (id: string) => {
+const open = async (id: string, focus = false) => {
   if (!id) return;
   stopTyping();
   activeId.value = id;
+  if (isPending(id)) return void (focus && (await focusInput()));
   patchThread(id, { unread_count: 0 });
   const sync = async () => {
     const items = await $fetch<ChatMessage[]>(`/api/chat/threads/${id}/messages`).catch(() => []);
@@ -158,10 +233,12 @@ const open = async (id: string) => {
     setMessages(id, items);
     await scroll();
     read(id);
+    if (focus) await focusInput();
   };
   if (threadMessages.value[id]) {
     await scroll();
     read(id);
+    if (focus) await focusInput();
     void sync();
     return;
   }
@@ -171,7 +248,8 @@ const open = async (id: string) => {
 const load = async () => {
   if (!meId.value) return;
   threads.value = await $fetch<ChatThread[]>("/api/chat/threads").catch(() => []);
-  if (activeId.value && !threads.value.some((thread) => thread.id === activeId.value)) activeId.value = sortedThreads.value[0]?.id || "";
+  if (activeId.value && !isPending() && !threads.value.some((thread) => thread.id === activeId.value))
+    activeId.value = pending.value ? pendingId : sortedThreads.value[0]?.id || "";
   if (activeId.value && !threadMessages.value[activeId.value]) await open(activeId.value);
 };
 
@@ -179,47 +257,76 @@ const start = async () => {
   if (!canStart.value) return;
   const ids = [...selectedIds.value];
   const isGroup = ids.length > 1;
+  const existing =
+    !isGroup && ids[0]
+      ? threads.value.find((thread) => !thread.title?.trim() && (thread.participant_user_ids?.length ?? 0) === 1 && thread.participant_user_ids?.[0] === ids[0])?.id || ""
+      : "";
+  createOpen.value = false;
+  if (existing) return void (await open(existing));
   const picked = users.value.filter((item) => ids.includes(item.auth_user_id));
   const title = isGroup ? groupTitle.value.trim() : "";
-  const iconPath = isGroup && groupIcon.value && orgId.value ? await uploadChatThreadIcon(orgId.value, groupIcon.value) : null;
-  const thread = await $fetch<{ id: string; reused?: boolean }>("/api/chat/threads", {
-    method: "POST",
-    body: { participantIds: ids, title, iconPath },
-  });
-  createOpen.value = false;
-  if (thread.reused) return void (await open(thread.id));
-  threads.value = [
-    {
-      id: thread.id,
-      title: title || null,
-      icon_path: iconPath,
-      display_title: title || picked.map(name).join(", ") || "Sohbet",
-      last_message_at: null,
-      last_message_body: "",
-      participant_user_ids: ids,
-      unread_count: 0,
-      created_at: new Date().toISOString(),
-    },
-    ...threads.value,
-  ];
-  activeId.value = thread.id;
-  setMessages(thread.id, []);
+  pending.value = {
+    title: title || null,
+    display_title: title || picked.map(name).join(", ") || "Sohbet",
+    participant_user_ids: ids,
+    iconFile: groupIcon.value,
+    messages: [],
+    created_at: new Date().toISOString(),
+  };
+  activeId.value = pendingId;
 };
 
 const send = async () => {
+  const id = activeId.value;
   const body = input.value.trim();
-  if (!activeId.value || !body) return;
-  const message = await $fetch<ChatMessage>(`/api/chat/threads/${activeId.value}/messages`, { method: "POST", body: { body } });
+  if (!id || !body) return;
+  const optimistic = { id: optimisticId(), author_id: meId.value, body, created_at: new Date().toISOString() };
+  let createdThreadId = "";
+  let reused = false;
   input.value = "";
   stopTyping();
-  if (!messages.value.some((item) => item.id === message.id)) messages.value.push(message);
-  patchThread(activeId.value, { unread_count: 0, last_message_body: message.body, last_message_at: message.created_at });
+  setItems(id, [...itemsOf(id), optimistic]);
+  if (!isPending(id)) patchThread(id, { unread_count: 0, last_message_body: body, last_message_at: optimistic.created_at });
   await scroll();
+  try {
+    if (isPending(id) && pending.value) {
+      const draft = pending.value;
+      const iconPath = isGroupThread(activeThread.value) && draft.iconFile && orgId.value ? await uploadChatThreadIcon(orgId.value, draft.iconFile) : null;
+      const thread = await $fetch<{ id: string; reused?: boolean }>("/api/chat/threads", {
+        method: "POST",
+        body: { participantIds: draft.participant_user_ids, title: draft.title, iconPath },
+      });
+      createdThreadId = thread.id;
+      reused = !!thread.reused;
+      const message = await $fetch<ChatMessage>(`/api/chat/threads/${thread.id}/messages`, { method: "POST", body: { body } });
+      const cached = threadMessages.value[thread.id] ?? [];
+      setMessages(thread.id, [...cached, ...draft.messages.filter((item) => !cached.some((cachedItem) => cachedItem.id === item.id))]);
+      if (!hasThread(thread.id)) {
+        threads.value = [{ ...draft, id: thread.id, icon_path: iconPath, last_message_at: message.created_at, last_message_body: message.body }, ...threads.value];
+      } else patchThread(thread.id, { unread_count: 0, last_message_body: message.body, last_message_at: message.created_at, ...(iconPath ? { icon_path: iconPath } : {}) });
+      pending.value = null;
+      activeId.value = thread.id;
+      mergeMessage(thread.id, message);
+      await scroll();
+      void open(thread.id);
+      return;
+    }
+
+    const message = await $fetch<ChatMessage>(`/api/chat/threads/${id}/messages`, { method: "POST", body: { body } });
+    mergeMessage(id, message);
+    patchThread(id, { unread_count: 0, last_message_body: message.body, last_message_at: message.created_at });
+  } catch {
+    input.value = body;
+    if (createdThreadId && !reused) await $fetch(`/api/chat/threads/${createdThreadId}`, { method: "DELETE" }).catch(() => {});
+    await dropMessage(optimistic.id, id);
+    if (!isPending(id)) refreshThreadLast(id);
+  }
 };
 
 const removeMessage = async (messageId: string) => {
   const threadId = activeId.value;
   if (!threadId || !confirm("Bu mesaj silinsin mi?")) return;
+  if (isPending(threadId)) return void (messages.value = messages.value.filter((message) => message.id !== messageId));
   await $fetch(`/api/chat/threads/${threadId}/messages/${messageId}`, { method: "DELETE" });
   messages.value = messages.value.filter((message) => message.id !== messageId);
   const last = messages.value.at(-1);
@@ -227,17 +334,19 @@ const removeMessage = async (messageId: string) => {
 };
 
 const dropMessage = async (messageId: string, threadId = activeId.value) => {
-  const items = threadMessages.value[threadId];
+  const items = itemsOf(threadId);
   if (!items?.some((message) => message.id === messageId)) return;
-  setMessages(
+  setItems(
     threadId,
     items.filter((message) => message.id !== messageId),
   );
+  if (isPending(threadId)) return;
   const last = (threadMessages.value[threadId] ?? []).at(-1);
   patchThread(threadId, { last_message_body: last?.body || "", last_message_at: last?.created_at || null });
 };
 
 const read = (threadId = activeId.value) => {
+  if (isPending(threadId)) return;
   const last = messages.value.at(-1);
   if (!threadId || !last || last.author_id === meId.value) return;
   const key = `${threadId}:${last.id}`;
@@ -261,8 +370,8 @@ watch(input, (value) => {
   typingTimer = setTimeout(stopTyping, 1200);
 });
 
-watch(activeId, () => {
-  stopTyping();
+watch(activeId, (_value, prev) => {
+  stopTyping(prev);
 });
 
 watch(
@@ -318,7 +427,7 @@ watch(
         if (next.author_id !== uid) clearTyping(next.thread_id);
 
         if (activeId.value === next.thread_id && !messages.value.some((item) => item.id === next.id)) {
-          messages.value.push(next);
+          mergeMessage(next.thread_id, next);
           if (next.author_id !== uid) read(next.thread_id);
           patchThread(next.thread_id, { unread_count: 0, last_message_body: next.body, last_message_at: next.created_at });
           await scroll();
@@ -327,8 +436,7 @@ watch(
 
         if (hasThread(next.thread_id)) {
           const unread = next.author_id === uid ? 0 : (threads.value.find((item) => item.id === next.thread_id)?.unread_count ?? 0) + 1;
-          const cached = threadMessages.value[next.thread_id];
-          if (cached && !cached.some((item) => item.id === next.id)) setMessages(next.thread_id, [...cached, next]);
+          if (threadMessages.value[next.thread_id]) mergeMessage(next.thread_id, next);
           patchThread(next.thread_id, { unread_count: unread, last_message_body: next.body, last_message_at: next.created_at });
           return;
         }
@@ -368,14 +476,14 @@ watch(settingsOpen, (value) => {
 <template>
   <section class="flex h-full min-h-0">
     <aside class="flex w-72 shrink-0 flex-col gap-2 border-r border-black/10 p-3">
-      <button class="border border-black bg-black px-3 py-2 text-sm text-white" @click="createOpen = true">Yeni mesaj</button>
+      <button class="border border-black bg-black px-3 py-2 text-sm text-white" @click="pending ? (activeId = pendingId) : (createOpen = true)">Yeni mesaj</button>
 
       <button
         v-for="thread in sortedThreads"
         :key="thread.id"
         class="px-3 py-2 text-left"
         :class="thread.id === activeId ? 'bg-black/5' : 'hover:bg-black/5'"
-        @click="open(thread.id)">
+        @click="open(thread.id, true)">
         <div class="flex items-center justify-between gap-2">
           <div class="flex min-w-0 items-center gap-2">
             <UiAvatar v-if="isGroupThread(thread)" :path="thread.icon_path" :bucket="iconBucket" :name="title(thread)" size="xs" class="size-7 shrink-0" />
@@ -404,8 +512,10 @@ watch(settingsOpen, (value) => {
             </div>
 
             <div class="flex items-center gap-2">
-              <button v-if="isGroupThread(activeThread)" class="px-2 py-1 text-xs text-black/45 hover:bg-black/5 hover:text-black" @click="settingsOpen = true">Ayarlar</button>
-              <button class="px-2 py-1 text-xs text-black/45 hover:bg-black/5 hover:text-black" @click="remove">Sil</button>
+              <button v-if="isGroupThread(activeThread) && !isPending()" class="px-2 py-1 text-xs text-black/45 hover:bg-black/5 hover:text-black" @click="settingsOpen = true">
+                Ayarlar
+              </button>
+              <button class="px-2 py-1 text-xs text-black/45 hover:bg-black/5 hover:text-black" @click="remove">{{ isPending() ? "Vazgec" : "Sil" }}</button>
             </div>
           </div>
         </header>
@@ -424,6 +534,7 @@ watch(settingsOpen, (value) => {
 
         <form class="flex gap-2 border-t border-black/10 p-3" @submit.prevent="send">
           <textarea
+            ref="inputEl"
             v-model="input"
             rows="1"
             class="min-h-10 flex-1 resize-none border border-black/10 px-3 py-2 text-sm outline-none"

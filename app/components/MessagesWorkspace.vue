@@ -10,6 +10,7 @@ type PendingThread = {
   display_title: string;
   participant_user_ids: string[];
   iconFile: File | null;
+  icon_src: string | null;
   messages: ChatMessage[];
   created_at: string;
 };
@@ -87,6 +88,10 @@ const availableGroupUsers = computed(() => users.value.filter((user) => !activeT
 const isGroupThread = (thread?: ChatThread | null) => !!thread?.title?.trim() || (thread?.participant_user_ids?.length ?? 0) > 1;
 const canStart = computed(() => selectedIds.value.length === 1 || (selectedIds.value.length > 1 && !!groupTitle.value.trim()));
 const title = (thread?: ChatThread | null) => thread?.display_title || "Sohbet";
+const author = (id?: string) => users.value.find((user) => user.auth_user_id === id);
+const avatarPath = (thread?: ChatThread | null) =>
+  isGroupThread(thread) ? thread?.icon_path || null : users.value.find((user) => user.auth_user_id === thread?.participant_user_ids?.[0])?.avatar_path || null;
+const avatarBucket = (thread?: ChatThread | null) => (isGroupThread(thread) ? iconBucket : "user-avatars");
 const typingText = (thread?: ChatThread | null, inList = false) => {
   const userId = thread && (!inList || thread.id !== activeId.value) ? typingByThread.value[thread.id] : "";
   return !userId ? "" : isGroupThread(thread) ? `${userNames.value.get(userId) ?? "İsimsiz"} yaziyor...` : "yaziyor...";
@@ -102,6 +107,10 @@ const hasThread = (id: string) => threads.value.some((thread) => thread.id === i
 const optimisticId = () => `optimistic:${crypto.randomUUID()}`;
 const itemsOf = (id: string) => (isPending(id) ? (pending.value?.messages ?? []) : (threadMessages.value[id] ?? []));
 const setItems = (id: string, value: ChatMessage[]) => (isPending(id) ? pending.value && (pending.value.messages = value) : setMessages(id, value));
+const clearPending = () => {
+  if (pending.value?.icon_src) URL.revokeObjectURL(pending.value.icon_src);
+  pending.value = null;
+};
 
 const clearTyping = (threadId?: string) => {
   if (!threadId) {
@@ -180,7 +189,7 @@ const remove = async () => {
   const id = activeId.value;
   if (!id || !confirm("Bu sohbet silinsin mi?")) return;
   if (isPending(id)) {
-    pending.value = null;
+    clearPending();
     activeId.value = sortedThreads.value[0]?.id || "";
     if (activeId.value && !threadMessages.value[activeId.value]) await open(activeId.value);
     return;
@@ -270,6 +279,7 @@ const start = async () => {
     display_title: title || picked.map(name).join(", ") || "Sohbet",
     participant_user_ids: ids,
     iconFile: groupIcon.value,
+    icon_src: groupIcon.value ? URL.createObjectURL(groupIcon.value) : null,
     messages: [],
     created_at: new Date().toISOString(),
   };
@@ -304,7 +314,7 @@ const send = async () => {
       if (!hasThread(thread.id)) {
         threads.value = [{ ...draft, id: thread.id, icon_path: iconPath, last_message_at: message.created_at, last_message_body: message.body }, ...threads.value];
       } else patchThread(thread.id, { unread_count: 0, last_message_body: message.body, last_message_at: message.created_at, ...(iconPath ? { icon_path: iconPath } : {}) });
-      pending.value = null;
+      clearPending();
       activeId.value = thread.id;
       mergeMessage(thread.id, message);
       await scroll();
@@ -486,7 +496,13 @@ watch(settingsOpen, (value) => {
         @click="open(thread.id, true)">
         <div class="flex items-center justify-between gap-2">
           <div class="flex min-w-0 items-center gap-2">
-            <UiAvatar v-if="isGroupThread(thread)" :path="thread.icon_path" :bucket="iconBucket" :name="title(thread)" size="xs" class="size-7 shrink-0" />
+            <UiAvatar
+              :src="thread.id === pendingId && isGroupThread(thread) ? pending?.icon_src : null"
+              :path="avatarPath(thread)"
+              :bucket="avatarBucket(thread)"
+              :name="title(thread)"
+              size="xs"
+              class="size-7 shrink-0" />
             <div class="truncate font-medium">{{ title(thread) }}</div>
           </div>
           <div v-if="thread.unread_count" class="min-w-5 rounded-full bg-black px-1.5 text-center text-[11px] leading-5 text-white">{{ thread.unread_count }}</div>
@@ -504,7 +520,13 @@ watch(settingsOpen, (value) => {
         <header class="border-b border-black/10 px-4 py-3">
           <div class="flex items-start justify-between gap-3">
             <div class="flex min-w-0 items-start gap-3">
-              <UiAvatar v-if="isGroupThread(activeThread)" :path="activeThread.icon_path" :bucket="iconBucket" :name="title(activeThread)" size="sm" class="size-9 shrink-0" />
+              <UiAvatar
+                :src="isPending() && isGroupThread(activeThread) ? pending?.icon_src : null"
+                :path="avatarPath(activeThread)"
+                :bucket="avatarBucket(activeThread)"
+                :name="title(activeThread)"
+                size="sm"
+                class="size-9 shrink-0" />
               <div class="min-w-0">
                 <div class="truncate font-medium">{{ title(activeThread) }}</div>
                 <div v-if="typingText(activeThread)" class="text-xs text-black/45">{{ typingText(activeThread) }}</div>
@@ -522,11 +544,17 @@ watch(settingsOpen, (value) => {
 
         <div ref="listEl" class="min-h-0 flex-1 space-y-2 overflow-auto p-3">
           <div v-for="message in messages" :key="message.id" class="flex" :class="message.author_id === meId ? 'justify-end' : 'justify-start'">
-            <div class="max-w-[75%] px-3 py-2 text-sm" :class="message.author_id === meId ? 'bg-black text-white' : 'border border-black/10 bg-white'">
-              <div class="whitespace-pre-wrap">{{ message.body }}</div>
-              <div class="mt-1 flex items-center justify-end gap-2 text-[11px] opacity-60">
-                <button v-if="message.author_id === meId" class="transition hover:opacity-100" @click="removeMessage(message.id)">Sil</button>
-                <NuxtTime :datetime="message.created_at" locale="tr-TR" hour="2-digit" minute="2-digit" />
+            <div class="max-w-[75%]">
+              <div v-if="message.author_id !== meId && isGroupThread(activeThread)" class="mb-1 flex items-center gap-2 px-1">
+                <UiAvatar :path="author(message.author_id)?.avatar_path" bucket="user-avatars" :name="name(author(message.author_id))" size="2xs" class="size-5 shrink-0" />
+                <div class="truncate text-xs text-black/45">{{ name(author(message.author_id)) }}</div>
+              </div>
+              <div class="px-3 py-2 text-sm" :class="message.author_id === meId ? 'bg-black text-white' : 'border border-black/10 bg-white'">
+                <div class="whitespace-pre-wrap">{{ message.body }}</div>
+                <div class="mt-1 flex items-center justify-end gap-2 text-[11px] opacity-60">
+                  <button v-if="message.author_id === meId" class="transition hover:opacity-100" @click="removeMessage(message.id)">Sil</button>
+                  <NuxtTime :datetime="message.created_at" locale="tr-TR" hour="2-digit" minute="2-digit" />
+                </div>
               </div>
             </div>
           </div>

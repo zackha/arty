@@ -10,9 +10,9 @@ void ensure();
     <main class="flex min-w-0 flex-1 flex-col overflow-hidden">
       <section class="m-3 ml-0 flex min-h-0 flex-1 overflow-hidden rounded-2xl border border-black/15 bg-white">
         <Transition name="page" mode="out-in">
-          <TicketsView v-if="rightPane === 'tickets'" />
-          <MessagesView v-else-if="rightPane === 'messages'" />
-          <NotesView v-else />
+          <Tickets v-if="rightPane === 'tickets'" />
+          <Messages v-else-if="rightPane === 'messages'" />
+          <Notes v-else />
         </Transition>
       </section>
     </main>

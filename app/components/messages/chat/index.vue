@@ -37,7 +37,7 @@ defineExpose({ scrollToBottom, focus });
     <div v-if="!thread" class="m-auto text-sm text-black/40">Bir sohbet seç.</div>
 
     <template v-else>
-      <MessagesDetailHeader
+      <MessagesChatHeader
         :pending="pending"
         :group-thread="isGroupThread(thread)"
         :thread-title="threadTitle"
@@ -48,7 +48,7 @@ defineExpose({ scrollToBottom, focus });
         @settings="emit('settings')"
         @remove="emit('remove')" />
 
-      <MessagesDetailList
+      <MessagesChatList
         ref="listEl"
         :messages="messages"
         :me-id="meId"
@@ -58,7 +58,7 @@ defineExpose({ scrollToBottom, focus });
         :name="name"
         @remove="emit('remove-message', $event)" />
 
-      <MessagesDetailComposer ref="composerEl" v-model="input" @submit="emit('submit')" />
+      <MessagesChatComposer ref="composerEl" v-model="input" @submit="emit('submit')" />
     </template>
   </main>
 </template>

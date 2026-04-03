@@ -66,15 +66,15 @@ const emptyDescription = computed(() =>
       <TicketsSidebarHeader v-model:priority="priority" v-model:mineOnly="mineOnly" :has-tickets="Boolean(tickets.length)" :priorities="priorities" />
 
       <div v-if="tickets.length" class="space-y-3">
-        <TicketsSidebarSearchField v-model:query="query" />
-        <TicketsSidebarStatusTabs v-model:tab="tab" />
+        <TicketsSidebarSearch v-model:query="query" />
+        <TicketsSidebarTabs v-model:tab="tab" />
       </div>
     </div>
 
     <div class="min-h-0 flex-1 overflow-y-auto">
-      <TicketsSidebarLoadingState v-if="ticketsList.pending.value && !tickets.length" />
+      <TicketsSidebarLoading v-if="ticketsList.pending.value && !tickets.length" />
 
-      <TicketsSidebarEmptyState
+      <TicketsSidebarEmpty
         v-else-if="!filteredTickets.length"
         v-model:tab="tab"
         v-model:query="query"

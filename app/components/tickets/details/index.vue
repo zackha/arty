@@ -12,22 +12,22 @@ defineProps<{
         <UiSpinner class="size-5 text-black/40" />
       </div>
 
-      <TicketsDetailEmptyState v-else-if="!ticket" key="empty" />
+      <TicketsDetailsEmptyState v-else-if="!ticket" key="empty" />
 
       <div v-else key="detail" class="mx-auto max-w-4xl space-y-7 py-7">
-        <TicketsDetailHeader :ticket="ticket" />
+        <TicketsDetailsHeader :ticket="ticket" />
 
         <div class="flex space-x-9">
           <main class="w-5/7 space-y-6">
             <section>
-              <TicketsDetailDescriptionCard :ticket="ticket" />
-              <TicketsDetailTimeline :ticket="ticket" />
+              <TicketsDetailsDescription :ticket="ticket" />
+              <TicketsDetailsTimeline :ticket="ticket" />
             </section>
 
-            <TicketsDetailCommentForm :ticket="ticket" />
+            <TicketsDetailsCommentForm :ticket="ticket" />
           </main>
 
-          <TicketsDetailSidebar :ticket="ticket" />
+          <TicketsDetailsSidebar :ticket="ticket" />
         </div>
       </div>
     </Transition>

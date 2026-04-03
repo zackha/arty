@@ -8,7 +8,7 @@ const notesList = useNotesList();
 <template>
   <div class="flex h-full min-h-0 w-full flex-col">
     <Transition name="page" mode="out-in">
-      <NotesLoadingState v-if="notesList.pending.value && !notes.length" key="loading" />
+      <NotesLoading v-if="notesList.pending.value && !notes.length" key="loading" />
       <NotesBoard v-else key="notes" />
     </Transition>
   </div>

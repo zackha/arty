@@ -35,7 +35,7 @@ const openProfileDialog = () => (profileOpen.value = true);
     </div>
   </aside>
 
-  <TicketsCreateDialog v-model="ticketCreateOpen" />
+  <TicketsCreate v-model="ticketCreateOpen" />
   <AppSettingsDialog v-model="settingsOpen" />
   <AppProfileDialog v-model="profileOpen" />
 </template>

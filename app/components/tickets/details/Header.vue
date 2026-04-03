@@ -6,7 +6,7 @@ defineProps<{
 
 <template>
   <header class="flex flex-col space-y-3">
-    <TicketsDetailTitleField :ticket="ticket" />
-    <TicketsDetailStatusBadges :ticket="ticket" />
+    <TicketsDetailsTitleField :ticket="ticket" />
+    <TicketsDetailsStatus :ticket="ticket" />
   </header>
 </template>

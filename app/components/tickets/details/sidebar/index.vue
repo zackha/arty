@@ -38,9 +38,9 @@ const deleteTicket = () => confirm("Talebi silmek istiyor musun?");
 
 <template>
   <aside class="sticky top-6 flex w-2/7 flex-col self-start">
-    <TicketsDetailSidebarMeta :ticket="ticket" />
+    <TicketsDetailsSidebarMeta :ticket="ticket" />
 
-    <TicketsDetailSidebarAttachments
+    <TicketsDetailsSidebarAttachments
       :ticket="ticket"
       :files="attachmentFiles"
       :oversized="hasOversizedAttachmentFiles"
@@ -49,8 +49,8 @@ const deleteTicket = () => confirm("Talebi silmek istiyor musun?");
       @upload="uploadAttachments"
       @remove:uploaded="deleteAttachment(String($event))" />
 
-    <TicketsDetailSidebarSeenBy :ticket="ticket" />
+    <TicketsDetailsSidebarSeenBy :ticket="ticket" />
 
-    <TicketsDetailSidebarActions @files="onAttachmentFiles" @feedback="sendFeedback" @delete="deleteTicket" />
+    <TicketsDetailsSidebarActions @files="onAttachmentFiles" @feedback="sendFeedback" @delete="deleteTicket" />
   </aside>
 </template>

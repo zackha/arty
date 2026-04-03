@@ -39,9 +39,9 @@ const timelineKey = (item: any) =>
     <div v-for="item in items" :key="timelineKey(item)">
       <div class="h-5.5 w-px border-r border-[#d0d7de] pl-21"></div>
 
-      <TicketsDetailTimelineComment v-if="item.type === 'comment'" :ticket="ticket" :item="item" :updated="commentUpdatedMap[item.data?.commentId]" />
+      <TicketsDetailsTimelineComment v-if="item.type === 'comment'" :ticket="ticket" :item="item" :updated="commentUpdatedMap[item.data?.commentId]" />
 
-      <TicketsDetailTimelineEvent v-else :ticket="ticket" :item="item" />
+      <TicketsDetailsTimelineEvent v-else :ticket="ticket" :item="item" />
     </div>
   </TransitionGroup>
 </template>

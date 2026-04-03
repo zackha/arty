@@ -328,7 +328,7 @@ watch(
 
 <template>
   <div class="flex h-full w-full">
-    <MessagesSidebar
+    <MessagesThreads
       :threads="sortedThreads"
       :active-id="activeId"
       :pending-id="pendingId"
@@ -341,7 +341,7 @@ watch(
       @create="pending ? (activeId = pendingId) : (createOpen = true)"
       @open="open($event, true)" />
 
-    <MessagesDetailPane
+    <MessagesChat
       ref="detailEl"
       v-model="input"
       :thread="activeThread"
@@ -361,8 +361,8 @@ watch(
       @remove-message="removeMessage"
       @submit="send" />
 
-    <MessagesCreateDialog v-model="createOpen" @open="open($event, true)" />
+    <MessagesCreate v-model="createOpen" @open="open($event, true)" />
 
-    <MessagesSettingsDialog v-model="settingsOpen" @open="open($event)" />
+    <MessagesSettings v-model="settingsOpen" @open="open($event)" />
   </div>
 </template>

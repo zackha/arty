@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
       `
       thread_id,
       chat_threads (
-        id, org_id, title, last_message_at, created_at
+        id, org_id, title, icon_path, last_message_at, created_at
       )
     `,
     )

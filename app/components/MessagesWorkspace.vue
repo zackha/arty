@@ -2,6 +2,7 @@
 useSeoMeta({ title: "Mesajlar" });
 
 const { me, users: workspaceUsers } = useWorkspace();
+const { removeFromBucket, uploadChatThreadIcon } = useFileStorage();
 const supabase = useSupabaseClient();
 
 const threads = ref<ChatThread[]>([]);
@@ -11,14 +12,20 @@ const createOpen = ref(false);
 const settingsOpen = ref(false);
 const selectedIds = ref<string[]>([]);
 const groupTitle = ref("");
+const groupIcon = ref<File | null>(null);
+const groupIconRemoved = ref(false);
 const settingsTitle = ref("");
 const settingsUserId = ref("");
+const settingsIcon = ref<File | null>(null);
+const settingsIconRemoved = ref(false);
 const input = ref("");
 const typingByThread = ref<Record<string, string>>({});
 const listEl = ref<HTMLElement | null>(null);
 
 const name = (user?: { first_name?: string | null; last_name?: string | null } | null) => `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim() || "İsimsiz";
+const iconBucket = "chat-thread-icons" as const;
 const meId = computed(() => me.value?.auth_user_id ?? "");
+const orgId = computed(() => me.value?.org_id ?? "");
 const sortedThreads = computed(() =>
   [...threads.value].sort((a, b) => new Date(b.last_message_at || b.created_at).getTime() - new Date(a.last_message_at || a.created_at).getTime()),
 );
@@ -99,11 +106,20 @@ const remove = async () => {
   await dropThread(id);
 };
 
-const saveSettingsTitle = async () => {
-  if (!activeId.value || !isGroupThread(activeThread.value) || !settingsTitle.value.trim()) return;
+const saveSettings = async () => {
+  const id = activeId.value;
+  if (!id || !isGroupThread(activeThread.value)) return;
   const title = settingsTitle.value.trim();
-  await $fetch(`/api/chat/threads/${activeId.value}`, { method: "PATCH", body: { title } });
-  patchThread(activeId.value, { title, display_title: title });
+  const prevIcon = activeThread.value?.icon_path || null;
+  const iconChanged = !!settingsIcon.value || settingsIconRemoved.value;
+  const iconPath = !iconChanged ? prevIcon : settingsIcon.value && orgId.value ? await uploadChatThreadIcon(orgId.value, settingsIcon.value, id) : null;
+  const body = { ...(title ? { title } : {}), ...(iconChanged ? { iconPath } : {}) };
+  if (!Object.keys(body).length) return;
+  await $fetch(`/api/chat/threads/${id}`, { method: "PATCH", body });
+  patchThread(id, { ...(title ? { title, display_title: title } : {}), ...(iconChanged ? { icon_path: iconPath } : {}) });
+  if (prevIcon && prevIcon !== iconPath) await removeFromBucket(iconBucket, [prevIcon]).catch(() => {});
+  settingsIcon.value = null;
+  settingsIconRemoved.value = false;
 };
 
 const addParticipant = async () => {
@@ -137,11 +153,13 @@ const load = async () => meId.value && (threads.value = await $fetch<ChatThread[
 const start = async () => {
   if (!canStart.value) return;
   const ids = [...selectedIds.value];
+  const isGroup = ids.length > 1;
   const picked = users.value.filter((item) => ids.includes(item.auth_user_id));
-  const title = ids.length > 1 ? groupTitle.value.trim() : "";
+  const title = isGroup ? groupTitle.value.trim() : "";
+  const iconPath = isGroup && groupIcon.value && orgId.value ? await uploadChatThreadIcon(orgId.value, groupIcon.value) : null;
   const thread = await $fetch<{ id: string; reused?: boolean }>("/api/chat/threads", {
     method: "POST",
-    body: { participantIds: ids, title },
+    body: { participantIds: ids, title, iconPath },
   });
   createOpen.value = false;
   if (thread.reused) return void (await open(thread.id));
@@ -149,6 +167,7 @@ const start = async () => {
     {
       id: thread.id,
       title: title || null,
+      icon_path: iconPath,
       display_title: title || picked.map(name).join(", ") || "Sohbet",
       last_message_at: null,
       last_message_body: "",
@@ -247,6 +266,7 @@ watch(
         const title = typeof thread.title === "string" ? thread.title.trim() : "";
         patchThread(id, {
           title: title || null,
+          icon_path: typeof thread.icon_path === "string" ? thread.icon_path || null : null,
           ...(title ? { display_title: title } : {}),
         });
       })
@@ -301,9 +321,14 @@ watch(
   { immediate: true },
 );
 
-watch(createOpen, (value) => !value && ((selectedIds.value = []), (groupTitle.value = "")));
+watch(createOpen, (value) => !value && ((selectedIds.value = []), (groupTitle.value = ""), (groupIcon.value = null), (groupIconRemoved.value = false)));
 
-watch(settingsOpen, (value) => (value ? (settingsTitle.value = activeThread.value?.title || "") : (settingsUserId.value = "")));
+watch(settingsOpen, (value) => {
+  if (value) settingsTitle.value = activeThread.value?.title || "";
+  settingsUserId.value = "";
+  settingsIcon.value = null;
+  settingsIconRemoved.value = false;
+});
 </script>
 
 <template>
@@ -318,7 +343,10 @@ watch(settingsOpen, (value) => (value ? (settingsTitle.value = activeThread.valu
         :class="thread.id === activeId ? 'bg-black/5' : 'hover:bg-black/5'"
         @click="open(thread.id)">
         <div class="flex items-center justify-between gap-2">
-          <div class="truncate font-medium">{{ title(thread) }}</div>
+          <div class="flex min-w-0 items-center gap-2">
+            <UiAvatar v-if="isGroupThread(thread)" :path="thread.icon_path" :bucket="iconBucket" :name="title(thread)" size="xs" class="size-7 shrink-0" />
+            <div class="truncate font-medium">{{ title(thread) }}</div>
+          </div>
           <div v-if="thread.unread_count" class="min-w-5 rounded-full bg-black px-1.5 text-center text-[11px] leading-5 text-white">{{ thread.unread_count }}</div>
         </div>
         <div class="truncate text-sm" :class="typingText(thread, true) || thread.unread_count ? 'font-medium text-black' : 'text-black/50'">
@@ -333,9 +361,12 @@ watch(settingsOpen, (value) => (value ? (settingsTitle.value = activeThread.valu
       <template v-else>
         <header class="border-b border-black/10 px-4 py-3">
           <div class="flex items-start justify-between gap-3">
-            <div>
-              <div class="font-medium">{{ title(activeThread) }}</div>
-              <div v-if="typingText(activeThread)" class="text-xs text-black/45">{{ typingText(activeThread) }}</div>
+            <div class="flex min-w-0 items-start gap-3">
+              <UiAvatar v-if="isGroupThread(activeThread)" :path="activeThread.icon_path" :bucket="iconBucket" :name="title(activeThread)" size="sm" class="size-9 shrink-0" />
+              <div class="min-w-0">
+                <div class="truncate font-medium">{{ title(activeThread) }}</div>
+                <div v-if="typingText(activeThread)" class="text-xs text-black/45">{{ typingText(activeThread) }}</div>
+              </div>
             </div>
 
             <div class="flex items-center gap-2">
@@ -388,6 +419,18 @@ watch(settingsOpen, (value) => (value ? (settingsTitle.value = activeThread.valu
 
           <input v-if="selectedIds.length > 1" v-model="groupTitle" class="h-10 w-full border border-black/10 px-3 text-sm" placeholder="Grup adı" />
 
+          <div v-if="selectedIds.length > 1" class="border border-black/10 p-3">
+            <div class="mb-2 text-xs text-black/45">Grup ikonu</div>
+            <AppProfileAvatarSection
+              v-model:selected-file="groupIcon"
+              v-model:remove-avatar="groupIconRemoved"
+              name="Grup"
+              :bucket="iconBucket"
+              preview-alt="Grup ikonu"
+              select-label="Ikon sec"
+              remove-label="Ikonu kaldir" />
+          </div>
+
           <div class="flex justify-end">
             <button type="button" class="border border-black bg-black px-4 py-2 text-sm text-white disabled:opacity-50" :disabled="!canStart" @click="start">Ac</button>
           </div>
@@ -409,9 +452,27 @@ watch(settingsOpen, (value) => (value ? (settingsTitle.value = activeThread.valu
             <span class="text-xs text-black/45">Grup adı</span>
             <div class="flex gap-2">
               <input v-model="settingsTitle" class="min-w-0 flex-1 outline-none" placeholder="Grup adı" />
-              <button class="border border-black bg-black px-3 text-sm text-white disabled:opacity-50" :disabled="!settingsTitle.trim()" @click="saveSettingsTitle">Kaydet</button>
+              <button
+                class="border border-black bg-black px-3 text-sm text-white disabled:opacity-50"
+                :disabled="!settingsTitle.trim() && !settingsIcon && !settingsIconRemoved"
+                @click="saveSettings">
+                Kaydet
+              </button>
             </div>
           </label>
+
+          <div class="border border-black/10 p-3">
+            <div class="mb-2 text-xs text-black/45">Grup ikonu</div>
+            <AppProfileAvatarSection
+              v-model:selected-file="settingsIcon"
+              v-model:remove-avatar="settingsIconRemoved"
+              :avatar-path="activeThread?.icon_path"
+              :name="title(activeThread)"
+              :bucket="iconBucket"
+              preview-alt="Grup ikonu"
+              select-label="Ikon sec"
+              remove-label="Ikonu kaldir" />
+          </div>
 
           <div class="space-y-2">
             <div class="font-medium">Uyeler</div>

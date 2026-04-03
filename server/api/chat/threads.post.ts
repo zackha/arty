@@ -6,9 +6,10 @@ const uniq = (arr: string[]) => Array.from(new Set(arr));
 
 export default defineEventHandler(async (event) => {
   const uid = await mustUid(event);
-  const body = await readBody<{ participantIds?: string[]; title?: string }>(event);
+  const body = await readBody<{ participantIds?: string[]; title?: string; iconPath?: string | null }>(event);
   const otherIds = uniq((body.participantIds ?? []).filter(Boolean).filter((x) => x !== uid));
   const title = otherIds.length > 1 ? body.title?.trim() || null : null;
+  const iconPath = otherIds.length > 1 ? body.iconPath?.trim() || null : null;
   if (!otherIds.length) throw bad(400, "En az 1 kullanıcı seç");
 
   const supa = await serverSupabaseClient(event);
@@ -50,7 +51,7 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  const { data: thread, error: tErr } = await admin.from("chat_threads").insert({ org_id: orgId, created_by: uid, title }).select("id").single();
+  const { data: thread, error: tErr } = await admin.from("chat_threads").insert({ org_id: orgId, created_by: uid, title, icon_path: iconPath }).select("id").single();
 
   if (tErr) throw bad(400, tErr.message);
 

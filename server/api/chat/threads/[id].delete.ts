@@ -1,5 +1,6 @@
 import { serverSupabaseClient, serverSupabaseServiceRole } from "#supabase/server";
 import { bad, mustUid } from "~~/server/lib/app";
+import { removeStoragePaths } from "~~/server/lib/storage";
 
 export default defineEventHandler(async (event) => {
   const uid = await mustUid(event);
@@ -12,8 +13,11 @@ export default defineEventHandler(async (event) => {
   if (!part) throw bad(404, "Thread not found");
 
   const admin = serverSupabaseServiceRole(event);
+  const { data: thread, error: threadErr } = await admin.from("chat_threads").select("icon_path").eq("id", threadId).maybeSingle();
+  if (threadErr) throw bad(400, threadErr.message);
   const { error } = await admin.from("chat_threads").delete().eq("id", threadId);
   if (error) throw bad(400, error.message);
+  await removeStoragePaths(admin.storage, "chat-thread-icons", [thread?.icon_path]);
 
   return { ok: true };
 });

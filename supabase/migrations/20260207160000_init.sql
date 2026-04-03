@@ -170,6 +170,7 @@ create table public.chat_threads (
   org_id uuid not null references public.organizations (id) on delete cascade,
   created_by uuid not null,
   title text,
+  icon_path text,
   created_at timestamptz not null default now(),
   last_message_at timestamptz,
   constraint chat_threads_org_created_by_fkey foreign key (org_id, created_by)
@@ -438,6 +439,7 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values
   ('user-avatars', 'user-avatars', true, 5242880, array['image/jpeg', 'image/png', 'image/webp', 'image/gif']),
   ('org-logos', 'org-logos', true, 5242880, array['image/jpeg', 'image/png', 'image/webp', 'image/gif']),
+  ('chat-thread-icons', 'chat-thread-icons', true, 5242880, array['image/jpeg', 'image/png', 'image/webp', 'image/gif']),
   ('ticket-attachments', 'ticket-attachments', false, 1048576, null)
 on conflict (id) do update
 set
@@ -517,6 +519,43 @@ for delete
 to authenticated
 using (
   bucket_id = 'org-logos'
+  and split_part(name, '/', 1) = coalesce(public.current_org_id()::text, '')
+);
+
+create policy storage_chat_thread_icons_read_public
+on storage.objects
+for select
+to public
+using (bucket_id = 'chat-thread-icons');
+
+create policy storage_chat_thread_icons_insert_org
+on storage.objects
+for insert
+to authenticated
+with check (
+  bucket_id = 'chat-thread-icons'
+  and split_part(name, '/', 1) = coalesce(public.current_org_id()::text, '')
+);
+
+create policy storage_chat_thread_icons_update_org
+on storage.objects
+for update
+to authenticated
+using (
+  bucket_id = 'chat-thread-icons'
+  and split_part(name, '/', 1) = coalesce(public.current_org_id()::text, '')
+)
+with check (
+  bucket_id = 'chat-thread-icons'
+  and split_part(name, '/', 1) = coalesce(public.current_org_id()::text, '')
+);
+
+create policy storage_chat_thread_icons_delete_org
+on storage.objects
+for delete
+to authenticated
+using (
+  bucket_id = 'chat-thread-icons'
   and split_part(name, '/', 1) = coalesce(public.current_org_id()::text, '')
 );
 

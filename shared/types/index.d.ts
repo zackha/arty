@@ -161,6 +161,7 @@ export type ChatThread = {
   id: string;
   display_title?: string | null;
   title?: string | null;
+  icon_path?: string | null;
   unread_count?: number;
   last_message_at: string | null;
   last_message_body?: string;
@@ -179,6 +180,7 @@ export type ChatThreadRow = {
   id: string;
   org_id: string;
   title: string | null;
+  icon_path: string | null;
   last_message_at: string | null;
   created_at: string;
 };

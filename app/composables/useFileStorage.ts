@@ -1,11 +1,12 @@
 export const useFileStorage = () => {
   const supabase = useSupabaseClient();
   const ticketAttachmentMaxSize = 1024 * 1024;
+  type StorageBucket = "user-avatars" | "org-logos" | "chat-thread-icons" | "ticket-attachments";
+  const ext = (file: File) => file.name.split(".").pop()?.toLowerCase() || "png";
 
-  const getPublicUrl = (bucket: "user-avatars" | "org-logos" | "ticket-attachments", path?: string | null) =>
-    path ? supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl : "";
+  const getPublicUrl = (bucket: StorageBucket, path?: string | null) => (path ? supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl : "");
 
-  const removeFromBucket = async (bucket: "user-avatars" | "org-logos" | "ticket-attachments", paths: Array<string | null | undefined>) => {
+  const removeFromBucket = async (bucket: StorageBucket, paths: Array<string | null | undefined>) => {
     const list = [...new Set(paths.filter((path): path is string => Boolean(path)))];
     if (!list.length) return;
 
@@ -14,17 +15,22 @@ export const useFileStorage = () => {
   };
 
   const uploadUserAvatar = async (orgId: string, userId: string, file: File) => {
-    const ext = file.name.split(".").pop()?.toLowerCase() || "png";
-    const path = `${orgId}/${userId}/avatar-${Date.now()}.${ext}`;
+    const path = `${orgId}/${userId}/avatar-${Date.now()}.${ext(file)}`;
     const { error } = await supabase.storage.from("user-avatars").upload(path, file, { upsert: true, contentType: file.type || undefined });
     if (error) throw new Error(error.message);
     return path;
   };
 
   const uploadOrgLogo = async (orgId: string, file: File, versioned = true) => {
-    const ext = file.name.split(".").pop()?.toLowerCase() || "png";
-    const path = versioned ? `${orgId}/logo-${Date.now()}.${ext}` : `${orgId}/logo.${ext}`;
+    const path = versioned ? `${orgId}/logo-${Date.now()}.${ext(file)}` : `${orgId}/logo.${ext(file)}`;
     const { error } = await supabase.storage.from("org-logos").upload(path, file, { upsert: true, contentType: file.type || undefined });
+    if (error) throw new Error(error.message);
+    return path;
+  };
+
+  const uploadChatThreadIcon = async (orgId: string, file: File, key: string = crypto.randomUUID()) => {
+    const path = `${orgId}/chat-threads/${key}/icon-${Date.now()}.${ext(file)}`;
+    const { error } = await supabase.storage.from("chat-thread-icons").upload(path, file, { upsert: true, contentType: file.type || undefined });
     if (error) throw new Error(error.message);
     return path;
   };
@@ -73,6 +79,7 @@ export const useFileStorage = () => {
     removeFromBucket,
     uploadUserAvatar,
     uploadOrgLogo,
+    uploadChatThreadIcon,
     prepareTicketAttachmentUploads,
     prepareTicketCommentAttachmentUploads,
     uploadPreparedTicketAttachments,

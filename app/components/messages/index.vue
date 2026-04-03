@@ -24,7 +24,6 @@ const {
   itemsOf,
   setItems,
   patchThread,
-  updateParticipants,
   removeThreadState,
   mergeMessage,
   messageThreadId,
@@ -268,20 +267,6 @@ watch(
           icon_path: typeof thread.icon_path === "string" ? thread.icon_path || null : null,
           ...(titleValue ? { display_title: titleValue } : {}),
         });
-      })
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_participants" }, ({ new: part }) => {
-        const threadId = String(part.thread_id || "");
-        const userId = String(part.user_id || "");
-        if (!threadId) return;
-        if (userId === uid || !hasThread(threadId)) return void load();
-        updateParticipants(threadId, (ids) => (ids.includes(userId) ? ids : [...ids, userId]));
-      })
-      .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_participants" }, ({ old }) => {
-        const threadId = String(old.thread_id || "");
-        const userId = String(old.user_id || "");
-        if (!threadId) return;
-        if (userId === uid) return void dropThread(threadId);
-        updateParticipants(threadId, (ids) => ids.filter((id) => id !== userId));
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: `org_id=eq.${value}` }, async ({ new: message }) => {
         const next = message as (ChatMessage & { thread_id?: string }) | null;

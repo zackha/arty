@@ -85,9 +85,6 @@ export const useMessages = () => {
     const index = threads.value.findIndex((thread) => thread.id === id);
     if (index > -1) threads.value[index] = { ...threads.value[index]!, ...next };
   };
-  const updateParticipants = (threadId: string, apply: (ids: string[]) => string[]) => {
-    patchThread(threadId, { participant_user_ids: apply(threads.value.find((thread) => thread.id === threadId)?.participant_user_ids ?? []) });
-  };
   const removeThreadState = (id: string) => {
     threads.value = threads.value.filter((thread) => thread.id !== id);
     dropMessages(id);
@@ -136,7 +133,6 @@ export const useMessages = () => {
     itemsOf,
     setItems,
     patchThread,
-    updateParticipants,
     removeThreadState,
     mergeMessage,
     messageThreadId,

@@ -53,16 +53,19 @@ export type Database = {
       chat_participants: {
         Row: {
           joined_at: string;
+          last_read_at: string | null;
           thread_id: string;
           user_id: string;
         };
         Insert: {
           joined_at?: string;
+          last_read_at?: string | null;
           thread_id: string;
           user_id: string;
         };
         Update: {
           joined_at?: string;
+          last_read_at?: string | null;
           thread_id?: string;
           user_id?: string;
         };
@@ -90,6 +93,7 @@ export type Database = {
           id: string;
           last_message_at: string | null;
           org_id: string;
+          title: string | null;
         };
         Insert: {
           created_at?: string;
@@ -97,6 +101,7 @@ export type Database = {
           id?: string;
           last_message_at?: string | null;
           org_id: string;
+          title?: string | null;
         };
         Update: {
           created_at?: string;
@@ -104,6 +109,7 @@ export type Database = {
           id?: string;
           last_message_at?: string | null;
           org_id?: string;
+          title?: string | null;
         };
         Relationships: [
           {

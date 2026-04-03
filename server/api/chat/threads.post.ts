@@ -6,9 +6,10 @@ const uniq = (arr: string[]) => Array.from(new Set(arr));
 
 export default defineEventHandler(async (event) => {
   const uid = await mustUid(event);
-  const body = await readBody<{ participantIds?: string[] }>(event);
+  const body = await readBody<{ participantIds?: string[]; title?: string }>(event);
   const otherIds = uniq((body.participantIds ?? []).filter(Boolean).filter((x) => x !== uid));
-  if (otherIds.length !== 1) throw bad(400, "DM için 1 kullanıcı seç");
+  const title = otherIds.length > 1 ? body.title?.trim() || null : null;
+  if (!otherIds.length) throw bad(400, "En az 1 kullanıcı seç");
 
   const supa = await serverSupabaseClient(event);
   const { data: me, error: meErr } = await supa.from("users").select("org_id").eq("auth_user_id", uid).maybeSingle();
@@ -25,30 +26,31 @@ export default defineEventHandler(async (event) => {
 
   const admin = serverSupabaseServiceRole(event);
   const other = otherIds[0];
-  if (!other) throw bad(400, "DM için 1 kullanıcı seç");
 
-  const { data: myThreads, error: mtErr } = await admin.from("chat_participants").select("thread_id").eq("user_id", uid);
-  if (mtErr) throw bad(400, mtErr.message);
+  if (otherIds.length === 1 && other) {
+    const { data: myThreads, error: mtErr } = await admin.from("chat_participants").select("thread_id").eq("user_id", uid);
+    if (mtErr) throw bad(400, mtErr.message);
 
-  const threadIds = (myThreads ?? []).map((x) => x.thread_id);
-  if (threadIds.length) {
-    const { data: parts, error: pErr } = await admin.from("chat_participants").select("thread_id, user_id").in("thread_id", threadIds);
-    if (pErr) throw bad(400, pErr.message);
+    const threadIds = (myThreads ?? []).map((x) => x.thread_id);
+    if (threadIds.length) {
+      const { data: parts, error: pErr } = await admin.from("chat_participants").select("thread_id, user_id").in("thread_id", threadIds);
+      if (pErr) throw bad(400, pErr.message);
 
-    const map = new Map<string, Set<string>>();
-    for (const p of parts ?? []) {
-      if (!map.has(p.thread_id)) map.set(p.thread_id, new Set());
-      map.get(p.thread_id)!.add(p.user_id);
-    }
+      const map = new Map<string, Set<string>>();
+      for (const p of parts ?? []) {
+        if (!map.has(p.thread_id)) map.set(p.thread_id, new Set());
+        map.get(p.thread_id)!.add(p.user_id);
+      }
 
-    for (const [threadId, users] of map.entries()) {
-      if (users.size === 2 && users.has(uid) && users.has(other)) {
-        return { id: threadId, reused: true };
+      for (const [threadId, users] of map.entries()) {
+        if (users.size === 2 && users.has(uid) && users.has(other)) {
+          return { id: threadId, reused: true };
+        }
       }
     }
   }
 
-  const { data: thread, error: tErr } = await admin.from("chat_threads").insert({ org_id: orgId, created_by: uid }).select("id").single();
+  const { data: thread, error: tErr } = await admin.from("chat_threads").insert({ org_id: orgId, created_by: uid, title }).select("id").single();
 
   if (tErr) throw bad(400, tErr.message);
 

@@ -160,8 +160,11 @@ export type NewTicket = {
 export type ChatThread = {
   id: string;
   display_title?: string | null;
+  title?: string | null;
+  unread_count?: number;
   last_message_at: string | null;
   last_message_body?: string;
+  participant_user_ids?: string[];
   created_at: string;
 };
 
@@ -175,6 +178,7 @@ export type ChatMessage = {
 export type ChatThreadRow = {
   id: string;
   org_id: string;
+  title: string | null;
   last_message_at: string | null;
   created_at: string;
 };

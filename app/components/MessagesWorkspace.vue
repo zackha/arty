@@ -2,54 +2,180 @@
 useSeoMeta({ title: "Mesajlar" });
 
 const { me, users: workspaceUsers } = useWorkspace();
+const supabase = useSupabaseClient();
 
 const threads = ref<ChatThread[]>([]);
 const messages = ref<ChatMessage[]>([]);
 const activeId = ref("");
-const selectedId = ref("");
+const createOpen = ref(false);
+const settingsOpen = ref(false);
+const selectedIds = ref<string[]>([]);
+const groupTitle = ref("");
+const settingsTitle = ref("");
+const settingsUserId = ref("");
 const input = ref("");
+const typingByThread = ref<Record<string, string>>({});
 const listEl = ref<HTMLElement | null>(null);
 
-const meId = computed(() => me.value?.auth_user_id || "");
-const users = computed(() => (workspaceUsers.value || []).filter((user) => user.auth_user_id !== meId.value));
-const activeThread = computed(() => threads.value.find((thread) => thread.id === activeId.value) ?? null);
 const name = (user?: { first_name?: string | null; last_name?: string | null } | null) => `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim() || "İsimsiz";
+const meId = computed(() => me.value?.auth_user_id ?? "");
+const sortedThreads = computed(() =>
+  [...threads.value].sort((a, b) => new Date(b.last_message_at || b.created_at).getTime() - new Date(a.last_message_at || a.created_at).getTime()),
+);
+const users = computed(() => workspaceUsers.value.filter((user) => user.auth_user_id !== meId.value));
+const userNames = computed(() => new Map(users.value.map((user) => [user.auth_user_id, name(user)])));
+const activeThread = computed(() => threads.value.find((thread) => thread.id === activeId.value) ?? null);
+const activeParticipantIds = computed(() => new Set(activeThread.value?.participant_user_ids ?? []));
+const groupUsers = computed(() => users.value.filter((user) => activeParticipantIds.value.has(user.auth_user_id)));
+const availableGroupUsers = computed(() => users.value.filter((user) => !activeParticipantIds.value.has(user.auth_user_id)));
+const isGroupThread = (thread?: ChatThread | null) => !!thread?.title?.trim() || (thread?.participant_user_ids?.length ?? 0) > 1;
+const canStart = computed(() => selectedIds.value.length === 1 || (selectedIds.value.length > 1 && !!groupTitle.value.trim()));
 const title = (thread?: ChatThread | null) => thread?.display_title || "Sohbet";
+const typingText = (thread?: ChatThread | null, inList = false) => {
+  const userId = thread ? typingByThread.value[thread.id] : "";
+  if (!thread || (inList && thread.id === activeId.value) || !userId) return "";
+  return isGroupThread(thread) ? `${userNames.value.get(userId) ?? "İsimsiz"} yaziyor...` : "yaziyor...";
+};
+
+let channel: ReturnType<typeof supabase.channel> | null = null;
+let typingTimer: ReturnType<typeof setTimeout> | null = null;
+const typingSeenTimers = new Map<string, ReturnType<typeof setTimeout>>();
+let typingSent = false;
+const hasThread = (id: string) => threads.value.some((thread) => thread.id === id);
+
+const clearTyping = (threadId?: string) => {
+  if (!threadId) {
+    for (const timer of typingSeenTimers.values()) clearTimeout(timer);
+    typingSeenTimers.clear();
+    typingByThread.value = {};
+    return;
+  }
+
+  const next = { ...typingByThread.value };
+  delete next[threadId];
+  typingByThread.value = next;
+
+  const timer = typingSeenTimers.get(threadId);
+  if (timer) clearTimeout(timer);
+  typingSeenTimers.delete(threadId);
+};
+
+const sendTyping = (value: boolean, threadId = activeId.value) => {
+  if (!channel || !threadId || !meId.value) return;
+  typingSent = value;
+  void channel.send({ type: "broadcast", event: "typing", payload: { threadId, userId: meId.value, value } });
+};
+
+const stopTyping = (threadId = activeId.value) => {
+  if (typingTimer) clearTimeout(typingTimer);
+  if (!typingSent) return;
+  sendTyping(false, threadId);
+};
 
 const scroll = async () => {
   await nextTick();
   if (listEl.value) listEl.value.scrollTop = listEl.value.scrollHeight;
 };
 
-const touch = (id: string, patch: Partial<ChatThread>) => {
-  const thread = threads.value.find((item) => item.id === id);
-  if (!thread) return;
-  threads.value = [{ ...thread, ...patch }, ...threads.value.filter((item) => item.id !== id)];
+const patchThread = (id: string, next: Partial<ChatThread>) => {
+  const index = threads.value.findIndex((item) => item.id === id);
+  if (index < 0) return;
+  threads.value[index] = { ...threads.value[index]!, ...next };
+};
+
+const updateParticipants = (threadId: string, apply: (ids: string[]) => string[]) => {
+  patchThread(threadId, { participant_user_ids: apply(threads.value.find((item) => item.id === threadId)?.participant_user_ids ?? []) });
+};
+
+const resetCreate = () => {
+  createOpen.value = false;
+  selectedIds.value = [];
+  groupTitle.value = "";
+};
+
+const resetSettings = () => {
+  settingsOpen.value = false;
+  settingsTitle.value = activeThread.value?.title || "";
+  settingsUserId.value = "";
+};
+
+const dropThread = async (id: string) => {
+  threads.value = threads.value.filter((thread) => thread.id !== id);
+  if (activeId.value !== id) return;
+  activeId.value = sortedThreads.value[0]?.id || "";
+  if (!activeId.value) messages.value = [];
+  else await open(activeId.value);
+};
+
+const remove = async () => {
+  const id = activeId.value;
+  if (!id || !confirm("Bu sohbet silinsin mi?")) return;
+  await $fetch(`/api/chat/threads/${id}`, { method: "DELETE" });
+  await dropThread(id);
+};
+
+const saveSettingsTitle = async () => {
+  if (!activeId.value || !isGroupThread(activeThread.value) || !settingsTitle.value.trim()) return;
+  const title = settingsTitle.value.trim();
+  await $fetch(`/api/chat/threads/${activeId.value}`, { method: "PATCH", body: { title } });
+  patchThread(activeId.value, { title, display_title: title });
+};
+
+const addParticipant = async () => {
+  if (!activeId.value || !settingsUserId.value) return;
+  const userId = settingsUserId.value;
+  await $fetch(`/api/chat/threads/${activeId.value}/participants`, { method: "POST", body: { userId } });
+  settingsUserId.value = "";
+  updateParticipants(activeId.value, (ids) => (ids.includes(userId) ? ids : [...ids, userId]));
+};
+
+const removeParticipant = async (userId: string) => {
+  if (!activeId.value) return;
+  const threadId = activeId.value;
+  await $fetch(`/api/chat/threads/${threadId}/participants/${userId}`, { method: "DELETE" });
+  if (userId === meId.value) return void (await dropThread(activeId.value));
+  updateParticipants(threadId, (ids) => ids.filter((id) => id !== userId));
 };
 
 const open = async (id: string) => {
   if (!id) return;
+  stopTyping();
   activeId.value = id;
+  patchThread(id, { unread_count: 0 });
   messages.value = await $fetch<ChatMessage[]>(`/api/chat/threads/${id}/messages`).catch(() => []);
   await scroll();
+  await read(id);
 };
 
 const load = async () => {
   if (!meId.value) return;
   threads.value = await $fetch<ChatThread[]>("/api/chat/threads").catch(() => []);
-  if (!activeId.value && threads.value[0]) await open(threads.value[0].id);
 };
 
 const start = async () => {
-  if (!selectedId.value) return;
-  const user = users.value.find((item) => item.auth_user_id === selectedId.value);
+  if (!canStart.value) return;
+  const ids = [...selectedIds.value];
+  const picked = users.value.filter((item) => ids.includes(item.auth_user_id));
+  const title = ids.length > 1 ? groupTitle.value.trim() : "";
   const thread = await $fetch<{ id: string; reused?: boolean }>("/api/chat/threads", {
     method: "POST",
-    body: { participantIds: [selectedId.value] },
+    body: { participantIds: ids, title },
   });
-  selectedId.value = "";
+  resetCreate();
   if (thread.reused) return void (await open(thread.id));
-  threads.value = [{ id: thread.id, display_title: name(user), last_message_at: null, last_message_body: "", created_at: new Date().toISOString() }, ...threads.value];
+  threads.value = [
+    {
+      id: thread.id,
+      title: title || null,
+      display_title: title || picked.map(name).join(", ") || "Sohbet",
+      last_message_at: null,
+      last_message_body: "",
+      participant_user_ids: ids,
+      unread_count: 0,
+      created_at: new Date().toISOString(),
+    },
+    ...threads.value,
+  ];
   activeId.value = thread.id;
   messages.value = [];
 };
@@ -59,35 +185,140 @@ const send = async () => {
   if (!activeId.value || !body) return;
   const message = await $fetch<ChatMessage>(`/api/chat/threads/${activeId.value}/messages`, { method: "POST", body: { body } });
   input.value = "";
-  messages.value.push(message);
-  touch(activeId.value, { last_message_body: body, last_message_at: message.created_at });
+  stopTyping();
+  if (!messages.value.some((item) => item.id === message.id)) messages.value.push(message);
+  patchThread(activeId.value, { unread_count: 0, last_message_body: message.body, last_message_at: message.created_at });
   await scroll();
 };
 
-watch(() => meId.value, load, { immediate: true });
+const read = async (threadId = activeId.value) => {
+  if (!threadId) return;
+  const last = messages.value[messages.value.length - 1];
+  if (!last || last.author_id === meId.value) return;
+  await $fetch(`/api/chat/threads/${threadId}/read`, { method: "POST" }).catch(() => {});
+};
+
+watch(meId, load, { immediate: true });
+
+watch(input, (value) => {
+  if (!activeId.value) return;
+  if (!value.trim()) return stopTyping();
+  if (!typingSent) sendTyping(true);
+  if (typingTimer) clearTimeout(typingTimer);
+  typingTimer = setTimeout(stopTyping, 1200);
+});
+
+watch(activeId, () => {
+  stopTyping();
+});
+
+watch(
+  [() => me.value?.org_id ?? "", meId],
+  ([value, uid], _prev, onCleanup) => {
+    if (!value || !uid) return;
+
+    const current = supabase
+      .channel(`chat:${value}`)
+      .on("broadcast", { event: "typing" }, ({ payload }) => {
+        if (payload.userId === uid || !payload.threadId) return;
+        if (!payload.value) return clearTyping(payload.threadId);
+        typingByThread.value = { ...typingByThread.value, [payload.threadId]: payload.userId };
+        const timer = typingSeenTimers.get(payload.threadId);
+        if (timer) clearTimeout(timer);
+        typingSeenTimers.set(
+          payload.threadId,
+          setTimeout(() => clearTyping(payload.threadId), 1200),
+        );
+      })
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_threads" }, ({ old }) => {
+        const id = String(old.id || "");
+        if (!id || !hasThread(id)) return;
+        void dropThread(id);
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chat_threads" }, ({ new: thread }) => {
+        const id = String(thread.id || "");
+        if (!id || !hasThread(id)) return;
+        const title = typeof thread.title === "string" ? thread.title.trim() : "";
+        patchThread(id, {
+          title: title || null,
+          ...(title ? { display_title: title } : {}),
+        });
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_participants" }, ({ new: part }) => {
+        const threadId = String(part.thread_id || "");
+        const userId = String(part.user_id || "");
+        if (!threadId) return;
+        if (userId === uid || !hasThread(threadId)) return void load();
+        updateParticipants(threadId, (ids) => (ids.includes(userId) ? ids : [...ids, userId]));
+      })
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_participants" }, ({ old }) => {
+        const threadId = String(old.thread_id || "");
+        const userId = String(old.user_id || "");
+        if (!threadId) return;
+        if (userId === uid) return void dropThread(threadId);
+        updateParticipants(threadId, (ids) => ids.filter((id) => id !== userId));
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: `org_id=eq.${value}` }, async ({ new: message }) => {
+        const next = message as (ChatMessage & { thread_id?: string }) | null;
+        if (!next?.id || !next.thread_id) return;
+        if (next.author_id !== uid) clearTyping(next.thread_id);
+
+        if (activeId.value === next.thread_id && !messages.value.some((item) => item.id === next.id)) {
+          messages.value.push(next);
+          if (next.author_id !== uid) await read(next.thread_id);
+          patchThread(next.thread_id, { unread_count: 0, last_message_body: next.body, last_message_at: next.created_at });
+          await scroll();
+          return;
+        }
+
+        if (hasThread(next.thread_id)) {
+          const unread = next.author_id === uid ? 0 : (threads.value.find((item) => item.id === next.thread_id)?.unread_count ?? 0) + 1;
+          patchThread(next.thread_id, { unread_count: unread, last_message_body: next.body, last_message_at: next.created_at });
+          return;
+        }
+
+        await load();
+      })
+      .subscribe();
+
+    channel = current;
+
+    onCleanup(() => {
+      stopTyping();
+      clearTyping();
+      channel = null;
+      void supabase.removeChannel(current);
+    });
+  },
+  { immediate: true },
+);
+
+watch(createOpen, (value) => !value && ((selectedIds.value = []), (groupTitle.value = "")));
+
+watch(settingsOpen, (value) => {
+  if (value) settingsTitle.value = activeThread.value?.title || "";
+  else settingsUserId.value = "";
+});
 </script>
 
 <template>
   <section class="flex h-full min-h-0">
     <aside class="flex w-72 shrink-0 flex-col gap-2 border-r border-black/10 p-3">
-      <div class="flex gap-2">
-        <select v-model="selectedId" class="h-10 flex-1 rounded-xl border border-black/10 bg-white px-3 text-sm">
-          <option value="">Yeni DM seç...</option>
-          <option v-for="user in users" :key="user.auth_user_id" :value="user.auth_user_id">{{ name(user) }}</option>
-        </select>
-        <button class="rounded-xl bg-black px-3 text-sm text-white" :disabled="!selectedId" @click="start">Ac</button>
-      </div>
+      <button class="rounded-xl bg-black px-3 py-2 text-sm text-white" @click="createOpen = true">Yeni mesaj</button>
 
       <button
-        v-for="thread in threads"
+        v-for="thread in sortedThreads"
         :key="thread.id"
         class="rounded-2xl px-3 py-2 text-left"
         :class="thread.id === activeId ? 'bg-black/5' : 'hover:bg-black/5'"
         @click="open(thread.id)">
         <div class="flex items-center justify-between gap-2">
           <div class="truncate font-medium">{{ title(thread) }}</div>
+          <div v-if="thread.unread_count" class="min-w-5 rounded-full bg-black px-1.5 text-center text-[11px] leading-5 text-white">{{ thread.unread_count }}</div>
         </div>
-        <div class="truncate text-sm text-black/50">{{ thread.last_message_body || "Mesaj yok" }}</div>
+        <div class="truncate text-sm" :class="typingText(thread, true) || thread.unread_count ? 'font-medium text-black' : 'text-black/50'">
+          {{ typingText(thread, true) || thread.last_message_body || "Mesaj yok" }}
+        </div>
       </button>
     </aside>
 
@@ -95,7 +326,24 @@ watch(() => meId.value, load, { immediate: true });
       <div v-if="!activeThread" class="m-auto text-sm text-black/40">Bir sohbet seç.</div>
 
       <template v-else>
-        <header class="border-b border-black/10 bg-white px-4 py-3 font-medium">{{ title(activeThread) }}</header>
+        <header class="border-b border-black/10 bg-white px-4 py-3">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="font-medium">{{ title(activeThread) }}</div>
+              <div v-if="typingText(activeThread)" class="text-xs text-black/45">{{ typingText(activeThread) }}</div>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button
+                v-if="isGroupThread(activeThread)"
+                class="rounded-xl px-2 py-1 text-xs text-black/45 transition hover:bg-black/5 hover:text-black"
+                @click="settingsOpen = true">
+                Ayarlar
+              </button>
+              <button class="rounded-xl px-2 py-1 text-xs text-black/45 transition hover:bg-black/5 hover:text-black" @click="remove">Sil</button>
+            </div>
+          </div>
+        </header>
 
         <div ref="listEl" class="min-h-0 flex-1 space-y-3 overflow-auto p-4">
           <div v-for="message in messages" :key="message.id" class="flex" :class="message.author_id === meId ? 'justify-end' : 'justify-start'">
@@ -117,5 +365,75 @@ watch(() => meId.value, load, { immediate: true });
         </form>
       </template>
     </main>
+
+    <UModal :open="createOpen" @update:open="createOpen = $event" :ui="{ content: 'rounded-3xl overflow-hidden ring-0 max-w-md', overlay: 'backdrop-blur-sm bg-elevated/10' }">
+      <template #content>
+        <section class="space-y-4 p-5">
+          <header class="flex items-center justify-between">
+            <div>
+              <p class="font-semibold">Yeni mesaj</p>
+            </div>
+
+            <button
+              type="button"
+              class="inline-flex size-9 items-center justify-center rounded-xl transition hover:bg-black/5"
+              aria-label="Yeni mesaj modalını kapat"
+              @click="resetCreate">
+              <UIcon name="i-akar-icons-cross" class="size-4" />
+            </button>
+          </header>
+
+          <div class="space-y-2 rounded-2xl border border-black/10 p-2">
+            <label v-for="user in users" :key="user.auth_user_id" class="flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 transition hover:bg-black/5">
+              <input v-model="selectedIds" type="checkbox" :value="user.auth_user_id" class="size-4 rounded border-black/20" />
+              <span class="text-sm">{{ name(user) }}</span>
+            </label>
+          </div>
+
+          <input v-if="selectedIds.length > 1" v-model="groupTitle" class="h-10 w-full rounded-xl border border-black/10 bg-white px-3 text-sm" placeholder="Grup adı" />
+
+          <div class="flex justify-end">
+            <button type="button" class="rounded-xl bg-black px-4 py-2 text-sm text-white disabled:opacity-50" :disabled="!canStart" @click="start">Ac</button>
+          </div>
+        </section>
+      </template>
+    </UModal>
+
+    <UModal :open="settingsOpen" @update:open="settingsOpen = $event" :ui="{ content: 'rounded-3xl overflow-hidden ring-0 max-w-md', overlay: 'backdrop-blur-sm bg-elevated/10' }">
+      <template #content>
+        <section class="space-y-4 p-5">
+          <header class="flex items-center justify-between">
+            <p class="font-semibold">Grup ayarlari</p>
+            <button type="button" class="inline-flex size-9 items-center justify-center rounded-xl transition hover:bg-black/5" @click="resetSettings">
+              <UIcon name="i-akar-icons-cross" class="size-4" />
+            </button>
+          </header>
+
+          <label class="flex flex-col gap-1 rounded-xl border border-black/10 p-3">
+            <span class="text-xs text-black/45">Grup adı</span>
+            <div class="flex gap-2">
+              <input v-model="settingsTitle" class="min-w-0 flex-1 outline-none" placeholder="Grup adı" />
+              <button class="rounded-xl bg-black px-3 text-sm text-white disabled:opacity-50" :disabled="!settingsTitle.trim()" @click="saveSettingsTitle">Kaydet</button>
+            </div>
+          </label>
+
+          <div class="space-y-2">
+            <div class="font-medium">Uyeler</div>
+            <div v-for="user in groupUsers" :key="user.auth_user_id" class="flex items-center justify-between rounded-xl border border-black/10 px-3 py-2 text-sm">
+              <div>{{ name(user) }}</div>
+              <button class="text-black/45 transition hover:text-black" @click="removeParticipant(user.auth_user_id)">Cikar</button>
+            </div>
+          </div>
+
+          <div class="flex gap-2">
+            <select v-model="settingsUserId" class="h-10 min-w-0 flex-1 rounded-xl border border-black/10 bg-white px-3 text-sm">
+              <option value="">Kullanıcı seç</option>
+              <option v-for="user in availableGroupUsers" :key="user.auth_user_id" :value="user.auth_user_id">{{ name(user) }}</option>
+            </select>
+            <button class="rounded-xl bg-black px-3 text-sm text-white disabled:opacity-50" :disabled="!settingsUserId" @click="addParticipant">Ekle</button>
+          </div>
+        </section>
+      </template>
+    </UModal>
   </section>
 </template>

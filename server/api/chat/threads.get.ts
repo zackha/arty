@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
       `
       thread_id,
       chat_threads (
-        id, org_id, last_message_at, created_at
+        id, org_id, title, last_message_at, created_at
       )
     `,
     )
@@ -26,7 +26,7 @@ export default defineEventHandler(async (event) => {
   const threadIds = threadRows.map((x) => x.id);
   if (!threadIds.length) return [];
 
-  const { data: allParts, error: apErr } = await supa.from("chat_participants").select("thread_id, user_id").in("thread_id", threadIds);
+  const { data: allParts, error: apErr } = await supa.from("chat_participants").select("thread_id, user_id, last_read_at").in("thread_id", threadIds);
 
   if (apErr) throw bad(400, apErr.message);
 
@@ -48,6 +48,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const displayTitle = (t: ChatThreadRow) => {
+    if (t.title?.trim()) return t.title.trim();
     const ids = (byThread.get(t.id) ?? []).filter(Boolean);
     const others = ids.filter((x) => x !== uid);
     if (others.length <= 1) {
@@ -60,22 +61,31 @@ export default defineEventHandler(async (event) => {
 
   const { data: lastMsgs, error: lmErr } = await supa
     .from("chat_messages")
-    .select("thread_id, body, created_at")
+    .select("thread_id, author_id, body, created_at")
     .in("thread_id", threadIds)
     .order("created_at", { ascending: false });
 
   if (lmErr) throw bad(400, lmErr.message);
 
-  const lastMsgMap = new Map<string, { body: string; created_at: string }>();
+  const myReadMap = new Map<string, string>();
+  for (const part of allParts ?? []) {
+    if (part.user_id === uid && part.last_read_at) myReadMap.set(part.thread_id, part.last_read_at);
+  }
+
+  const lastMsgMap = new Map<string, { author_id: string; body: string; created_at: string }>();
   for (const m of lastMsgs ?? []) {
     if (!lastMsgMap.has(m.thread_id)) {
-      lastMsgMap.set(m.thread_id, { body: m.body, created_at: m.created_at });
+      lastMsgMap.set(m.thread_id, { author_id: m.author_id, body: m.body, created_at: m.created_at });
     }
   }
 
   return threadRows.map((thread) => ({
     ...thread,
     display_title: displayTitle(thread),
+    unread_count: (lastMsgs ?? []).filter(
+      (item) => item.thread_id === thread.id && item.author_id !== uid && (!myReadMap.get(thread.id) || myReadMap.get(thread.id)! < item.created_at),
+    ).length,
     last_message_body: lastMsgMap.get(thread.id)?.body ?? "",
+    participant_user_ids: (byThread.get(thread.id) ?? []).filter((id) => id !== uid),
   }));
 });

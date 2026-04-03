@@ -169,6 +169,7 @@ create table public.chat_threads (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references public.organizations (id) on delete cascade,
   created_by uuid not null,
+  title text,
   created_at timestamptz not null default now(),
   last_message_at timestamptz,
   constraint chat_threads_org_created_by_fkey foreign key (org_id, created_by)
@@ -179,6 +180,7 @@ create table public.chat_threads (
 create table public.chat_participants (
   thread_id uuid not null references public.chat_threads (id) on delete cascade,
   user_id uuid not null references public.users (auth_user_id) on delete cascade,
+  last_read_at timestamptz,
   joined_at timestamptz not null default now(),
   primary key (thread_id, user_id)
 );
@@ -341,6 +343,10 @@ $$;
 grant execute on function public.current_org_id() to authenticated;
 grant execute on function public.is_manager() to authenticated;
 grant execute on function public.is_thread_participant(uuid, uuid) to authenticated;
+
+alter publication supabase_realtime add table public.chat_messages;
+alter publication supabase_realtime add table public.chat_participants;
+alter publication supabase_realtime add table public.chat_threads;
 
 alter table public.organizations enable row level security;
 alter table public.users enable row level security;

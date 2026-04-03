@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const rightPane = useState("right-pane", () => "tickets");
+const { unreadCount } = useMessages();
 
 const isTickets = computed(() => rightPane.value === "tickets");
 const showTickets = () => (rightPane.value = "tickets");
@@ -26,10 +27,13 @@ const showNotes = () => (rightPane.value = "notes");
     <UTooltip :delay-duration="0" :content="{ side: 'right' }" :ui="{ content: 'font-medium bg-black text-white ring-black' }" text="Mesajlar">
       <button
         type="button"
-        class="flex w-full cursor-pointer items-center justify-center rounded-xl p-2 transition hover:bg-zinc-800/10"
+        class="relative flex w-full cursor-pointer items-center justify-center rounded-xl p-2 transition hover:bg-zinc-800/10"
         :class="isMessages ? 'bg-zinc-800/10 text-black' : 'text-black/60'"
         @click="showMessages">
         <UiSystemIcon :name="isMessages ? 'ellipsis.bubble.fill' : 'ellipsis.bubble'" weight="medium" class="size-6" />
+        <span v-if="unreadCount" class="absolute top-1.5 right-1.5 min-w-4 rounded-full bg-black px-1 text-center text-[10px] leading-4 text-white">
+          {{ unreadCount > 99 ? "99+" : unreadCount }}
+        </span>
       </button>
     </UTooltip>
 

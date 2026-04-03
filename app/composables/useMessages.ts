@@ -59,8 +59,14 @@ export const useMessages = () => {
       (a, b) => new Date(b.last_message_at || b.created_at).getTime() - new Date(a.last_message_at || a.created_at).getTime(),
     ),
   );
+  const unreadCount = computed(() => threads.value.reduce((total, thread) => total + (thread.unread_count ?? 0), 0));
 
   const setMessages = (id: string, value: ChatMessage[]) => (threadMessages.value[id] = value);
+  const loadThreads = async () => {
+    if (!meId.value) return threads.value;
+    threads.value = await $fetch<ChatThread[]>("/api/chat/threads").catch(() => threads.value);
+    return threads.value;
+  };
   const itemsOf = (id: string) => (isPending(id) ? (pending.value?.messages ?? []) : (threadMessages.value[id] ?? []));
   const setItems = (id: string, value: ChatMessage[]) => (isPending(id) ? pending.value && (pending.value.messages = value) : setMessages(id, value));
   const patchThread = (id: string, next: Partial<ChatThread>) => {
@@ -98,6 +104,7 @@ export const useMessages = () => {
     activeThread,
     messages,
     sortedThreads,
+    unreadCount,
     name,
     title,
     author,
@@ -105,6 +112,7 @@ export const useMessages = () => {
     isGroupThread,
     avatarPath,
     avatarBucket,
+    loadThreads,
     setMessages,
     itemsOf,
     setItems,

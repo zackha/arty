@@ -13,6 +13,7 @@ const {
   activeThread,
   messages,
   sortedThreads,
+  loadThreads,
   name,
   title,
   author,
@@ -149,7 +150,7 @@ const open = async (id: string, focus = false) => {
 
 const load = async () => {
   if (!meId.value) return;
-  threads.value = await $fetch<ChatThread[]>("/api/chat/threads").catch(() => []);
+  await loadThreads();
   if (activeId.value && !isPending() && !threads.value.some((thread) => thread.id === activeId.value))
     activeId.value = pending.value ? pendingId : sortedThreads.value[0]?.id || "";
   if (activeId.value && !threadMessages.value[activeId.value]) await open(activeId.value);

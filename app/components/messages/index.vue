@@ -26,7 +26,6 @@ const {
   patchThread,
   removeThreadState,
   mergeMessage,
-  messageThreadId,
   clearPending,
 } = useMessages();
 const { uploadChatThreadIcon } = useFileStorage();
@@ -86,6 +85,10 @@ const focusInput = async () => await detailEl.value?.focus();
 const refreshThreadLast = (threadId: string) => {
   const last = (threadMessages.value[threadId] ?? []).at(-1);
   patchThread(threadId, { last_message_body: last?.body || "", last_message_at: last?.created_at || null });
+};
+
+const syncPreview = (threadId: string, message: Pick<ChatMessage, "body" | "created_at">, unread = 0) => {
+  patchThread(threadId, { unread_count: unread, last_message_body: message.body, last_message_at: message.created_at });
 };
 
 const ensurePendingThread = async (draft: PendingMessageThread) => {
@@ -220,6 +223,9 @@ const dropMessage = async (messageId: string, threadId = activeId.value) => {
   patchThread(threadId, { last_message_body: last?.body || "", last_message_at: last?.created_at || null });
 };
 
+const findMessageThreadId = (messageId: string, fallback = "") =>
+  fallback || Object.entries(threadMessages.value).find(([, items]) => items.some((item) => item.id === messageId))?.[0] || "";
+
 const read = (threadId = activeId.value) => {
   if (isPending(threadId)) return;
   const last = messages.value.at(-1);
@@ -300,7 +306,7 @@ watch(
         if (activeId.value === next.thread_id && !messages.value.some((item) => item.id === next.id)) {
           mergeMessage(next.thread_id, next);
           if (next.author_id !== uid) read(next.thread_id);
-          patchThread(next.thread_id, { unread_count: 0, last_message_body: next.body, last_message_at: next.created_at });
+          syncPreview(next.thread_id, next);
           await scroll();
           return;
         }
@@ -308,7 +314,7 @@ watch(
         if (hasThread(next.thread_id)) {
           const unread = next.author_id === uid ? 0 : (threads.value.find((item) => item.id === next.thread_id)?.unread_count ?? 0) + 1;
           if (threadMessages.value[next.thread_id]) mergeMessage(next.thread_id, next);
-          patchThread(next.thread_id, { unread_count: unread, last_message_body: next.body, last_message_at: next.created_at });
+          syncPreview(next.thread_id, next, unread);
           return;
         }
 
@@ -317,7 +323,7 @@ watch(
       .on(
         "postgres_changes",
         { event: "DELETE", schema: "public", table: "chat_messages", filter: `org_id=eq.${value}` },
-        ({ old }) => old.id && void dropMessage(String(old.id), messageThreadId(String(old.id), String(old.thread_id || ""))),
+        ({ old }) => old.id && void dropMessage(String(old.id), findMessageThreadId(String(old.id), String(old.thread_id || ""))),
       )
       .subscribe();
 

@@ -1,29 +1,17 @@
-import { serverSupabaseClient, serverSupabaseServiceRole } from "#supabase/server";
-import { bad, mustUid } from "~~/server/lib/app";
+import { bad } from "~~/server/lib/app";
+import { isDmThread, requireChatThread } from "~~/server/lib/chat";
 import { removeStoragePaths } from "~~/server/lib/storage";
 
 export default defineEventHandler(async (event) => {
-  const uid = await mustUid(event);
   const threadId = event.context.params?.id;
   const userId = event.context.params?.userId;
   if (!threadId || !userId) throw bad(400, "Missing params");
 
-  const supa = await serverSupabaseClient(event);
-  const admin = serverSupabaseServiceRole(event);
+  const { uid, admin, thread, count } = await requireChatThread(event, threadId);
+  if (isDmThread(thread.title, count)) throw bad(400, "DM uyeleri degistirilemez.");
 
-  const [{ data: mine, error: mineErr }, { data: thread, error: threadErr }, { count, error: countErr }, { data: target, error: targetErr }] = await Promise.all([
-    supa.from("chat_participants").select("thread_id").eq("thread_id", threadId).eq("user_id", uid).maybeSingle(),
-    admin.from("chat_threads").select("created_by, title, icon_path").eq("id", threadId).maybeSingle(),
-    admin.from("chat_participants").select("*", { count: "exact", head: true }).eq("thread_id", threadId),
-    admin.from("chat_participants").select("thread_id").eq("thread_id", threadId).eq("user_id", userId).maybeSingle(),
-  ]);
-
-  if (mineErr) throw bad(400, mineErr.message);
-  if (threadErr) throw bad(400, threadErr.message);
-  if (countErr) throw bad(400, countErr.message);
+  const { data: target, error: targetErr } = await admin.from("chat_participants").select("thread_id").eq("thread_id", threadId).eq("user_id", userId).maybeSingle();
   if (targetErr) throw bad(400, targetErr.message);
-  if (!mine || !thread) throw bad(404, "Thread not found");
-  if (!thread.title?.trim() && (count ?? 0) < 3) throw bad(400, "DM uyeleri degistirilemez.");
   if (!target) return { ok: true };
   if (userId !== uid && thread.created_by !== uid) throw bad(403, "Sadece grup olusturan uye cikarabilir.");
 

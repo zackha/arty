@@ -20,31 +20,29 @@ export const useMessages = () => {
 
   const name = (user?: { first_name?: string | null; last_name?: string | null } | null) => `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim() || "İsimsiz";
   const meId = computed(() => me.value?.auth_user_id ?? "");
+  const usersById = computed(() => new Map(workspaceUsers.value.map((user) => [user.auth_user_id, user])));
   const users = computed(() => workspaceUsers.value.filter((user) => user.auth_user_id !== meId.value));
   const userNames = computed(() => new Map(users.value.map((user) => [user.auth_user_id, name(user)])));
   const isPending = (id = activeId.value) => id === pendingId;
   const isGroupThread = (thread?: ChatThread | null) => !!thread?.title?.trim() || (thread?.participant_user_ids?.length ?? 0) > 1;
   const title = (thread?: ChatThread | null) => thread?.display_title || "Sohbet";
-  const author = (id?: string) => users.value.find((user) => user.auth_user_id === id);
+  const author = (id?: string) => (id ? usersById.value.get(id) : undefined);
   const avatarPath = (thread?: ChatThread | null) =>
     isGroupThread(thread) ? thread?.icon_path || null : users.value.find((user) => user.auth_user_id === thread?.participant_user_ids?.[0])?.avatar_path || null;
   const avatarBucket = (thread?: ChatThread | null) => (isGroupThread(thread) ? iconBucket : "user-avatars");
+  const pendingThread = (draft: PendingMessageThread): ChatThread => ({
+    id: pendingId,
+    title: draft.title,
+    icon_path: null,
+    display_title: draft.display_title,
+    last_message_at: draft.messages.at(-1)?.created_at || null,
+    last_message_body: draft.messages.at(-1)?.body || "",
+    participant_user_ids: draft.participant_user_ids,
+    unread_count: 0,
+    created_at: draft.created_at,
+  });
   const activeThread = computed<ChatThread | null>(
-    () =>
-      threads.value.find((thread) => thread.id === activeId.value) ??
-      (!isPending() || !pending.value
-        ? null
-        : {
-            id: pendingId,
-            title: pending.value.title,
-            icon_path: null,
-            display_title: pending.value.display_title,
-            last_message_at: pending.value.messages.at(-1)?.created_at || null,
-            last_message_body: pending.value.messages.at(-1)?.body || "",
-            participant_user_ids: pending.value.participant_user_ids,
-            unread_count: 0,
-            created_at: pending.value.created_at,
-          }),
+    () => threads.value.find((thread) => thread.id === activeId.value) ?? (isPending() && pending.value ? pendingThread(pending.value) : null),
   );
   const messages = computed<ChatMessage[]>({
     get: () => (isPending() ? (pending.value?.messages ?? []) : (threadMessages.value[activeId.value] ?? [])),
@@ -57,28 +55,12 @@ export const useMessages = () => {
     },
   });
   const sortedThreads = computed(() =>
-    [
-      ...threads.value,
-      ...(pending.value?.messages.length
-        ? [
-            {
-              id: pendingId,
-              title: pending.value.title,
-              icon_path: null,
-              display_title: pending.value.display_title,
-              last_message_at: pending.value.messages.at(-1)?.created_at || null,
-              last_message_body: pending.value.messages.at(-1)?.body || "",
-              participant_user_ids: pending.value.participant_user_ids,
-              unread_count: 0,
-              created_at: pending.value.created_at,
-            } satisfies ChatThread,
-          ]
-        : []),
-    ].sort((a, b) => new Date(b.last_message_at || b.created_at).getTime() - new Date(a.last_message_at || a.created_at).getTime()),
+    [...threads.value, ...(pending.value?.messages.length ? [pendingThread(pending.value)] : [])].sort(
+      (a, b) => new Date(b.last_message_at || b.created_at).getTime() - new Date(a.last_message_at || a.created_at).getTime(),
+    ),
   );
 
   const setMessages = (id: string, value: ChatMessage[]) => (threadMessages.value[id] = value);
-  const dropMessages = (id: string) => delete threadMessages.value[id];
   const itemsOf = (id: string) => (isPending(id) ? (pending.value?.messages ?? []) : (threadMessages.value[id] ?? []));
   const setItems = (id: string, value: ChatMessage[]) => (isPending(id) ? pending.value && (pending.value.messages = value) : setMessages(id, value));
   const patchThread = (id: string, next: Partial<ChatThread>) => {
@@ -87,23 +69,17 @@ export const useMessages = () => {
   };
   const removeThreadState = (id: string) => {
     threads.value = threads.value.filter((thread) => thread.id !== id);
-    dropMessages(id);
+    delete threadMessages.value[id];
     if (activeId.value !== id) return "";
     activeId.value = sortedThreads.value[0]?.id || "";
     return activeId.value;
   };
   const mergeMessage = (threadId: string, message: ChatMessage) => {
-    const items = itemsOf(threadId);
-    const optimistic = items.find((item) => item.id.startsWith("optimistic:") && item.author_id === message.author_id && item.body === message.body);
-    setItems(
-      threadId,
-      optimistic
-        ? items.map((item) => (item.id === optimistic.id ? message : item)).filter((item, index, array) => array.findIndex((x) => x.id === item.id) === index)
-        : [...items.filter((item) => item.id !== message.id), message],
-    );
+    setItems(threadId, [
+      ...itemsOf(threadId).filter((item) => item.id !== message.id && !(item.id.startsWith("optimistic:") && item.author_id === message.author_id && item.body === message.body)),
+      message,
+    ]);
   };
-  const messageThreadId = (messageId: string, threadId = "") =>
-    threadId || Object.entries(threadMessages.value).find(([, items]) => items.some((item) => item.id === messageId))?.[0] || "";
   const clearPending = () => {
     if (pending.value?.icon_src) URL.revokeObjectURL(pending.value.icon_src);
     pending.value = null;
@@ -135,7 +111,6 @@ export const useMessages = () => {
     patchThread,
     removeThreadState,
     mergeMessage,
-    messageThreadId,
     clearPending,
   };
 };

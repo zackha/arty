@@ -1,4 +1,8 @@
 <script setup lang="ts">
+import { computed, ref, watch } from "vue";
+
+import { useMessages } from "../../composables/useMessages";
+
 const props = defineProps<{
   modelValue: boolean;
 }>();
@@ -34,13 +38,14 @@ const start = async () => {
   const isGroup = ids.length > 1;
   const existing =
     !isGroup && ids[0]
-      ? threads.value.find((thread) => !thread.title?.trim() && (thread.participant_user_ids?.length ?? 0) === 1 && thread.participant_user_ids?.[0] === ids[0])?.id || ""
+      ? threads.value.find((thread: ChatThread) => !thread.title?.trim() && (thread.participant_user_ids?.length ?? 0) === 1 && thread.participant_user_ids?.[0] === ids[0])?.id ||
+        ""
       : "";
 
   emit("update:modelValue", false);
   if (existing) return void emit("open", existing);
 
-  const picked = users.value.filter((item) => ids.includes(item.auth_user_id));
+  const picked = users.value.filter((item: WorkspaceUser) => ids.includes(item.auth_user_id));
   const title = isGroup ? groupTitle.value.trim() : "";
   pending.value = {
     title: title || null,

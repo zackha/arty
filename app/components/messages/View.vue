@@ -36,9 +36,9 @@ const createOpen = ref(false);
 const settingsOpen = ref(false);
 const input = ref("");
 const typingByThread = ref<Record<string, string>>({});
-const messagesEl = ref<{ scrollToBottom: () => Promise<void> } | null>(null);
-const composerEl = ref<{ focus: () => Promise<void> } | null>(null);
+const detailEl = ref<{ scrollToBottom: () => Promise<void>; focus: () => Promise<void> } | null>(null);
 const orgId = computed(() => me.value?.org_id ?? "");
+
 const typingText = (thread?: ChatThread | null, inList = false) => {
   const userId = thread && (!inList || thread.id !== activeId.value) ? typingByThread.value[thread.id] : "";
   return !userId ? "" : isGroupThread(thread) ? `${userNames.value.get(userId) ?? "İsimsiz"} yaziyor...` : "yaziyor...";
@@ -80,8 +80,8 @@ const stopTyping = (threadId = activeId.value) => {
   sendTyping(false, threadId);
 };
 
-const scroll = async () => await messagesEl.value?.scrollToBottom();
-const focusInput = async () => await composerEl.value?.focus();
+const scroll = async () => await detailEl.value?.scrollToBottom();
+const focusInput = async () => await detailEl.value?.focus();
 
 const refreshThreadLast = (threadId: string) => {
   const last = (threadMessages.value[threadId] ?? []).at(-1);
@@ -262,11 +262,11 @@ watch(
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chat_threads" }, ({ new: thread }) => {
         const id = String(thread.id || "");
         if (!id || !hasThread(id)) return;
-        const title = typeof thread.title === "string" ? thread.title.trim() : "";
+        const titleValue = typeof thread.title === "string" ? thread.title.trim() : "";
         patchThread(id, {
-          title: title || null,
+          title: titleValue || null,
           icon_path: typeof thread.icon_path === "string" ? thread.icon_path || null : null,
-          ...(title ? { display_title: title } : {}),
+          ...(titleValue ? { display_title: titleValue } : {}),
         });
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_participants" }, ({ new: part }) => {
@@ -327,7 +327,7 @@ watch(
 </script>
 
 <template>
-  <section class="flex h-full min-h-0">
+  <div class="flex h-full w-full">
     <MessagesSidebar
       :threads="sortedThreads"
       :active-id="activeId"
@@ -341,37 +341,28 @@ watch(
       @create="pending ? (activeId = pendingId) : (createOpen = true)"
       @open="open($event, true)" />
 
-    <main class="flex min-w-0 flex-1 flex-col bg-white">
-      <div v-if="!activeThread" class="m-auto text-sm text-black/40">Bir sohbet seç.</div>
-
-      <template v-else>
-        <MessagesHeader
-          :pending="isPending()"
-          :group-thread="isGroupThread(activeThread)"
-          :thread-title="title(activeThread)"
-          :typing-text="typingText(activeThread)"
-          :pending-icon-src="pending?.icon_src || null"
-          :avatar-path="avatarPath(activeThread)"
-          :avatar-bucket="avatarBucket(activeThread)"
-          @settings="settingsOpen = true"
-          @remove="remove" />
-
-        <MessagesList
-          ref="messagesEl"
-          :messages="messages"
-          :me-id="meId"
-          :active-thread="activeThread"
-          :is-group-thread="isGroupThread"
-          :author="author"
-          :name="name"
-          @remove="removeMessage" />
-
-        <MessagesComposer ref="composerEl" v-model="input" @submit="send" />
-      </template>
-    </main>
+    <MessagesDetailPane
+      ref="detailEl"
+      v-model="input"
+      :thread="activeThread"
+      :pending="isPending()"
+      :thread-title="title(activeThread)"
+      :typing-text="typingText(activeThread)"
+      :pending-icon-src="pending?.icon_src || null"
+      :avatar-path="avatarPath(activeThread)"
+      :avatar-bucket="avatarBucket(activeThread)"
+      :messages="messages"
+      :me-id="meId"
+      :is-group-thread="isGroupThread"
+      :author="author"
+      :name="name"
+      @settings="settingsOpen = true"
+      @remove="remove"
+      @remove-message="removeMessage"
+      @submit="send" />
 
     <MessagesCreateDialog v-model="createOpen" @open="open($event, true)" />
 
     <MessagesSettingsDialog v-model="settingsOpen" @open="open($event)" />
-  </section>
+  </div>
 </template>

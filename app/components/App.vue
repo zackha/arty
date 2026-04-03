@@ -11,7 +11,7 @@ void ensure();
       <section class="m-3 ml-0 flex min-h-0 flex-1 overflow-hidden rounded-2xl border border-black/15 bg-white">
         <Transition name="page" mode="out-in">
           <TicketsView v-if="rightPane === 'tickets'" />
-          <MessagesWorkspace v-else-if="rightPane === 'messages'" />
+          <MessagesView v-else-if="rightPane === 'messages'" />
           <NotesView v-else />
         </Transition>
       </section>

@@ -1,4 +1,11 @@
 <script setup lang="ts">
+import { $fetch } from "ofetch";
+import { computed, ref, watch } from "vue";
+
+import { useFileStorage } from "../../composables/useFileStorage";
+import { useMessages } from "../../composables/useMessages";
+import { useWorkspace } from "../../composables/useWorkspace";
+
 const props = defineProps<{
   modelValue: boolean;
 }>();
@@ -18,8 +25,8 @@ const settingsIcon = ref<File | null>(null);
 const settingsIconRemoved = ref(false);
 
 const orgId = computed(() => me.value?.org_id ?? "");
-const groupUsers = computed(() => users.value.filter((user) => activeThread.value?.participant_user_ids?.includes(user.auth_user_id)));
-const availableGroupUsers = computed(() => users.value.filter((user) => !activeThread.value?.participant_user_ids?.includes(user.auth_user_id)));
+const groupUsers = computed(() => users.value.filter((user: WorkspaceUser) => activeThread.value?.participant_user_ids?.includes(user.auth_user_id)));
+const availableGroupUsers = computed(() => users.value.filter((user: WorkspaceUser) => !activeThread.value?.participant_user_ids?.includes(user.auth_user_id)));
 
 watch(
   () => props.modelValue,

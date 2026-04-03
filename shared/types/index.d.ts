@@ -159,6 +159,7 @@ export type NewTicket = {
 
 export type ChatThread = {
   id: string;
+  created_by?: string;
   display_title?: string | null;
   title?: string | null;
   icon_path?: string | null;
@@ -179,6 +180,7 @@ export type ChatMessage = {
 export type ChatThreadRow = {
   id: string;
   org_id: string;
+  created_by: string;
   title: string | null;
   icon_path: string | null;
   last_message_at: string | null;

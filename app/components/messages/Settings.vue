@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { $fetch } from "ofetch";
 import { computed, ref, watch } from "vue";
+import { toast } from "vue-sonner";
 
 import { useFileStorage } from "../../composables/useFileStorage";
 import { useMessages } from "../../composables/useMessages";
@@ -12,6 +13,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   (e: "update:modelValue", value: boolean): void;
+  (e: "refresh"): void;
 }>();
 
 const { me, users: workspaceUsers } = useWorkspace();
@@ -21,10 +23,14 @@ const { iconBucket, activeId, meId, activeThread, name, title, isGroupThread, pa
 const settingsTitle = ref("");
 const settingsIcon = ref<File | null>(null);
 const settingsIconRemoved = ref(false);
+const settingsUserId = ref("");
 
 const orgId = computed(() => me.value?.org_id ?? "");
 const participantIds = computed(() => new Set([meId.value, ...(activeThread.value?.participant_user_ids ?? [])].filter(Boolean)));
 const groupUsers = computed(() => workspaceUsers.value.filter((user: WorkspaceUser) => participantIds.value.has(user.auth_user_id)));
+const availableUsers = computed(() => workspaceUsers.value.filter((user: WorkspaceUser) => !participantIds.value.has(user.auth_user_id)));
+const canManage = computed(() => activeThread.value?.created_by === meId.value);
+const showError = (error: any) => toast.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");
 
 watch(
   () => props.modelValue,
@@ -32,6 +38,7 @@ watch(
     if (value) settingsTitle.value = activeThread.value?.title || "";
     settingsIcon.value = null;
     settingsIconRemoved.value = false;
+    settingsUserId.value = "";
   },
 );
 const saveSettings = async () => {
@@ -48,6 +55,38 @@ const saveSettings = async () => {
   if (prevIcon && prevIcon !== iconPath) await removeFromBucket(iconBucket, [prevIcon]).catch(() => {});
   settingsIcon.value = null;
   settingsIconRemoved.value = false;
+};
+
+const addUser = async () => {
+  if (!activeId.value || !settingsUserId.value) return;
+  try {
+    await $fetch(`/api/chat/threads/${activeId.value}/participants`, { method: "POST", body: { userId: settingsUserId.value } });
+    settingsUserId.value = "";
+    emit("refresh");
+  } catch (error) {
+    showError(error);
+  }
+};
+
+const removeUser = async (userId: string) => {
+  if (!activeId.value || !confirm("Bu kullanıcı gruptan çıkarılsın mı?")) return;
+  try {
+    await $fetch(`/api/chat/threads/${activeId.value}/participants/${userId}`, { method: "DELETE" });
+    emit("refresh");
+  } catch (error) {
+    showError(error);
+  }
+};
+
+const leaveGroup = async () => {
+  if (!activeId.value || !confirm("Gruptan ayrılmak istiyor musun?")) return;
+  try {
+    await $fetch(`/api/chat/threads/${activeId.value}/participants/${meId.value}`, { method: "DELETE" });
+    emit("update:modelValue", false);
+    emit("refresh");
+  } catch (error) {
+    showError(error);
+  }
 };
 </script>
 
@@ -90,9 +129,22 @@ const saveSettings = async () => {
 
         <div class="space-y-2">
           <div class="font-medium">Uyeler</div>
-          <div v-for="user in groupUsers" :key="user.auth_user_id" class="border border-black/10 px-3 py-2 text-sm">
+          <div v-for="user in groupUsers" :key="user.auth_user_id" class="flex items-center justify-between border border-black/10 px-3 py-2 text-sm">
             <div>{{ name(user) }}</div>
+            <button v-if="canManage && user.auth_user_id !== meId" class="text-black/45 transition hover:text-black" @click="removeUser(user.auth_user_id)">Cikar</button>
           </div>
+        </div>
+
+        <div v-if="canManage" class="flex gap-2">
+          <select v-model="settingsUserId" class="h-10 min-w-0 flex-1 border border-black/10 px-3 text-sm">
+            <option value="">Kullanıcı seç</option>
+            <option v-for="user in availableUsers" :key="user.auth_user_id" :value="user.auth_user_id">{{ name(user) }}</option>
+          </select>
+          <button class="border border-black bg-black px-3 text-sm text-white disabled:opacity-50" :disabled="!settingsUserId" @click="addUser">Ekle</button>
+        </div>
+
+        <div v-if="isGroupThread(activeThread)" class="flex justify-end">
+          <button class="text-sm text-black/55 transition hover:text-black" @click="leaveGroup">Gruptan ayril</button>
         </div>
       </section>
     </template>

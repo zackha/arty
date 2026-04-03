@@ -282,6 +282,16 @@ watch(
           ...(titleValue ? { display_title: titleValue } : {}),
         });
       })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_participants" }, ({ new: part }) => {
+        const threadId = String(part.thread_id || "");
+        if (!threadId) return;
+        if (String(part.user_id || "") === uid || hasThread(threadId)) void load();
+      })
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_participants" }, ({ old }) => {
+        const threadId = String(old.thread_id || "");
+        if (!threadId) return;
+        if (String(old.user_id || "") === uid || hasThread(threadId)) void load();
+      })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: `org_id=eq.${value}` }, async ({ new: message }) => {
         const next = message as (ChatMessage & { thread_id?: string }) | null;
         if (!next?.id || !next.thread_id) return;
@@ -362,6 +372,6 @@ watch(
 
     <MessagesCreate v-model="createOpen" @open="open($event, true)" />
 
-    <MessagesSettings v-model="settingsOpen" @open="open($event)" />
+    <MessagesSettings v-model="settingsOpen" @refresh="load" />
   </div>
 </template>

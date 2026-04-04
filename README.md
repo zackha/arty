@@ -1,26 +1,6 @@
-## Database Mode
-
-Tek `.env` dosyasi ile `test` ve `real` veritabani arasinda gecis yapabilirsin.
-
-Ornek:
-
-```env
-APP_DB_TARGET="test"
-
-TEST_SUPABASE_URL="https://test-project.supabase.co"
-TEST_SUPABASE_KEY="sb_publishable_test_..."
-TEST_SUPABASE_SECRET_KEY="sb_secret_test_..."
-
-REAL_SUPABASE_URL="https://real-project.supabase.co"
-REAL_SUPABASE_KEY="sb_publishable_real_..."
-REAL_SUPABASE_SECRET_KEY="sb_secret_real_..."
-```
-
-Kullanim:
-
-- `APP_DB_TARGET="test"` ise proje test veritabanina baglanir.
-- `APP_DB_TARGET="real"` ise proje gercek veritabanina baglanir.
-- `TEST_*` veya `REAL_*` degerleri yoksa, geriye donuk uyumluluk icin `SUPABASE_URL`, `SUPABASE_KEY`, `SUPABASE_SECRET_KEY` kullanilir.
+supabase gen types typescript \
+ --project-id xfkrdceircebpvdjeghn \
+ --schema public > app/types/database.types.ts
 
 ## Desktop Build
 

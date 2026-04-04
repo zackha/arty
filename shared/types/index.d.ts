@@ -220,6 +220,17 @@ export type TicketPriorityUpdatedMailPayload = TicketMailPayload & {
   priorityTo: TicketPriority;
 };
 
+declare global {
+  interface Window {
+    electron?: {
+      notifyMessage?: (payload: { threadId: string; title?: string; body?: string }) => void;
+      onOpenThread?: (handler: (payload: { threadId: string }) => void) => void;
+    };
+  }
+}
+
+export {};
+
 export type TicketAssigneeUpdatedMailPayload = TicketMailPayload & {
   assigneeFromName?: string | null;
   assigneeToName?: string | null;

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, dialog, shell, utilityProcess } = require("electron");
+const { Notification, app, BrowserWindow, dialog, ipcMain, shell, utilityProcess } = require("electron");
 const net = require("node:net");
 const path = require("node:path");
 
@@ -32,6 +32,23 @@ function focusWindow() {
   state.window.show();
   state.window.focus();
 }
+
+ipcMain.on("chat:notify", (_event, payload) => {
+  if (!Notification.isSupported() || !payload?.threadId) return;
+  if (state.window?.isFocused()) return;
+
+  const notification = new Notification({
+    title: payload.title || PRODUCT_NAME,
+    body: payload.body || "Yeni mesaj",
+  });
+
+  notification.once("click", () => {
+    focusWindow();
+    state.window?.webContents.send("chat:open-thread", { threadId: payload.threadId });
+  });
+
+  notification.show();
+});
 
 function registerProtocolClient() {
   if (process.defaultApp && process.argv.length >= 2) {
@@ -201,6 +218,7 @@ async function createWindow() {
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,
+      preload: path.join(__dirname, "preload.cjs"),
       sandbox: true,
     },
   });

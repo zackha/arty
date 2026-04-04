@@ -31,7 +31,9 @@ const showNotes = () => (rightPane.value = "notes");
         :class="isMessages ? 'bg-zinc-800/10 text-black' : 'text-black/60'"
         @click="showMessages">
         <UiSystemIcon :name="isMessages ? 'ellipsis.bubble.fill' : 'ellipsis.bubble'" weight="medium" class="size-6" />
-        <span v-if="unreadCount" class="absolute top-1.5 right-1.5 min-w-4 rounded-full bg-black px-1 text-center text-[10px] leading-4 text-white">
+        <span
+          v-if="unreadCount"
+          class="bg-snowy-mint-600 absolute -top-1 -right-1 flex size-5 min-w-4 items-center justify-center rounded-full text-center text-xs font-extrabold text-white ring-2">
           {{ unreadCount > 99 ? "99+" : unreadCount }}
         </span>
       </button>

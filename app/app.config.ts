@@ -12,7 +12,7 @@ export default defineAppConfig({
       variants: {
         fullscreen: {
           false: {
-            content: "rounded-3xl shadow-[0_4px_12px_rgba(0,0,0,0.08)] ring-0",
+            content: "rounded-2xl shadow-[0_4px_12px_rgba(0,0,0,0.08)] ring-0",
           },
         },
       },

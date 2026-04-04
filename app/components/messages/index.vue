@@ -358,7 +358,7 @@ watch(
       :avatar-path="avatarPath"
       :avatar-bucket="avatarBucket"
       :typing-text="typingText"
-      @create="pending ? (activeId = pendingId) : (createOpen = true)"
+      @create="createOpen = true"
       @open="open($event, true)" />
 
     <MessagesChat

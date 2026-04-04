@@ -12,7 +12,7 @@ const emit = defineEmits<{
   (e: "open", id: string): void;
 }>();
 
-const { pendingId, pending, threads, activeId, users, name, defaultGroupIconSrc } = useMessages();
+const { pendingId, pending, threads, activeId, users, name, defaultGroupIconSrc, clearPending } = useMessages();
 
 const selectedIds = ref<string[]>([]);
 const groupTitle = ref("");
@@ -47,6 +47,7 @@ const start = async () => {
 
   const picked = users.value.filter((item: WorkspaceUser) => ids.includes(item.auth_user_id));
   const title = isGroup ? groupTitle.value.trim() : "";
+  clearPending();
   pending.value = {
     title: title || null,
     display_title: title || picked.map(name).join(", ") || "Sohbet",
@@ -57,11 +58,19 @@ const start = async () => {
     created_at: new Date().toISOString(),
   };
   activeId.value = pendingId;
+  emit("open", pendingId);
 };
 </script>
 
 <template>
-  <UModal :open="modelValue" title="Yeni mesaj" description="Yeni bir sohbet başlatın veya grup oluşturun" @update:open="emit('update:modelValue', $event)">
+  <UModal
+    :open="modelValue"
+    title="Yeni mesaj"
+    description="Yeni bir sohbet başlatın veya grup oluşturun"
+    @update:open="emit('update:modelValue', $event)"
+    :ui="{
+      content: 'max-w-xs',
+    }">
     <template #content>
       <section class="space-y-4 p-5">
         <header class="flex items-center justify-between">

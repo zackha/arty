@@ -85,7 +85,7 @@ const leaveGroup = async () => {
 </script>
 
 <template>
-  <UModal :open="modelValue" :ui="{ content: 'max-w-md overflow-hidden ring-0', overlay: 'bg-black/10' }" @update:open="emit('update:modelValue', $event)">
+  <UModal :open="modelValue" title="Grup ayarları" :description="title(activeThread) || 'Grup bilgilerini ve üyeleri yönetin'" @update:open="emit('update:modelValue', $event)">
     <template #content>
       <section v-if="activeThread" class="space-y-4 p-5">
         <header class="flex items-center justify-between">

@@ -201,12 +201,7 @@ const save = async () => {
 </script>
 
 <template>
-  <UModal
-    :open="modelValue"
-    :title="title"
-    :description="`${form.firstName} ${form.lastName}`.trim() || 'Profil'"
-    :ui="{ content: 'rounded-3xl ring-0 w-96', overlay: 'backdrop-blur-sm bg-elevated/10' }"
-    @update:open="emit('update:modelValue', $event)">
+  <UModal :open="modelValue" :title="title" :description="`${form.firstName} ${form.lastName}`.trim() || 'Profil'" @update:open="emit('update:modelValue', $event)">
     <template #content>
       <div class="space-y-6 p-6">
         <AppProfileHeader :title="title" />

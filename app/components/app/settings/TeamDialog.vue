@@ -167,13 +167,13 @@ const setUserRole = (userId: string, role: TeamRole) => {
 onBeforeUnmount(() => {
   if (nameDebounceTimer) clearTimeout(nameDebounceTimer);
 });
+
+const modalTitle = computed(() => (teamId.value ? "Takımı düzenle" : "Takım oluştur"));
+const modalDescription = computed(() => (teamId.value ? "Takım adını, üyeleri ve yetkilileri yönetin" : "Yeni bir takım oluşturup üyelerini belirleyin"));
 </script>
 
 <template>
-  <UModal
-    :open="modelValue"
-    @update:open="emit('update:modelValue', $event)"
-    :ui="{ content: 'rounded-3xl overflow-hidden ring-0 max-w-sm', overlay: 'backdrop-blur-sm bg-elevated/10' }">
+  <UModal :open="modelValue" :title="modalTitle" :description="modalDescription" @update:open="emit('update:modelValue', $event)">
     <template #content>
       <section class="max-h-[75vh] space-y-3 overflow-y-auto p-6">
         <header class="flex items-center justify-between">

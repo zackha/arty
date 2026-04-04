@@ -36,7 +36,11 @@ const deleteAccount = async () => {
 </script>
 
 <template>
-  <UModal :open="modelValue" @update:open="emit('update:modelValue', $event)" :ui="{ content: 'rounded-3xl overflow-hidden max-w-lg', overlay: 'backdrop-blur-sm bg-elevated/10' }">
+  <UModal
+    :open="modelValue"
+    title="Organizasyonu sil"
+    :description="`${organizationName || 'Bu organizasyon'} ve ilişkili tüm veriler kalıcı olarak silinecek`"
+    @update:open="emit('update:modelValue', $event)">
     <template #content>
       <section class="space-y-5 p-5">
         <header class="space-y-2 border-b border-black/10 pb-4">

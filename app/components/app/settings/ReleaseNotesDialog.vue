@@ -23,7 +23,7 @@ const renderBody = (body?: string | null) => markdown.render(body || "");
 </script>
 
 <template>
-  <UModal :open="modelValue" @update:open="emit('update:modelValue', $event)" :ui="{ content: 'rounded-3xl overflow-hidden', overlay: 'backdrop-blur-sm bg-elevated/10' }">
+  <UModal :open="modelValue" title="Sürüm notları" description="Son yayınlanan değişiklikleri ve güncellemeleri inceleyin" @update:open="emit('update:modelValue', $event)">
     <template #content>
       <section class="flex h-[50vh] flex-col">
         <header class="bg-desert-storm-50 shrink-0 border-b border-black/10 p-5">

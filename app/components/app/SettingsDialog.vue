@@ -151,8 +151,10 @@ onBeforeUnmount(() => {
 <template>
   <UModal
     :open="modelValue"
-    @update:open="emit('update:modelValue', $event)"
-    :ui="{ content: 'rounded-3xl overflow-hidden max-h-[85vh] ring-0 max-md:min-h-[60vh] md:h-150 md:max-w-170', overlay: 'backdrop-blur-sm bg-elevated/10' }">
+    title="Ayarlar"
+    description="Organizasyon, kullanıcı, takım ve yardım ayarlarını yönetin"
+    :ui="{ content: 'max-h-[85vh] max-md:min-h-[60vh] md:h-150 md:max-w-170' }"
+    @update:open="emit('update:modelValue', $event)">
     <template #content>
       <div v-if="organization" class="flex h-168 overflow-y-auto">
         <AppSettingsSidebar

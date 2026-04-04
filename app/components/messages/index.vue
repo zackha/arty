@@ -153,7 +153,11 @@ const load = async () => {
   await loadThreads();
   if (activeId.value && !isPending() && !threads.value.some((thread) => thread.id === activeId.value))
     activeId.value = pending.value ? pendingId : sortedThreads.value[0]?.id || "";
-  if (activeId.value && !threadMessages.value[activeId.value]) await open(activeId.value);
+  const id = activeId.value;
+  if (!id || isPending(id)) return;
+  if (!threadMessages.value[id]) return void (await open(id));
+  patchThread(id, { unread_count: 0 });
+  read(id);
 };
 
 const send = async () => {

@@ -42,6 +42,7 @@ const props = withDefaults(
 
 const attrs = useAttrs();
 const supabase = useSupabaseClient();
+const avatarFrameClass = "avatar-frame";
 
 const resolvedAlt = computed(() => props.alt ?? props.name ?? "");
 const resolvedSrc = computed(() => props.src || (props.path ? supabase.storage.from(props.bucket).getPublicUrl(props.path).data.publicUrl : ""));
@@ -57,7 +58,7 @@ const resolvedUi = computed(() => {
 
   return {
     ...props.ui,
-    root: cx(root, "border border-black/5", props.ui.root),
+    root: cx(root, avatarFrameClass, props.ui.root),
     fallback: cx(fallback, props.ui.fallback),
   } satisfies AvatarUi;
 });
@@ -66,3 +67,18 @@ const resolvedUi = computed(() => {
 <template>
   <UAvatar v-bind="attrs" :src="resolvedSrc" :alt="resolvedAlt" :chip="resolvedChip" :ui="resolvedUi" />
 </template>
+
+<style scoped>
+.avatar-frame {
+  position: relative;
+}
+
+.avatar-frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.1);
+  pointer-events: none;
+}
+</style>

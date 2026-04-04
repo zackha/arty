@@ -83,11 +83,7 @@ const menuItems = computed(() => [
 
 <template>
   <article class="flex space-x-4">
-    <UiAvatar
-      size="xl"
-      class="border border-zinc-200"
-      :path="ticket?.created_by_user?.avatar_path"
-      :name="`${ticket?.created_by_user?.first_name ?? ''} ${ticket?.created_by_user?.last_name ?? ''}`.trim()" />
+    <UiAvatar size="xl" :path="ticket?.created_by_user?.avatar_path" :name="`${ticket?.created_by_user?.first_name ?? ''} ${ticket?.created_by_user?.last_name ?? ''}`.trim()" />
 
     <div class="ticket-description flex-1 overflow-auto">
       <header class="flex items-center justify-between gap-2 px-4 py-2">

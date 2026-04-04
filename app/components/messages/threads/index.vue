@@ -65,7 +65,7 @@ const props = defineProps<{
                 {{ props.typingText(thread, true) || thread.last_message_body || "Mesaj yok" }}
               </div>
               <Transition name="scale">
-                <div v-if="(thread.unread_count || 0) > 0" class="flex size-5 items-center justify-center rounded-full bg-green-600 text-xs font-bold text-white">
+                <div v-if="(thread.unread_count || 0) > 0" class="flex size-5 shrink-0 items-center justify-center rounded-full bg-green-600 text-xs font-bold text-white">
                   {{ thread.unread_count }}
                 </div>
               </Transition>

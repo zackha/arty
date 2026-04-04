@@ -123,7 +123,6 @@ const menuItems = computed(() => [
 <template>
   <article class="flex space-x-4">
     <UiAvatar
-      class="border border-zinc-200"
       size="xl"
       :path="ticket?.user_map?.[item?.actor_id]?.avatar_path"
       :name="`${ticket?.user_map?.[item?.actor_id]?.first_name ?? ''} ${ticket?.user_map?.[item?.actor_id]?.last_name ?? ''}`.trim()" />

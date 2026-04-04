@@ -24,13 +24,13 @@
     "release": "pnpm exec prettier . --write && pnpm dlx bumpp --git-check --no-push --no-commit --no-tag -x \"node scripts/release.mjs\""
   },
   "dependencies": {
-    "@nuxt/ui": "^4.6.0",
+    "@nuxt/ui": "^4.6.1",
     "@nuxtjs/supabase": "2.0.4",
     "markdown-it": "^14.1.1",
     "nuxt": "^4.4.2",
     "resend": "^6.10.0",
     "tailwindcss": "^4.2.2",
-    "vue": "^3.5.31",
+    "vue": "^3.5.32",
     "vue-router": "^5.0.4",
     "vue-sonner": "^2.0.9",
     "zod": "^4.3.6"
@@ -38,12 +38,12 @@
   "devDependencies": {
     "@iconify-json/akar-icons": "^1.2.7",
     "@types/markdown-it": "^14.1.2",
-    "electron": "^41.1.0",
+    "electron": "^41.1.1",
     "electron-builder": "^26.8.1",
     "prettier": "^3.8.1",
     "prettier-plugin-tailwindcss": "^0.7.2",
     "sf-symbols-svg": "^7.2.0",
     "typescript": "^6.0.2"
   },
-  "packageManager": "pnpm@10.28.1+sha512.7d7dbbca9e99447b7c3bf7a73286afaaf6be99251eb9498baefa7d406892f67b879adb3a1d7e687fc4ccc1a388c7175fbaae567a26ab44d1067b54fcb0d6a316"
+  "packageManager": "pnpm@10.33.0+sha512.10568bb4a6afb58c9eb3630da90cc9516417abebd3fabbe6739f0ae795728da1491e9db5a544c76ad8eb7570f5c4bb3d6c637b2cb41bfdcdb47fa823c8649319"
 }

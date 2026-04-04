@@ -1,13 +1,3 @@
-export type PendingMessageThread = {
-  title: string | null;
-  display_title: string;
-  participant_user_ids: string[];
-  iconFile: File | null;
-  icon_src: string | null;
-  messages: ChatMessage[];
-  created_at: string;
-};
-
 export const useMessages = () => {
   const { me, users: workspaceUsers } = useWorkspace();
 

@@ -1,7 +1,6 @@
 export const useFileStorage = () => {
   const supabase = useSupabaseClient();
   const ticketAttachmentMaxSize = 1024 * 1024;
-  type StorageBucket = "user-avatars" | "org-logos" | "chat-thread-icons" | "ticket-attachments";
   const ext = (file: File) => file.name.split(".").pop()?.toLowerCase() || "png";
 
   const getPublicUrl = (bucket: StorageBucket, path?: string | null) => (path ? supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl : "");

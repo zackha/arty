@@ -1,9 +1,6 @@
 <script setup lang="ts">
 import { toast } from "vue-sonner";
 
-type TeamRole = "member" | "supervisor";
-type TeamDraftUser = { userId: string; role: TeamRole };
-
 const props = defineProps<{
   modelValue: boolean;
   team: WorkspaceTeam | null;

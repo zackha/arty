@@ -220,11 +220,40 @@ export type TicketPriorityUpdatedMailPayload = TicketMailPayload & {
   priorityTo: TicketPriority;
 };
 
+export type ElectronNotifyPayload = {
+  threadId: string;
+  title?: string;
+  body?: string;
+};
+
+export type ElectronOpenThreadPayload = {
+  threadId: string;
+};
+
+export type PendingMessageThread = {
+  title: string | null;
+  display_title: string;
+  participant_user_ids: string[];
+  iconFile: File | null;
+  icon_src: string | null;
+  messages: ChatMessage[];
+  created_at: string;
+};
+
+export type TeamRole = "member" | "supervisor";
+
+export type TeamDraftUser = {
+  userId: string;
+  role: TeamRole;
+};
+
+export type StorageBucket = "user-avatars" | "org-logos" | "chat-thread-icons" | "ticket-attachments";
+
 declare global {
   interface Window {
     electron?: {
-      notifyMessage?: (payload: { threadId: string; title?: string; body?: string }) => void;
-      onOpenThread?: (handler: (payload: { threadId: string }) => void) => void;
+      notifyMessage?: (payload: ElectronNotifyPayload) => void;
+      onOpenThread?: (handler: (payload: ElectronOpenThreadPayload) => void) => void;
     };
   }
 }
@@ -245,7 +274,7 @@ export type TeamRow = {
 export type TeamAssignmentRow = {
   team_id: string;
   user_id: string;
-  relation: "member" | "supervisor";
+  relation: TeamRole;
   created_at: string;
 };
 

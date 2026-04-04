@@ -1,29 +1,47 @@
 <script setup lang="ts">
 const input = defineModel<string>({ required: true });
 
+defineProps<{
+  disabled?: boolean;
+  pending?: boolean;
+}>();
+
 const emit = defineEmits<{
   (e: "submit"): void;
 }>();
 
-const inputEl = ref<HTMLTextAreaElement | null>(null);
+const formEl = ref<HTMLElement | null>(null);
 
 const focus = async () => {
   await nextTick();
-  inputEl.value?.focus();
+  formEl.value?.querySelector("textarea")?.focus();
 };
 
 defineExpose({ focus });
 </script>
 
 <template>
-  <form class="flex gap-2 border-t border-black/10 p-3" @submit.prevent="emit('submit')">
-    <textarea
-      ref="inputEl"
+  <form ref="formEl" class="m-3 mt-0 flex items-center justify-between gap-2 rounded-full bg-white p-1.5 shadow-md" @submit.prevent="emit('submit')">
+    <UTextarea
       v-model="input"
-      rows="1"
-      class="min-h-10 flex-1 resize-none border border-black/10 px-3 py-2 text-sm outline-none"
-      placeholder="Mesaj yaz..."
+      autoresize
+      :rows="1"
+      size="xl"
+      variant="none"
+      class="flex-1 font-medium"
+      :disabled="disabled"
+      :placeholder="pending ? 'İlk mesajı yaz…' : 'Mesaj yaz…'"
+      :ui="{ base: 'placeholder:text-black/70 placeholder:font-light' }"
       @keydown.enter.exact.prevent="emit('submit')" />
-    <button class="border border-black bg-black px-4 text-sm text-white" :disabled="!input.trim()">Gonder</button>
+
+    <Transition name="fade">
+      <button
+        v-if="input.trim()"
+        type="submit"
+        class="inline-flex size-10 cursor-pointer items-center justify-center rounded-full bg-black transition hover:scale-105 disabled:opacity-20"
+        :disabled="disabled">
+        <UiSystemIcon name="paperplane.fill" weight="medium" class="-ml-1 size-6 rotate-45 text-white" />
+      </button>
+    </Transition>
   </form>
 </template>

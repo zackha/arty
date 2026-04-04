@@ -14,7 +14,7 @@ const assignee = computed(() => props.ticket?.user_map?.[props.item?.data?.to]);
       <UiSystemIcon :name="STATUS_META[item.data?.to as TicketStatus]?.icon ?? STATUS_META.open.icon" weight="medium" class="size-4" />
     </div>
 
-    <UiAvatar class="size-4.5 border border-zinc-300" :path="actor?.avatar_path" :name="`${actor?.first_name ?? ''} ${actor?.last_name ?? ''}`.trim()" />
+    <UiAvatar class="size-4.5" :path="actor?.avatar_path" :name="`${actor?.first_name ?? ''} ${actor?.last_name ?? ''}`.trim()" />
 
     <span class="font-bold text-[#1f2328]">{{ actor?.first_name }}</span>
     durumu
@@ -28,7 +28,7 @@ const assignee = computed(() => props.ticket?.user_map?.[props.item?.data?.to]);
       <UiSystemIcon name="person.2" weight="medium" class="size-6 text-[#59636e]" />
     </div>
 
-    <UiAvatar class="size-4.5 border border-zinc-300" :path="actor?.avatar_path" :name="`${actor?.first_name ?? ''} ${actor?.last_name ?? ''}`.trim()" />
+    <UiAvatar class="size-4.5" :path="actor?.avatar_path" :name="`${actor?.first_name ?? ''} ${actor?.last_name ?? ''}`.trim()" />
 
     <span class="font-bold text-[#1f2328]">{{ actor?.first_name }}</span>
     sorumluyu
@@ -42,7 +42,7 @@ const assignee = computed(() => props.ticket?.user_map?.[props.item?.data?.to]);
       <UiSystemIcon name="tag" weight="medium" class="size-4.5 text-[#59636e]" />
     </div>
 
-    <UiAvatar class="size-4.5 border border-zinc-300" :path="actor?.avatar_path" :name="`${actor?.first_name ?? ''} ${actor?.last_name ?? ''}`.trim()" />
+    <UiAvatar class="size-4.5" :path="actor?.avatar_path" :name="`${actor?.first_name ?? ''} ${actor?.last_name ?? ''}`.trim()" />
 
     <span class="font-bold text-[#1f2328]">{{ actor?.first_name }}</span>
     önceliği

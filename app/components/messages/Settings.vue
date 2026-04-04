@@ -1,11 +1,5 @@
 <script setup lang="ts">
-import { $fetch } from "ofetch";
-import { computed, ref, watch } from "vue";
 import { toast } from "vue-sonner";
-
-import { useFileStorage } from "../../composables/useFileStorage";
-import { useMessages } from "../../composables/useMessages";
-import { useWorkspace } from "../../composables/useWorkspace";
 
 const props = defineProps<{
   modelValue: boolean;
@@ -18,7 +12,7 @@ const emit = defineEmits<{
 
 const { me, users: workspaceUsers } = useWorkspace();
 const { removeFromBucket, uploadChatThreadIcon } = useFileStorage();
-const { iconBucket, activeId, meId, activeThread, name, title, isGroupThread, patchThread } = useMessages();
+const { iconBucket, activeId, meId, activeThread, name, title, isGroupThread, groupIconSrc, patchThread } = useMessages();
 
 const settingsTitle = ref("");
 const settingsIcon = ref<File | null>(null);
@@ -120,6 +114,7 @@ const leaveGroup = async () => {
             v-model:selected-file="settingsIcon"
             v-model:remove-avatar="settingsIconRemoved"
             :avatar-path="activeThread.icon_path"
+            :src="groupIconSrc(activeThread)"
             :name="title(activeThread)"
             :bucket="iconBucket"
             preview-alt="Grup ikonu"

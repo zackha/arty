@@ -65,7 +65,7 @@ const onFileChange = (event: Event) => {
 <template>
   <div class="relative inline-flex">
     <slot name="preview">
-      <div class="flex size-24 items-center justify-center overflow-hidden rounded-2xl border border-black/10 bg-black/5">
+      <div class="flex size-24 items-center justify-center overflow-hidden rounded-2xl bg-black/5">
         <img v-if="previewUrl" :src="previewUrl" :alt="previewAlt" class="size-full object-cover" />
         <UIcon v-else name="i-akar-icons-image" class="size-5 text-black/30" />
       </div>

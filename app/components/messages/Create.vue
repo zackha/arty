@@ -12,7 +12,7 @@ const emit = defineEmits<{
   (e: "open", id: string): void;
 }>();
 
-const { pendingId, pending, threads, activeId, users, name } = useMessages();
+const { pendingId, pending, threads, activeId, users, name, defaultGroupIconSrc } = useMessages();
 
 const selectedIds = ref<string[]>([]);
 const groupTitle = ref("");
@@ -52,7 +52,7 @@ const start = async () => {
     display_title: title || picked.map(name).join(", ") || "Sohbet",
     participant_user_ids: ids,
     iconFile: groupIcon.value,
-    icon_src: groupIcon.value ? URL.createObjectURL(groupIcon.value) : null,
+    icon_src: isGroup ? (groupIcon.value ? URL.createObjectURL(groupIcon.value) : defaultGroupIconSrc) : null,
     messages: [],
     created_at: new Date().toISOString(),
   };
@@ -89,6 +89,7 @@ const start = async () => {
           <AppProfileAvatarSection
             v-model:selected-file="groupIcon"
             v-model:remove-avatar="groupIconRemoved"
+            :src="defaultGroupIconSrc"
             name="Grup"
             bucket="chat-thread-icons"
             preview-alt="Grup ikonu"

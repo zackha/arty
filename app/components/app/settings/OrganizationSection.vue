@@ -39,7 +39,7 @@ const onNameInput = (event: Event) => {
         @remove="emit('remove-logo')"
         @select="emit('select-logo', $event)">
         <template #preview>
-          <UAvatar :src="organizationLogoUrl" :alt="organizationName || organization.name" size="3xl" class="size-30 shadow-xl" />
+          <UiAvatar :src="organizationLogoUrl" :alt="organizationName || organization.name" size="3xl" class="size-30 shadow-xl" />
         </template>
       </UiImageUploadField>
 

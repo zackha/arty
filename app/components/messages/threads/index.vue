@@ -1,48 +1,78 @@
 <script setup lang="ts">
-defineProps<{
+const emit = defineEmits<{
+  (e: "create"): void;
+  (e: "open", id: string): void;
+}>();
+
+const props = defineProps<{
   threads: ChatThread[];
   activeId: string;
-  pendingId: string;
-  pendingIconSrc: string | null;
+  groupIconSrc: (thread?: ChatThread | null) => string | null;
   title: (thread?: ChatThread | null) => string;
   isGroupThread: (thread?: ChatThread | null) => boolean;
   avatarPath: (thread?: ChatThread | null) => string | null;
   avatarBucket: (thread?: ChatThread | null) => string;
   typingText: (thread?: ChatThread | null, inList?: boolean) => string;
 }>();
-
-const emit = defineEmits<{
-  (e: "create"): void;
-  (e: "open", id: string): void;
-}>();
 </script>
 
 <template>
-  <aside class="flex w-72 shrink-0 flex-col gap-2 border-r border-black/10 p-3">
-    <button class="border border-black bg-black px-3 py-2 text-sm text-white" @click="emit('create')">Yeni mesaj</button>
+  <aside class="flex w-md flex-col overflow-auto border-r border-black/15 p-4">
+    <div class="mb-3 flex items-center justify-between gap-2">
+      <div class="text-[22px] font-normal">Mesajlar</div>
 
-    <button
-      v-for="thread in threads"
-      :key="thread.id"
-      class="px-3 py-2 text-left"
-      :class="thread.id === activeId ? 'bg-black/5' : 'hover:bg-black/5'"
-      @click="emit('open', thread.id)">
-      <div class="flex items-center justify-between gap-2">
-        <div class="flex min-w-0 items-center gap-2">
+      <button
+        type="button"
+        class="hover:bg-desert-storm-50 inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition"
+        @click="emit('create')">
+        <UiSystemIcon name="plus.circle" weight="medium" class="size-6 text-black" />
+      </button>
+    </div>
+
+    <div v-if="!props.threads.length" class="flex flex-1 items-center justify-center font-medium text-black/40">Mesaj yok</div>
+
+    <TransitionGroup v-else name="list" tag="div" class="space-y-1">
+      <button
+        v-for="thread in props.threads"
+        :key="thread.id"
+        type="button"
+        class="group hover:bg-desert-storm-50 relative w-full cursor-pointer rounded-2xl p-3 text-left transition"
+        :class="thread.id === props.activeId ? 'bg-desert-storm-50' : 'bg-transparent'"
+        @click="emit('open', thread.id)">
+        <div class="flex items-center gap-3">
           <UiAvatar
-            :src="thread.id === pendingId && isGroupThread(thread) ? pendingIconSrc : null"
-            :path="avatarPath(thread)"
-            :bucket="avatarBucket(thread)"
-            :name="title(thread)"
-            size="xs"
-            class="size-7 shrink-0" />
-          <div class="truncate font-medium">{{ title(thread) }}</div>
+            :src="props.groupIconSrc(thread)"
+            :path="props.avatarPath(thread)"
+            :bucket="props.avatarBucket(thread)"
+            :name="props.title(thread)"
+            size="3xl"
+            class="shrink-0" />
+
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-2">
+              <div class="truncate text-base">{{ props.title(thread) }}</div>
+              <NuxtTime
+                v-if="thread.last_message_at"
+                :datetime="thread.last_message_at"
+                locale="tr-TR"
+                relative
+                class="shrink-0 text-xs"
+                :class="(thread.unread_count || 0) > 0 ? 'font-semibold text-black' : 'text-black/70'" />
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <div class="truncate text-black/60">
+                {{ props.typingText(thread, true) || thread.last_message_body || "Mesaj yok" }}
+              </div>
+              <Transition name="scale">
+                <div v-if="(thread.unread_count || 0) > 0" class="flex size-5 items-center justify-center rounded-full bg-green-600 text-xs font-bold text-white">
+                  {{ thread.unread_count }}
+                </div>
+              </Transition>
+            </div>
+          </div>
         </div>
-        <div v-if="thread.unread_count" class="min-w-5 rounded-full bg-black px-1.5 text-center text-[11px] leading-5 text-white">{{ thread.unread_count }}</div>
-      </div>
-      <div class="truncate text-sm" :class="typingText(thread, true) || thread.unread_count ? 'font-medium text-black' : 'text-black/50'">
-        {{ typingText(thread, true) || thread.last_message_body || "Mesaj yok" }}
-      </div>
-    </button>
+      </button>
+    </TransitionGroup>
   </aside>
 </template>

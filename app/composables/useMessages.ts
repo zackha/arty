@@ -3,6 +3,9 @@ export const useMessages = () => {
 
   const pendingId = "new:thread";
   const iconBucket = "chat-thread-icons" as const;
+  const defaultGroupIconSrc = `data:image/svg+xml;utf8,${encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><style>.bg{fill:#D2E8FE}.fg{fill:#0063CB}@media (prefers-color-scheme: dark){.bg{fill:#0A376A}.fg{fill:#D2E8FE}}</style><rect width="48" height="48" rx="14" class="bg"/><path class="fg" d="M17.822 21.678Q19.143 23 21 23t3.178-1.322T25.5 18.5t-1.322-3.178Q22.857 14 21 14t-3.178 1.322T16.5 18.5t1.322 3.178M12.66 32.34q.66.66 1.589.661h13.5q.928 0 1.59-.66.66-.662.66-1.59v-.9q0-.956-.492-1.758A3.3 3.3 0 0 0 28.2 26.87a16.7 16.7 0 0 0-3.544-1.308q-1.8-.435-3.656-.436-1.856 0-3.656.436T13.8 26.869a3.3 3.3 0 0 0-1.308 1.223A3.3 3.3 0 0 0 12 29.85v.9q0 .928.66 1.59m21.09.66h-2.392A4.16 4.16 0 0 0 32 30.75v-.9c0-1-.263-1.95-.788-2.804a5.3 5.3 0 0 0-1.675-1.713q.563.093 1.119.228 1.8.436 3.544 1.308.815.422 1.308 1.223.492.802.492 1.758v.9q0 .928-.661 1.59-.66.66-1.59.66M27 23a4.6 4.6 0 0 1-1.18-.147c1.105-1.211 1.68-2.692 1.68-4.353s-.575-3.142-1.68-4.353A4.6 4.6 0 0 1 27 14q1.856 0 3.178 1.322Q31.5 16.643 31.5 18.5t-1.322 3.178T27 23"/></svg>',
+  )}`;
   const threads = useState<ChatThread[]>("chat:threads", () => []);
   const threadMessages = useState<Record<string, ChatMessage[]>>("chat:messages", () => ({}));
   const activeId = useState("chat:activeId", () => "");
@@ -19,6 +22,8 @@ export const useMessages = () => {
   const author = (id?: string) => (id ? usersById.value.get(id) : undefined);
   const avatarPath = (thread?: ChatThread | null) =>
     isGroupThread(thread) ? thread?.icon_path || null : users.value.find((user) => user.auth_user_id === thread?.participant_user_ids?.[0])?.avatar_path || null;
+  const groupIconSrc = (thread?: ChatThread | null) =>
+    !isGroupThread(thread) ? null : thread?.id === pendingId ? pending.value?.icon_src || defaultGroupIconSrc : thread?.icon_path ? null : defaultGroupIconSrc;
   const avatarBucket = (thread?: ChatThread | null) => (isGroupThread(thread) ? iconBucket : "user-avatars");
   const pendingThread = (draft: PendingMessageThread): ChatThread => ({
     id: pendingId,
@@ -84,6 +89,7 @@ export const useMessages = () => {
   return {
     pendingId,
     iconBucket,
+    defaultGroupIconSrc,
     threads,
     threadMessages,
     activeId,
@@ -100,6 +106,7 @@ export const useMessages = () => {
     author,
     isPending,
     isGroupThread,
+    groupIconSrc,
     avatarPath,
     avatarBucket,
     loadThreads,

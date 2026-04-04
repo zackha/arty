@@ -19,6 +19,7 @@ const {
   author,
   isPending,
   isGroupThread,
+  groupIconSrc,
   avatarPath,
   avatarBucket,
   setMessages,
@@ -351,8 +352,7 @@ watch(
     <MessagesThreads
       :threads="sortedThreads"
       :active-id="activeId"
-      :pending-id="pendingId"
-      :pending-icon-src="pending?.icon_src || null"
+      :group-icon-src="groupIconSrc"
       :title="title"
       :is-group-thread="isGroupThread"
       :avatar-path="avatarPath"
@@ -368,7 +368,7 @@ watch(
       :pending="isPending()"
       :thread-title="title(activeThread)"
       :typing-text="typingText(activeThread)"
-      :pending-icon-src="pending?.icon_src || null"
+      :avatar-src="groupIconSrc(activeThread)"
       :avatar-path="avatarPath(activeThread)"
       :avatar-bucket="avatarBucket(activeThread)"
       :messages="messages"

@@ -57,7 +57,7 @@ const resolvedUi = computed(() => {
 
   return {
     ...props.ui,
-    root: cx(root, props.ui.root),
+    root: cx(root, "border border-black/5", props.ui.root),
     fallback: cx(fallback, props.ui.fallback),
   } satisfies AvatarUi;
 });

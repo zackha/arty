@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const props = defineProps<{
   avatarPath?: string | null;
+  src?: string | null;
   firstName?: string;
   lastName?: string;
   name?: string;
@@ -18,7 +19,10 @@ const previewUrl = ref("");
 
 const fullName = computed(() => props.name || `${props.firstName ?? ""} ${props.lastName ?? ""}`.trim());
 const avatarSrc = computed(
-  () => previewUrl.value || (!removeAvatar.value && props.avatarPath ? supabase.storage.from(props.bucket || "user-avatars").getPublicUrl(props.avatarPath).data.publicUrl : ""),
+  () =>
+    previewUrl.value ||
+    props.src ||
+    (!removeAvatar.value && props.avatarPath ? supabase.storage.from(props.bucket || "user-avatars").getPublicUrl(props.avatarPath).data.publicUrl : ""),
 );
 
 const clearPreview = () => {

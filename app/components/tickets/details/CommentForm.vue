@@ -39,7 +39,7 @@ const submit = async () => {
 
 <template>
   <section class="flex space-x-4">
-    <UiAvatar :path="me?.avatar_path" :name="`${me?.first_name ?? ''} ${me?.last_name ?? ''}`.trim()" size="xl" class="border border-zinc-200" />
+    <UiAvatar :path="me?.avatar_path" :name="`${me?.first_name ?? ''} ${me?.last_name ?? ''}`.trim()" size="xl" />
 
     <div class="mt-2 flex flex-1 flex-col space-y-4">
       <p class="font-semibold">Yorum yaz</p>

@@ -23,7 +23,7 @@ defineProps<{
           </div>
         </template>
 
-        <UiAvatar :path="view.user.avatar_path" :name="`${view.user.first_name ?? ''} ${view.user.last_name ?? ''}`.trim()" class="cursor-pointer border border-zinc-200" />
+        <UiAvatar :path="view.user.avatar_path" :name="`${view.user.first_name ?? ''} ${view.user.last_name ?? ''}`.trim()" class="cursor-pointer" />
       </UPopover>
     </div>
   </section>

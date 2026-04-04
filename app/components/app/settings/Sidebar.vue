@@ -28,7 +28,7 @@ const sections = [
       class="mb-1 flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left transition"
       :class="section === 'organization' ? 'bg-black/5' : 'hover:bg-black/5'"
       @click="$emit('update:section', 'organization')">
-      <UAvatar :src="organizationLogoUrl" :alt="organizationName" size="lg" class="shrink-0" />
+      <UiAvatar :src="organizationLogoUrl" :alt="organizationName" size="lg" class="shrink-0" />
       <div class="flex flex-col">
         <p class="truncate font-medium">{{ organizationName }}</p>
         <p class="text-black/35">Free</p>

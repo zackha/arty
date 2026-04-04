@@ -1,145 +1,206 @@
 <script setup lang="ts">
 import { toast } from "vue-sonner";
 
-const props = defineProps<{
-  modelValue: boolean;
-}>();
+const props = defineProps<{ modelValue: boolean }>();
+const emit = defineEmits<{ (e: "update:modelValue", value: boolean): void }>();
 
-const emit = defineEmits<{
-  (e: "update:modelValue", value: boolean): void;
-  (e: "refresh"): void;
-}>();
-
-const { me, users: workspaceUsers } = useWorkspace();
+const { me, users } = useWorkspace();
 const { removeFromBucket, uploadChatThreadIcon } = useFileStorage();
-const { iconBucket, activeId, meId, activeThread, name, title, isGroupThread, groupIconSrc, patchThread } = useMessages();
+const { activeId, activeThread, meId, iconBucket, title, name, groupIconSrc, isGroupThread, patchThread, removeThreadState } = useMessages();
 
 const settingsTitle = ref("");
 const settingsIcon = ref<File | null>(null);
 const settingsIconRemoved = ref(false);
-const settingsUserId = ref("");
+const ids = ref<string[]>([]);
+let titleTimer: ReturnType<typeof setTimeout> | null = null;
 
-const orgId = computed(() => me.value?.org_id ?? "");
-const participantIds = computed(() => new Set([meId.value, ...(activeThread.value?.participant_user_ids ?? [])].filter(Boolean)));
-const groupUsers = computed(() => workspaceUsers.value.filter((user: WorkspaceUser) => participantIds.value.has(user.auth_user_id)));
-const availableUsers = computed(() => workspaceUsers.value.filter((user: WorkspaceUser) => !participantIds.value.has(user.auth_user_id)));
+const fail = (error: any) => toast.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");
 const canManage = computed(() => activeThread.value?.created_by === meId.value);
-const showError = (error: any) => toast.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");
+const idSet = computed(() => new Set(ids.value));
+const members = computed(() => users.value.filter((user: WorkspaceUser) => idSet.value.has(user.auth_user_id)));
+const availableUsers = computed(() => users.value.filter((user: WorkspaceUser) => canManage.value && !idSet.value.has(user.auth_user_id)));
 
 watch(
   () => props.modelValue,
-  (value) => {
-    if (value) settingsTitle.value = activeThread.value?.title || "";
+  (open) => {
+    if (!open) return;
+    settingsTitle.value = activeThread.value?.title || "";
     settingsIcon.value = null;
     settingsIconRemoved.value = false;
-    settingsUserId.value = "";
+    ids.value = [meId.value, ...(activeThread.value?.participant_user_ids ?? [])].filter(Boolean);
   },
+  { immediate: true },
 );
-const saveSettings = async () => {
-  const id = activeId.value;
-  if (!id || !isGroupThread(activeThread.value)) return;
-  const titleValue = settingsTitle.value.trim();
+
+const patchParticipants = (threadId: string, next: string[]) => {
+  ids.value = next;
+  patchThread(threadId, { participant_user_ids: next.filter((id) => id !== meId.value) });
+};
+
+const saveTitle = async () => {
+  const threadId = activeId.value;
+  if (!threadId || !isGroupThread(activeThread.value)) return;
+
+  const nextTitle = settingsTitle.value.trim() || null;
+  const prevTitle = activeThread.value?.title || null;
+  const prevDisplay = activeThread.value?.display_title || "Sohbet";
+  if (nextTitle === prevTitle) return;
+
+  patchThread(threadId, { title: nextTitle, display_title: nextTitle || "Sohbet" });
+
+  try {
+    await $fetch<void>(`/api/chat/threads/${threadId}`, { method: "PATCH", body: { title: nextTitle } });
+  } catch (error) {
+    patchThread(threadId, { title: prevTitle, display_title: prevDisplay });
+    settingsTitle.value = prevTitle || "";
+    fail(error);
+  }
+};
+
+const queueSaveTitle = () => {
+  if (titleTimer) clearTimeout(titleTimer);
+  titleTimer = setTimeout(saveTitle, 300);
+};
+
+watch([settingsIcon, settingsIconRemoved], async () => {
+  const threadId = activeId.value;
+  if (!props.modelValue || !threadId || !isGroupThread(activeThread.value) || (!settingsIcon.value && !settingsIconRemoved.value)) return;
+
   const prevIcon = activeThread.value?.icon_path || null;
-  const iconChanged = !!settingsIcon.value || settingsIconRemoved.value;
-  const iconPath = !iconChanged ? prevIcon : settingsIcon.value && orgId.value ? await uploadChatThreadIcon(orgId.value, settingsIcon.value, id) : null;
-  const body = { ...(titleValue ? { title: titleValue } : {}), ...(iconChanged ? { iconPath } : {}) };
-  if (!Object.keys(body).length) return;
-  await $fetch(`/api/chat/threads/${id}`, { method: "PATCH", body });
-  patchThread(id, { ...(titleValue ? { title: titleValue, display_title: titleValue } : {}), ...(iconChanged ? { icon_path: iconPath } : {}) });
-  if (prevIcon && prevIcon !== iconPath) await removeFromBucket(iconBucket, [prevIcon]).catch(() => {});
-  settingsIcon.value = null;
-  settingsIconRemoved.value = false;
-};
+  const nextIcon = settingsIcon.value && me.value?.org_id ? await uploadChatThreadIcon(me.value.org_id, settingsIcon.value, threadId) : null;
+  patchThread(threadId, { icon_path: nextIcon });
 
-const addUser = async () => {
-  if (!activeId.value || !settingsUserId.value) return;
   try {
-    await $fetch(`/api/chat/threads/${activeId.value}/participants`, { method: "POST", body: { userId: settingsUserId.value } });
-    settingsUserId.value = "";
-    emit("refresh");
+    await $fetch<void>(`/api/chat/threads/${threadId}`, { method: "PATCH", body: { iconPath: nextIcon } });
+    if (prevIcon && prevIcon !== nextIcon) await removeFromBucket(iconBucket, [prevIcon]).catch(() => {});
+    settingsIcon.value = null;
+    settingsIconRemoved.value = false;
   } catch (error) {
-    showError(error);
+    patchThread(threadId, { icon_path: prevIcon });
+    fail(error);
+  }
+});
+
+const updateParticipants = async (next: string[], request: () => Promise<void>) => {
+  const threadId = activeId.value;
+  if (!threadId) return;
+
+  const prev = [...ids.value];
+  patchParticipants(threadId, next);
+
+  try {
+    await request();
+  } catch (error) {
+    patchParticipants(threadId, prev);
+    fail(error);
   }
 };
 
-const removeUser = async (userId: string) => {
-  if (!activeId.value || !confirm("Bu kullanıcı gruptan çıkarılsın mı?")) return;
-  try {
-    await $fetch(`/api/chat/threads/${activeId.value}/participants/${userId}`, { method: "DELETE" });
-    emit("refresh");
-  } catch (error) {
-    showError(error);
-  }
+const addUser = (userId: string) => {
+  if (idSet.value.has(userId)) return;
+  void updateParticipants([...ids.value, userId], () => $fetch<void>(`/api/chat/threads/${activeId.value}/participants`, { method: "POST", body: { userId } }));
 };
 
-const leaveGroup = async () => {
-  if (!activeId.value || !confirm("Gruptan ayrılmak istiyor musun?")) return;
-  try {
-    await $fetch(`/api/chat/threads/${activeId.value}/participants/${meId.value}`, { method: "DELETE" });
-    emit("update:modelValue", false);
-    emit("refresh");
-  } catch (error) {
-    showError(error);
-  }
+const removeUser = (userId: string) => {
+  if (!canManage.value || userId === meId.value) return;
+  void updateParticipants(
+    ids.value.filter((id) => id !== userId),
+    () => $fetch<void>(`/api/chat/threads/${activeId.value}/participants/${userId}`, { method: "DELETE" }),
+  );
 };
+
+const leaveGroup = () => {
+  const threadId = activeId.value;
+  if (!threadId || !confirm("Gruptan ayrılmak istiyor musun?")) return;
+  removeThreadState(threadId);
+  emit("update:modelValue", false);
+  void updateParticipants(
+    ids.value.filter((id) => id !== meId.value),
+    () => $fetch<void>(`/api/chat/threads/${threadId}/participants/${meId.value}`, { method: "DELETE" }),
+  );
+};
+
+onBeforeUnmount(() => {
+  if (titleTimer) clearTimeout(titleTimer);
+});
 </script>
 
 <template>
-  <UModal :open="modelValue" title="Grup ayarları" :description="title(activeThread) || 'Grup bilgilerini ve üyeleri yönetin'" @update:open="emit('update:modelValue', $event)">
+  <UModal
+    :open="modelValue"
+    :title="title(activeThread)"
+    description="Grup bilgilerini ve üyeleri yönetin"
+    @update:open="emit('update:modelValue', $event)"
+    :ui="{
+      content: 'max-w-xs',
+    }">
     <template #content>
       <section v-if="activeThread" class="space-y-4 p-5">
         <header class="flex items-center justify-between">
-          <p class="font-semibold">Grup ayarlari</p>
-          <button type="button" class="inline-flex size-9 items-center justify-center hover:bg-black/5" @click="emit('update:modelValue', false)">
-            <UIcon name="i-akar-icons-cross" class="size-4" />
-          </button>
+          <p class="font-semibold">{{ title(activeThread) }}</p>
+          <UButton icon="i-lucide-x" color="neutral" class="cursor-pointer" variant="ghost" aria-label="Grup ayarları modalını kapat" @click="emit('update:modelValue', false)" />
         </header>
+        <AppProfileAvatarSection
+          v-model:selected-file="settingsIcon"
+          v-model:remove-avatar="settingsIconRemoved"
+          :avatar-path="activeThread.icon_path"
+          :src="groupIconSrc(activeThread)"
+          :name="title(activeThread)"
+          :bucket="iconBucket"
+          avatar-size="xl"
+          preview-class="size-20"
+          preview-alt="Grup ikonu"
+          select-label="İkon seç"
+          remove-label="İkonu kaldır" />
 
-        <label class="flex flex-col gap-1 border border-black/10 p-3">
-          <span class="text-xs text-black/45">Grup adı</span>
-          <div class="flex gap-2">
-            <input v-model="settingsTitle" class="min-w-0 flex-1 outline-none" placeholder="Grup adı" />
-            <button
-              class="border border-black bg-black px-3 text-sm text-white disabled:opacity-50"
-              :disabled="!settingsTitle.trim() && !settingsIcon && !settingsIconRemoved"
-              @click="saveSettings">
-              Kaydet
-            </button>
+        <input
+          v-model="settingsTitle"
+          class="h-11 w-full rounded-full border border-black/10 bg-white px-3 transition outline-none focus:border-black/20 focus:shadow"
+          placeholder="Grup adı"
+          @input="queueSaveTitle"
+          @blur="saveTitle"
+          @keydown.enter.prevent="saveTitle" />
+
+        <div class="flex flex-col gap-2 rounded-2xl bg-black/5 p-2">
+          <label
+            v-for="user in availableUsers.slice(0, 6)"
+            :key="`add-${user.auth_user_id}`"
+            class="flex cursor-pointer items-center justify-between rounded-xl p-3 transition select-none hover:bg-white/70"
+            @click="addUser(user.auth_user_id)">
+            <div class="flex items-center gap-3">
+              <UiAvatar :path="user.avatar_path" :name="name(user)" size="sm" />
+              <div>
+                <div class="truncate text-sm font-medium">{{ name(user) }}</div>
+                <div v-if="user.description" class="truncate text-xs text-black/40">{{ user.description }}</div>
+              </div>
+            </div>
+            <div class="flex size-5 shrink-0 items-center justify-center rounded-full border border-black/12 bg-white text-transparent transition">
+              <UIcon name="i-lucide-check" class="size-3" />
+            </div>
+          </label>
+
+          <div
+            v-for="user in members"
+            :key="user.auth_user_id"
+            @click="removeUser(user.auth_user_id)"
+            class="flex cursor-pointer items-center justify-between rounded-xl bg-white p-3 shadow-sm ring-1 ring-black/8 transition select-none">
+            <div class="flex items-center gap-3">
+              <UiAvatar :path="user.avatar_path" :name="name(user)" size="sm" />
+              <div>
+                <div class="truncate text-sm font-medium">{{ name(user) }}</div>
+                <div class="truncate text-xs text-black/40">{{ user.auth_user_id === meId ? "Sen" : user.description || "Üye" }}</div>
+              </div>
+            </div>
+            <div
+              v-if="canManage && user.auth_user_id !== meId"
+              class="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full border border-black/15 bg-red-500 text-white transition">
+              <UIcon name="i-lucide-minus" class="size-3" />
+            </div>
           </div>
-        </label>
-
-        <div class="border border-black/10 p-3">
-          <div class="mb-2 text-xs text-black/45">Grup ikonu</div>
-          <AppProfileAvatarSection
-            v-model:selected-file="settingsIcon"
-            v-model:remove-avatar="settingsIconRemoved"
-            :avatar-path="activeThread.icon_path"
-            :src="groupIconSrc(activeThread)"
-            :name="title(activeThread)"
-            :bucket="iconBucket"
-            preview-alt="Grup ikonu"
-            select-label="Ikon sec"
-            remove-label="Ikonu kaldir" />
-        </div>
-
-        <div class="space-y-2">
-          <div class="font-medium">Uyeler</div>
-          <div v-for="user in groupUsers" :key="user.auth_user_id" class="flex items-center justify-between border border-black/10 px-3 py-2 text-sm">
-            <div>{{ name(user) }}</div>
-            <button v-if="canManage && user.auth_user_id !== meId" class="text-black/45 transition hover:text-black" @click="removeUser(user.auth_user_id)">Cikar</button>
-          </div>
-        </div>
-
-        <div v-if="canManage" class="flex gap-2">
-          <select v-model="settingsUserId" class="h-10 min-w-0 flex-1 border border-black/10 px-3 text-sm">
-            <option value="">Kullanıcı seç</option>
-            <option v-for="user in availableUsers" :key="user.auth_user_id" :value="user.auth_user_id">{{ name(user) }}</option>
-          </select>
-          <button class="border border-black bg-black px-3 text-sm text-white disabled:opacity-50" :disabled="!settingsUserId" @click="addUser">Ekle</button>
         </div>
 
         <div v-if="isGroupThread(activeThread)" class="flex justify-end">
-          <button class="text-sm text-black/55 transition hover:text-black" @click="leaveGroup">Gruptan ayril</button>
+          <button type="button" class="text-sm text-black/55 hover:text-black" @click="leaveGroup">Gruptan ayrıl</button>
         </div>
       </section>
     </template>

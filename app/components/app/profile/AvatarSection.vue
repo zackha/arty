@@ -1,15 +1,32 @@
 <script setup lang="ts">
-const props = defineProps<{
-  avatarPath?: string | null;
-  src?: string | null;
-  firstName?: string;
-  lastName?: string;
-  name?: string;
-  bucket?: "user-avatars" | "org-logos" | "chat-thread-icons" | "ticket-attachments";
-  previewAlt?: string;
-  selectLabel?: string;
-  removeLabel?: string;
-}>();
+const props = withDefaults(
+  defineProps<{
+    avatarPath?: string | null;
+    src?: string | null;
+    firstName?: string;
+    lastName?: string;
+    name?: string;
+    bucket?: "user-avatars" | "org-logos" | "chat-thread-icons" | "ticket-attachments";
+    previewAlt?: string;
+    selectLabel?: string;
+    removeLabel?: string;
+    avatarSize?: "xs" | "sm" | "md" | "lg" | "xl" | "2xl" | "3xl";
+    previewClass?: string;
+  }>(),
+  {
+    avatarPath: null,
+    src: null,
+    firstName: undefined,
+    lastName: undefined,
+    name: undefined,
+    bucket: "user-avatars",
+    previewAlt: undefined,
+    selectLabel: undefined,
+    removeLabel: undefined,
+    avatarSize: "3xl",
+    previewClass: "size-30",
+  },
+);
 
 const selectedFile = defineModel<File | null>("selectedFile", { required: true });
 const removeAvatar = defineModel<boolean>("removeAvatar", { required: true });
@@ -64,7 +81,7 @@ onBeforeUnmount(() => {
       @select="onFileChange"
       @remove="markAvatarForRemoval">
       <template #preview>
-        <UiAvatar :src="avatarSrc" :name="fullName" size="3xl" class="size-30 shadow-xl" />
+        <UiAvatar :src="avatarSrc" :name="fullName" :size="avatarSize" :class="[previewClass, 'shadow-xl']" />
       </template>
     </UiImageUploadField>
   </div>

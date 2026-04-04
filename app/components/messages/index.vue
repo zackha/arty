@@ -383,6 +383,6 @@ watch(
 
     <MessagesCreate v-model="createOpen" @open="open($event, true)" />
 
-    <MessagesSettings v-model="settingsOpen" @refresh="load" />
+    <MessagesSettings v-model="settingsOpen" />
   </div>
 </template>

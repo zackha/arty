@@ -1,5 +1,5 @@
 <script setup lang="ts">
-useSeoMeta({ title: "Talepler" });
+useAppTitle("Talepler");
 
 const { detail, useTicketDetail } = useTickets();
 

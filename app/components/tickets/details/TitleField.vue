@@ -37,9 +37,7 @@ onBeforeUnmount(() => {
   if (timer) clearTimeout(timer);
 });
 
-useSeoMeta({
-  title: computed(() => (props.ticket?.title ? String(props.ticket.title) : "")),
-});
+useAppTitle(computed(() => (props.ticket?.title ? String(props.ticket.title) : "")));
 </script>
 
 <template>

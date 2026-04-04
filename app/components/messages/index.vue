@@ -1,5 +1,5 @@
 <script setup lang="ts">
-useSeoMeta({ title: "Mesajlar" });
+useAppTitle("Mesajlar");
 
 const { me } = useWorkspace();
 const {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-useSeoMeta({ title: "Notlar" });
+useAppTitle("Notlar");
 
 const { notes, useNotesList } = useNotes();
 const notesList = useNotesList();

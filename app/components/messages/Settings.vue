@@ -174,7 +174,7 @@ onBeforeUnmount(() => {
                 <div v-if="user.description" class="truncate text-xs text-black/40">{{ user.description }}</div>
               </div>
             </div>
-            <div class="flex size-5 shrink-0 items-center justify-center rounded-full border border-black/12 bg-white text-transparent transition">
+            <div class="flex size-5 shrink-0 items-center justify-center rounded-full border border-black/12 bg-white text-transparent transition hover:bg-black/5">
               <UIcon name="i-lucide-check" class="size-3" />
             </div>
           </label>
@@ -182,7 +182,7 @@ onBeforeUnmount(() => {
           <div
             v-for="user in members"
             :key="user.auth_user_id"
-            @click="removeUser(user.auth_user_id)"
+            @click="user.auth_user_id === meId ? leaveGroup() : removeUser(user.auth_user_id)"
             class="flex cursor-pointer items-center justify-between rounded-xl bg-white p-3 shadow-sm ring-1 ring-black/8 transition select-none">
             <div class="flex items-center gap-3">
               <UiAvatar :path="user.avatar_path" :name="name(user)" size="sm" />
@@ -193,14 +193,11 @@ onBeforeUnmount(() => {
             </div>
             <div
               v-if="canManage && user.auth_user_id !== meId"
-              class="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full border border-black/15 bg-red-500 text-white transition">
+              class="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full border border-black/15 bg-red-500 text-white transition hover:bg-red-700">
               <UIcon name="i-lucide-minus" class="size-3" />
             </div>
+            <div v-else-if="user.auth_user_id === meId && isGroupThread(activeThread)" class="cursor-pointer text-xs text-black/45 transition hover:text-black">Gruptan ayrıl</div>
           </div>
-        </div>
-
-        <div v-if="isGroupThread(activeThread)" class="flex justify-end">
-          <button type="button" class="text-sm text-black/55 hover:text-black" @click="leaveGroup">Gruptan ayrıl</button>
         </div>
       </section>
     </template>

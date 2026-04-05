@@ -32,7 +32,7 @@ onMounted(() => {
   );
 
   items.forEach((item, i) => {
-    item.style.transitionDelay = `${i * 80}ms`;
+    item.style.transitionDelay = `${Math.min(i * 70, 240)}ms`;
     io.observe(item);
   });
 });

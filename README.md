@@ -304,6 +304,16 @@ pnpm exec sf-symbols-svg \
   --weight medium
 ```
 
+## Desktop App Icons
+
+Electron Builder desktop icons live under `build/`:
+
+- `build/icon.icns` for macOS
+- `build/icon.ico` for Windows
+- `build/icon.png` as the shared 512x512 source icon
+
+This matches the Electron Builder icon guide and ensures the desktop builds use native app icons.
+
 ## Email Notifications
 
 The system can send emails for the following events:

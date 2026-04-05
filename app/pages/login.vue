@@ -48,7 +48,7 @@ const submit = (type: "login" | "magic" | "reset" | "update") => {
   <UiAuthLayout>
     <section class="relative min-h-screen w-full px-6">
       <div class="absolute top-1/2 left-1/2 flex w-full max-w-xl -translate-x-1/2 -translate-y-1/2 justify-center px-6">
-        <div class="flex w-full max-w-lg flex-col items-center p-12">
+        <div class="flex w-full max-w-lg flex-col items-center p-12" data-reveal>
           <div class="mb-5 flex size-20 text-zinc-900">
             <img src="/logo.svg" alt="Skarp" class="size-full" />
           </div>

@@ -228,7 +228,7 @@ const submit = async () => {
 <template>
   <UiAuthLayout>
     <section class="container my-auto flex h-full min-h-0 w-full px-6 py-10 sm:px-10">
-      <form class="relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-3xl bg-white shadow-xl" @submit.prevent="submit">
+      <form class="relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-3xl bg-white shadow-xl" data-reveal @submit.prevent="submit">
         <div class="absolute top-10 left-6 z-10 sm:top-12 sm:left-12">
           <img src="/logo.svg" alt="Skarp" class="size-18" />
         </div>

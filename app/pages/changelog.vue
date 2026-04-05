@@ -9,7 +9,7 @@ const { data: releases, pending } = useFetch<GitHubRelease[]>("/api/releases");
 
 <template>
   <main class="mx-auto max-w-3xl px-6 py-16">
-    <header class="mb-10">
+    <header class="mb-10" data-reveal>
       <NuxtLink to="/" class="text-black/50 hover:text-black">Ana sayfa</NuxtLink>
       <h1 class="mt-3 text-2xl font-bold">Changelog</h1>
       <p class="mt-1 text-black/45">
@@ -23,7 +23,7 @@ const { data: releases, pending } = useFetch<GitHubRelease[]>("/api/releases");
     <div v-if="pending" class="text-black/40">Yükleniyor...</div>
 
     <div v-else class="space-y-10">
-      <article v-for="release in releases" :key="release.tag_name">
+      <article v-for="release in releases" :key="release.tag_name" data-reveal>
         <NuxtTime v-if="release.published_at" :datetime="release.published_at" locale="tr-TR" year="numeric" month="long" day="2-digit" class="font-semibold" />
         <p class="text-black/50">{{ release.name || release.tag_name }}</p>
         <div class="release-body mt-3 text-black/65" v-html="markdown.render(release.body || '')"></div>

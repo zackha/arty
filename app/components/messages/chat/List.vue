@@ -56,7 +56,7 @@ defineExpose({ scrollToBottom });
             <UiAvatar :path="props.author(item.message.author_id)?.avatar_path" bucket="user-avatars" :name="props.name(props.author(item.message.author_id))" size="xs" />
           </div>
 
-          <div class="max-w-[78%]">
+          <div class="max-w-[60%]">
             <div class="group relative rounded-2xl px-3 py-2 shadow" :class="item.message.author_id === props.meId ? 'bg-snowy-mint-100 rounded-tr-md' : 'rounded-tl-md bg-white'">
               <div v-if="props.isGroupThread(props.activeThread) && item.message.author_id !== props.meId" class="font-semibold text-black/30">
                 {{ props.name(props.author(item.message.author_id)) }}

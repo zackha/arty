@@ -225,7 +225,8 @@ body {
     0 24px 24px 2px rgba(0, 0, 0, 0.1);
 }
 
-.landing-reveal {
+.landing-reveal,
+[data-reveal] {
   opacity: 0;
   transform: translateY(18px) scale(0.992);
   transition:
@@ -236,14 +237,16 @@ body {
   will-change: opacity, transform, filter;
 }
 
-.landing-reveal.is-visible {
+.landing-reveal.is-visible,
+[data-reveal].is-visible {
   opacity: 1;
   transform: none;
   filter: blur(0);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .landing-reveal {
+  .landing-reveal,
+  [data-reveal] {
     opacity: 1;
     transform: none;
     filter: none;

@@ -78,7 +78,7 @@ onBeforeUnmount(() => {
 
 <template>
   <UiAuthLayout>
-    <section class="mx-auto flex w-full max-w-sm flex-col items-center space-y-6 text-center">
+    <section class="mx-auto flex w-full max-w-sm flex-col items-center space-y-6 text-center" data-reveal>
       <UiSpinner class="size-5 text-black/40" />
 
       <div class="space-y-2">

@@ -61,7 +61,7 @@ const emptyDescription = computed(() =>
 </script>
 
 <template>
-  <aside class="flex min-h-0 w-md flex-col overflow-hidden border-r border-black/15">
+  <aside class="flex flex-col overflow-hidden border-r border-black/15 max-lg:w-xs lg:w-[34%] xl:w-[30%] 2xl:w-[26%]">
     <div class="shrink-0 p-4">
       <TicketsSidebarHeader v-model:priority="priority" v-model:mineOnly="mineOnly" :has-tickets="Boolean(tickets.length)" :priorities="priorities" />
 
@@ -71,7 +71,7 @@ const emptyDescription = computed(() =>
       </div>
     </div>
 
-    <div class="min-h-0 flex-1 overflow-y-auto">
+    <div class="flex-1 overflow-y-auto">
       <TicketsSidebarLoading v-if="ticketsList.pending.value && !tickets.length" />
 
       <TicketsSidebarEmpty

@@ -17,9 +17,9 @@ const props = defineProps<{
 </script>
 
 <template>
-  <aside class="flex w-md flex-col overflow-auto border-r border-black/15 p-4">
+  <aside class="flex flex-col overflow-hidden border-r border-black/15 p-4 max-lg:w-xs lg:w-[34%] xl:w-[30%] 2xl:w-[26%]">
     <div class="mb-3 flex items-center justify-between gap-2">
-      <div class="text-[22px] font-normal">Mesajlar</div>
+      <div class="text-[22px]">Mesajlar</div>
 
       <button
         type="button"
@@ -31,7 +31,7 @@ const props = defineProps<{
 
     <div v-if="!props.threads.length" class="flex flex-1 items-center justify-center font-medium text-black/40">Mesaj yok</div>
 
-    <TransitionGroup v-else name="list" tag="div" class="space-y-1">
+    <TransitionGroup v-else name="list" tag="div" class="space-y-1 overflow-y-auto">
       <button
         v-for="thread in props.threads"
         :key="thread.id"

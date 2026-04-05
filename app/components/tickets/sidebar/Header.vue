@@ -16,7 +16,7 @@ const clearFilters = () => ((priority.value = ""), (mineOnly.value = false));
 
 <template>
   <div class="mb-3 flex items-center justify-between gap-2">
-    <img src="/Skarp.svg" class="pointer-events-none h-7 select-none" />
+    <div class="text-[22px]">Skarp</div>
 
     <div class="flex gap-2">
       <button

@@ -77,7 +77,7 @@ onBeforeUnmount(() => {
     </div>
   </div>
 
-  <UModal v-model:open="previewOpen" title="Görsel önizleme" description="Ek görselini daha büyük boyutta görüntüleyin">
+  <UModal v-model:open="previewOpen" title="Görsel önizleme" description="Ek görselini daha büyük boyutta görüntüleyin" :ui="{ content: 'bg-transparent shadow-none rounded-4xl' }">
     <template #content>
       <div class="relative">
         <div

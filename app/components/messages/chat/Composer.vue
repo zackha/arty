@@ -21,7 +21,7 @@ defineExpose({ focus });
 </script>
 
 <template>
-  <form ref="formEl" class="m-3 mt-0 flex items-center justify-between gap-2 rounded-full bg-white p-1.5 shadow-md" @submit.prevent="emit('submit')">
+  <form ref="formEl" class="m-3 mt-0 flex items-end justify-between gap-2 rounded-3xl bg-white p-1.5 shadow-md" @submit.prevent="emit('submit')">
     <UTextarea
       v-model="input"
       autoresize

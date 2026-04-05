@@ -98,12 +98,12 @@ const start = async () => {
           <label
             v-for="user in users"
             :key="user.auth_user_id"
-            class="flex cursor-pointer items-center justify-between rounded-xl p-3 transition select-none"
+            class="flex cursor-pointer items-center justify-between gap-3 rounded-xl p-3 transition select-none"
             :class="selectedIds.includes(user.auth_user_id) ? 'bg-white shadow-sm ring-1 ring-black/8' : 'hover:bg-white/70'">
             <input v-model="selectedIds" type="checkbox" :value="user.auth_user_id" class="sr-only" @change="selectedIds.length > 1 && nextTick(() => groupTitleInput?.focus())" />
-            <div class="flex items-center gap-3">
+            <div class="flex min-w-0 items-center gap-3">
               <UiAvatar :path="user.avatar_path" :name="name(user)" size="sm" class="shrink-0" />
-              <div>
+              <div class="flex min-w-0 flex-1 flex-col">
                 <div class="truncate font-medium">
                   {{ name(user) }}
                 </div>

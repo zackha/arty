@@ -16,6 +16,10 @@ module.exports = {
       to: "nuxt",
       filter: ["**/*"],
     },
+    {
+      from: "build/icon.png",
+      to: "icon.png",
+    },
   ],
   protocols: [
     {

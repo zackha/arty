@@ -16,12 +16,15 @@ defineEmits<{
     :class="{ 'border-t border-black/5': showBorder }"
     @click="$emit('select', team)">
     <div class="min-w-0 pr-4">
-      <span class="truncate font-medium">{{ team.name }}</span>
+      <div class="truncate font-medium">{{ team.name }}</div>
       <div class="text-muted truncate text-xs">{{ team.members.length }} üye</div>
     </div>
 
     <div class="flex min-w-0 flex-wrap gap-1.5">
-      <span v-for="member in team.members" :key="`member-${member.auth_user_id}`" class="rounded-full border border-black/6 bg-black/3 px-2 py-0.5 text-[11px] text-black/55">
+      <span
+        v-for="member in team.members"
+        :key="`member-${member.auth_user_id}`"
+        class="truncate rounded-full border border-black/6 bg-black/3 px-2 py-0.5 text-[11px] text-black/55">
         {{ member.first_name }} {{ member.last_name }}
       </span>
       <span v-if="!team.members.length" class="text-muted text-xs">—</span>
@@ -31,7 +34,7 @@ defineEmits<{
       <span
         v-for="supervisor in team.supervisors"
         :key="`supervisor-${supervisor.auth_user_id}`"
-        class="rounded-full border border-black/6 bg-black/6 px-2 py-0.5 text-[11px] font-medium text-black/60">
+        class="truncate rounded-full border border-black/6 bg-black/6 px-2 py-0.5 text-[11px] font-medium text-black/60">
         {{ supervisor.first_name }} {{ supervisor.last_name }}
       </span>
       <span v-if="!team.supervisors.length" class="text-muted text-xs">—</span>

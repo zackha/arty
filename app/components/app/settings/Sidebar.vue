@@ -29,7 +29,7 @@ const sections = [
       :class="section === 'organization' ? 'bg-black/5' : 'hover:bg-black/5'"
       @click="$emit('update:section', 'organization')">
       <UiAvatar :src="organizationLogoUrl" :alt="organizationName" size="lg" class="shrink-0" />
-      <div class="flex flex-col">
+      <div class="min-w-0 flex flex-1 flex-col">
         <p class="truncate font-medium">{{ organizationName }}</p>
         <p class="text-black/35">Free</p>
       </div>

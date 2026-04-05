@@ -165,11 +165,11 @@ onBeforeUnmount(() => {
           <label
             v-for="user in availableUsers.slice(0, 6)"
             :key="`add-${user.auth_user_id}`"
-            class="flex cursor-pointer items-center justify-between rounded-xl p-3 transition select-none hover:bg-white/70"
+            class="flex cursor-pointer items-center justify-between gap-3 rounded-xl p-3 transition select-none hover:bg-white/70"
             @click="addUser(user.auth_user_id)">
-            <div class="flex items-center gap-3">
+            <div class="flex min-w-0 items-center gap-3">
               <UiAvatar :path="user.avatar_path" :name="name(user)" size="sm" />
-              <div>
+              <div class="min-w-0 flex-1">
                 <div class="truncate text-sm font-medium">{{ name(user) }}</div>
                 <div v-if="user.description" class="truncate text-xs text-black/40">{{ user.description }}</div>
               </div>
@@ -183,10 +183,10 @@ onBeforeUnmount(() => {
             v-for="user in members"
             :key="user.auth_user_id"
             @click="user.auth_user_id === meId ? leaveGroup() : removeUser(user.auth_user_id)"
-            class="flex cursor-pointer items-center justify-between rounded-xl bg-white p-3 shadow-sm ring-1 ring-black/8 transition select-none">
-            <div class="flex items-center gap-3">
+            class="flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-white p-3 shadow-sm ring-1 ring-black/8 transition select-none">
+            <div class="flex min-w-0 items-center gap-3">
               <UiAvatar :path="user.avatar_path" :name="name(user)" size="sm" />
-              <div>
+              <div class="min-w-0 flex-1">
                 <div class="truncate text-sm font-medium">{{ name(user) }}</div>
                 <div class="truncate text-xs text-black/40">{{ user.auth_user_id === meId ? "Sen" : user.description || "Üye" }}</div>
               </div>
@@ -196,7 +196,9 @@ onBeforeUnmount(() => {
               class="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full border border-black/15 bg-red-500 text-white transition hover:bg-red-700">
               <UIcon name="i-lucide-minus" class="size-3" />
             </div>
-            <div v-else-if="user.auth_user_id === meId && isGroupThread(activeThread)" class="cursor-pointer text-xs text-black/45 transition hover:text-black">Gruptan ayrıl</div>
+            <div v-else-if="user.auth_user_id === meId && isGroupThread(activeThread)" class="cursor-pointer text-right text-xs text-black/45 transition hover:text-black">
+              Gruptan ayrıl
+            </div>
           </div>
         </div>
       </section>

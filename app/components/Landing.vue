@@ -31,7 +31,7 @@ const download =
       </div>
     </nav>
 
-    <section class="w-screen max-w-full overflow-hidden px-4">
+    <section class="w-screen max-w-full px-4">
       <header class="mx-auto my-24 flex max-w-xl flex-col items-center text-center text-balance">
         <h2 class="mb-5 text-6xl font-medium tracking-tighter text-black">
           <span class="leading-20">Ekip operasyonlarında</span><br />
@@ -51,11 +51,13 @@ const download =
         <p class="mt-2 text-black/50">14 gün ücretsiz</p>
       </header>
 
-      <div class="relative mx-auto w-full xl:w-270">
-        <div class="min-h-160 w-full rounded-4xl bg-cover bg-center sm:min-h-175" style="background-image: url(&quot;https://picsum.photos/1200/800?random=1&quot;)"></div>
+      <div class="mx-auto xl:w-6xl">
+        <div class="shadow-card overflow-hidden rounded-2xl">
+          <img src="/skarp-screen.png" alt="Skarp uygulama arayuzu" class="block h-auto w-full" />
+        </div>
       </div>
     </section>
-    <section class="w-screen max-w-full overflow-hidden px-4">
+    <section class="w-screen max-w-full px-4">
       <div class="relative mx-auto my-24 max-w-245 text-center">
         <div class="mx-auto max-w-full sm:max-w-135">
           <h3 class="mb-4 px-4 text-6xl leading-20 font-medium tracking-tight text-black">Tek Merkez</h3>
@@ -72,14 +74,13 @@ const download =
           <p class="mt-2 text-black/50">14 gün ücretsiz</p>
         </div>
       </div>
-      <div class="relative mx-auto my-24 flex h-175 w-full items-center justify-center xl:w-295">
-        <img src="https://picsum.photos/1056/1400?random=1" class="absolute top-1/2 left-0 h-[90%] -translate-y-1/2 rounded-4xl object-cover blur-xs" />
-        <img src="https://picsum.photos/1056/1400?random=2" class="absolute top-1/2 right-0 h-[90%] -translate-y-1/2 rounded-4xl object-cover blur-sm" />
-        <img src="https://shuttle.zip/images/homepage-new/preview.png" class="relative z-10 w-full max-w-135 rounded-4xl shadow-2xl" />
+      <div class="relative mx-auto my-36 flex h-175 w-full items-center justify-center xl:w-295">
+        <img src="/skarp-screen2-1.png" class="shadow-card absolute top-1/2 left-0 h-[90%] w-96 -translate-y-1/2 rounded-4xl bg-[#f7f1ea] object-cover" />
+        <img src="/skarp-screen2-2.png" class="shadow-card absolute top-1/2 right-0 h-[90%] w-96 -translate-y-1/2 rounded-4xl bg-[#f7f1ea] object-cover" />
+        <img src="/skarp-screen2.png" alt="Skarp uygulama ekranı" class="shadow-card relative z-10 w-full max-w-119 rounded-4xl" />
       </div>
     </section>
-
-    <section class="mt-8 px-4">
+    <section class="w-screen max-w-full px-4">
       <div class="mx-auto max-w-135 text-center">
         <h3 class="mb-4 text-6xl leading-20 font-medium tracking-tight text-black">Akıllı</h3>
         <p class="text-2xl tracking-tight text-black/75">Yapay zeka destekli iş akışlarıyla süreçleri hızlandırın. Daha az manuel iş, daha net sonuçlar.</p>
@@ -94,13 +95,13 @@ const download =
         <p class="mt-2 text-black/50">14 gün ücretsiz</p>
       </div>
       <div class="relative mx-auto max-w-6xl">
-        <div class="relative h-120 overflow-hidden">
+        <div class="relative h-120">
           <div class="absolute inset-0">
-            <img src="https://picsum.photos/3000/1000?random=21" alt="" class="h-full w-full rounded-4xl object-cover opacity-50" />
-            <div class="to-desert-storm-50 via-desert-storm-50 absolute inset-0 bg-linear-to-t"></div>
+            <img src="/skarp-screen3.png" alt="Skarp uygulama arayüzü" class="h-full w-full rounded-4xl object-cover opacity-70 shadow-xl" />
+            <div class="to-desert-storm-50 absolute inset-0 bg-linear-to-t"></div>
           </div>
           <div class="relative z-10 flex h-full items-end justify-center pb-10">
-            <img src="https://picsum.photos/540/340?random=22" alt="" class="rounded-3xl object-cover shadow-2xl" />
+            <img src="/skarp-screen3-1.png" alt="" class="shadow-card w-60 rounded-xl object-cover outline outline-[#99d4c2]" />
           </div>
         </div>
       </div>

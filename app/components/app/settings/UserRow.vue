@@ -26,8 +26,8 @@ const userTeams = computed(() =>
       <UiAvatar :path="user.avatar_path" :name="[user.first_name, user.last_name].filter(Boolean).join(' ')" size="sm" />
 
       <div class="min-w-0">
-        <div class="flex items-center gap-2">
-          <span class="truncate font-medium">{{ user.first_name }} {{ user.last_name }}</span>
+        <div class="flex min-w-0 flex-1 items-center gap-2">
+          <span class="min-w-0 truncate font-medium">{{ user.first_name }} {{ user.last_name }}</span>
           <span v-if="user.role === 'manager'" class="rounded-full bg-black/10 px-1 text-[9px] text-black/60">Admin</span>
         </div>
 

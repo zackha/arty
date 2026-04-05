@@ -6,6 +6,7 @@ const HOST = "127.0.0.1";
 const PRODUCT_NAME = "Skarp";
 const PROTOCOL_SCHEME = "skarp";
 const DEV_URL = process.env.ELECTRON_START_URL || null;
+const WINDOW_ICON_PATH = app.isPackaged ? path.join(process.resourcesPath, "icon.png") : path.join(app.getAppPath(), "build", "icon.png");
 
 const state = {
   window: null,
@@ -215,6 +216,7 @@ async function createWindow() {
     show: false,
     backgroundColor: "#ffffff",
     title: PRODUCT_NAME,
+    ...(process.platform === "win32" || process.platform === "linux" ? { icon: WINDOW_ICON_PATH } : {}),
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,
@@ -308,7 +310,10 @@ if (!hasSingleInstanceLock) {
 
   app
     .whenReady()
-    .then(() => ensureWindow())
+    .then(() => {
+      if (process.platform === "darwin") app.dock?.setIcon(WINDOW_ICON_PATH);
+      return ensureWindow();
+    })
     .catch((error) => {
       showError(`${PRODUCT_NAME} could not start`, error);
       app.quit();

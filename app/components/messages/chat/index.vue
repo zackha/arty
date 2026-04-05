@@ -49,7 +49,7 @@ defineExpose({ scrollToBottom, focus });
       </div>
     </div>
 
-    <div v-else class="bg-desert-storm-75 relative flex h-full flex-col bg-[url(/chat3.svg)] bg-size-[300px]">
+    <div v-else class="bg-desert-storm-75 relative flex h-full flex-col bg-[url(/chat-bg.svg)] bg-size-[300px]">
       <MessagesChatHeader
         :pending="pending"
         :group-thread="isGroupThread(thread)"

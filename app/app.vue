@@ -5,6 +5,7 @@ useHead({ title: "Skarp" });
 </script>
 
 <template>
+  <!-- بِسْمِ اللّٰهِ الرَّحْمٰنِ الرَّح۪يمِ -->
   <UApp>
     <NuxtPage />
     <Toaster

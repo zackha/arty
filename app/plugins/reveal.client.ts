@@ -3,7 +3,9 @@ export default defineNuxtPlugin(() => {
 
   const seen = new WeakSet<Element>();
   const delayOf = (el: HTMLElement) => {
-    const siblings = [...(el.parentElement?.children || [])].filter((node): node is HTMLElement => node instanceof HTMLElement && (node.matches("[data-reveal]") || node.classList.contains("landing-reveal")));
+    const siblings = [...(el.parentElement?.children || [])].filter(
+      (node): node is HTMLElement => node instanceof HTMLElement && (node.matches("[data-reveal]") || node.classList.contains("landing-reveal")),
+    );
     return `${Math.min(Math.max(siblings.indexOf(el), 0) * 70, 240)}ms`;
   };
 

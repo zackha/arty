@@ -216,7 +216,7 @@ async function createWindow() {
     show: false,
     backgroundColor: "#ffffff",
     title: PRODUCT_NAME,
-    ...(process.platform === "win32" || process.platform === "linux" ? { icon: WINDOW_ICON_PATH } : {}),
+    ...(process.platform === "win32" ? { icon: WINDOW_ICON_PATH } : {}),
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,
@@ -311,7 +311,6 @@ if (!hasSingleInstanceLock) {
   app
     .whenReady()
     .then(() => {
-      if (process.platform === "darwin") app.dock?.setIcon(WINDOW_ICON_PATH);
       return ensureWindow();
     })
     .catch((error) => {

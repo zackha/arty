@@ -28,11 +28,11 @@ onMounted(() => {
         io.unobserve(entry.target);
       });
     },
-    { threshold: 0.15 },
+    { threshold: 0.12, rootMargin: "0px 0px -8% 0px" },
   );
 
   items.forEach((item, i) => {
-    item.style.transitionDelay = `${(i % 4) * 100}ms`;
+    item.style.transitionDelay = `${i * 80}ms`;
     io.observe(item);
   });
 });

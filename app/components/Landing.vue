@@ -12,6 +12,30 @@ const download =
         label: platform === "mac" ? "Mac için indir" : "İndir",
         icon: platform === "mac" ? "/apple-logo.svg" : "",
       };
+
+onMounted(() => {
+  const items = document.querySelectorAll<HTMLElement>(".landing-reveal");
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    items.forEach((item) => item.classList.add("is-visible"));
+    return;
+  }
+
+  const io = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-visible");
+        io.unobserve(entry.target);
+      });
+    },
+    { threshold: 0.15 },
+  );
+
+  items.forEach((item, i) => {
+    item.style.transitionDelay = `${(i % 4) * 100}ms`;
+    io.observe(item);
+  });
+});
 </script>
 
 <template>
@@ -32,7 +56,7 @@ const download =
     </nav>
 
     <section class="w-screen max-w-full px-4">
-      <header class="mx-auto my-24 flex max-w-xl flex-col items-center text-center text-balance">
+      <header class="landing-reveal mx-auto my-24 flex max-w-xl flex-col items-center text-center text-balance">
         <h2 class="mb-5 text-6xl font-medium tracking-tighter text-black">
           <span class="leading-20">Ekip operasyonlarında</span><br />
           <span>yeni ve sade yaklaşım</span>
@@ -51,7 +75,7 @@ const download =
         <p class="mt-2 text-black/50">14 gün ücretsiz</p>
       </header>
 
-      <div class="mx-auto xl:w-6xl">
+      <div class="landing-reveal mx-auto xl:w-6xl">
         <div class="shadow-card overflow-hidden rounded-2xl">
           <img src="/skarp-screen.png" alt="Skarp uygulama arayuzu" class="block h-auto w-full" />
         </div>
@@ -59,7 +83,7 @@ const download =
     </section>
     <section class="w-screen max-w-full px-4">
       <div class="relative mx-auto my-24 max-w-245 text-center">
-        <div class="mx-auto max-w-full sm:max-w-135">
+        <div class="landing-reveal mx-auto max-w-full sm:max-w-135">
           <h3 class="mb-4 px-4 text-6xl leading-20 font-medium tracking-tight text-black">Tek Merkez</h3>
           <p class="text-2xl tracking-tight text-black/75">Süreçleri kaybetmeden yönetin. Tüm iş akışları her zaman düzenli ve erişilebilir.</p>
           <a
@@ -74,14 +98,14 @@ const download =
           <p class="mt-2 text-black/50">14 gün ücretsiz</p>
         </div>
       </div>
-      <div class="relative mx-auto my-36 flex h-175 w-full items-center justify-center xl:w-295">
+      <div class="landing-reveal relative mx-auto my-36 flex h-175 w-full items-center justify-center xl:w-295">
         <img src="/skarp-screen2-1.png" class="shadow-card absolute top-1/2 left-0 h-[90%] w-96 -translate-y-1/2 rounded-4xl bg-[#f7f1ea] object-cover" />
         <img src="/skarp-screen2-2.png" class="shadow-card absolute top-1/2 right-0 h-[90%] w-96 -translate-y-1/2 rounded-4xl bg-[#f7f1ea] object-cover" />
         <img src="/skarp-screen2.png" alt="Skarp uygulama ekranı" class="shadow-card relative z-10 w-full max-w-119 rounded-4xl" />
       </div>
     </section>
     <section class="w-screen max-w-full px-4">
-      <div class="mx-auto max-w-135 text-center">
+      <div class="landing-reveal mx-auto max-w-135 text-center">
         <h3 class="mb-4 text-6xl leading-20 font-medium tracking-tight text-black">Akıllı</h3>
         <p class="text-2xl tracking-tight text-black/75">Yapay zeka destekli iş akışlarıyla süreçleri hızlandırın. Daha az manuel iş, daha net sonuçlar.</p>
         <a
@@ -94,7 +118,7 @@ const download =
         </a>
         <p class="mt-2 text-black/50">14 gün ücretsiz</p>
       </div>
-      <div class="relative mx-auto max-w-6xl">
+      <div class="landing-reveal relative mx-auto max-w-6xl">
         <div class="relative h-120">
           <div class="absolute inset-0">
             <img src="/skarp-screen3.png" alt="Skarp uygulama arayüzü" class="h-full w-full rounded-4xl object-cover opacity-70 shadow-xl" />
@@ -108,7 +132,7 @@ const download =
     </section>
 
     <section class="px-4">
-      <footer class="mx-auto my-24 flex max-w-2xl flex-col items-center text-center sm:my-32">
+      <footer class="landing-reveal mx-auto my-24 flex max-w-2xl flex-col items-center text-center sm:my-32">
         <img src="/logo.svg" alt="Skarp icon" class="size-15 select-none sm:size-20" />
 
         <h2 class="my-4 text-6xl font-medium tracking-tight text-black">

@@ -20,7 +20,7 @@ const userTeams = computed(() =>
 <template>
   <button
     type="button"
-    class="grid w-full cursor-pointer grid-cols-[2.2fr_1.4fr] items-center px-4 py-3.5 text-left transition hover:bg-black/3"
+    class="grid w-full cursor-pointer grid-cols-[2.2fr_1.4fr] items-center justify-between px-4 py-3.5 text-left transition hover:bg-black/3"
     @click="$emit('edit', user.auth_user_id)">
     <div class="flex min-w-0 items-center gap-3">
       <UiAvatar :path="user.avatar_path" :name="[user.first_name, user.last_name].filter(Boolean).join(' ')" size="sm" />
@@ -37,8 +37,8 @@ const userTeams = computed(() =>
       </div>
     </div>
 
-    <div class="flex min-w-0 flex-wrap gap-1.5">
-      <span v-for="team in userTeams" :key="team.id" class="rounded-full border border-black/6 bg-black/3 px-2 py-0.5 text-[11px] text-black/55">
+    <div class="flex min-w-0 flex-wrap justify-end gap-1.5">
+      <span v-for="team in userTeams" :key="team.id" class="truncate rounded-full border border-black/6 bg-black/3 px-2 py-0.5 text-[11px] text-black/55">
         {{ team.name }}
       </span>
     </div>

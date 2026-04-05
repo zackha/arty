@@ -8,7 +8,7 @@ defineEmits<{
 
 <template>
   <div class="rounded-2xl border border-black/5 bg-black/5">
-    <div class="grid grid-cols-[2.2fr_1.4fr] px-6 pt-2 font-medium text-black/50">
+    <div class="flex justify-between px-6 pt-2 font-medium text-black/50">
       <div>Kullanıcı</div>
       <div>Takım</div>
     </div>

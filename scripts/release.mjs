@@ -1,13 +1,12 @@
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { basename, join } from "node:path";
+import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const rootDir = fileURLToPath(new URL("../", import.meta.url));
 const envFile = join(rootDir, ".env");
 const packageJsonFile = join(rootDir, "package.json");
 const distDir = join(rootDir, "dist-electron");
-const publicDownloadsDir = join(rootDir, "public", "downloads");
 const desktopBuilderArgs = ["exec", "electron-builder", "--config", "electron-builder.config.cjs", "--publish", "never"];
 const releaseTargets = [
   ["--mac", "dmg", "--arm64"],
@@ -75,9 +74,6 @@ for (const targetArgs of releaseTargets) {
 
 const files = collectAssets();
 ensure(files.length, "Release asset bulunamadi.");
-rmSync(publicDownloadsDir, { recursive: true, force: true });
-mkdirSync(publicDownloadsDir, { recursive: true });
-for (const file of files) copyFileSync(file, join(publicDownloadsDir, basename(file)));
 
 run("git", ["add", "-A"]);
 run("git", ["commit", "-m", `release: ${tag}`]);

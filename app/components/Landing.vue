@@ -133,9 +133,11 @@ const download =
           </div>
 
           <div class="mt-2 mb-2 flex items-center justify-center gap-2">
-            <NuxtLink class="hover:underline" href="#">Terms of service</NuxtLink>
+            <NuxtLink class="hover:underline" to="/terms">Kullanım Koşulları</NuxtLink>
             •
-            <NuxtLink class="hover:underline" href="#">Privacy Policy</NuxtLink>
+            <NuxtLink class="hover:underline" to="/privacy">Gizlilik Politikası</NuxtLink>
+            •
+            <NuxtLink class="hover:underline" to="/faq">SSS</NuxtLink>
           </div>
           <NuxtLink href="https://quran.com/ali-imran/139" target="_blank" rel="noopener noreferrer" class="hover:underline">
             Eğer gerçekten inanmışsanız en üstün olan sizsiniz 3:139

@@ -11,7 +11,7 @@ export default defineCachedEventHandler(async () => {
     query: { per_page: 20 },
   });
 }, {
-  maxAge: 60 * 5,
+  maxAge: 60 * 60 * 12,
   name: "github-releases",
   swr: true,
 });

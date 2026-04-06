@@ -129,9 +129,9 @@ const submit = (type: "login" | "magic" | "reset" | "update") => {
 
     <small v-if="!isRecovery" class="absolute bottom-6 left-1/2 w-full max-w-xs -translate-x-1/2 px-6 text-center text-[11px] leading-relaxed text-zinc-400">
       Giriş yaparak Skarp'ın
-      <a class="transition-colors hover:text-zinc-900 hover:underline" href="https://google.com/terms" rel="noopener noreferrer" target="_blank">Kullanım Koşulları</a>
+      <NuxtLink class="transition-colors hover:text-zinc-900 hover:underline" to="/terms">Kullanım Koşulları</NuxtLink>
       ve
-      <a class="transition-colors hover:text-zinc-900 hover:underline" href="https://google.com/privacy" rel="noopener noreferrer" target="_blank">Gizlilik Politikası</a>
+      <NuxtLink class="transition-colors hover:text-zinc-900 hover:underline" to="/privacy">Gizlilik Politikası</NuxtLink>
       metinlerini kabul etmiş olursun.
     </small>
   </UiAuthLayout>

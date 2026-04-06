@@ -133,6 +133,8 @@ const download =
           </div>
 
           <div class="mt-2 mb-2 flex items-center justify-center gap-2">
+            <NuxtLink class="hover:underline" to="/story">Our Story</NuxtLink>
+            •
             <NuxtLink class="hover:underline" to="/terms">Kullanım Koşulları</NuxtLink>
             •
             <NuxtLink class="hover:underline" to="/privacy">Gizlilik Politikası</NuxtLink>

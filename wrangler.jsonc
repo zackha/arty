@@ -1,0 +1,12 @@
+{
+  "name": "skarp",
+  "compatibility_date": "2025-07-15",
+  "workers_dev": true,
+  "preview_urls": true,
+  "kv_namespaces": [
+    {
+      "binding": "CACHE",
+      "id": "ccf5f5b1fa8546579f850e0313d0f5e9"
+    }
+  ]
+}

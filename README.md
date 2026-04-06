@@ -188,6 +188,58 @@ supabase gen types typescript \
 
 If AI or mail keys are not defined, those related features will not work. On ticket creation, even if AI fails, the system still generates a deterministic fallback title.
 
+## Cloudflare Workers Deployment
+
+The web application can be deployed to Cloudflare Workers with NuxtHub.
+
+Current deployment assumptions for this repository:
+
+- Runtime and deploy target: Cloudflare Workers
+- Deploy flow: Workers Builds
+- Environments: `preview` and `production`
+- Data, auth, storage, and realtime: a single Supabase project shared by both environments for now
+- Application cache: NuxtHub cache backed by Cloudflare KV
+
+### Cloudflare setup
+
+1. Create a Cloudflare Worker project and connect this repository through Workers Builds.
+2. Configure a production branch in Cloudflare.
+3. Enable preview builds for non-production branches.
+4. Create two KV namespaces:
+   - one for `production`
+   - one for `preview`
+5. In the Cloudflare Worker settings, add a KV binding named `CACHE` for each environment:
+   - `production` -> production KV namespace
+   - `preview` -> preview KV namespace
+
+NuxtHub is configured to use the `CACHE` binding through `hub.cache` in [nuxt.config.ts](./nuxt.config.ts).
+
+### Cloudflare environment variables
+
+Set the following variables in both `preview` and `production` environments:
+
+- `SUPABASE_URL`
+- `SUPABASE_KEY`
+- `SUPABASE_SECRET_KEY`
+- `OPENAI_API_KEY`
+- `OPENAI_MODEL`
+- `RESEND_API_KEY`
+- `MAIL_FROM`
+- `APP_URL`
+- `GITHUB_TOKEN`
+- `GITHUB_REPO`
+
+Recommended values:
+
+- `APP_URL` in `production`: the assigned `*.workers.dev` production URL
+- `APP_URL` in `preview`: the preview Worker URL for that environment
+
+### Important notes
+
+- `preview` and `production` currently share the same Supabase project. Preview data and realtime activity can therefore affect production data.
+- The first cache usage in this repository is the GitHub releases endpoint. Realtime, auth-sensitive, or user-specific data should not be cached until those flows are reviewed separately.
+- A root `wrangler.jsonc` file is intentionally not committed yet. NuxtHub/Nitro already generates deployment config during build, and the KV namespace IDs are environment-specific Cloudflare resources. Until those real IDs exist, binding the `CACHE` namespace in the Cloudflare dashboard is the safest setup.
+
 ## Development
 
 Start the web development server:

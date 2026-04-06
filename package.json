@@ -25,6 +25,7 @@
   },
   "dependencies": {
     "@nuxt/ui": "^4.6.1",
+    "@nuxthub/core": "0.10.7",
     "@nuxtjs/supabase": "2.0.4",
     "markdown-it": "^14.1.1",
     "nuxt": "^4.4.2",

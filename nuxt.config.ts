@@ -5,7 +5,14 @@ export default defineNuxtConfig({
 
   devtools: { enabled: false },
 
-  modules: ["@nuxt/ui", "@nuxtjs/supabase"],
+  modules: ["@nuxt/ui", "@nuxtjs/supabase", "@nuxthub/core"],
+
+  hub: {
+    cache: {
+      driver: "cloudflare-kv-binding",
+      binding: "CACHE",
+    },
+  },
 
   css: ["~/assets/css/main.css"],
 

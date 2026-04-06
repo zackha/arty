@@ -1,4 +1,4 @@
-export default defineEventHandler(async () => {
+export default defineCachedEventHandler(async () => {
   const { githubRepo, githubToken } = useRuntimeConfig();
 
   return await $fetch<GitHubRelease[]>(`https://api.github.com/repos/${githubRepo}/releases`, {
@@ -10,4 +10,8 @@ export default defineEventHandler(async () => {
       per_page: 20,
     },
   });
+}, {
+  maxAge: 60 * 5,
+  name: "github-releases",
+  swr: true,
 });

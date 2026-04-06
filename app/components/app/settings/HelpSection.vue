@@ -24,7 +24,7 @@ const helpLinks = [
     <header class="flex flex-col items-center">
       <p class="font-semibold">Skarp</p>
       <p class="text-black/40">v{{ appVersion }}</p>
-      <img src="/logo.svg" alt="Skarp" class="size-60 rounded-xl object-cover p-6" />
+      <img src="/ios-icon.png" alt="Skarp" class="size-60 rounded-xl object-cover p-6" />
     </header>
 
     <nav class="mt-4 flex flex-col gap-3">

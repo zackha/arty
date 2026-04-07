@@ -137,11 +137,16 @@ const menuItems = computed(() => [
 
             <span v-if="updated?.from"> • </span>
 
-            <UPopover v-if="updated?.from" mode="hover">
+            <UPopover v-if="updated?.from" mode="hover" :ui="{ content: 'max-w-sm rounded-xl ' }">
               <template #content>
                 <div class="space-y-1 p-3">
-                  <p class="whitespace-pre-wrap">{{ updated?.from }}</p>
-                  <NuxtTime v-if="updated?.updatedAt" locale="tr-TR" class="text-black/40" :datetime="updated.updatedAt || item?.created_at" relative />
+                  <UiMarkdownPreview :value="updated?.from" ui="compact" />
+                  <NuxtTime
+                    v-if="updated?.updatedAt"
+                    locale="tr-TR"
+                    class="flex justify-end text-[10px] font-medium text-black/60"
+                    :datetime="updated.updatedAt || item?.created_at"
+                    relative />
                 </div>
               </template>
 
@@ -155,21 +160,22 @@ const menuItems = computed(() => [
         </UDropdownMenu>
       </header>
 
-      <div v-if="editing">
-        <UTextarea v-model="body" autoresize :rows="1" class="w-full" variant="none" :ui="{ base: 'p-4' }" />
+      <div class="flex w-full shrink-0 flex-col overflow-hidden rounded-t-xl border-t border-black/10 bg-white">
+        <template v-if="editing">
+          <UiMarkdownEditor v-model="body" placeholder="Yorum yazın..." :ui="{ base: 'p-4 sm:p-4' }" />
 
-        <div class="flex justify-end gap-2 p-3 pt-0">
-          <button class="underline" @click="cancelEdit">İptal</button>
-          <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" @click="save">Kaydet</button>
-        </div>
-      </div>
+          <div class="flex justify-end gap-2 p-3 pt-0">
+            <button class="button bg-black/40 px-3.5" @click="cancelEdit">İptal</button>
+            <button class="button bg-blue-500 px-3.5" @click="save">Kaydet</button>
+          </div>
+        </template>
 
-      <div v-else class="flex w-full shrink-0 flex-col overflow-hidden rounded-t-xl border-t border-black/10 bg-white p-4 whitespace-pre-wrap">
-        {{ item?.data?.message }}
-
-        <div v-if="ticket?.comment_attachments?.[item?.data?.commentId]?.length" class="mt-3">
-          <UiAttachmentList :items="ticket.comment_attachments[item.data.commentId]" @remove="removeAttachment($event.item)" />
-        </div>
+        <template v-else>
+          <UiMarkdownPreview :value="item?.data?.message" />
+          <div v-if="ticket?.comment_attachments?.[item?.data?.commentId]?.length" class="p-3 pt-0">
+            <UiAttachmentList :items="ticket.comment_attachments[item.data.commentId]" @remove="removeAttachment($event.item)" />
+          </div>
+        </template>
       </div>
     </div>
   </article>

@@ -44,18 +44,11 @@ const submit = async () => {
     <div class="mt-2 flex flex-1 flex-col space-y-4">
       <p class="font-semibold">Yorum yaz</p>
 
-      <div class="ticket-comment overflow-auto rounded-lg bg-white p-3">
-        <UTextarea
-          v-model="body"
-          placeholder="ek bilgi, güncelleme veya not paylaşın..."
-          :rows="3"
-          autoresize
-          variant="none"
-          :ui="{ base: 'p-0 placeholder:text-black/30' }"
-          class="w-full" />
+      <div class="ticket-comment bg-white p-3">
+        <UiMarkdownEditor v-model="body" placeholder="ek bilgi, güncelleme veya not paylaşın..." :ui="{ content: 'min-h-15', base: 'p-0 sm:p-0' }" />
 
-        <div class="mt-1.5 flex items-end">
-          <div class="w-full flex-1 space-y-2 text-black/60">
+        <div class="mt-3 flex items-end">
+          <div class="w-full flex-1">
             <UiAttachmentList :items="files" @remove="files = removeAttachment(files, $event.index)" />
           </div>
 

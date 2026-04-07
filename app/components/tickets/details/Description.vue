@@ -108,7 +108,7 @@ const menuItems = computed(() => [
             <UPopover v-if="updated?.from" mode="hover" :ui="{ content: 'max-w-sm rounded-xl ' }">
               <template #content>
                 <div class="space-y-1 p-3">
-                  <UEditor :model-value="updated?.from" content-type="markdown" :editable="false" :ui="{ base: 'p-0 text-[10px] [&_p]:leading-4 *:my-2 sm:p-0' }" />
+                  <UiMarkdownPreview :value="updated?.from" ui="compact" />
                   <NuxtTime v-if="updated?.updatedAt" locale="tr-TR" class="flex justify-end text-[10px] font-medium text-black/60" :datetime="updated.updatedAt" relative />
                 </div>
               </template>
@@ -136,7 +136,7 @@ const menuItems = computed(() => [
         </template>
 
         <template v-else>
-          <UEditor :model-value="ticket?.description" content-type="markdown" :editable="false" :ui="{ base: 'p-4 sm:p-4' }" />
+          <UiMarkdownPreview :value="ticket?.description" />
         </template>
       </div>
     </div>

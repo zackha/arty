@@ -15,7 +15,7 @@ const md = new MarkdownIt({ breaks: true, linkify: true });
 </script>
 
 <template>
-  <div class="markdown-preview" :class="[ui === 'compact' ? 'text-[10px] *:my-2' : 'p-4 *:my-4 [&_p]:leading-6', cls]" v-html="md.render(value)" />
+  <div class="markdown-preview" :class="[ui === 'compact' ? 'text-[10px] *:my-2' : 'p-4 *:my-4 [&_p]:leading-5.5', cls]" v-html="md.render(value)" />
 </template>
 
 <style scoped>

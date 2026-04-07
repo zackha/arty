@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import type { EditorToolbarItem } from "@nuxt/ui";
-
 const props = defineProps<{
   ticket?: any;
 }>();
@@ -10,14 +8,6 @@ const { updateDetail, patchTicket } = useTickets();
 
 const body = ref("");
 const editing = ref(false);
-const editorToolbarItems: EditorToolbarItem[][] = [
-  [
-    { kind: "mark", mark: "bold", icon: "i-solar-text-bold-bold" },
-    { kind: "mark", mark: "italic", icon: "i-solar-text-italic-bold" },
-    { kind: "link", icon: "i-solar-link-round-bold" },
-    { kind: "bulletList", icon: "i-solar-checklist-bold" },
-  ],
-];
 
 watchEffect(() => {
   if (editing.value) return;
@@ -125,9 +115,7 @@ const menuItems = computed(() => [
 
       <div class="flex w-full shrink-0 flex-col overflow-hidden rounded-t-xl border-t border-black/10 bg-white">
         <template v-if="editing">
-          <UEditor v-slot="{ editor }" v-model="body" content-type="markdown" placeholder="Açıklama yazın..." :ui="{ base: 'p-4 sm:p-4' }">
-            <UEditorToolbar :editor="editor" :items="editorToolbarItems" layout="bubble" />
-          </UEditor>
+          <UiMarkdownEditor v-model="body" placeholder="Açıklama yazın..." :ui="{ base: 'p-4 sm:p-4' }" />
 
           <div class="flex justify-end gap-2 p-3 pt-0">
             <button class="button bg-black/40 px-3.5" @click="cancelEdit">İptal</button>

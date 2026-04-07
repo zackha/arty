@@ -2,7 +2,7 @@
 const previewOpen = ref(false);
 const previewImage = ref("");
 const previews = new Map<File, string>();
-const { items, maxSize = 1024 * 1024 } = defineProps<{ items: any[]; maxSize?: number }>();
+const { items, maxSize = 1024 * 1024, muted = false } = defineProps<{ items: any[]; maxSize?: number; muted?: boolean }>();
 
 const emit = defineEmits<{
   (e: "remove", payload: { index: number; item: any }): void;
@@ -40,11 +40,11 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="items.length" class="flex flex-wrap gap-2">
+  <div v-if="items.length" class="flex flex-wrap gap-2" :class="muted ? 'opacity-60' : ''">
     <div
       v-for="(item, index) in items"
       :key="item.id || `${item.name || 'file'}-${item.size || 0}-${index}`"
-      class="flex cursor-pointer items-center gap-2 rounded-full border border-black/10 bg-white px-1.5 py-1 transition hover:bg-black/5"
+      class="flex max-w-full min-w-0 cursor-pointer items-center gap-2 rounded-full border border-black/10 bg-white px-1.5 py-1 transition hover:bg-black/5"
       @click="openItem(item)">
       <div
         :is="item?.url || isImage(item) ? 'button' : 'div'"
@@ -53,9 +53,9 @@ onBeforeUnmount(() => {
         <img v-if="isImage(item)" :src="imageUrlOf(item)" :alt="item.name || 'Preview'" class="size-4 shrink-0 rounded-full bg-black/5 object-cover" loading="lazy" />
         <UiSystemIcon v-else name="text.document" weight="medium" class="ml-0.5 size-3.5 shrink-0" />
 
-        <p class="inline-flex items-center gap-1 truncate">
-          <span class="max-w-80 truncate">{{ item.name || "Dosya" }}</span>
-          <span v-if="(item.size || 0) > maxSize" class="truncate text-red-600">1MB üstü</span>
+        <p class="inline-flex min-w-0 items-center gap-1 truncate">
+          <span class="block max-w-80 truncate">{{ item.name || "Dosya" }}</span>
+          <span v-if="(item.size || 0) > maxSize" class="shrink-0 text-red-600">1MB üstü</span>
         </p>
       </div>
 

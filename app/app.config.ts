@@ -44,5 +44,15 @@ export default defineAppConfig({
         },
       ],
     },
+    editorToolbar: {
+      slots: {
+        root: "z-50",
+      },
+    },
+    editor: {
+      slots: {
+        base: "*:my-4",
+      },
+    },
   },
 });

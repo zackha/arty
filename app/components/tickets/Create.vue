@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AvatarProps, SelectMenuItem } from "@nuxt/ui";
+import type { AvatarProps, EditorToolbarItem, SelectMenuItem } from "@nuxt/ui";
 
 defineProps<{ modelValue: boolean }>();
 const emit = defineEmits<{
@@ -19,6 +19,14 @@ const form = reactive({
 
 const files = ref<File[]>([]);
 const isSubmitting = ref(false);
+const editorToolbarItems: EditorToolbarItem[][] = [
+  [
+    { kind: "mark", mark: "bold", icon: "i-solar-text-bold-bold" },
+    { kind: "mark", mark: "italic", icon: "i-solar-text-italic-bold" },
+    { kind: "link", icon: "i-solar-link-round-bold" },
+    { kind: "bulletList", icon: "i-solar-checklist-bold" },
+  ],
+];
 const priorityItems = [
   { label: "Düşük", value: "low", icon: "i-akar-icons-circle-fill", ui: { itemLeadingIcon: "text-zinc-400 group-data-highlighted:not-group-data-disabled:text-zinc-600" } },
   { label: "Normal", value: "medium", icon: "i-akar-icons-circle-fill", ui: { itemLeadingIcon: "text-sky-500 group-data-highlighted:not-group-data-disabled:text-sky-600" } },
@@ -127,7 +135,14 @@ const create = async () => {
       <div>
         <div class="flex w-full flex-col gap-3 p-3 pb-0">
           <UiAttachmentList :items="files" muted @remove="files = removeAttachment(files, $event.index)" />
-          <UTextarea v-model="form.description" autoresize variant="none" :rows="6" :maxrows="18" placeholder="Açıklama yazın..." />
+          <UEditor
+            v-slot="{ editor }"
+            v-model="form.description"
+            content-type="markdown"
+            placeholder="Açıklama yazın..."
+            :ui="{ content: 'min-h-36', base: 'min-h-36 px-1 sm:px-1' }">
+            <UEditorToolbar :editor="editor" :items="editorToolbarItems" layout="bubble" />
+          </UEditor>
         </div>
 
         <div class="flex items-center justify-between p-3">

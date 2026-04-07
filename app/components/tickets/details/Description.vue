@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { EditorToolbarItem } from "@nuxt/ui";
+
 const props = defineProps<{
   ticket?: any;
 }>();
@@ -8,6 +10,14 @@ const { updateDetail, patchTicket } = useTickets();
 
 const body = ref("");
 const editing = ref(false);
+const editorToolbarItems: EditorToolbarItem[][] = [
+  [
+    { kind: "mark", mark: "bold", icon: "i-solar-text-bold-bold" },
+    { kind: "mark", mark: "italic", icon: "i-solar-text-italic-bold" },
+    { kind: "link", icon: "i-solar-link-round-bold" },
+    { kind: "bulletList", icon: "i-solar-checklist-bold" },
+  ],
+];
 
 watchEffect(() => {
   if (editing.value) return;
@@ -95,11 +105,11 @@ const menuItems = computed(() => [
 
             <span v-if="updated?.from"> • </span>
 
-            <UPopover v-if="updated?.from" mode="hover">
+            <UPopover v-if="updated?.from" mode="hover" :ui="{ content: 'max-w-sm rounded-xl ' }">
               <template #content>
-                <div class="w-64 space-y-1 p-3">
-                  <p class="whitespace-pre-wrap">{{ updated?.from }}</p>
-                  <NuxtTime v-if="updated?.updatedAt" locale="tr-TR" class="text-black/40" :datetime="updated.updatedAt" relative />
+                <div class="space-y-1 p-3">
+                  <UEditor :model-value="updated?.from" content-type="markdown" :editable="false" :ui="{ base: 'p-0 text-[10px] [&_p]:leading-5 *:my-2 sm:p-0' }" />
+                  <NuxtTime v-if="updated?.updatedAt" locale="tr-TR" class="flex justify-end text-[10px] font-medium text-black/60" :datetime="updated.updatedAt" relative />
                 </div>
               </template>
 
@@ -115,16 +125,18 @@ const menuItems = computed(() => [
 
       <div class="flex w-full shrink-0 flex-col overflow-hidden rounded-t-xl border-t border-black/10 bg-white">
         <template v-if="editing">
-          <UTextarea v-model="body" autoresize class="w-full" variant="none" :ui="{ base: 'p-4' }" />
+          <UEditor v-slot="{ editor }" v-model="body" content-type="markdown" placeholder="Açıklama yazın..." :ui="{ base: 'p-4 sm:p-4' }">
+            <UEditorToolbar :editor="editor" :items="editorToolbarItems" layout="bubble" />
+          </UEditor>
 
           <div class="flex justify-end gap-2 p-3 pt-0">
-            <button class="underline" @click="cancelEdit">İptal</button>
-            <button class="bg-red-600 px-1 py-0.5 text-white hover:bg-red-500" @click="save">Kaydet</button>
+            <button class="button bg-black/40 px-3.5" @click="cancelEdit">İptal</button>
+            <button class="button bg-blue-500 px-3.5" @click="save">Kaydet</button>
           </div>
         </template>
 
         <template v-else>
-          <p class="p-4 whitespace-pre-wrap">{{ ticket?.description }}</p>
+          <UEditor :model-value="ticket?.description" content-type="markdown" :editable="false" :ui="{ base: 'p-4 sm:p-4' }" />
         </template>
       </div>
     </div>

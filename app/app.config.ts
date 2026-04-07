@@ -12,10 +12,37 @@ export default defineAppConfig({
       variants: {
         fullscreen: {
           false: {
-            content: "rounded-2xl shadow-[0_4px_12px_rgba(0,0,0,0.08)] ring-0",
+            content: "rounded-2xl shadow-card ring-0",
           },
         },
       },
+    },
+    selectMenu: {
+      slots: {
+        base: "w-auto rounded-full cursor-pointer shadow-sm",
+        trailing: "hidden",
+        content: "w-auto rounded-xl",
+        item: "items-center data-highlighted:not-data-disabled:before:bg-black/7 before:rounded-lg",
+        itemTrailing: "ms-1.5",
+        placeholder: "text-black/45",
+        leadingIcon: "text-black/45",
+      },
+      variants: {
+        size: {
+          md: {
+            leading: "ps-2",
+            leadingIcon: "size-4.5",
+            itemLeadingIcon: "size-4.5",
+            itemTrailingIcon: "size-4.5",
+          },
+        },
+      },
+      compoundVariants: [
+        {
+          size: "md",
+          class: "pe-3 ps-8",
+        },
+      ],
     },
   },
 });

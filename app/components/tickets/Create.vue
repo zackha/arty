@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { SelectMenuItem } from "@nuxt/ui";
+import type { AvatarProps, SelectMenuItem } from "@nuxt/ui";
 
 defineProps<{ modelValue: boolean }>();
 const emit = defineEmits<{
@@ -13,18 +13,18 @@ const users = computed(() => workspaceUsers.value.filter((u: any) => u.auth_user
 
 const form = reactive({
   description: "",
-  priority: "medium" as TicketPriority,
+  priority: "" as TicketPriority | "",
   assignedTo: "",
 });
 
 const files = ref<File[]>([]);
 const isSubmitting = ref(false);
 const priorityItems = [
-  { label: "Düşük", value: "low" },
-  { label: "Normal", value: "medium" },
-  { label: "Yüksek", value: "high" },
-  { label: "Acil", value: "urgent" },
-];
+  { label: "Düşük", value: "low", icon: "i-akar-icons-circle-fill", ui: { itemLeadingIcon: "text-zinc-400 group-data-highlighted:not-group-data-disabled:text-zinc-600" } },
+  { label: "Normal", value: "medium", icon: "i-akar-icons-circle-fill", ui: { itemLeadingIcon: "text-sky-500 group-data-highlighted:not-group-data-disabled:text-sky-600" } },
+  { label: "Yüksek", value: "high", icon: "i-akar-icons-circle-fill", ui: { itemLeadingIcon: "text-amber-500 group-data-highlighted:not-group-data-disabled:text-amber-600" } },
+  { label: "Acil", value: "urgent", icon: "i-akar-icons-circle-alert-fill", ui: { itemLeadingIcon: "text-rose-500 group-data-highlighted:not-group-data-disabled:text-rose-600" } },
+] satisfies SelectMenuItem[];
 
 const assigneeItems = computed(() =>
   (users.value ?? []).map(
@@ -40,7 +40,6 @@ const assigneeItems = computed(() =>
       }) satisfies SelectMenuItem,
   ),
 );
-const assigneeAvatar = computed(() => assigneeItems.value.find((item) => item.value === form.assignedTo)?.avatar);
 
 const hasOversizedFiles = computed(() => files.value.some((file) => file.size > ticketAttachmentMaxSize));
 
@@ -51,20 +50,20 @@ const onFiles = (event: Event) => {
 };
 
 const reset = () => {
-  Object.assign(form, { description: "", priority: "medium", assignedTo: "" });
+  Object.assign(form, { description: "", priority: "", assignedTo: "" });
   files.value = [];
 };
-const canSubmit = computed(() => form.description.trim().length > 0 && form.assignedTo.trim().length > 0 && form.priority.trim().length > 0 && !hasOversizedFiles.value);
+const canSubmit = computed(() => form.description.trim().length > 0 && form.assignedTo.trim().length > 0 && !!form.priority && !hasOversizedFiles.value);
 
 const create = async () => {
   if (!canSubmit.value || isSubmitting.value) return;
 
   isSubmitting.value = true;
 
-  const payload = {
-    description: form.description,
-    priority: form.priority,
-    assignedTo: form.assignedTo,
+  const payload: NewTicketPayload = {
+    description: form.description.trim(),
+    priority: form.priority as TicketPriority,
+    assignedTo: form.assignedTo.trim(),
   };
 
   const list = [...files.value];
@@ -133,7 +132,7 @@ const create = async () => {
 
         <div class="flex items-center justify-between p-3">
           <div class="flex items-center gap-3">
-            <label class="flex size-7 cursor-pointer items-center justify-center rounded text-black/50 transition hover:bg-black/5 hover:text-black">
+            <label class="ring-accented hover:bg-elevated flex size-8 cursor-pointer items-center justify-center rounded-full text-black/45 shadow-sm ring transition ring-inset">
               <UIcon name="i-akar-icons-attach" class="inline-flex size-4" />
               <input type="file" multiple class="hidden" @change="onFiles" />
             </label>
@@ -141,25 +140,36 @@ const create = async () => {
             <USelectMenu
               v-model="form.assignedTo"
               value-key="value"
-              size="sm"
               :items="assigneeItems"
-              :avatar="assigneeAvatar"
-              :ui="{ base: 'rounded-full shadow-sm', trailing: 'p-0 hidden', content: 'rounded-xl w-44' }"
-              :content="{
-                align: 'start',
-              }"
-              :search-input="{
-                placeholder: 'Kullanıcı ara...',
-              }"
-              icon="i-solar-user-circle-linear"
-              placeholder="Takipçi seç"
-              class="w-32" />
+              placeholder="Sorumlu"
+              icon="i-solar-user-circle-bold"
+              :search-input="{ placeholder: 'Kullanıcı ara...' }"
+              :content="{ align: 'start' }">
+              <template #leading="{ ui }">
+                <UAvatar
+                  v-if="form.assignedTo"
+                  v-bind="assigneeItems.find((item) => item.value === form.assignedTo)?.avatar"
+                  :class="ui.leadingAvatar()"
+                  :size="ui.leadingAvatarSize() as AvatarProps['size']" />
+              </template>
+            </USelectMenu>
 
-            <select v-model="form.priority" class="h-8 rounded border border-black/10 bg-transparent px-2 text-sm text-black transition outline-none focus:border-black/30">
-              <option v-for="item in priorityItems" :key="item.value" :value="item.value">
-                {{ item.label }}
-              </option>
-            </select>
+            <USelectMenu
+              v-model="form.priority"
+              icon="i-solar-danger-circle-bold"
+              value-key="value"
+              :items="priorityItems"
+              :search-input="false"
+              placeholder="Öncelik"
+              :content="{ align: 'start' }">
+              <template #leading>
+                <UIcon
+                  v-if="form.priority"
+                  data-slot="leadingIcon"
+                  :name="priorityItems.find((item) => item.value === form.priority)?.icon"
+                  :class="['size-4 shrink-0', priorityItems.find((item) => item.value === form.priority)?.ui?.itemLeadingIcon]" />
+              </template>
+            </USelectMenu>
           </div>
 
           <UButton loading-auto :disabled="!canSubmit || isSubmitting" @click="create" class="cursor-pointer font-bold transition">

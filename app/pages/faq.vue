@@ -4,13 +4,11 @@ useSeoMeta({ title: "Skarp - Sık Sorulan Sorular" });
 const highlights = [
   {
     title: "Vizyon",
-    body:
-      "Skarp'ın vizyonu, şirket içi işleyişte dağınık şekilde ilerleyen iletişim, takip ve koordinasyon süreçlerini tek bir çalışma alanında bir araya getirmektir. Amaç; ekiplerin aynı bilgiye, aynı bağlama ve aynı süreç görünürlüğüne tek yerden ulaşabildiği daha net bir çalışma düzeni oluşturmaktır.",
+    body: "Skarp'ın vizyonu, şirket içi işleyişte dağınık şekilde ilerleyen iletişim, takip ve koordinasyon süreçlerini tek bir çalışma alanında bir araya getirmektir. Amaç; ekiplerin aynı bilgiye, aynı bağlama ve aynı süreç görünürlüğüne tek yerden ulaşabildiği daha net bir çalışma düzeni oluşturmaktır.",
   },
   {
     title: "Misyon",
-    body:
-      "Skarp'ın misyonu, kurumların günlük operasyonlarını daha sade, daha görünür ve daha yönetilebilir hale getirmektir. Bunun için iş takibini, ekip içi iletişimi, notları ve ilerleyen dönemde raporlama ile karar destek alanlarını tek ürün içinde toplar.",
+    body: "Skarp'ın misyonu, kurumların günlük operasyonlarını daha sade, daha görünür ve daha yönetilebilir hale getirmektir. Bunun için iş takibini, ekip içi iletişimi, notları ve ilerleyen dönemde raporlama ile karar destek alanlarını tek ürün içinde toplar.",
   },
 ];
 

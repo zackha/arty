@@ -2,16 +2,7 @@
 const previewOpen = ref(false);
 const previewImage = ref("");
 const previews = new Map<File, string>();
-
-const {
-  items,
-  maxSize = 1024 * 1024,
-  muted = false,
-} = defineProps<{
-  items: any[];
-  maxSize?: number;
-  muted?: boolean;
-}>();
+const { items, maxSize = 1024 * 1024 } = defineProps<{ items: any[]; maxSize?: number }>();
 
 const emit = defineEmits<{
   (e: "remove", payload: { index: number; item: any }): void;
@@ -49,7 +40,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="items.length" class="flex flex-wrap gap-2" :class="muted ? 'mt-2 opacity-60' : ''">
+  <div v-if="items.length" class="flex flex-wrap gap-2">
     <div
       v-for="(item, index) in items"
       :key="item.id || `${item.name || 'file'}-${item.size || 0}-${index}`"
@@ -64,7 +55,7 @@ onBeforeUnmount(() => {
 
         <p class="inline-flex items-center gap-1 truncate">
           <span class="max-w-80 truncate">{{ item.name || "Dosya" }}</span>
-          <span v-if="(item.size || 0) > maxSize" class="truncate text-red-600">1MB ustu</span>
+          <span v-if="(item.size || 0) > maxSize" class="truncate text-red-600">1MB üstü</span>
         </p>
       </div>
 

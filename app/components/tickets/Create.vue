@@ -124,13 +124,15 @@ const create = async () => {
 <template>
   <UModal :open="modelValue" title="Yeni Talep Oluştur" description="Yeni bir destek talebi oluşturun" @update:open="emit('update:modelValue', $event)">
     <template #content>
-      <div>
-        <div class="flex w-full flex-col gap-3 p-3 pb-0">
-          <UiAttachmentList :items="files" muted @remove="files = removeAttachment(files, $event.index)" />
-          <UiMarkdownEditor v-model="form.description" placeholder="Açıklama yazın..." :ui="{ content: 'min-h-36', base: 'min-h-36 px-1 sm:px-1' }" />
+      <div class="flex max-h-screen flex-col overflow-hidden">
+        <div class="min-h-0 flex-1 overflow-y-auto p-3">
+          <div class="flex w-full flex-col gap-3">
+            <UiAttachmentList :items="files" @remove="files = removeAttachment(files, $event.index)" />
+            <UiMarkdownEditor v-model="form.description" placeholder="Açıklama yazın..." :ui="{ content: 'min-h-36', base: 'min-h-36 px-1 sm:px-1' }" />
+          </div>
         </div>
 
-        <div class="flex items-center justify-between p-3">
+        <div class="flex shrink-0 items-center justify-between border-t border-black/5 bg-black/1 p-3">
           <div class="flex items-center gap-3">
             <label class="ring-accented hover:bg-elevated flex size-8 cursor-pointer items-center justify-center rounded-full text-black/60 shadow-sm ring transition ring-inset">
               <UIcon name="i-solar-paperclip-bold" class="inline-flex size-3.5" />

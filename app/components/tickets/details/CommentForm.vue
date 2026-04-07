@@ -56,7 +56,7 @@ const submit = async () => {
 
         <div class="mt-1.5 flex items-end">
           <div class="w-full flex-1 space-y-2 text-black/60">
-            <UiAttachmentList :items="files" muted @remove="files = removeAttachment(files, $event.index)" />
+            <UiAttachmentList :items="files" @remove="files = removeAttachment(files, $event.index)" />
           </div>
 
           <div class="flex items-center justify-end space-x-4">

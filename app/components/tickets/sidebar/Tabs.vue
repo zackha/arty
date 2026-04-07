@@ -11,7 +11,7 @@ const toggle = (value: TicketWorkspaceTab) => {
     <div
       v-for="(item, key) in STATUS_META"
       :key="key"
-      class="status-tab button"
+      class="status-tab button px-2"
       :class="`${item.tab} ${tab === key ? 'is-active' : ''}`"
       @click="toggle(key as TicketWorkspaceTab)">
       <UiSystemIcon :name="item.icon" weight="medium" class="size-4" />

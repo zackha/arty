@@ -23,7 +23,7 @@ const priorityItems = [
   { label: "Düşük", value: "low", icon: "i-akar-icons-circle-fill", ui: { itemLeadingIcon: "text-zinc-400 group-data-highlighted:not-group-data-disabled:text-zinc-600" } },
   { label: "Normal", value: "medium", icon: "i-akar-icons-circle-fill", ui: { itemLeadingIcon: "text-sky-500 group-data-highlighted:not-group-data-disabled:text-sky-600" } },
   { label: "Yüksek", value: "high", icon: "i-akar-icons-circle-fill", ui: { itemLeadingIcon: "text-amber-500 group-data-highlighted:not-group-data-disabled:text-amber-600" } },
-  { label: "Acil", value: "urgent", icon: "i-akar-icons-circle-alert-fill", ui: { itemLeadingIcon: "text-rose-500 group-data-highlighted:not-group-data-disabled:text-rose-600" } },
+  { label: "Acil", value: "urgent", icon: "i-akar-icons-circle-alert-fill", ui: { itemLeadingIcon: "text-red-500 group-data-highlighted:not-group-data-disabled:text-red-600" } },
 ] satisfies SelectMenuItem[];
 
 const assigneeItems = computed(() =>
@@ -132,8 +132,8 @@ const create = async () => {
 
         <div class="flex items-center justify-between p-3">
           <div class="flex items-center gap-3">
-            <label class="ring-accented hover:bg-elevated flex size-8 cursor-pointer items-center justify-center rounded-full text-black/45 shadow-sm ring transition ring-inset">
-              <UIcon name="i-akar-icons-attach" class="inline-flex size-4" />
+            <label class="ring-accented hover:bg-elevated flex size-8 cursor-pointer items-center justify-center rounded-full text-black/60 shadow-sm ring transition ring-inset">
+              <UIcon name="i-solar-paperclip-bold" class="inline-flex size-3.5" />
               <input type="file" multiple class="hidden" @change="onFiles" />
             </label>
 
@@ -172,9 +172,9 @@ const create = async () => {
             </USelectMenu>
           </div>
 
-          <UButton loading-auto :disabled="!canSubmit || isSubmitting" @click="create" class="cursor-pointer font-bold transition">
+          <div loading-auto :disabled="!canSubmit || isSubmitting" @click="create" class="button bg-blue-500 px-3">
             {{ isSubmitting ? "Talep oluşturuluyor" : "Talep oluştur" }}
-          </UButton>
+          </div>
         </div>
       </div>
     </template>

@@ -51,7 +51,7 @@ export default defineAppConfig({
     },
     editor: {
       slots: {
-        base: "*:my-4 [&_p]:leading-5.5 [&_img]:rounded-lg",
+        base: "markdown-body",
       },
     },
   },

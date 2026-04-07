@@ -11,21 +11,17 @@ const {
   ui?: "default" | "compact";
 }>();
 
-const md = new MarkdownIt({ breaks: true, linkify: true });
+const md = new MarkdownIt({
+  breaks: true,
+  linkify: true,
+});
+
+const rendered = computed(() => {
+  const source = value.trim();
+  return source ? md.render(source) : "";
+});
 </script>
 
 <template>
-  <div class="markdown-preview" :class="[ui === 'compact' ? 'text-[10px] *:my-2' : 'p-4 *:my-4 [&_p]:leading-5.5', cls]" v-html="md.render(value)" />
+  <div :class="['markdown-body', ui === 'compact' ? 'markdown-body-compact text-[10px]' : 'p-4', cls]" v-html="rendered" />
 </template>
-
-<style scoped>
-.markdown-preview :deep(*:first-child) {
-  margin-top: 0;
-}
-.markdown-preview :deep(*:last-child) {
-  margin-bottom: 0;
-}
-.markdown-preview :deep(img) {
-  border-radius: 0.5rem;
-}
-</style>

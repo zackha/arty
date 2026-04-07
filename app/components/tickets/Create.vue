@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import type { SelectItem } from "@nuxt/ui";
-const props = defineProps<{ modelValue: boolean }>();
+import type { SelectMenuItem } from "@nuxt/ui";
+
+defineProps<{ modelValue: boolean }>();
 const emit = defineEmits<{
   (e: "update:modelValue", v: boolean): void;
 }>();
@@ -19,13 +20,11 @@ const form = reactive({
 const files = ref<File[]>([]);
 const isSubmitting = ref(false);
 const priorityItems = [
-  { label: "Düşük", value: "low", chip: { color: "neutral" } },
-  { label: "Normal", value: "medium", chip: { color: "info" } },
-  { label: "Yüksek", value: "high", chip: { color: "warning" } },
-  { label: "Acil", value: "urgent", chip: { color: "error" } },
-] satisfies SelectItem[];
-
-const getPriorityChip = (v: string) => priorityItems.find((x) => x.value === v)?.chip;
+  { label: "Düşük", value: "low" },
+  { label: "Normal", value: "medium" },
+  { label: "Yüksek", value: "high" },
+  { label: "Acil", value: "urgent" },
+];
 
 const assigneeItems = computed(() =>
   (users.value ?? []).map(
@@ -36,12 +35,12 @@ const assigneeItems = computed(() =>
         avatar: {
           src: u.avatar_path ? supabase.storage.from("user-avatars").getPublicUrl(u.avatar_path).data.publicUrl : "",
           alt: `${u.first_name} ${u.last_name}`.trim(),
+          loading: "lazy" as const,
         },
-      }) satisfies SelectItem,
+      }) satisfies SelectMenuItem,
   ),
 );
-
-const assigneeAvatar = computed(() => assigneeItems.value.find((x: any) => x.value === form.assignedTo)?.avatar);
+const assigneeAvatar = computed(() => assigneeItems.value.find((item) => item.value === form.assignedTo)?.avatar);
 
 const hasOversizedFiles = computed(() => files.value.some((file) => file.size > ticketAttachmentMaxSize));
 
@@ -139,13 +138,28 @@ const create = async () => {
               <input type="file" multiple class="hidden" @change="onFiles" />
             </label>
 
-            <USelect v-model="form.assignedTo" :items="assigneeItems" value-key="value" size="sm" :avatar="assigneeAvatar" placeholder="Takipçi seç" />
+            <USelectMenu
+              v-model="form.assignedTo"
+              value-key="value"
+              size="sm"
+              :items="assigneeItems"
+              :avatar="assigneeAvatar"
+              :ui="{ base: 'rounded-full shadow-sm', trailing: 'p-0 hidden', content: 'rounded-xl w-44' }"
+              :content="{
+                align: 'start',
+              }"
+              :search-input="{
+                placeholder: 'Kullanıcı ara...',
+              }"
+              icon="i-solar-user-circle-linear"
+              placeholder="Takipçi seç"
+              class="w-32" />
 
-            <USelect v-model="form.priority" :items="priorityItems" value-key="value" size="sm">
-              <template #leading="{ modelValue }">
-                <UChip v-if="modelValue" v-bind="getPriorityChip(modelValue)" class="-" />
-              </template>
-            </USelect>
+            <select v-model="form.priority" class="h-8 rounded border border-black/10 bg-transparent px-2 text-sm text-black transition outline-none focus:border-black/30">
+              <option v-for="item in priorityItems" :key="item.value" :value="item.value">
+                {{ item.label }}
+              </option>
+            </select>
           </div>
 
           <UButton loading-auto :disabled="!canSubmit || isSubmitting" @click="create" class="cursor-pointer font-bold transition">

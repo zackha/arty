@@ -1,66 +1,71 @@
+let channel: any = null;
+let activeTopic = "";
+
 export const useWorkspacePresence = () => {
   const supabase = useSupabaseClient();
-  const apiFetch = useRequestFetch();
   const { me } = useWorkspace();
   const onlineUserIds = useState<string[]>("workspace:online-user-ids", () => []);
-  let channel: any = null;
-  let pingTimer: ReturnType<typeof setInterval> | null = null;
 
-  const ping = async () => {
-    await apiFetch("/api/me/presence", { method: "POST" });
-  };
-
-  const syncPresence = () => {
-    onlineUserIds.value = Object.keys((channel?.presenceState() as Record<string, unknown>) ?? {});
+  const sync = () => {
+    const ids = new Set<string>();
+    for (const presences of Object.values((channel?.presenceState() as Record<string, Array<{ userId?: string }>>) ?? {})) {
+      for (const presence of presences) {
+        if (presence.userId) ids.add(presence.userId);
+      }
+    }
+    onlineUserIds.value = [...ids];
   };
 
   const stop = async () => {
+    activeTopic = "";
     onlineUserIds.value = [];
-    if (pingTimer) {
-      clearInterval(pingTimer);
-      pingTimer = null;
-    }
     if (!channel) return;
-    await supabase.removeChannel(channel);
+    const current = channel;
     channel = null;
+    await current.untrack().catch(() => {});
+    await supabase.removeChannel(current);
   };
 
-  const start = async (orgId: string, userId: string) => {
+  const start = async () => {
+    const orgId = me.value?.org_id;
+    const userId = me.value?.auth_user_id;
+    if (!orgId || !userId) return void (await stop());
+    const topic = `workspace:presence:${orgId}`;
+    if (activeTopic === topic && channel) return;
     await stop();
-    channel = supabase
-      .channel(`workspace:presence:${orgId}`, {
-        config: { presence: { key: userId } },
-      })
-      .on("presence", { event: "sync" }, syncPresence)
-      .on("presence", { event: "join" }, syncPresence)
-      .on("presence", { event: "leave" }, syncPresence)
+    activeTopic = topic;
+    const current = (channel = supabase.channel(topic) as any);
+    current
+      .on("presence", { event: "sync" }, sync)
       .subscribe(async (status: string) => {
-        if (status !== "SUBSCRIBED" || !channel) return;
-        await ping();
-        pingTimer = setInterval(() => void ping(), 60_000);
-        await channel.track({});
-        syncPresence();
+        if (status !== "SUBSCRIBED" || channel !== current) return;
+        await current.track({ userId });
       });
   };
 
-  watch(
-    [() => me.value?.org_id, () => me.value?.auth_user_id],
-    async ([orgId, userId]) => {
-      if (import.meta.server) return;
-      if (!orgId || !userId) {
-        await stop();
-        return;
-      }
+  const hide = () => {
+    onlineUserIds.value = [];
+    activeTopic = "";
+    if (!channel) return;
+    const current = channel;
+    channel = null;
+    void current.untrack().catch(() => {});
+    void supabase.removeChannel(current);
+  };
 
-      await start(orgId, userId);
-    },
-    { immediate: true },
-  );
+  watch([() => me.value?.org_id, () => me.value?.auth_user_id], () => void start(), { immediate: true });
 
   onScopeDispose(() => {
     if (import.meta.server) return;
+    window.removeEventListener("pageshow", start);
+    window.removeEventListener("pagehide", hide);
     void stop();
   });
+
+  if (import.meta.client) {
+    window.addEventListener("pageshow", start);
+    window.addEventListener("pagehide", hide);
+  }
 
   return { onlineUserIds };
 };

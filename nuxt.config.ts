@@ -68,6 +68,9 @@ export default defineNuxtConfig({
   },
 
   vite: {
+    optimizeDeps: {
+      include: ["vue-sonner", "markdown-it"],
+    },
     build: {
       rollupOptions: {
         output: {

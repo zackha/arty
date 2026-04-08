@@ -149,9 +149,9 @@ const open = async (id: string, focus = false) => {
   await sync();
 };
 
-const load = async () => {
+const load = async (force = false) => {
   if (!meId.value) return;
-  await loadThreads();
+  await loadThreads(force);
   if (activeId.value && !isPending() && !threads.value.some((thread) => thread.id === activeId.value))
     activeId.value = pending.value ? pendingId : sortedThreads.value[0]?.id || "";
   const id = activeId.value;
@@ -297,12 +297,12 @@ watch(
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_participants" }, ({ new: part }) => {
         const threadId = String(part.thread_id || "");
         if (!threadId) return;
-        if (String(part.user_id || "") === uid || hasThread(threadId)) void load();
+        if (String(part.user_id || "") === uid || hasThread(threadId)) void load(true);
       })
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_participants" }, ({ old }) => {
         const threadId = String(old.thread_id || "");
         if (!threadId) return;
-        if (String(old.user_id || "") === uid || hasThread(threadId)) void load();
+        if (String(old.user_id || "") === uid || hasThread(threadId)) void load(true);
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: `org_id=eq.${value}` }, async ({ new: message }) => {
         const next = message as (ChatMessage & { thread_id?: string }) | null;
@@ -324,7 +324,7 @@ watch(
           return;
         }
 
-        await load();
+        await load(true);
       })
       .on(
         "postgres_changes",

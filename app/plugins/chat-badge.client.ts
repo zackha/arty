@@ -12,11 +12,11 @@ export default defineNuxtPlugin(() => {
     async ([orgId, uid], _prev, onCleanup) => {
       if (!orgId || !uid) return;
       await loadThreads();
-      const refresh = () => rightPane.value !== "messages" && void loadThreads();
+      const refresh = () => rightPane.value !== "messages" && void loadThreads(true);
       const notify = async (message: ChatMessage & { thread_id?: string }) => {
         if (!message.thread_id || message.author_id === uid) return;
         if (rightPane.value === "messages" && activeId.value === message.thread_id) return;
-        const thread = threads.value.find((item) => item.id === message.thread_id) || (await loadThreads()).find((item) => item.id === message.thread_id);
+        const thread = threads.value.find((item) => item.id === message.thread_id) || (await loadThreads(true)).find((item) => item.id === message.thread_id);
         const sender = name(author(message.author_id));
         electron?.notifyMessage?.({
           threadId: message.thread_id,

@@ -2,7 +2,7 @@ export default defineNuxtPlugin(() => {
   const supabase = useSupabaseClient();
   const rightPane = useState("right-pane", () => "tickets");
   const { me } = useWorkspace();
-  const { activeId, meId, threads, loadThreads, author, name, isGroupThread } = useMessages();
+  const { activeId, meId, threads, loadThreads, refreshThreads, author, name, isGroupThread } = useMessages();
   const electron = window.electron;
 
   electron?.onOpenThread?.(({ threadId }) => threadId && ((rightPane.value = "messages"), (activeId.value = threadId)));
@@ -12,7 +12,7 @@ export default defineNuxtPlugin(() => {
     async ([orgId, uid], _prev, onCleanup) => {
       if (!orgId || !uid) return;
       await loadThreads();
-      const refresh = () => rightPane.value !== "messages" && void loadThreads(true);
+      const refresh = () => rightPane.value !== "messages" && refreshThreads();
       const notify = async (message: ChatMessage & { thread_id?: string }) => {
         if (!message.thread_id || message.author_id === uid) return;
         if (rightPane.value === "messages" && activeId.value === message.thread_id) return;

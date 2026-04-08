@@ -14,6 +14,7 @@ const {
   messages,
   sortedThreads,
   loadThreads,
+  refreshThreads,
   name,
   title,
   author,
@@ -22,12 +23,14 @@ const {
   groupIconSrc,
   avatarPath,
   avatarBucket,
+  findThreadIdByMessage,
+  dropMessageState,
+  pushMessage,
+  syncThreadPreview,
   setMessages,
   itemsOf,
-  setItems,
   patchThread,
   removeThreadState,
-  mergeMessage,
   clearPending,
 } = useMessages();
 const { uploadChatThreadIcon } = useFileStorage();
@@ -48,6 +51,7 @@ let channel: ReturnType<typeof supabase.channel> | null = null;
 let typingTimer: ReturnType<typeof setTimeout> | null = null;
 let readTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingThreadPromise: Promise<{ id: string; iconPath: string | null }> | null = null;
+const messageLoads = new Map<string, Promise<ChatMessage[]>>();
 const typingSeenTimers = new Map<string, ReturnType<typeof setTimeout>>();
 let lastReadKey = "";
 let typingSent = false;
@@ -84,15 +88,6 @@ const stopTyping = (threadId = activeId.value) => {
 const scroll = async () => await detailEl.value?.scrollToBottom();
 const focusInput = async () => await detailEl.value?.focus();
 
-const refreshThreadLast = (threadId: string) => {
-  const last = (threadMessages.value[threadId] ?? []).at(-1);
-  patchThread(threadId, { last_message_body: last?.body || "", last_message_at: last?.created_at || null });
-};
-
-const syncPreview = (threadId: string, message: Pick<ChatMessage, "body" | "created_at">, unread = 0) => {
-  patchThread(threadId, { unread_count: unread, last_message_body: message.body, last_message_at: message.created_at });
-};
-
 const ensurePendingThread = async (draft: PendingMessageThread) => {
   pendingThreadPromise ??= (async () => {
     const iconPath = isGroupThread(activeThread.value) && draft.iconFile && orgId.value ? await uploadChatThreadIcon(orgId.value, draft.iconFile) : null;
@@ -110,6 +105,24 @@ const ensurePendingThread = async (draft: PendingMessageThread) => {
 const dropThread = async (id: string) => {
   const nextId = removeThreadState(id);
   if (nextId) await open(nextId);
+};
+
+const loadMessages = async (threadId: string, force = false) => {
+  if (!threadId || isPending(threadId)) return itemsOf(threadId);
+  if (!force && threadMessages.value[threadId]) return threadMessages.value[threadId];
+  const current = messageLoads.get(threadId);
+  if (current) return await current;
+
+  const request = $fetch<ChatMessage[]>(`/api/chat/threads/${threadId}/messages`).catch(() => itemsOf(threadId));
+  messageLoads.set(threadId, request);
+
+  try {
+    const items = await request;
+    setMessages(threadId, items);
+    return items;
+  } finally {
+    messageLoads.delete(threadId);
+  }
 };
 
 const remove = async () => {
@@ -130,23 +143,19 @@ const open = async (id: string, focus = false) => {
   stopTyping();
   activeId.value = id;
   if (isPending(id)) return void (focus && (await focusInput()));
-  patchThread(id, { unread_count: 0 });
-  const sync = async () => {
-    const items = await $fetch<ChatMessage[]>(`/api/chat/threads/${id}/messages`).catch(() => []);
-    if (activeId.value !== id) return;
-    setMessages(id, items);
-    await scroll();
-    read(id);
-    if (focus) await focusInput();
-  };
   if (threadMessages.value[id]) {
+    syncThreadPreview(id, { unread_count: 0 });
     await scroll();
     read(id);
     if (focus) await focusInput();
-    void sync();
     return;
   }
-  await sync();
+  await loadMessages(id, true);
+  if (activeId.value !== id) return;
+  syncThreadPreview(id, { unread_count: 0 });
+  await scroll();
+  read(id);
+  if (focus) await focusInput();
 };
 
 const load = async (force = false) => {
@@ -157,7 +166,7 @@ const load = async (force = false) => {
   const id = activeId.value;
   if (!id || isPending(id)) return;
   if (!threadMessages.value[id]) return void (await open(id));
-  patchThread(id, { unread_count: 0 });
+  syncThreadPreview(id, { unread_count: 0 });
   read(id);
 };
 
@@ -168,69 +177,48 @@ const send = async () => {
   const optimistic = { id: optimisticId(), author_id: meId.value, body, created_at: new Date().toISOString() };
   input.value = "";
   stopTyping();
-  setItems(id, [...itemsOf(id), optimistic]);
-  if (!isPending(id)) patchThread(id, { unread_count: 0, last_message_body: body, last_message_at: optimistic.created_at });
+  setMessages(id, [...itemsOf(id), optimistic]);
+  if (!isPending(id)) syncThreadPreview(id, { unread_count: 0 });
   await scroll();
   try {
     if (isPending(id) && pending.value) {
       const draft = pending.value;
       const thread = await ensurePendingThread(draft);
       const message = await $fetch<ChatMessage>(`/api/chat/threads/${thread.id}/messages`, { method: "POST", body: { body } });
-      const cached = threadMessages.value[thread.id] ?? [];
-      setMessages(thread.id, [...cached, ...draft.messages.filter((item) => !cached.some((cachedItem) => cachedItem.id === item.id))]);
       if (!hasThread(thread.id)) {
-        threads.value = [{ ...draft, id: thread.id, icon_path: thread.iconPath, last_message_at: message.created_at, last_message_body: message.body }, ...threads.value];
-      } else
-        patchThread(thread.id, {
-          unread_count: 0,
-          last_message_body: message.body,
-          last_message_at: message.created_at,
-          ...(thread.iconPath ? { icon_path: thread.iconPath } : {}),
-        });
+        threads.value = [{ ...draft, id: thread.id, icon_path: thread.iconPath, last_message_at: message.created_at, last_message_body: message.body, unread_count: 0 }, ...threads.value];
+      }
+      setMessages(thread.id, [...(threadMessages.value[thread.id] ?? []), ...draft.messages]);
+      pushMessage(thread.id, message);
+      syncThreadPreview(thread.id, { unread_count: 0 });
       if (pending.value === draft) {
         clearPending();
         activeId.value = thread.id;
       }
-      mergeMessage(thread.id, message);
+      refreshThreads();
       await scroll();
-      void open(thread.id);
       return;
     }
 
     const message = await $fetch<ChatMessage>(`/api/chat/threads/${id}/messages`, { method: "POST", body: { body } });
-    mergeMessage(id, message);
-    patchThread(id, { unread_count: 0, last_message_body: message.body, last_message_at: message.created_at });
+    pushMessage(id, message);
+    syncThreadPreview(id, { unread_count: 0 });
   } catch {
     input.value = body;
-    await dropMessage(optimistic.id, id);
-    if (!isPending(id)) refreshThreadLast(id);
+    dropMessageState(id, optimistic.id);
+    if (!isPending(id)) syncThreadPreview(id, { unread_count: 0 });
   }
 };
 
 const removeMessage = async (messageId: string) => {
   const threadId = activeId.value;
   if (!threadId || !confirm("Bu mesaj silinsin mi?")) return;
-  if (isPending(threadId)) return void (messages.value = messages.value.filter((message) => message.id !== messageId));
+  if (isPending(threadId)) return void dropMessageState(threadId, messageId);
+  dropMessageState(threadId, messageId);
+  syncThreadPreview(threadId, { unread_count: 0 });
+  await scroll();
   await $fetch(`/api/chat/threads/${threadId}/messages/${messageId}`, { method: "DELETE" });
-  messages.value = messages.value.filter((message) => message.id !== messageId);
-  const last = messages.value.at(-1);
-  patchThread(threadId, { last_message_body: last?.body || "", last_message_at: last?.created_at || null });
 };
-
-const dropMessage = async (messageId: string, threadId = activeId.value) => {
-  const items = itemsOf(threadId);
-  if (!items?.some((message) => message.id === messageId)) return;
-  setItems(
-    threadId,
-    items.filter((message) => message.id !== messageId),
-  );
-  if (isPending(threadId)) return;
-  const last = (threadMessages.value[threadId] ?? []).at(-1);
-  patchThread(threadId, { last_message_body: last?.body || "", last_message_at: last?.created_at || null });
-};
-
-const findMessageThreadId = (messageId: string, fallback = "") =>
-  fallback || Object.entries(threadMessages.value).find(([, items]) => items.some((item) => item.id === messageId))?.[0] || "";
 
 const read = (threadId = activeId.value) => {
   if (isPending(threadId)) return;
@@ -287,39 +275,43 @@ watch(
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chat_threads" }, ({ new: thread }) => {
         const id = String(thread.id || "");
         if (!id || !hasThread(id)) return;
-        void load(true);
+        const title = `${thread.title ?? ""}`.trim();
+        patchThread(id, {
+          title: title || null,
+          icon_path: typeof thread.icon_path === "string" ? thread.icon_path || null : null,
+          last_message_at: typeof thread.last_message_at === "string" ? thread.last_message_at : null,
+          ...(title ? { display_title: title } : {}),
+        });
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_participants" }, ({ new: part }) => {
         const threadId = String(part.thread_id || "");
         if (!threadId) return;
-        if (String(part.user_id || "") === uid || hasThread(threadId)) void load(true);
+        if (String(part.user_id || "") === uid || hasThread(threadId)) refreshThreads();
       })
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_participants" }, ({ old }) => {
         const threadId = String(old.thread_id || "");
         if (!threadId) return;
-        if (String(old.user_id || "") === uid || hasThread(threadId)) void load(true);
+        if (String(old.user_id || "") === uid || hasThread(threadId)) refreshThreads();
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: `org_id=eq.${value}` }, async ({ new: message }) => {
         const next = message as (ChatMessage & { thread_id?: string }) | null;
         if (!next?.id || !next.thread_id) return;
         if (next.author_id !== uid) clearTyping(next.thread_id);
-
-        if (activeId.value === next.thread_id && !messages.value.some((item) => item.id === next.id)) {
-          mergeMessage(next.thread_id, next);
+        const isActiveInsert = activeId.value === next.thread_id && !messages.value.some((item) => item.id === next.id);
+        const known = hasThread(next.thread_id);
+        if (threadMessages.value[next.thread_id]) pushMessage(next.thread_id, next);
+        if (isActiveInsert) {
           if (next.author_id !== uid) read(next.thread_id);
-          syncPreview(next.thread_id, next);
+          syncThreadPreview(next.thread_id, { unread_count: 0 });
           await scroll();
+        }
+        if (known) {
+          const unread = next.author_id === uid ? 0 : (threads.value.find((thread) => thread.id === next.thread_id)?.unread_count ?? 0) + 1;
+          if (threadMessages.value[next.thread_id]) syncThreadPreview(next.thread_id, { unread_count: activeId.value === next.thread_id ? 0 : unread });
+          else patchThread(next.thread_id, { last_message_body: next.body, last_message_at: next.created_at, unread_count: activeId.value === next.thread_id ? 0 : unread });
           return;
         }
-
-        if (hasThread(next.thread_id)) {
-          const unread = next.author_id === uid ? 0 : (threads.value.find((item) => item.id === next.thread_id)?.unread_count ?? 0) + 1;
-          if (threadMessages.value[next.thread_id]) mergeMessage(next.thread_id, next);
-          syncPreview(next.thread_id, next, unread);
-          return;
-        }
-
-        await load(true);
+        refreshThreads();
       })
       .on(
         "postgres_changes",
@@ -327,8 +319,10 @@ watch(
         ({ old }) => {
           const id = String(old.id || "");
           const threadId = String(old.thread_id || "");
-          if (id) void dropMessage(id, findMessageThreadId(id, threadId));
-          if (threadId) void load(true);
+          const resolved = id ? findThreadIdByMessage(id, threadId) : threadId;
+          if (id && resolved) dropMessageState(resolved, id);
+          if (resolved) syncThreadPreview(resolved, resolved === activeId.value ? { unread_count: 0 } : {});
+          refreshThreads();
         },
       )
       .subscribe();

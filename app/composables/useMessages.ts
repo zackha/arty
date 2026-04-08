@@ -12,7 +12,8 @@ export const useMessages = () => {
   const pending = useState<PendingMessageThread | null>("chat:pending", () => null);
   const loaded = useState("chat:threads:loaded", () => false);
   let inflight: Promise<ChatThread[]> | null = null;
-  let queued = false;
+  let refreshQueued = false;
+  let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 
   const name = (user?: { first_name?: string | null; last_name?: string | null } | null) => `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim() || "İsimsiz";
   const meId = computed(() => me.value?.auth_user_id ?? "");
@@ -59,14 +60,48 @@ export const useMessages = () => {
   );
   const unreadCount = computed(() => threads.value.reduce((total, thread) => total + (thread.unread_count ?? 0), 0));
 
-  const setMessages = (id: string, value: ChatMessage[]) => (threadMessages.value[id] = value);
+  const itemsOf = (id: string) => (isPending(id) ? (pending.value?.messages ?? []) : (threadMessages.value[id] ?? []));
+  const setMessages = (id: string, value: ChatMessage[]) => {
+    if (isPending(id)) {
+      if (pending.value) pending.value.messages = value;
+      return;
+    }
+    threadMessages.value[id] = value;
+  };
+  const pushMessage = (id: string, message: ChatMessage) =>
+    setMessages(
+      id,
+      [
+        ...itemsOf(id).filter((item) => item.id !== message.id && !(item.id.startsWith("optimistic:") && item.author_id === message.author_id && item.body === message.body)),
+        message,
+      ],
+    );
+  const dropMessageState = (threadId: string, messageId: string) => setMessages(threadId, itemsOf(threadId).filter((message) => message.id !== messageId));
+  const findThreadIdByMessage = (messageId: string, fallback = "") =>
+    fallback || Object.entries(threadMessages.value).find(([, items]) => items.some((item) => item.id === messageId))?.[0] || "";
+  const patchThread = (id: string, next: Partial<ChatThread>) => {
+    const index = threads.value.findIndex((thread) => thread.id === id);
+    if (index > -1) threads.value[index] = { ...threads.value[index]!, ...next };
+  };
+  const syncThreadPreview = (threadId: string, next: Partial<ChatThread> = {}) => {
+    const last = itemsOf(threadId).at(-1);
+    patchThread(threadId, { last_message_body: last?.body || "", last_message_at: last?.created_at || null, ...next });
+  };
+  const removeThreadState = (id: string) => {
+    threads.value = threads.value.filter((thread) => thread.id !== id);
+    delete threadMessages.value[id];
+    if (activeId.value !== id) return "";
+    activeId.value = sortedThreads.value[0]?.id || "";
+    return activeId.value;
+  };
+
   const loadThreads = async (force = false) => {
     if (!meId.value) return threads.value;
     if (inflight) {
-      queued ||= force;
+      refreshQueued ||= force;
       await inflight;
-      if (!queued || !force) return threads.value;
-      queued = false;
+      if (!refreshQueued || !force) return threads.value;
+      refreshQueued = false;
     }
     if (loaded.value && !force) return threads.value;
     inflight = $fetch<ChatThread[]>("/api/chat/threads").then((data) => ((threads.value = data), (loaded.value = true), threads.value));
@@ -76,24 +111,12 @@ export const useMessages = () => {
       inflight = null;
     }
   };
-  const itemsOf = (id: string) => (isPending(id) ? (pending.value?.messages ?? []) : (threadMessages.value[id] ?? []));
-  const setItems = (id: string, value: ChatMessage[]) => (isPending(id) ? pending.value && (pending.value.messages = value) : setMessages(id, value));
-  const patchThread = (id: string, next: Partial<ChatThread>) => {
-    const index = threads.value.findIndex((thread) => thread.id === id);
-    if (index > -1) threads.value[index] = { ...threads.value[index]!, ...next };
-  };
-  const removeThreadState = (id: string) => {
-    threads.value = threads.value.filter((thread) => thread.id !== id);
-    delete threadMessages.value[id];
-    if (activeId.value !== id) return "";
-    activeId.value = sortedThreads.value[0]?.id || "";
-    return activeId.value;
-  };
-  const mergeMessage = (threadId: string, message: ChatMessage) => {
-    setItems(threadId, [
-      ...itemsOf(threadId).filter((item) => item.id !== message.id && !(item.id.startsWith("optimistic:") && item.author_id === message.author_id && item.body === message.body)),
-      message,
-    ]);
+  const refreshThreads = () => {
+    if (refreshTimer) return;
+    refreshTimer = setTimeout(() => {
+      refreshTimer = null;
+      void loadThreads(true);
+    }, 16);
   };
   const clearPending = () => {
     if (pending.value?.icon_src) URL.revokeObjectURL(pending.value.icon_src);
@@ -124,12 +147,15 @@ export const useMessages = () => {
     avatarPath,
     avatarBucket,
     loadThreads,
+    refreshThreads,
+    findThreadIdByMessage,
+    dropMessageState,
+    pushMessage,
+    syncThreadPreview,
     setMessages,
     itemsOf,
-    setItems,
     patchThread,
     removeThreadState,
-    mergeMessage,
     clearPending,
   };
 };

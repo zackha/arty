@@ -247,7 +247,7 @@ const read = (threadId = activeId.value) => {
   }, 400);
 };
 
-watch(meId, load, { immediate: true });
+watch(meId, () => void load(), { immediate: true });
 
 watch(input, (value) => {
   if (!activeId.value) return;

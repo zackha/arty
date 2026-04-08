@@ -2,32 +2,28 @@ export const PRIORITY_META = {
   low: {
     label: "Düşük",
     icon: "i-akar-icons-circle-fill",
-    tone: "text-white bg-slate-600",
-    tab: "text-slate-700 bg-slate-700",
+    tone: "text-zinc-700 ring ring-inset ring-zinc-600 bg-zinc-200",
     menuIconClass: "text-zinc-400 group-data-highlighted:not-group-data-disabled:text-zinc-600",
   },
   medium: {
     label: "Normal",
     icon: "i-akar-icons-circle-fill",
-    tone: "text-white bg-blue-600",
-    tab: "text-blue-700 bg-blue-700",
+    tone: "text-sky-700 ring ring-inset ring-sky-600 bg-sky-200",
     menuIconClass: "text-sky-500 group-data-highlighted:not-group-data-disabled:text-sky-600",
   },
   high: {
     label: "Yüksek",
     icon: "i-akar-icons-circle-fill",
-    tone: "text-white bg-orange-600",
-    tab: "text-orange-700 bg-orange-700",
-    menuIconClass: "text-amber-500 group-data-highlighted:not-group-data-disabled:text-amber-600",
+    tone: "text-orange-700 ring ring-inset ring-orange-600 bg-orange-200",
+    menuIconClass: "text-orange-500 group-data-highlighted:not-group-data-disabled:text-orange-600",
   },
   urgent: {
     label: "Acil",
     icon: "i-akar-icons-circle-alert-fill",
-    tone: "text-white bg-red-600",
-    tab: "text-red-700 bg-red-700",
-    menuIconClass: "text-red-500 group-data-highlighted:not-group-data-disabled:text-red-600",
+    tone: "text-red-700 ring ring-inset ring-red-600 bg-red-200",
+    menuIconClass: "text-red-600 group-data-highlighted:not-group-data-disabled:text-red-700",
   },
-} as const satisfies Record<TicketPriority, { label: string; icon: string; tone: string; tab: string; menuIconClass: string }>;
+} as const satisfies Record<TicketPriority, { label: string; icon: string; tone: string; menuIconClass: string }>;
 
 export const STATUS_META = {
   all: {

@@ -41,7 +41,7 @@ const select = () => {
             <span class="text-black/40">{{ ticket.comment_count }}</span>
           </div>
 
-          <UIcon v-if="ticket.priority === 'urgent'" :name="PRIORITY_META.urgent.icon" :class="PRIORITY_META.urgent.tab" class="size-4" />
+          <UIcon v-if="ticket.priority === 'urgent'" :name="PRIORITY_META.urgent.icon" class="size-4 text-red-700" />
         </div>
       </div>
 

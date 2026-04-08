@@ -5,27 +5,33 @@ export const useWorkspacePresence = () => {
   const supabase = useSupabaseClient();
   const { me, users } = useWorkspace();
   const onlineUserIds = useState<string[]>("workspace:online-user-ids", () => []);
-  const hide = () => {
-    navigator.sendBeacon?.("/api/me/last-seen");
-    void close();
-  };
 
   const sync = () => {
     const ids = new Set<string>();
-    for (const presences of Object.values((channel?.presenceState() as Record<string, Array<{ userId?: string }>>) ?? {})) {
-      for (const presence of presences) if (presence.userId) ids.add(presence.userId);
+
+    for (const list of Object.values(channel?.presenceState?.() ?? {})) {
+      for (const item of list as Array<{ userId?: string }>) {
+        if (item.userId) ids.add(item.userId);
+      }
     }
+
+    const next = [...ids];
     const now = new Date().toISOString();
+
     users.value = users.value.map((user) => (onlineUserIds.value.includes(user.auth_user_id) && !ids.has(user.auth_user_id) ? { ...user, last_seen_at: now } : user));
-    onlineUserIds.value = [...ids];
+
+    onlineUserIds.value = next;
   };
 
-  const close = async () => {
+  const stop = async () => {
     topic = "";
     onlineUserIds.value = [];
+
     if (!channel) return;
+
     const current = channel;
     channel = null;
+
     await current.untrack().catch(() => {});
     await supabase.removeChannel(current);
   };
@@ -34,29 +40,45 @@ export const useWorkspacePresence = () => {
     const orgId = me.value?.org_id;
     const userId = me.value?.auth_user_id;
     const nextTopic = orgId ? `workspace:presence:${orgId}` : "";
-    if (!nextTopic || !userId) return void (await close());
-    if (topic === nextTopic && channel) return;
-    await close();
+
+    if (!nextTopic || !userId) return await stop();
+    if (channel && topic === nextTopic) return;
+
+    await stop();
+
     topic = nextTopic;
-    const current = (channel = supabase.channel(nextTopic) as any);
-    current.on("presence", { event: "sync" }, sync).subscribe(async (status: string) => {
-      if (status === "SUBSCRIBED" && channel === current) await current.track({ userId });
+    channel = supabase.channel(nextTopic);
+
+    channel.on("presence", { event: "sync" }, sync).subscribe(async (status: string) => {
+      if (status === "SUBSCRIBED" && channel) {
+        await channel.track({ userId });
+      }
     });
   };
 
-  watch([() => me.value?.org_id, () => me.value?.auth_user_id], () => void start(), { immediate: true });
+  const hide = () => {
+    navigator.sendBeacon?.("/api/me/last-seen");
+    void stop();
+  };
 
-  onScopeDispose(() => {
-    if (import.meta.server) return;
-    window.removeEventListener("pageshow", start);
-    window.removeEventListener("pagehide", hide);
-    void close();
-  });
+  watch(
+    () => [me.value?.org_id, me.value?.auth_user_id],
+    () => void start(),
+    { immediate: true },
+  );
 
   if (import.meta.client) {
     window.addEventListener("pageshow", start);
     window.addEventListener("pagehide", hide);
   }
+
+  onScopeDispose(() => {
+    if (import.meta.server) return;
+
+    window.removeEventListener("pageshow", start);
+    window.removeEventListener("pagehide", hide);
+    void stop();
+  });
 
   return { onlineUserIds };
 };

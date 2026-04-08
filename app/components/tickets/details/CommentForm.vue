@@ -54,7 +54,7 @@ const submit = async () => {
 
           <div class="flex items-center justify-end space-x-4">
             <label class="inline-flex cursor-pointer">
-              <UIcon name="i-solar-paperclip-bold" class="size-4.5 text-black/50 transition hover:text-black" />
+              <UiSystemIcon name="paperclip" weight="medium" class="size-5 text-black/50 transition hover:text-black" />
               <input type="file" multiple class="hidden" @change="onFiles" />
             </label>
             <button

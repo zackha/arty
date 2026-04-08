@@ -19,12 +19,12 @@ const form = reactive({
 
 const files = ref<File[]>([]);
 const isSubmitting = ref(false);
-const priorityItems = [
-  { label: "Düşük", value: "low", icon: "i-akar-icons-circle-fill", ui: { itemLeadingIcon: "text-zinc-400 group-data-highlighted:not-group-data-disabled:text-zinc-600" } },
-  { label: "Normal", value: "medium", icon: "i-akar-icons-circle-fill", ui: { itemLeadingIcon: "text-sky-500 group-data-highlighted:not-group-data-disabled:text-sky-600" } },
-  { label: "Yüksek", value: "high", icon: "i-akar-icons-circle-fill", ui: { itemLeadingIcon: "text-amber-500 group-data-highlighted:not-group-data-disabled:text-amber-600" } },
-  { label: "Acil", value: "urgent", icon: "i-akar-icons-circle-alert-fill", ui: { itemLeadingIcon: "text-red-500 group-data-highlighted:not-group-data-disabled:text-red-600" } },
-] satisfies SelectMenuItem[];
+const priorityItems = Object.entries(PRIORITY_META).map(([value, meta]) => ({
+  label: meta.label,
+  value,
+  icon: meta.icon,
+  ui: { itemLeadingIcon: meta.menuIconClass },
+})) satisfies SelectMenuItem[];
 
 const assigneeItems = computed(() =>
   (users.value ?? []).map(
@@ -135,7 +135,7 @@ const create = async () => {
         <div class="flex shrink-0 items-center justify-between border-t border-black/5 bg-black/1 p-3">
           <div class="flex items-center gap-3">
             <label class="ring-accented hover:bg-elevated flex size-8 cursor-pointer items-center justify-center rounded-full text-black/60 shadow-sm ring transition ring-inset">
-              <UIcon name="i-solar-paperclip-bold" class="size-3.5" />
+              <UiSystemIcon name="paperclip" weight="medium" class="size-4" />
               <input type="file" multiple class="hidden" @change="onFiles" />
             </label>
 
@@ -158,7 +158,7 @@ const create = async () => {
 
             <USelectMenu
               v-model="form.priority"
-              icon="i-solar-danger-circle-bold"
+              icon="i-akar-icons-circle-alert-fill"
               value-key="value"
               :items="priorityItems"
               :search-input="false"

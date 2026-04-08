@@ -26,6 +26,7 @@ export default defineAppConfig({
         itemTrailing: "ms-1.5",
         placeholder: "text-black/45",
         leadingIcon: "text-black/45",
+        value: "font-medium",
       },
       variants: {
         size: {

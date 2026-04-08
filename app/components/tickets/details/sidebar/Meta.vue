@@ -1,12 +1,39 @@
 <script setup lang="ts">
+import type { AvatarProps, SelectMenuItem } from "@nuxt/ui";
+
 const props = defineProps<{
   ticket?: any;
 }>();
 
+const supabase = useSupabaseClient();
 const { me, users: workspaceUsers } = useWorkspace();
 const { updateDetail, patchTicket } = useTickets();
 
+const priorityItems = Object.entries(PRIORITY_META).map(([value, meta]) => ({
+  label: meta.label,
+  value,
+  icon: meta.icon,
+  ui: { itemLeadingIcon: meta.menuIconClass },
+})) satisfies SelectMenuItem[];
+const statusItems = Object.entries(STATUS_META)
+  .filter(([key]) => key !== "all")
+  .map(([value, meta]) => ({ label: meta.label, value, icon: meta.icon, iconClass: meta.menuIconClass })) satisfies SelectMenuItem[];
+
 const users = computed(() => (workspaceUsers.value || []).filter((user: any) => user.auth_user_id !== props.ticket?.created_by));
+const assigneeItems = computed(() =>
+  users.value.map(
+    (u: any) =>
+      ({
+        label: `${u.first_name} ${u.last_name}`.trim(),
+        value: u.auth_user_id,
+        avatar: {
+          src: u.avatar_path ? supabase.storage.from("user-avatars").getPublicUrl(u.avatar_path).data.publicUrl : "",
+          alt: `${u.first_name} ${u.last_name}`.trim(),
+          loading: "lazy" as const,
+        },
+      }) satisfies SelectMenuItem,
+  ),
+);
 
 const assignee = computed({
   get: () => (props.ticket?.assigned_to ? String(props.ticket.assigned_to) : ""),
@@ -100,26 +127,42 @@ const priority = computed({
 </script>
 
 <template>
-  <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 pb-3">
-    <h2 class="font-semibold">Sorumlu</h2>
-    <dd>
-      <select v-model="assignee" class="bg-black/10 outline-none">
-        <option v-for="user in users" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
-      </select>
-    </dd>
+  <h2 class="font-semibold">Talep Ayarları</h2>
 
-    <h2 class="font-semibold">Durum</h2>
-    <dd>
-      <select v-model="status" class="bg-black/10 outline-none">
-        <option v-for="(meta, key) in STATUS_META" v-show="key !== 'all'" :key="key" :value="key">{{ meta.label }}</option>
-      </select>
-    </dd>
-
-    <h2 class="font-semibold">Öncelik</h2>
-    <dd>
-      <select v-model="priority" class="bg-black/10 outline-none">
-        <option v-for="(meta, key) in PRIORITY_META" :key="key" :value="key">{{ meta.label }}</option>
-      </select>
-    </dd>
-  </dl>
+  <div class="flex">
+    <USelectMenu v-model="status" value-key="value" :content="{ align: 'start' }" :items="statusItems" :search-input="false">
+      <template #leading>
+        <UiSystemIcon
+          v-if="status"
+          :name="statusItems.find((item) => item.value === status)?.icon || STATUS_META.open.icon"
+          weight="medium"
+          :class="['size-4 shrink-0', statusItems.find((item) => item.value === status)?.iconClass]" />
+      </template>
+      <template #item-leading="{ item }">
+        <UiSystemIcon :name="String(item.icon || STATUS_META.open.icon)" weight="medium" :class="['size-4 shrink-0', item.iconClass]" />
+      </template>
+    </USelectMenu>
+  </div>
+  <div class="flex">
+    <USelectMenu v-model="assignee" value-key="value" :content="{ align: 'start' }" :items="assigneeItems" :search-input="{ placeholder: 'Kullanıcı ara...' }">
+      <template #leading="{ ui }">
+        <UAvatar
+          v-if="assignee"
+          v-bind="assigneeItems.find((item) => item.value === assignee)?.avatar"
+          :class="ui.leadingAvatar()"
+          :size="ui.leadingAvatarSize() as AvatarProps['size']" />
+      </template>
+    </USelectMenu>
+  </div>
+  <div class="flex">
+    <USelectMenu v-model="priority" value-key="value" :content="{ align: 'start' }" :items="priorityItems" :search-input="false">
+      <template #leading>
+        <UIcon
+          v-if="priority"
+          data-slot="leadingIcon"
+          :name="priorityItems.find((item) => item.value === priority)?.icon"
+          :class="['size-4 shrink-0', priorityItems.find((item) => item.value === priority)?.ui?.itemLeadingIcon]" />
+      </template>
+    </USelectMenu>
+  </div>
 </template>

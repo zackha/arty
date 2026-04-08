@@ -12,7 +12,7 @@ defineProps<{
     </p>
 
     <p v-if="ticket?.priority === 'urgent'" class="button gap-1.5 px-2" :class="PRIORITY_META[ticket.priority as TicketPriority]?.tab">
-      <UiSystemIcon :name="PRIORITY_META[ticket.priority as TicketPriority]?.icon" weight="medium" class="size-4" />
+      <UIcon :name="PRIORITY_META[ticket.priority as TicketPriority]?.icon" class="size-4" />
       <span class="pr-1">{{ PRIORITY_META[ticket.priority as TicketPriority]?.label }}</span>
     </p>
   </div>

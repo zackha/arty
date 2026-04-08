@@ -37,20 +37,28 @@ const deleteTicket = () => confirm("Talebi silmek istiyor musun?");
 </script>
 
 <template>
-  <aside class="sticky top-6 flex w-2/7 flex-col self-start">
-    <TicketsDetailsSidebarMeta :ticket="ticket" />
+  <aside class="sticky top-6 flex w-2/7 flex-col space-y-5 self-start">
+    <section class="flex flex-col space-y-2.5">
+      <TicketsDetailsSidebarMeta :ticket="ticket" />
+    </section>
 
-    <TicketsDetailsSidebarAttachments
-      :ticket="ticket"
-      :files="attachmentFiles"
-      :oversized="hasOversizedAttachmentFiles"
-      @remove:pending="attachmentFiles = removeAttachment(attachmentFiles, $event)"
-      @clear="attachmentFiles = []"
-      @upload="uploadAttachments"
-      @remove:uploaded="deleteAttachment(String($event))" />
+    <section v-if="ticket?.attachments?.length || attachmentFiles.length" class="flex flex-col space-y-2.5">
+      <TicketsDetailsSidebarAttachments
+        :ticket="ticket"
+        :files="attachmentFiles"
+        :oversized="hasOversizedAttachmentFiles"
+        @remove:pending="attachmentFiles = removeAttachment(attachmentFiles, $event)"
+        @clear="attachmentFiles = []"
+        @upload="uploadAttachments"
+        @remove:uploaded="deleteAttachment(String($event))" />
+    </section>
 
-    <TicketsDetailsSidebarSeenBy :ticket="ticket" />
+    <section v-if="ticket?.ticket_seen_by?.length" class="flex flex-col space-y-2.5">
+      <TicketsDetailsSidebarSeenBy :ticket="ticket" />
+    </section>
 
-    <TicketsDetailsSidebarActions @files="onAttachmentFiles" @feedback="sendFeedback" @delete="deleteTicket" />
+    <section class="flex flex-col space-y-2.5">
+      <TicketsDetailsSidebarActions @files="onAttachmentFiles" @feedback="sendFeedback" @delete="deleteTicket" />
+    </section>
   </aside>
 </template>

@@ -65,7 +65,7 @@ const emptyDescription = computed(() =>
     <div class="shrink-0 p-4">
       <TicketsSidebarHeader v-model:priority="priority" v-model:mineOnly="mineOnly" :has-tickets="Boolean(tickets.length)" :priorities="priorities" />
 
-      <div v-if="tickets.length" class="space-y-3">
+      <div class="space-y-3">
         <TicketsSidebarSearch v-model:query="query" />
         <TicketsSidebarTabs v-model:tab="tab" />
       </div>

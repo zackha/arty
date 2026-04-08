@@ -135,7 +135,7 @@ const create = async () => {
         <div class="flex shrink-0 items-center justify-between border-t border-black/5 bg-black/1 p-3">
           <div class="flex items-center gap-3">
             <label class="ring-accented hover:bg-elevated flex size-8 cursor-pointer items-center justify-center rounded-full text-black/60 shadow-sm ring transition ring-inset">
-              <UIcon name="i-solar-paperclip-bold" class="inline-flex size-3.5" />
+              <UIcon name="i-solar-paperclip-bold" class="size-3.5" />
               <input type="file" multiple class="hidden" @change="onFiles" />
             </label>
 
@@ -174,9 +174,7 @@ const create = async () => {
             </USelectMenu>
           </div>
 
-          <div loading-auto :disabled="!canSubmit || isSubmitting" @click="create" class="button bg-blue-500 px-3">
-            {{ isSubmitting ? "Talep oluşturuluyor" : "Talep oluştur" }}
-          </div>
+          <button :disabled="!canSubmit || isSubmitting" @click="create" :class="['button px-3', canSubmit && !isSubmitting ? 'bg-blue-500' : 'bg-blue-300']">Talep oluştur</button>
         </div>
       </div>
     </template>

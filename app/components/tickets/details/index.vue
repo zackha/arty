@@ -17,8 +17,8 @@ defineProps<{
       <div v-else key="detail" class="mx-auto max-w-4xl space-y-7 py-7">
         <TicketsDetailsHeader :ticket="ticket" />
 
-        <div class="flex space-x-9">
-          <main class="w-5/7 space-y-6">
+        <div class="flex min-w-0 space-x-9">
+          <main class="min-w-0 w-5/7 space-y-6">
             <section>
               <TicketsDetailsDescription :ticket="ticket" />
               <TicketsDetailsTimeline :ticket="ticket" />

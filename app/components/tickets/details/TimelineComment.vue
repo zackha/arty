@@ -121,15 +121,15 @@ const menuItems = computed(() => [
 </script>
 
 <template>
-  <article class="flex space-x-4">
+  <article class="flex min-w-0 space-x-4">
     <UiAvatar
       size="xl"
       :path="ticket?.user_map?.[item?.actor_id]?.avatar_path"
       :name="`${ticket?.user_map?.[item?.actor_id]?.first_name ?? ''} ${ticket?.user_map?.[item?.actor_id]?.last_name ?? ''}`.trim()" />
 
-    <div class="ticket-comment flex-1 overflow-auto">
+    <div class="ticket-comment min-w-0 flex-1 overflow-hidden">
       <header class="flex items-center justify-between gap-2 px-4 py-2">
-        <p class="space-x-2">
+        <p class="min-w-0 space-x-2">
           <span class="font-semibold">{{ ticket?.user_map?.[item?.actor_id]?.first_name }} {{ ticket?.user_map?.[item?.actor_id]?.last_name }}</span>
 
           <span class="text-black/40">
@@ -160,7 +160,7 @@ const menuItems = computed(() => [
         </UDropdownMenu>
       </header>
 
-      <div class="flex w-full shrink-0 flex-col overflow-hidden rounded-t-xl border-t border-black/10 bg-white">
+      <div class="flex min-w-0 w-full shrink-0 flex-col overflow-hidden rounded-t-xl border-t border-black/10 bg-white">
         <template v-if="editing">
           <UiMarkdownEditor v-model="body" placeholder="Yorum yazın..." :ui="{ base: 'p-4 sm:p-4' }" />
 

@@ -87,6 +87,10 @@ body {
 }
 
 .markdown-body {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+
   & > * {
     @apply my-4;
   }
@@ -101,6 +105,11 @@ body {
 
   & p {
     @apply leading-5.5;
+  }
+
+  & :is(p, li, blockquote, a, code) {
+    overflow-wrap: anywhere;
+    word-break: break-word;
   }
 
   & a {
@@ -150,7 +159,7 @@ body {
   }
 
   & pre {
-    @apply overflow-x-auto rounded-md border border-black/10 bg-black/[0.03] px-4 py-3 text-sm leading-6 break-words whitespace-pre-wrap;
+    @apply overflow-x-auto rounded-md border border-black/10 bg-black/3 px-4 py-3 text-sm leading-6 wrap-break-word whitespace-pre-wrap;
   }
 
   & pre code {
@@ -160,7 +169,8 @@ body {
   }
 
   & code {
-    @apply inline-block rounded-md border border-black/10 bg-black/[0.03] px-1.5 py-0.5 text-sm font-medium text-zinc-900;
+    @apply inline-block rounded-md border border-black/10 bg-black/3 px-1.5 py-0.5 text-sm font-medium text-zinc-900;
+    max-width: 100%;
   }
 
   & ul,
@@ -216,6 +226,12 @@ body {
   & code {
     @apply px-1 py-0.5 text-[10px];
   }
+}
+
+.ProseMirror {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .fade-enter-active,

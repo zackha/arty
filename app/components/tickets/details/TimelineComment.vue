@@ -160,7 +160,7 @@ const menuItems = computed(() => [
         </UDropdownMenu>
       </header>
 
-      <div class="flex min-w-0 w-full shrink-0 flex-col overflow-hidden rounded-t-xl border-t border-black/10 bg-white">
+      <div class="flex w-full min-w-0 shrink-0 flex-col overflow-hidden rounded-t-xl border-t border-black/10 bg-white">
         <template v-if="editing">
           <UiMarkdownEditor v-model="body" placeholder="Yorum yazın..." :ui="{ base: 'p-4 sm:p-4' }" />
 

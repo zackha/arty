@@ -18,7 +18,7 @@ defineProps<{
         <TicketsDetailsHeader :ticket="ticket" />
 
         <div class="flex min-w-0 space-x-9">
-          <main class="min-w-0 w-5/7 space-y-6">
+          <main class="w-5/7 min-w-0 space-y-6">
             <section>
               <TicketsDetailsDescription :ticket="ticket" />
               <TicketsDetailsTimeline :ticket="ticket" />

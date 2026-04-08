@@ -40,7 +40,7 @@
   "devDependencies": {
     "@iconify-json/akar-icons": "^1.2.7",
     "@types/markdown-it": "^14.1.2",
-    "electron": "^41.1.1",
+    "electron": "^41.2.0",
     "electron-builder": "^26.8.1",
     "prettier": "^3.8.1",
     "prettier-plugin-tailwindcss": "^0.7.2",

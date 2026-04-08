@@ -3,14 +3,20 @@ let topic = "";
 
 export const useWorkspacePresence = () => {
   const supabase = useSupabaseClient();
-  const { me } = useWorkspace();
+  const { me, users } = useWorkspace();
   const onlineUserIds = useState<string[]>("workspace:online-user-ids", () => []);
+  const hide = () => {
+    navigator.sendBeacon?.("/api/me/last-seen");
+    void close();
+  };
 
   const sync = () => {
     const ids = new Set<string>();
     for (const presences of Object.values((channel?.presenceState() as Record<string, Array<{ userId?: string }>>) ?? {})) {
       for (const presence of presences) if (presence.userId) ids.add(presence.userId);
     }
+    const now = new Date().toISOString();
+    users.value = users.value.map((user) => (onlineUserIds.value.includes(user.auth_user_id) && !ids.has(user.auth_user_id) ? { ...user, last_seen_at: now } : user));
     onlineUserIds.value = [...ids];
   };
 
@@ -43,13 +49,13 @@ export const useWorkspacePresence = () => {
   onScopeDispose(() => {
     if (import.meta.server) return;
     window.removeEventListener("pageshow", start);
-    window.removeEventListener("pagehide", close);
+    window.removeEventListener("pagehide", hide);
     void close();
   });
 
   if (import.meta.client) {
     window.addEventListener("pageshow", start);
-    window.addEventListener("pagehide", close);
+    window.addEventListener("pagehide", hide);
   }
 
   return { onlineUserIds };

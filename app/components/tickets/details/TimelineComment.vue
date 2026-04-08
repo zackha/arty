@@ -162,7 +162,7 @@ const menuItems = computed(() => [
 
       <div class="flex w-full min-w-0 shrink-0 flex-col overflow-hidden rounded-t-xl border-t border-black/10 bg-white">
         <template v-if="editing">
-          <UiMarkdownEditor v-model="body" placeholder="Yorum yazın..." :ui="{ base: 'p-4 sm:p-4' }" />
+          <LazyUiMarkdownEditor v-model="body" placeholder="Yorum yazın..." :ui="{ base: 'p-4 sm:p-4' }" />
 
           <div class="flex justify-end gap-2 p-3 pt-0">
             <button class="button bg-black/40 px-3.5" @click="cancelEdit">İptal</button>

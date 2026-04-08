@@ -45,7 +45,7 @@ const submit = async () => {
       <p class="font-semibold">Yorum yaz</p>
 
       <div class="ticket-comment max-w-full min-w-0 bg-white p-3">
-        <UiMarkdownEditor v-model="body" placeholder="ek bilgi, güncelleme veya not paylaşın..." :ui="{ content: 'min-h-15', base: 'min-h-15 p-0 sm:p-0' }" />
+        <LazyUiMarkdownEditor v-model="body" placeholder="ek bilgi, güncelleme veya not paylaşın..." :ui="{ content: 'min-h-15', base: 'min-h-15 p-0 sm:p-0' }" />
 
         <div class="mt-3 flex min-w-0 items-end">
           <div class="w-full min-w-0 flex-1">

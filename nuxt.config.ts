@@ -68,8 +68,16 @@ export default defineNuxtConfig({
   },
 
   vite: {
-    optimizeDeps: {
-      include: ["vue-sonner", "markdown-it"],
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes("markdown-it")) return "markdown";
+            if (id.includes("vue-sonner")) return "sonner";
+            if (id.includes("@supabase/supabase-js")) return "supabase";
+          },
+        },
+      },
     },
   },
 });

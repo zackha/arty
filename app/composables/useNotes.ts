@@ -3,13 +3,13 @@ import { toast } from "vue-sonner";
 export const useNotes = () => {
   const notes = useState<StickyNote[]>("notes:list", () => []);
   const creating = useState("notes:creating", () => false);
-  const pending = useState("notes:list:pending", () => false);
   const loaded = useState("notes:list:loaded", () => false);
   const saveTimers = new Map<string, ReturnType<typeof setTimeout>>();
   const snapshots = new Map<string, StickyNote>();
   const requestIds = new Map<string, number>();
 
   const useNotesList = () => {
+    const pending = ref(false);
     const refresh = async (force = false) => {
       if (pending.value || (loaded.value && !force)) return;
       pending.value = true;

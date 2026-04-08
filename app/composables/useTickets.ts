@@ -2,9 +2,7 @@ export const useTickets = () => {
   const tickets = useState<any[]>("tickets:list", () => []);
   const selectedId = useState<string | number | null>("tickets:selectedId", () => null);
   const detailMap = useState<Record<string, any>>("tickets:detailMap", () => ({}));
-  const listPending = useState("tickets:list:pending", () => false);
   const listLoaded = useState("tickets:list:loaded", () => false);
-  const detailPending = useState("tickets:detail:pending", () => false);
   const detailLoaded = useState<Record<string, boolean>>("tickets:detail:loaded", () => ({}));
   const detail = computed(() => (selectedId.value == null ? null : (detailMap.value[String(selectedId.value)] ?? null)));
   const { prepareTicketAttachmentUploads, prepareTicketCommentAttachmentUploads, uploadPreparedTicketAttachments } = useFileStorage();
@@ -35,26 +33,28 @@ export const useTickets = () => {
   };
 
   const useTicketsList = () => {
+    const pending = ref(false);
     const refresh = async (force = false) => {
-      if (listPending.value || (listLoaded.value && !force)) return;
-      listPending.value = true;
+      if (pending.value || (listLoaded.value && !force)) return;
+      pending.value = true;
       try {
         tickets.value = (await $fetch<{ tickets?: any[] }>("/api/tickets"))?.tickets ?? [];
         listLoaded.value = true;
       } finally {
-        listPending.value = false;
+        pending.value = false;
       }
     };
     void refresh();
-    return { pending: listPending, refresh };
+    return { pending, refresh };
   };
 
   const useTicketDetail = () => {
+    const pending = ref(false);
     const refresh = async (force = false) => {
       if (selectedId.value == null) return;
       const id = String(selectedId.value);
-      if (detailPending.value || (detailLoaded.value[id] && !force)) return;
-      detailPending.value = true;
+      if (pending.value || (detailLoaded.value[id] && !force)) return;
+      pending.value = true;
       try {
         const ticket = (await $fetch<{ ticket?: any }>(`/api/tickets/${id}`))?.ticket;
         if (!ticket?.id) return;
@@ -63,11 +63,11 @@ export const useTickets = () => {
         const index = tickets.value.findIndex((item) => item.id === ticket.id);
         if (index > -1) tickets.value[index] = { ...tickets.value[index], ...ticket };
       } finally {
-        detailPending.value = false;
+        pending.value = false;
       }
     };
     watch(selectedId, () => void refresh(), { immediate: true });
-    return { pending: detailPending, refresh };
+    return { pending, refresh };
   };
 
   const patchTicket = async (body: Record<string, any>, id: string | number | null = detail.value?.id ?? selectedId.value) => {

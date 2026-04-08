@@ -11,7 +11,7 @@ export const useMessages = () => {
   const activeId = useState("chat:activeId", () => "");
   const pending = useState<PendingMessageThread | null>("chat:pending", () => null);
   const loaded = useState("chat:threads:loaded", () => false);
-  const loading = useState("chat:threads:loading", () => false);
+  let loading = false;
 
   const name = (user?: { first_name?: string | null; last_name?: string | null } | null) => `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim() || "İsimsiz";
   const meId = computed(() => me.value?.auth_user_id ?? "");
@@ -60,13 +60,13 @@ export const useMessages = () => {
 
   const setMessages = (id: string, value: ChatMessage[]) => (threadMessages.value[id] = value);
   const loadThreads = async (force = false) => {
-    if (!meId.value || loading.value || (loaded.value && !force)) return threads.value;
-    loading.value = true;
+    if (!meId.value || loading || (loaded.value && !force)) return threads.value;
+    loading = true;
     try {
       threads.value = await $fetch<ChatThread[]>("/api/chat/threads");
       loaded.value = true;
     } finally {
-      loading.value = false;
+      loading = false;
     }
     return threads.value;
   };

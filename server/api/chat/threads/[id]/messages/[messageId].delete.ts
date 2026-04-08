@@ -18,5 +18,17 @@ export default defineEventHandler(async (event) => {
   const { error } = await admin.from("chat_messages").delete().eq("id", messageId).eq("thread_id", threadId);
   if (error) throw bad(400, error.message);
 
+  const { data: latest, error: latestErr } = await admin
+    .from("chat_messages")
+    .select("created_at")
+    .eq("thread_id", threadId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (latestErr) throw bad(400, latestErr.message);
+
+  const { error: threadErr } = await admin.from("chat_threads").update({ last_message_at: latest?.created_at ?? null }).eq("id", threadId);
+  if (threadErr) throw bad(400, threadErr.message);
+
   return { ok: true };
 });

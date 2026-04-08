@@ -287,12 +287,7 @@ watch(
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chat_threads" }, ({ new: thread }) => {
         const id = String(thread.id || "");
         if (!id || !hasThread(id)) return;
-        const titleValue = typeof thread.title === "string" ? thread.title.trim() : "";
-        patchThread(id, {
-          title: titleValue || null,
-          icon_path: typeof thread.icon_path === "string" ? thread.icon_path || null : null,
-          ...(titleValue ? { display_title: titleValue } : {}),
-        });
+        void load(true);
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_participants" }, ({ new: part }) => {
         const threadId = String(part.thread_id || "");
@@ -329,7 +324,12 @@ watch(
       .on(
         "postgres_changes",
         { event: "DELETE", schema: "public", table: "chat_messages", filter: `org_id=eq.${value}` },
-        ({ old }) => old.id && void dropMessage(String(old.id), findMessageThreadId(String(old.id), String(old.thread_id || ""))),
+        ({ old }) => {
+          const id = String(old.id || "");
+          const threadId = String(old.thread_id || "");
+          if (id) void dropMessage(id, findMessageThreadId(id, threadId));
+          if (threadId) void load(true);
+        },
       )
       .subscribe();
 

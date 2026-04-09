@@ -180,6 +180,7 @@ const send = async () => {
   if (!id || (!body && !pickedFiles.length)) return;
   const localAttachments = pickedFiles.map((file) => ({
     id: `local-${crypto.randomUUID()}`,
+    path: "",
     name: file.name,
     size: file.size,
     mime: file.type || undefined,

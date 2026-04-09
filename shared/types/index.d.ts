@@ -182,6 +182,7 @@ export type ChatMessage = {
 };
 
 export type ChatAttachment = AttachmentUpload & {
+  id?: string;
   mime?: string | null;
   url?: string | null;
 };

@@ -67,14 +67,14 @@ export default defineEventHandler(async (event) => {
 
   if (lmErr) throw bad(400, lmErr.message);
 
-  const previewOf = (message?: { body?: string | null; attachments?: any[] | null }) => `${message?.body ?? ""}`.trim() || (message?.attachments?.length ? "Ekli mesaj" : "");
+  const previewOf = (message?: { body?: string | null; attachments?: unknown }) => `${message?.body ?? ""}`.trim() || (Array.isArray(message?.attachments) && message.attachments.length ? "Ekli mesaj" : "");
 
   const myReadMap = new Map<string, string>();
   for (const part of allParts ?? []) {
     if (part.user_id === uid && part.last_read_at) myReadMap.set(part.thread_id, part.last_read_at);
   }
 
-  const lastMsgMap = new Map<string, { author_id: string; body: string; attachments?: any[] | null; created_at: string }>();
+  const lastMsgMap = new Map<string, { author_id: string; body: string; attachments?: unknown; created_at: string }>();
   for (const m of lastMsgs ?? []) {
     if (!lastMsgMap.has(m.thread_id)) {
       lastMsgMap.set(m.thread_id, { author_id: m.author_id, body: m.body, attachments: m.attachments, created_at: m.created_at });

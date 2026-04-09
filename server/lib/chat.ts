@@ -5,8 +5,10 @@ import { addSignedStorageUrls } from "~~/server/lib/storage";
 
 export const isDmThread = (title?: string | null, count = 0) => !title?.trim() && count < 3;
 
-export const addSignedChatMessageAttachments = async <T extends { attachments?: Array<{ path?: string | null }> | null }>(storage: any, messages: T[] = []) =>
-  Promise.all(messages.map(async (message) => ({ ...message, attachments: await addSignedStorageUrls(storage, "chat-attachments", message.attachments || []) })));
+const attachmentsOf = (value: unknown) => (Array.isArray(value) ? (value as Array<{ path?: string | null }>) : []);
+
+export const addSignedChatMessageAttachments = async <T extends { attachments?: unknown }>(storage: any, messages: T[] = []) =>
+  Promise.all(messages.map(async (message) => ({ ...message, attachments: await addSignedStorageUrls(storage, "chat-attachments", attachmentsOf(message.attachments)) })));
 
 export const requireChatThread = async (event: H3Event, threadId: string) => {
   const uid = await mustUid(event);

@@ -16,10 +16,13 @@ const items: EditorToolbarItem[][] = [
     { kind: "bulletList", icon: "i-solar-checklist-bold" },
   ],
 ];
+
+const shouldShowToolbar = ({ view, state, from, to }: any) =>
+  view.hasFocus() && from !== to && !state.selection.empty && !!state.doc.textBetween(from, to, " ", " ").trim();
 </script>
 
 <template>
   <UEditor v-slot="{ editor }" v-model="model" content-type="markdown" :placeholder="placeholder" :ui="ui">
-    <UEditorToolbar :editor="editor" :items="items" layout="bubble" />
+    <UEditorToolbar :editor="editor" :items="items" layout="bubble" :should-show="shouldShowToolbar" />
   </UEditor>
 </template>

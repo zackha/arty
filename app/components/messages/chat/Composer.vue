@@ -12,6 +12,12 @@ const emit = defineEmits<{
 
 const formEl = ref<HTMLElement | null>(null);
 
+const onKeydown = (event: KeyboardEvent) => {
+  if (event.key !== "Enter" || event.shiftKey || event.isComposing || !(event.target as HTMLElement | null)?.closest('[contenteditable="true"]')) return;
+  event.preventDefault();
+  emit("submit");
+};
+
 const focus = async () => {
   await nextTick();
   (formEl.value?.querySelector('[contenteditable="true"]') as HTMLElement | null)?.focus();
@@ -21,7 +27,7 @@ defineExpose({ focus });
 </script>
 
 <template>
-  <form ref="formEl" class="m-3 mt-0 flex items-end justify-between gap-2 rounded-4xl bg-white p-1.5 shadow-md" @submit.prevent="emit('submit')">
+  <form ref="formEl" class="m-3 mt-0 flex items-end justify-between gap-2 rounded-4xl bg-white p-1.5 shadow-md" @submit.prevent="emit('submit')" @keydown.capture="onKeydown">
     <div class="min-w-0 flex-1">
       <LazyUiMarkdownEditor
         v-model="input"

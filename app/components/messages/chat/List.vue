@@ -63,13 +63,13 @@ defineExpose({ scrollToBottom });
               </div>
 
               <UiMarkdownPreview v-if="item.message.body" :value="item.message.body" ui="flush" class="font-medium" />
-              <UiAttachmentList v-if="item.message.attachments?.length" :items="item.message.attachments" :removable="false" class="mt-2" />
-              <NuxtTime :datetime="item.message.created_at" locale="tr-TR" hour="2-digit" minute="2-digit" class="mt-1 flex justify-end text-xs text-black/50" />
+              <UiAttachmentList v-if="item.message.attachments?.length" :items="item.message.attachments" :removable="false" />
+              <NuxtTime :datetime="item.message.created_at" locale="tr-TR" hour="2-digit" minute="2-digit" class="flex justify-end text-xs text-black/30" />
 
               <button
                 v-if="item.message.author_id === props.meId"
                 type="button"
-                class="absolute top-2 right-2 flex size-5 items-center justify-center rounded bg-black/30 opacity-0 transition group-hover:opacity-100"
+                class="absolute top-0 -right-6 size-5 items-center justify-center rounded bg-zinc-600 opacity-0 transition group-hover:opacity-100"
                 @click="emit('remove', item.message.id)">
                 <UIcon name="i-akar-icons-trash-can" class="size-2.5 text-white" />
               </button>

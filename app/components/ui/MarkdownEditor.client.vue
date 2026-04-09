@@ -17,8 +17,7 @@ const items: EditorToolbarItem[][] = [
   ],
 ];
 
-const shouldShowToolbar = ({ view, state, from, to }: any) =>
-  view.hasFocus() && from !== to && !state.selection.empty && !!state.doc.textBetween(from, to, " ", " ").trim();
+const shouldShowToolbar = ({ view, state, from, to }: any) => view.hasFocus() && from !== to && !state.selection.empty && !!state.doc.textBetween(from, to, " ", " ").trim();
 </script>
 
 <template>

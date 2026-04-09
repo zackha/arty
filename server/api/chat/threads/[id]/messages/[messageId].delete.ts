@@ -16,7 +16,11 @@ export default defineEventHandler(async (event) => {
   if (message.author_id !== uid) throw bad(403, "Forbidden");
 
   const admin = serverSupabaseServiceRole(event);
-  await removeStoragePaths(admin.storage, "chat-attachments", ((message.attachments as Array<{ path?: string | null }> | null) || []).map((attachment) => attachment.path));
+  await removeStoragePaths(
+    admin.storage,
+    "chat-attachments",
+    ((message.attachments as Array<{ path?: string | null }> | null) || []).map((attachment) => attachment.path),
+  );
   const { error } = await admin.from("chat_messages").delete().eq("id", messageId).eq("thread_id", threadId);
   if (error) throw bad(400, error.message);
 
@@ -29,7 +33,10 @@ export default defineEventHandler(async (event) => {
     .maybeSingle();
   if (latestErr) throw bad(400, latestErr.message);
 
-  const { error: threadErr } = await admin.from("chat_threads").update({ last_message_at: latest?.created_at ?? null }).eq("id", threadId);
+  const { error: threadErr } = await admin
+    .from("chat_threads")
+    .update({ last_message_at: latest?.created_at ?? null })
+    .eq("id", threadId);
   if (threadErr) throw bad(400, threadErr.message);
 
   return { ok: true };

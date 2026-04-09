@@ -8,7 +8,11 @@ export default defineEventHandler(async (event) => {
 
   const { supa, admin } = await requireChatThread(event, threadId);
 
-  const { data, error } = await supa.from("chat_messages").select("id, author_id, body, attachments, created_at").eq("thread_id", threadId).order("created_at", { ascending: true });
+  const { data, error } = await supa
+    .from("chat_messages")
+    .select("id, author_id, body, attachments, created_at")
+    .eq("thread_id", threadId)
+    .order("created_at", { ascending: true });
 
   if (error) throw bad(400, error.message);
 

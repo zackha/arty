@@ -204,7 +204,10 @@ const send = async () => {
       const thread = await ensurePendingThread(draft);
       const message = await $fetch<ChatMessage>(`/api/chat/threads/${thread.id}/messages`, { method: "POST", body: { body, attachments: uploaded } });
       if (!hasThread(thread.id)) {
-        threads.value = [{ ...draft, id: thread.id, icon_path: thread.iconPath, last_message_at: message.created_at, last_message_body: previewOf(message), unread_count: 0 }, ...threads.value];
+        threads.value = [
+          { ...draft, id: thread.id, icon_path: thread.iconPath, last_message_at: message.created_at, last_message_body: previewOf(message), unread_count: 0 },
+          ...threads.value,
+        ];
       }
       setMessages(thread.id, [...(threadMessages.value[thread.id] ?? []), ...draft.messages]);
       dropMessageState(thread.id, optimistic.id);
@@ -225,7 +228,11 @@ const send = async () => {
     syncThreadPreview(id, { unread_count: 0 });
     revokeAttachments(localAttachments);
   } catch {
-    if (uploaded.length) await removeFromBucket("chat-attachments", uploaded.map((attachment) => attachment.path)).catch(() => {});
+    if (uploaded.length)
+      await removeFromBucket(
+        "chat-attachments",
+        uploaded.map((attachment) => attachment.path),
+      ).catch(() => {});
     input.value = body;
     files.value = pickedFiles;
     revokeAttachments(localAttachments);
@@ -340,18 +347,14 @@ watch(
         }
         refreshThreads();
       })
-      .on(
-        "postgres_changes",
-        { event: "DELETE", schema: "public", table: "chat_messages", filter: `org_id=eq.${value}` },
-        ({ old }) => {
-          const id = String(old.id || "");
-          const threadId = String(old.thread_id || "");
-          const resolved = id ? findThreadIdByMessage(id, threadId) : threadId;
-          if (id && resolved) dropMessageState(resolved, id);
-          if (resolved) syncThreadPreview(resolved, resolved === activeId.value ? { unread_count: 0 } : {});
-          refreshThreads();
-        },
-      )
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_messages", filter: `org_id=eq.${value}` }, ({ old }) => {
+        const id = String(old.id || "");
+        const threadId = String(old.thread_id || "");
+        const resolved = id ? findThreadIdByMessage(id, threadId) : threadId;
+        if (id && resolved) dropMessageState(resolved, id);
+        if (resolved) syncThreadPreview(resolved, resolved === activeId.value ? { unread_count: 0 } : {});
+        refreshThreads();
+      })
       .subscribe();
 
     channel = current;

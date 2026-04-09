@@ -70,18 +70,24 @@ export const useMessages = () => {
     threadMessages.value[id] = value;
   };
   const pushMessage = (id: string, message: ChatMessage) =>
+    setMessages(id, [
+      ...itemsOf(id).filter(
+        (item) =>
+          item.id !== message.id &&
+          !(
+            item.id.startsWith("optimistic:") &&
+            item.author_id === message.author_id &&
+            item.body === message.body &&
+            (item.attachments?.length ?? 0) === (message.attachments?.length ?? 0)
+          ),
+      ),
+      message,
+    ]);
+  const dropMessageState = (threadId: string, messageId: string) =>
     setMessages(
-      id,
-      [
-        ...itemsOf(id).filter(
-          (item) =>
-            item.id !== message.id &&
-            !(item.id.startsWith("optimistic:") && item.author_id === message.author_id && item.body === message.body && (item.attachments?.length ?? 0) === (message.attachments?.length ?? 0)),
-        ),
-        message,
-      ],
+      threadId,
+      itemsOf(threadId).filter((message) => message.id !== messageId),
     );
-  const dropMessageState = (threadId: string, messageId: string) => setMessages(threadId, itemsOf(threadId).filter((message) => message.id !== messageId));
   const findThreadIdByMessage = (messageId: string, fallback = "") =>
     fallback || Object.entries(threadMessages.value).find(([, items]) => items.some((item) => item.id === messageId))?.[0] || "";
   const patchThread = (id: string, next: Partial<ChatThread>) => {

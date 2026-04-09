@@ -3,14 +3,14 @@ useAppTitle("Talepler");
 
 const { detail, useTicketDetail } = useTickets();
 
-useTicketDetail();
+const ticketDetail = useTicketDetail();
 </script>
 
 <template>
   <Transition name="page" mode="out-in">
     <div class="flex h-full w-full">
       <TicketsSidebar />
-      <TicketsDetails :ticket="detail" />
+      <TicketsDetails :pending="ticketDetail.pending.value" :ticket="detail" />
     </div>
   </Transition>
 </template>

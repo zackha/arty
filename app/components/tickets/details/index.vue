@@ -1,5 +1,6 @@
 <script setup lang="ts">
 defineProps<{
+  pending: boolean;
   ticket?: any;
 }>();
 </script>
@@ -7,7 +8,11 @@ defineProps<{
 <template>
   <main class="flex-1 overflow-auto bg-[#fafafa]">
     <Transition name="page" mode="out-in">
-      <TicketsDetailsEmptyState v-if="!ticket" key="empty" />
+      <div v-if="pending" key="loading" class="flex h-full items-center justify-center">
+        <UiSpinner class="size-4 text-black/35" />
+      </div>
+
+      <TicketsDetailsEmptyState v-else-if="!ticket" key="empty" />
 
       <div v-else key="detail" class="mx-auto max-w-4xl space-y-7 py-7">
         <TicketsDetailsHeader :ticket="ticket" />

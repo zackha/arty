@@ -39,7 +39,7 @@ const timelineKey = (item: any) =>
 </script>
 
 <template>
-  <TransitionGroup name="timeline" tag="div">
+  <div>
     <div v-for="item in items" :key="timelineKey(item)">
       <div class="h-5.5 w-px border-r border-[#d0d7de] pl-21"></div>
 
@@ -47,5 +47,5 @@ const timelineKey = (item: any) =>
 
       <TicketsDetailsTimelineEvent v-else :ticket="ticket" :item="item" />
     </div>
-  </TransitionGroup>
+  </div>
 </template>

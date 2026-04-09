@@ -35,6 +35,8 @@ const onKeydown = (event: KeyboardEvent) => {
   emit("submit");
 };
 
+const expanded = computed(() => files.value.length > 0 || input.value.includes("\n"));
+
 const focus = async () => {
   await nextTick();
   (formEl.value?.querySelector('[contenteditable="true"]') as HTMLElement | null)?.focus();
@@ -47,7 +49,7 @@ defineExpose({ focus });
   <form
     ref="formEl"
     class="m-3 mt-0 flex flex-col gap-2 bg-white p-1.5 shadow-md"
-    :class="files.length ? 'rounded-3xl' : 'rounded-full'"
+    :class="expanded ? 'rounded-3xl' : 'rounded-full'"
     @submit.prevent="emit('submit')"
     @keydown.capture="onKeydown">
     <div v-if="files.length" class="px-1 pt-1">

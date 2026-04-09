@@ -44,23 +44,31 @@ defineExpose({ focus });
 </script>
 
 <template>
-  <form ref="formEl" class="m-3 mt-0 flex items-end justify-between gap-2 rounded-4xl bg-white p-1.5 shadow-md" @submit.prevent="emit('submit')" @keydown.capture="onKeydown">
-    <div class="min-w-0 flex-1">
-      <UiAttachmentList v-if="files.length" :items="files" class="px-2 pt-2" @remove="files = files.filter((_, index) => index !== $event.index)" />
-      <LazyUiMarkdownEditor
-        v-model="input"
-        :placeholder="pending ? 'İlk mesajı yaz…' : 'Mesaj yaz…'"
-        :ui="{
-          content: 'min-h-10',
-          base: 'mt-0.5 min-h-10 max-h-56 overflow-y-auto p-0 font-medium sm:px-3 sm:py-2 [&_:is(p,h1,h2,h3,h4,h5,h6).is-empty]:before:text-black/60 [&_:is(p,h1,h2,h3,h4,h5,h6).is-empty]:before:font-normal',
-        }" />
+  <form
+    ref="formEl"
+    class="m-3 mt-0 flex flex-col gap-2 bg-white p-1.5 shadow-md"
+    :class="files.length ? 'rounded-3xl' : 'rounded-full'"
+    @submit.prevent="emit('submit')"
+    @keydown.capture="onKeydown">
+    <div v-if="files.length" class="px-1 pt-1">
+      <UiAttachmentList :items="files" @remove="files = files.filter((_, index) => index !== $event.index)" />
     </div>
 
-    <div class="flex items-center gap-1">
-      <label class="hover:bg-desert-storm-50 inline-flex size-10 cursor-pointer items-center justify-center rounded-full transition">
-        <UiSystemIcon name="paperclip" weight="medium" class="size-5 text-black/60" />
+    <div class="flex items-end gap-2">
+      <label class="hover:bg-desert-storm-50 inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition">
+        <UiSystemIcon name="plus" weight="medium" class="size-5 text-black/80" />
         <input type="file" multiple class="hidden" :disabled="disabled" @change="onFiles" />
       </label>
+
+      <div class="min-w-0 flex-1">
+        <LazyUiMarkdownEditor
+          v-model="input"
+          :placeholder="pending ? 'İlk mesajı yaz…' : 'Mesaj yaz…'"
+          :ui="{
+            content: 'min-h-10',
+            base: 'min-h-10 top-px max-h-56 overflow-y-auto p-0 font-medium sm:px-0 sm:py-2 [&_:is(p,h1,h2,h3,h4,h5,h6).is-empty]:before:text-black/60 [&_:is(p,h1,h2,h3,h4,h5,h6).is-empty]:before:font-normal',
+          }" />
+      </div>
 
       <Transition name="fade">
         <button

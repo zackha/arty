@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const input = defineModel<string>({ required: true });
+const files = defineModel<File[]>("files", { default: [] });
 
 defineProps<{
   disabled?: boolean;
@@ -11,6 +12,22 @@ const emit = defineEmits<{
 }>();
 
 const formEl = ref<HTMLElement | null>(null);
+
+const onFiles = (event: Event) => {
+  const input = event.target as HTMLInputElement;
+  const next = [...files.value];
+  const seen = new Set(next.map((file) => `${file.name}-${file.size}-${file.lastModified}`));
+
+  for (const file of Array.from(input.files ?? [])) {
+    const key = `${file.name}-${file.size}-${file.lastModified}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    next.push(file);
+  }
+
+  files.value = next;
+  input.value = "";
+};
 
 const onKeydown = (event: KeyboardEvent) => {
   if (event.key !== "Enter" || event.shiftKey || event.isComposing || !(event.target as HTMLElement | null)?.closest('[contenteditable="true"]')) return;
@@ -29,6 +46,7 @@ defineExpose({ focus });
 <template>
   <form ref="formEl" class="m-3 mt-0 flex items-end justify-between gap-2 rounded-4xl bg-white p-1.5 shadow-md" @submit.prevent="emit('submit')" @keydown.capture="onKeydown">
     <div class="min-w-0 flex-1">
+      <UiAttachmentList v-if="files.length" :items="files" class="px-2 pt-2" @remove="files = files.filter((_, index) => index !== $event.index)" />
       <LazyUiMarkdownEditor
         v-model="input"
         :placeholder="pending ? 'İlk mesajı yaz…' : 'Mesaj yaz…'"
@@ -38,14 +56,21 @@ defineExpose({ focus });
         }" />
     </div>
 
-    <Transition name="fade">
-      <button
-        v-if="input.trim()"
-        type="submit"
-        class="inline-flex size-10 cursor-pointer items-center justify-center rounded-full bg-black transition hover:scale-105 disabled:opacity-20"
-        :disabled="disabled">
-        <UiSystemIcon name="paperplane.fill" weight="medium" class="-ml-1 size-6 rotate-45 text-white" />
-      </button>
-    </Transition>
+    <div class="flex items-center gap-1">
+      <label class="hover:bg-desert-storm-50 inline-flex size-10 cursor-pointer items-center justify-center rounded-full transition">
+        <UiSystemIcon name="paperclip" weight="medium" class="size-5 text-black/60" />
+        <input type="file" multiple class="hidden" :disabled="disabled" @change="onFiles" />
+      </label>
+
+      <Transition name="fade">
+        <button
+          v-if="input.trim() || files.length"
+          type="submit"
+          class="inline-flex size-10 cursor-pointer items-center justify-center rounded-full bg-black transition hover:scale-105 disabled:opacity-20"
+          :disabled="disabled">
+          <UiSystemIcon name="paperplane.fill" weight="medium" class="-ml-1 size-6 rotate-45 text-white" />
+        </button>
+      </Transition>
+    </div>
   </form>
 </template>

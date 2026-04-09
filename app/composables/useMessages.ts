@@ -20,6 +20,7 @@ export const useMessages = () => {
   const usersById = computed(() => new Map(workspaceUsers.value.map((user) => [user.auth_user_id, user])));
   const users = computed(() => workspaceUsers.value.filter((user) => user.auth_user_id !== meId.value));
   const userNames = computed(() => new Map(users.value.map((user) => [user.auth_user_id, name(user)])));
+  const previewOf = (message?: Pick<ChatMessage, "body" | "attachments"> | null) => message?.body?.trim() || (message?.attachments?.length ? "Ekli mesaj" : "");
   const isPending = (id = activeId.value) => id === pendingId;
   const isGroupThread = (thread?: ChatThread | null) => !!thread?.title?.trim() || (thread?.participant_user_ids?.length ?? 0) > 1;
   const title = (thread?: ChatThread | null) => thread?.display_title || "Sohbet";
@@ -35,7 +36,7 @@ export const useMessages = () => {
     icon_path: null,
     display_title: draft.display_title,
     last_message_at: draft.messages.at(-1)?.created_at || null,
-    last_message_body: draft.messages.at(-1)?.body || "",
+    last_message_body: previewOf(draft.messages.at(-1)),
     participant_user_ids: draft.participant_user_ids,
     unread_count: 0,
     created_at: draft.created_at,
@@ -72,7 +73,11 @@ export const useMessages = () => {
     setMessages(
       id,
       [
-        ...itemsOf(id).filter((item) => item.id !== message.id && !(item.id.startsWith("optimistic:") && item.author_id === message.author_id && item.body === message.body)),
+        ...itemsOf(id).filter(
+          (item) =>
+            item.id !== message.id &&
+            !(item.id.startsWith("optimistic:") && item.author_id === message.author_id && item.body === message.body && (item.attachments?.length ?? 0) === (message.attachments?.length ?? 0)),
+        ),
         message,
       ],
     );
@@ -85,7 +90,7 @@ export const useMessages = () => {
   };
   const syncThreadPreview = (threadId: string, next: Partial<ChatThread> = {}) => {
     const last = itemsOf(threadId).at(-1);
-    patchThread(threadId, { last_message_body: last?.body || "", last_message_at: last?.created_at || null, ...next });
+    patchThread(threadId, { last_message_body: previewOf(last), last_message_at: last?.created_at || null, ...next });
   };
   const removeThreadState = (id: string) => {
     threads.value = threads.value.filter((thread) => thread.id !== id);

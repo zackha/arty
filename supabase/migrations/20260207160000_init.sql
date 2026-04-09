@@ -191,9 +191,11 @@ create table public.chat_messages (
   org_id uuid not null,
   thread_id uuid not null,
   author_id uuid not null,
-  body text not null,
+  body text not null default '',
+  attachments jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now(),
-  constraint chat_messages_body_not_blank check (btrim(body) <> ''),
+  constraint chat_messages_attachments_is_array check (jsonb_typeof(attachments) = 'array'),
+  constraint chat_messages_body_or_attachments check (btrim(body) <> '' or jsonb_array_length(attachments) > 0),
   constraint chat_messages_org_thread_fkey foreign key (org_id, thread_id)
     references public.chat_threads (org_id, id) on delete cascade,
   constraint chat_messages_org_author_fkey foreign key (org_id, author_id)
@@ -440,6 +442,7 @@ values
   ('user-avatars', 'user-avatars', true, 5242880, array['image/jpeg', 'image/png', 'image/webp', 'image/gif']),
   ('org-logos', 'org-logos', true, 5242880, array['image/jpeg', 'image/png', 'image/webp', 'image/gif']),
   ('chat-thread-icons', 'chat-thread-icons', true, 5242880, array['image/jpeg', 'image/png', 'image/webp', 'image/gif']),
+  ('chat-attachments', 'chat-attachments', false, 1048576, null),
   ('ticket-attachments', 'ticket-attachments', false, 1048576, null)
 on conflict (id) do update
 set
@@ -557,6 +560,41 @@ to authenticated
 using (
   bucket_id = 'chat-thread-icons'
   and split_part(name, '/', 1) = coalesce(public.current_org_id()::text, '')
+);
+
+create policy storage_chat_attachments_insert_org
+on storage.objects
+for insert
+to authenticated
+with check (
+  bucket_id = 'chat-attachments'
+  and split_part(name, '/', 1) = coalesce(public.current_org_id()::text, '')
+  and split_part(name, '/', 2) = 'chat-messages'
+);
+
+create policy storage_chat_attachments_update_org
+on storage.objects
+for update
+to authenticated
+using (
+  bucket_id = 'chat-attachments'
+  and split_part(name, '/', 1) = coalesce(public.current_org_id()::text, '')
+  and split_part(name, '/', 2) = 'chat-messages'
+)
+with check (
+  bucket_id = 'chat-attachments'
+  and split_part(name, '/', 1) = coalesce(public.current_org_id()::text, '')
+  and split_part(name, '/', 2) = 'chat-messages'
+);
+
+create policy storage_chat_attachments_delete_org
+on storage.objects
+for delete
+to authenticated
+using (
+  bucket_id = 'chat-attachments'
+  and split_part(name, '/', 1) = coalesce(public.current_org_id()::text, '')
+  and split_part(name, '/', 2) = 'chat-messages'
 );
 
 create policy storage_ticket_attachments_insert_authenticated

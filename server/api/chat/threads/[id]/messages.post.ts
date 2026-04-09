@@ -1,16 +1,17 @@
 // server/api/chat/threads/[id]/messages.post.ts
-import { bad } from "~~/server/lib/app";
-import { requireChatThread } from "~~/server/lib/chat";
+import { body, bad } from "~~/server/lib/app";
+import { addSignedChatMessageAttachments, requireChatThread } from "~~/server/lib/chat";
+import { CreateChatMessageSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {
   const threadId = event.context.params?.id;
   if (!threadId) throw bad(400, "Missing thread id");
 
   const { uid, admin, thread } = await requireChatThread(event, threadId);
-
-  const { body } = await readBody<{ body: string }>(event);
-  const text = body?.trim();
-  if (!text) throw bad(400, "Empty message");
+  const payload = await body(event, CreateChatMessageSchema);
+  const text = payload.body?.trim() || "";
+  const attachments = payload.attachments || [];
+  if (!text && !attachments.length) throw bad(400, "Empty message");
   const { data: inserted, error: insErr } = await admin
     .from("chat_messages")
     .insert({
@@ -18,13 +19,14 @@ export default defineEventHandler(async (event) => {
       thread_id: threadId,
       author_id: uid,
       body: text,
+      attachments,
     })
-    .select("id, author_id, body, created_at")
+    .select("id, author_id, body, attachments, created_at")
     .single();
 
   if (insErr) throw bad(400, insErr.message);
 
   await admin.from("chat_threads").update({ last_message_at: inserted.created_at }).eq("id", threadId);
 
-  return inserted;
+  return (await addSignedChatMessageAttachments(admin.storage, [inserted]))[0];
 });

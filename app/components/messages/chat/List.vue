@@ -62,7 +62,8 @@ defineExpose({ scrollToBottom });
                 {{ props.name(props.author(item.message.author_id)) }}
               </div>
 
-              <UiMarkdownPreview :value="item.message.body" ui="flush" class="font-medium" />
+              <UiMarkdownPreview v-if="item.message.body" :value="item.message.body" ui="flush" class="font-medium" />
+              <UiAttachmentList v-if="item.message.attachments?.length" :items="item.message.attachments" :removable="false" class="mt-2" />
               <NuxtTime :datetime="item.message.created_at" locale="tr-TR" hour="2-digit" minute="2-digit" class="mt-1 flex justify-end text-xs text-black/50" />
 
               <button

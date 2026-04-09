@@ -58,10 +58,36 @@ export const useFileStorage = () => {
       };
     });
 
-  const uploadPreparedTicketAttachments = async (files: Array<TicketAttachmentUpload & { file: File }>) => {
+  const prepareChatAttachmentUploads = (orgId: string, files: File[]) =>
+    files.map((file) => {
+      if (file.size > ticketAttachmentMaxSize) throw new Error(`1MB üstü dosya: ${file.name}`);
+      return {
+        file,
+        path: `${orgId}/chat-messages/${crypto.randomUUID()}-${file.name.replace(/[^\w.\-() ]+/g, "_")}`,
+        name: file.name,
+        size: file.size,
+        mime: file.type || undefined,
+      };
+    });
+
+  const uploadPreparedTicketAttachments = async (files: Array<AttachmentUpload & { file: File }>) => {
     await Promise.all(
       files.map(async (item) => {
         const { error } = await supabase.storage.from("ticket-attachments").upload(item.path, item.file, {
+          upsert: false,
+          contentType: item.file.type || undefined,
+        });
+        if (error) throw new Error(error.message);
+      }),
+    );
+
+    return files.map(({ file, ...item }) => item);
+  };
+
+  const uploadPreparedChatAttachments = async (files: Array<AttachmentUpload & { file: File }>) => {
+    await Promise.all(
+      files.map(async (item) => {
+        const { error } = await supabase.storage.from("chat-attachments").upload(item.path, item.file, {
           upsert: false,
           contentType: item.file.type || undefined,
         });
@@ -81,6 +107,8 @@ export const useFileStorage = () => {
     uploadChatThreadIcon,
     prepareTicketAttachmentUploads,
     prepareTicketCommentAttachmentUploads,
+    prepareChatAttachmentUploads,
     uploadPreparedTicketAttachments,
+    uploadPreparedChatAttachments,
   };
 };

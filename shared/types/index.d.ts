@@ -138,12 +138,15 @@ export type TicketWorkspaceTab = "all" | TicketStatus;
 
 export type TicketPriority = "low" | "medium" | "high" | "urgent";
 
-export type TicketAttachmentUpload = {
+export type AttachmentUpload = {
   path: string;
   name: string;
   size: number;
   mime?: string;
 };
+
+export type TicketAttachmentUpload = AttachmentUpload;
+export type ChatAttachmentUpload = AttachmentUpload;
 
 export type NewTicketPayload = {
   description: string;
@@ -174,7 +177,13 @@ export type ChatMessage = {
   id: string;
   author_id: string;
   body: string;
+  attachments: ChatAttachment[];
   created_at: string;
+};
+
+export type ChatAttachment = AttachmentUpload & {
+  mime?: string | null;
+  url?: string | null;
 };
 
 export type ChatThreadRow = {
@@ -247,7 +256,7 @@ export type TeamDraftUser = {
   role: TeamRole;
 };
 
-export type StorageBucket = "user-avatars" | "org-logos" | "chat-thread-icons" | "ticket-attachments";
+export type StorageBucket = "user-avatars" | "org-logos" | "chat-thread-icons" | "ticket-attachments" | "chat-attachments";
 
 declare global {
   interface Window {

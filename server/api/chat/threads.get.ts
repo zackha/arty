@@ -61,21 +61,23 @@ export default defineEventHandler(async (event) => {
 
   const { data: lastMsgs, error: lmErr } = await supa
     .from("chat_messages")
-    .select("thread_id, author_id, body, created_at")
+    .select("thread_id, author_id, body, attachments, created_at")
     .in("thread_id", threadIds)
     .order("created_at", { ascending: false });
 
   if (lmErr) throw bad(400, lmErr.message);
+
+  const previewOf = (message?: { body?: string | null; attachments?: any[] | null }) => `${message?.body ?? ""}`.trim() || (message?.attachments?.length ? "Ekli mesaj" : "");
 
   const myReadMap = new Map<string, string>();
   for (const part of allParts ?? []) {
     if (part.user_id === uid && part.last_read_at) myReadMap.set(part.thread_id, part.last_read_at);
   }
 
-  const lastMsgMap = new Map<string, { author_id: string; body: string; created_at: string }>();
+  const lastMsgMap = new Map<string, { author_id: string; body: string; attachments?: any[] | null; created_at: string }>();
   for (const m of lastMsgs ?? []) {
     if (!lastMsgMap.has(m.thread_id)) {
-      lastMsgMap.set(m.thread_id, { author_id: m.author_id, body: m.body, created_at: m.created_at });
+      lastMsgMap.set(m.thread_id, { author_id: m.author_id, body: m.body, attachments: m.attachments, created_at: m.created_at });
     }
   }
 
@@ -85,7 +87,7 @@ export default defineEventHandler(async (event) => {
     unread_count: (lastMsgs ?? []).filter(
       (item) => item.thread_id === thread.id && item.author_id !== uid && (!myReadMap.get(thread.id) || myReadMap.get(thread.id)! < item.created_at),
     ).length,
-    last_message_body: lastMsgMap.get(thread.id)?.body ?? "",
+    last_message_body: previewOf(lastMsgMap.get(thread.id)),
     participant_user_ids: (byThread.get(thread.id) ?? []).filter((id) => id !== uid),
   }));
 });

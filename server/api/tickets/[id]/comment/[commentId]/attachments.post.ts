@@ -1,19 +1,6 @@
 import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
 import { addSignedTicketAttachmentUrls, assertTicketAccess } from "~~/server/lib/ticket-access";
-import { z } from "zod";
-
-const Schema = z.object({
-  attachments: z
-    .array(
-      z.object({
-        path: z.string().min(1),
-        name: z.string().min(1),
-        size: z.number().int().positive().max(1048576),
-        mime: z.string().optional(),
-      }),
-    )
-    .min(1),
-});
+import { AttachmentListSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {
   const me = await meLite(event);
@@ -33,7 +20,7 @@ export default defineEventHandler(async (event) => {
   if (cErr) throw bad(400, cErr.message);
   if (!c) throw bad(404, "Comment not found");
 
-  const b = await body(event, Schema);
+  const b = await body(event, AttachmentListSchema);
 
   const rows = b.attachments.map((f) => ({
     org_id: me.org_id,

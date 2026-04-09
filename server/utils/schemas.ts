@@ -55,11 +55,15 @@ export const AddTeamAssignmentSchema = z.object({
   userId: z.string().uuid(),
   relation: z.enum(["member", "supervisor"]),
 });
-const AttachmentSchema = z.object({
+export const AttachmentSchema = z.object({
   path: z.string().min(1),
   name: z.string().min(1),
   size: z.number().int().positive().max(1048576), // 1MB
   mime: z.string().optional(),
+});
+
+export const AttachmentListSchema = z.object({
+  attachments: z.array(AttachmentSchema).min(1),
 });
 
 export const CreateTicketSchema = z.object({
@@ -77,20 +81,18 @@ export const UpdateTicketSchema = z.object({
   status: z.enum(["open", "in_progress", "resolved", "closed"]).optional(),
 });
 
-const CommentAttachmentSchema = z.object({
-  path: z.string().min(1),
-  name: z.string().min(1),
-  size: z.number().int().positive().max(1048576),
-  mime: z.string().optional(),
-});
-
 export const CreateTicketCommentSchema = z.object({
   body: z.string().min(1),
-  attachments: z.array(CommentAttachmentSchema).optional(),
+  attachments: z.array(AttachmentSchema).optional(),
 });
 
 export const UpdateTicketCommentSchema = z.object({
   body: z.string().trim().min(1).max(5000),
+});
+
+export const CreateChatMessageSchema = z.object({
+  body: z.string().optional(),
+  attachments: z.array(AttachmentSchema).optional(),
 });
 export const CreateNoteSchema = z.object({
   body: z.string().max(5000).optional(),

@@ -1,8 +1,12 @@
 import type { H3Event } from "h3";
 import { serverSupabaseClient, serverSupabaseServiceRole } from "#supabase/server";
 import { bad, mustUid } from "~~/server/lib/app";
+import { addSignedStorageUrls } from "~~/server/lib/storage";
 
 export const isDmThread = (title?: string | null, count = 0) => !title?.trim() && count < 3;
+
+export const addSignedChatMessageAttachments = async <T extends { attachments?: Array<{ path?: string | null }> | null }>(storage: any, messages: T[] = []) =>
+  Promise.all(messages.map(async (message) => ({ ...message, attachments: await addSignedStorageUrls(storage, "chat-attachments", message.attachments || []) })));
 
 export const requireChatThread = async (event: H3Event, threadId: string) => {
   const uid = await mustUid(event);

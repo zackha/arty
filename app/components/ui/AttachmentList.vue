@@ -2,7 +2,7 @@
 const previewOpen = ref(false);
 const previewImage = ref("");
 const previews = new Map<File, string>();
-const { items, maxSize = 1024 * 1024, muted = false } = defineProps<{ items: any[]; maxSize?: number; muted?: boolean }>();
+const { items, maxSize = 1024 * 1024, muted = false, removable = true } = defineProps<{ items: any[]; maxSize?: number; muted?: boolean; removable?: boolean }>();
 
 const emit = defineEmits<{
   (e: "remove", payload: { index: number; item: any }): void;
@@ -60,6 +60,7 @@ onBeforeUnmount(() => {
       </div>
 
       <button
+        v-if="removable"
         type="button"
         class="flex size-3.5 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/10 transition hover:bg-black/15"
         @click.stop.prevent="emit('remove', { index, item })">

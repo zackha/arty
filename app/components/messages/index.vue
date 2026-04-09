@@ -33,14 +33,17 @@ const {
   removeThreadState,
   clearPending,
 } = useMessages();
-const { uploadChatThreadIcon } = useFileStorage();
+const { removeFromBucket, uploadChatThreadIcon, prepareChatAttachmentUploads, uploadPreparedChatAttachments } = useFileStorage();
 const supabase = useSupabaseClient();
 const createOpen = ref(false);
 const settingsOpen = ref(false);
 const input = ref("");
+const files = ref<File[]>([]);
 const typingByThread = ref<Record<string, string>>({});
 const detailEl = ref<{ scrollToBottom: () => Promise<void>; focus: () => Promise<void> } | null>(null);
 const orgId = computed(() => me.value?.org_id ?? "");
+const previewOf = (message?: Pick<ChatMessage, "body" | "attachments"> | null) => message?.body?.trim() || (message?.attachments?.length ? "Ekli mesaj" : "");
+const revokeAttachments = (attachments: Array<{ url?: string | null }> = []) => attachments.forEach((attachment) => attachment.url && URL.revokeObjectURL(attachment.url));
 
 const typingText = (thread?: ChatThread | null, inList = false) => {
   const userId = thread && (!inList || thread.id !== activeId.value) ? typingByThread.value[thread.id] : "";
@@ -173,22 +176,38 @@ const load = async (force = false) => {
 const send = async () => {
   const id = activeId.value;
   const body = input.value.trim();
-  if (!id || !body) return;
-  const optimistic = { id: optimisticId(), author_id: meId.value, body, created_at: new Date().toISOString() };
+  const pickedFiles = [...files.value];
+  if (!id || (!body && !pickedFiles.length)) return;
+  const localAttachments = pickedFiles.map((file) => ({
+    id: `local-${crypto.randomUUID()}`,
+    name: file.name,
+    size: file.size,
+    mime: file.type || undefined,
+    url: file.type.startsWith("image/") ? URL.createObjectURL(file) : "",
+  }));
+  const optimistic = { id: optimisticId(), author_id: meId.value, body, attachments: localAttachments, created_at: new Date().toISOString() };
   input.value = "";
+  files.value = [];
   stopTyping();
   setMessages(id, [...itemsOf(id), optimistic]);
   if (!isPending(id)) syncThreadPreview(id, { unread_count: 0 });
   await scroll();
+  let uploaded: ChatAttachmentUpload[] = [];
   try {
+    if (pickedFiles.length) {
+      if (!orgId.value) throw new Error("Missing org");
+      uploaded = await uploadPreparedChatAttachments(prepareChatAttachmentUploads(orgId.value, pickedFiles));
+    }
+
     if (isPending(id) && pending.value) {
       const draft = pending.value;
       const thread = await ensurePendingThread(draft);
-      const message = await $fetch<ChatMessage>(`/api/chat/threads/${thread.id}/messages`, { method: "POST", body: { body } });
+      const message = await $fetch<ChatMessage>(`/api/chat/threads/${thread.id}/messages`, { method: "POST", body: { body, attachments: uploaded } });
       if (!hasThread(thread.id)) {
-        threads.value = [{ ...draft, id: thread.id, icon_path: thread.iconPath, last_message_at: message.created_at, last_message_body: message.body, unread_count: 0 }, ...threads.value];
+        threads.value = [{ ...draft, id: thread.id, icon_path: thread.iconPath, last_message_at: message.created_at, last_message_body: previewOf(message), unread_count: 0 }, ...threads.value];
       }
       setMessages(thread.id, [...(threadMessages.value[thread.id] ?? []), ...draft.messages]);
+      dropMessageState(thread.id, optimistic.id);
       pushMessage(thread.id, message);
       syncThreadPreview(thread.id, { unread_count: 0 });
       if (pending.value === draft) {
@@ -196,15 +215,20 @@ const send = async () => {
         activeId.value = thread.id;
       }
       refreshThreads();
+      revokeAttachments(localAttachments);
       await scroll();
       return;
     }
 
-    const message = await $fetch<ChatMessage>(`/api/chat/threads/${id}/messages`, { method: "POST", body: { body } });
+    const message = await $fetch<ChatMessage>(`/api/chat/threads/${id}/messages`, { method: "POST", body: { body, attachments: uploaded } });
     pushMessage(id, message);
     syncThreadPreview(id, { unread_count: 0 });
+    revokeAttachments(localAttachments);
   } catch {
+    if (uploaded.length) await removeFromBucket("chat-attachments", uploaded.map((attachment) => attachment.path)).catch(() => {});
     input.value = body;
+    files.value = pickedFiles;
+    revokeAttachments(localAttachments);
     dropMessageState(id, optimistic.id);
     if (!isPending(id)) syncThreadPreview(id, { unread_count: 0 });
   }
@@ -247,6 +271,7 @@ watch(input, (value) => {
 
 watch(activeId, (_value, prev) => {
   stopTyping(prev);
+  files.value = [];
 });
 
 watch(
@@ -296,10 +321,12 @@ watch(
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: `org_id=eq.${value}` }, async ({ new: message }) => {
         const next = message as (ChatMessage & { thread_id?: string }) | null;
         if (!next?.id || !next.thread_id) return;
+        const hasAttachments = !!next.attachments?.length;
         if (next.author_id !== uid) clearTyping(next.thread_id);
         const isActiveInsert = activeId.value === next.thread_id && !messages.value.some((item) => item.id === next.id);
         const known = hasThread(next.thread_id);
-        if (threadMessages.value[next.thread_id]) pushMessage(next.thread_id, next);
+        if (hasAttachments && (threadMessages.value[next.thread_id] || activeId.value === next.thread_id)) await loadMessages(next.thread_id, true);
+        else if (threadMessages.value[next.thread_id]) pushMessage(next.thread_id, next);
         if (isActiveInsert) {
           if (next.author_id !== uid) read(next.thread_id);
           syncThreadPreview(next.thread_id, { unread_count: 0 });
@@ -308,7 +335,7 @@ watch(
         if (known) {
           const unread = next.author_id === uid ? 0 : (threads.value.find((thread) => thread.id === next.thread_id)?.unread_count ?? 0) + 1;
           if (threadMessages.value[next.thread_id]) syncThreadPreview(next.thread_id, { unread_count: activeId.value === next.thread_id ? 0 : unread });
-          else patchThread(next.thread_id, { last_message_body: next.body, last_message_at: next.created_at, unread_count: activeId.value === next.thread_id ? 0 : unread });
+          else patchThread(next.thread_id, { last_message_body: previewOf(next), last_message_at: next.created_at, unread_count: activeId.value === next.thread_id ? 0 : unread });
           return;
         }
         refreshThreads();
@@ -358,6 +385,7 @@ watch(
     <MessagesChat
       ref="detailEl"
       v-model="input"
+      v-model:files="files"
       :thread="activeThread"
       :pending="isPending()"
       :thread-title="title(activeThread)"

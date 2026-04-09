@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const input = defineModel<string>({ required: true });
+const files = defineModel<File[]>("files", { default: () => [] });
 
 defineProps<{
   thread: ChatThread | null;
@@ -75,7 +76,7 @@ defineExpose({ scrollToBottom, focus });
         <span v-if="typingText" class="absolute bottom-20 left-6 z-1 rounded-full bg-white px-3 py-1 font-medium shadow-md">{{ typingText }}</span>
       </Transition>
 
-      <MessagesChatComposer ref="composerEl" v-model="input" :disabled="!thread" :pending="pending" @submit="emit('submit')" />
+      <MessagesChatComposer ref="composerEl" v-model="input" v-model:files="files" :disabled="!thread" :pending="pending" @submit="emit('submit')" />
     </div>
   </main>
 </template>

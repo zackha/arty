@@ -21,14 +21,35 @@ export default defineEventHandler(async (event) => {
   if (!ticket) throw bad(404, "Ticket not found");
   await assertTicketAccess(a, me.org_id, uid, ticket);
 
-  const { data: events, error: eErr } = await a
-    .from("ticket_events")
-    .select("id, type, actor_id, payload, created_at")
-    .eq("org_id", me.org_id)
-    .eq("ticket_id", id)
-    .order("created_at", { ascending: true });
+  const [{ data: events, error: eErr }, { data: attachments, error: attErr }, { data: commentAtts, error: caErr }, { error: seenUpsertErr }] = await Promise.all([
+    a.from("ticket_events").select("id, type, actor_id, payload, created_at").eq("org_id", me.org_id).eq("ticket_id", id).order("created_at", { ascending: true }),
+    a.from("ticket_attachments").select("id, path, name, size, mime, created_at, uploader_id").eq("org_id", me.org_id).eq("ticket_id", id).order("created_at", { ascending: true }),
+    a
+      .from("ticket_comment_attachments")
+      .select("id, comment_id, path, name, size, mime, created_at, uploader_id")
+      .eq("org_id", me.org_id)
+      .eq("ticket_id", id)
+      .order("created_at", { ascending: true }),
+    uid !== ticket.created_by ? a.from("ticket_seen").upsert({ ticket_id: id, user_id: uid, seen_at: now }, { onConflict: "ticket_id,user_id" }) : Promise.resolve({ error: null }),
+  ]);
 
   if (eErr) throw bad(400, eErr.message);
+  if (attErr) throw bad(400, attErr.message);
+  if (caErr) throw bad(400, caErr.message);
+  if (seenUpsertErr) throw bad(400, seenUpsertErr.message);
+
+  const [attachmentsWithUrls, commentAttsWithUrls, { data: ts, error: tsErr }] = await Promise.all([
+    addSignedTicketAttachmentUrls(a, attachments ?? []),
+    addSignedTicketAttachmentUrls(a, commentAtts ?? []),
+    a.from("ticket_seen").select("user_id, seen_at").eq("ticket_id", id).order("seen_at", { ascending: true }),
+  ]);
+
+  if (tsErr) throw bad(400, tsErr.message);
+
+  const commentAttachments = Object.create(null) as Record<string, any[]>;
+  for (const f of commentAttsWithUrls) {
+    (commentAttachments[f.comment_id] ||= []).push(f);
+  }
 
   const ids = new Set<string>();
   const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
@@ -45,66 +66,18 @@ export default defineEventHandler(async (event) => {
     addId(p.actor_id);
   }
 
-  const idList = [...ids];
+  for (const seen of ts ?? []) addId(seen.user_id);
 
-  const { data: users, error: uErr } = await a
-    .from("users")
-    .select("auth_user_id, first_name, last_name, email, role, avatar_path")
-    .eq("org_id", me.org_id)
-    .in("auth_user_id", idList);
+  const idList = [...ids];
+  const { data: users, error: uErr } = idList.length
+    ? await a.from("users").select("auth_user_id, first_name, last_name, email, role, avatar_path").eq("org_id", me.org_id).in("auth_user_id", idList)
+    : { data: [], error: null };
 
   if (uErr) throw bad(400, uErr.message);
 
   const userMap = Object.fromEntries((users ?? []).map((u) => [u.auth_user_id, u]));
 
-  const { data: attachments, error: attErr } = await a
-    .from("ticket_attachments")
-    .select("id, path, name, size, mime, created_at, uploader_id")
-    .eq("org_id", me.org_id)
-    .eq("ticket_id", id)
-    .order("created_at", { ascending: true });
-
-  if (attErr) throw bad(400, attErr.message);
-
-  const attachmentsWithUrls = await addSignedTicketAttachmentUrls(a, attachments ?? []);
-
-  const { data: commentAtts, error: caErr } = await a
-    .from("ticket_comment_attachments")
-    .select("id, comment_id, path, name, size, mime, created_at, uploader_id")
-    .eq("org_id", me.org_id)
-    .eq("ticket_id", id)
-    .order("created_at", { ascending: true });
-
-  if (caErr) throw bad(400, caErr.message);
-
-  const commentAttsWithUrls = await addSignedTicketAttachmentUrls(a, commentAtts ?? []);
-
-  const commentAttachments = Object.create(null) as Record<string, any[]>;
-  for (const f of commentAttsWithUrls) {
-    (commentAttachments[f.comment_id] ||= []).push(f);
-  }
-
-  if (uid !== ticket.created_by) {
-    await a.from("ticket_seen").upsert({ ticket_id: id, user_id: uid, seen_at: now }, { onConflict: "ticket_id,user_id" });
-  }
-
-  const { data: ts, error: tsErr } = await a.from("ticket_seen").select("user_id, seen_at").eq("ticket_id", id).order("seen_at", { ascending: true });
-
-  if (tsErr) throw bad(400, tsErr.message);
-
-  const readerIds = Array.from(new Set((ts ?? []).map((x) => x.user_id)));
-
-  const { data: readerUsers, error: ruErr } = await a
-    .from("users")
-    .select("auth_user_id, first_name, last_name, avatar_path")
-    .eq("org_id", me.org_id)
-    .in("auth_user_id", readerIds);
-
-  if (ruErr) throw bad(400, ruErr.message);
-
-  const readerMap = Object.fromEntries((readerUsers ?? []).map((u) => [u.auth_user_id, u]));
-
-  const ticket_seen_by = (ts ?? []).filter((r) => r.user_id !== ticket.created_by && r.user_id !== uid).map((r) => ({ user: readerMap[r.user_id], seen_at: r.seen_at }));
+  const ticket_seen_by = (ts ?? []).filter((r) => r.user_id !== ticket.created_by && r.user_id !== uid).map((r) => ({ user: userMap[r.user_id], seen_at: r.seen_at }));
 
   return {
     ticket: {

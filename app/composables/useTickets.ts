@@ -4,7 +4,11 @@ export const useTickets = () => {
   const detailMap = useState<Record<string, any>>("tickets:detailMap", () => ({}));
   const listLoaded = useState("tickets:list:loaded", () => false);
   const detailLoaded = useState<Record<string, boolean>>("tickets:detail:loaded", () => ({}));
-  const detail = computed(() => (selectedId.value == null ? null : (detailMap.value[String(selectedId.value)] ?? null)));
+  const detail = computed(() => {
+    if (selectedId.value == null) return null;
+    const id = String(selectedId.value);
+    return detailMap.value[id] ?? tickets.value.find((ticket) => String(ticket.id) === id) ?? null;
+  });
   const { prepareTicketAttachmentUploads, prepareTicketCommentAttachmentUploads, uploadPreparedTicketAttachments } = useFileStorage();
 
   const addAttachments = (current: File[], picked: Iterable<File>) => {

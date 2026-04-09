@@ -45,18 +45,22 @@ const save = async () => {
   const updatedAt = new Date().toISOString();
 
   updateDetail({
-    timeline: [
-      ...(props.ticket.timeline || []).map((entry: any) => {
+    comments: [
+      ...(props.ticket.comments || []).map((entry: any) => {
         const entryId = String(entry.data?.commentId ?? entry.id ?? "");
-        if (entry.type !== "comment" || entryId !== commentId.value) return entry;
+        if (entryId !== commentId.value) return entry;
         return {
           ...entry,
           data: {
             ...(entry.data || {}),
             message: to,
           },
+          updated_at: updatedAt,
         };
       }),
+    ],
+    events: [
+      ...(props.ticket.events || []),
       {
         id: `local-${crypto.randomUUID()}`,
         __key: `comment-updated-${crypto.randomUUID()}`,
@@ -84,11 +88,8 @@ const removeComment = async () => {
   if (!props.ticket || !commentId.value || !confirm("Yorumu silmek istiyor musun?")) return;
 
   updateDetail({
-    timeline: (props.ticket.timeline || []).filter((entry: any) => {
-      if (entry.type !== "comment") return true;
-      const entryId = String(entry.data?.commentId ?? entry.id ?? "");
-      return entryId !== commentId.value;
-    }),
+    comments: (props.ticket.comments || []).filter((entry: any) => String(entry.data?.commentId ?? entry.id ?? "") !== commentId.value),
+    events: (props.ticket.events || []).filter((entry: any) => !(entry.type === "comment_updated" && String(entry.data?.commentId ?? "") === commentId.value)),
     comment_attachments: Object.fromEntries(
       Object.entries(props.ticket.comment_attachments || {}).filter(([key]) => key !== commentId.value && key !== String(props.item?.id ?? "")),
     ),

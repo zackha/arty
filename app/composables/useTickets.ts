@@ -173,14 +173,15 @@ export const useTickets = () => {
       if (localAttachments.length) commentAttachments[localId] = localAttachments;
       updateDetail({
         user_map: userMap,
-        timeline: [
-          ...(detail.value?.timeline || []),
+        comments: [
+          ...(detail.value?.comments || []),
           {
             id: localId,
             __key: stableKey,
             type: "comment",
             actor_id: actorId,
             created_at: new Date().toISOString(),
+            updated_at: null,
             data: { commentId: localId, message },
           },
         ],
@@ -195,11 +196,21 @@ export const useTickets = () => {
     });
 
     if (active) {
-      const current = detail.value?.timeline?.find((item: any) => item.id === localId);
-      if (current?.data) {
-        current.data.commentId = res.commentId;
-        current.__key = stableKey;
-      }
+      updateDetail({
+        comments: (detail.value?.comments || []).map((item: any) =>
+          item.id !== localId
+            ? item
+            : {
+                ...item,
+                id: res.commentId,
+                __key: stableKey,
+                data: {
+                  ...(item.data || {}),
+                  commentId: res.commentId,
+                },
+              },
+        ),
+      });
       if (detail.value?.comment_attachments?.[localId]) {
         const commentAttachments = { ...(detail.value?.comment_attachments || {}) };
         commentAttachments[res.commentId] = commentAttachments[localId];

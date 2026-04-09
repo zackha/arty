@@ -31,26 +31,6 @@ export default defineEventHandler(async (event) => {
 
   if (upErr) throw bad(400, upErr.message);
 
-  const { data: ev, error: evErr } = await a
-    .from("ticket_events")
-    .select("id, payload")
-    .eq("org_id", me.org_id)
-    .eq("ticket_id", ticketId)
-    .eq("type", "comment")
-    .eq("payload->>commentId", commentId)
-    .maybeSingle();
-
-  if (evErr) throw bad(400, evErr.message);
-
-  if (ev?.id) {
-    const basePayload = ev.payload && typeof ev.payload === "object" && !Array.isArray(ev.payload) ? ev.payload : {};
-    const newPayload = { ...basePayload, message: to };
-
-    const { error: evUpErr } = await a.from("ticket_events").update({ payload: newPayload }).eq("id", ev.id);
-
-    if (evUpErr) throw bad(400, evUpErr.message);
-  }
-
   const { error: insErr } = await a.from("ticket_events").insert({
     org_id: me.org_id,
     ticket_id: ticketId,

@@ -3,12 +3,16 @@ const props = defineProps<{
   ticket?: any;
 }>();
 
-const items = computed(() => (props.ticket?.timeline || []).filter((item: any) => !["comment_updated", "updated"].includes(item.type)));
+const items = computed(() => {
+  const comments = props.ticket?.comments || [];
+  const events = (props.ticket?.events || []).filter((item: any) => !["comment", "comment_updated", "updated"].includes(item.type));
+  return [...comments, ...events].sort((a: any, b: any) => new Date(a?.created_at || 0).getTime() - new Date(b?.created_at || 0).getTime());
+});
 
 const commentUpdatedMap = computed(() => {
   const map: Record<string, { from?: string; updatedAt?: string }> = {};
 
-  for (const item of props.ticket?.timeline || []) {
+  for (const item of props.ticket?.events || []) {
     if (item.type !== "comment_updated" || !item.data?.commentId) continue;
 
     const next = {

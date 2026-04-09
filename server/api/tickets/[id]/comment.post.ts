@@ -60,14 +60,6 @@ export default defineEventHandler(async (event) => {
     if (caErr) throw bad(400, caErr.message);
   }
 
-  await a.from("ticket_events").insert({
-    org_id: me.org_id,
-    ticket_id: id,
-    actor_id: uid,
-    type: "comment",
-    payload: { commentId: c.id, message: b.body },
-  });
-
   await a.from("tickets").update({ updated_at: new Date().toISOString() }).eq("org_id", me.org_id).eq("id", id);
 
   try {

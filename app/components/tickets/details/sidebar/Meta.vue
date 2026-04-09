@@ -51,8 +51,8 @@ const assignee = computed({
       assigned_to: value,
       assigned_to_user: assignedUser,
       user_map: userMap,
-      timeline: [
-        ...(props.ticket.timeline || []),
+      events: [
+        ...(props.ticket.events || []),
         {
           id: `local-${crypto.randomUUID()}`,
           __key: `assignee-${crypto.randomUUID()}`,
@@ -78,8 +78,8 @@ const status = computed({
 
     updateDetail({
       status: value,
-      timeline: [
-        ...(props.ticket.timeline || []),
+      events: [
+        ...(props.ticket.events || []),
         {
           id: `local-${crypto.randomUUID()}`,
           __key: `status-${crypto.randomUUID()}`,
@@ -105,8 +105,8 @@ const priority = computed({
 
     updateDetail({
       priority: value,
-      timeline: [
-        ...(props.ticket.timeline || []),
+      events: [
+        ...(props.ticket.events || []),
         {
           id: `local-${crypto.randomUUID()}`,
           __key: `priority-${crypto.randomUUID()}`,

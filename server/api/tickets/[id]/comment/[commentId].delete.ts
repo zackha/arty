@@ -32,13 +32,15 @@ export default defineEventHandler(async (event) => {
 
   if (delErr) throw bad(400, delErr.message);
 
-  const [{ error: evDelErr1 }, { error: evDelErr2 }] = await Promise.all([
-    a.from("ticket_events").delete().eq("org_id", me.org_id).eq("ticket_id", ticketId).eq("type", "comment").eq("payload->>commentId", commentId),
-    a.from("ticket_events").delete().eq("org_id", me.org_id).eq("ticket_id", ticketId).eq("type", "comment_updated").eq("payload->>commentId", commentId),
-  ]);
+  const { error: evDelErr } = await a
+    .from("ticket_events")
+    .delete()
+    .eq("org_id", me.org_id)
+    .eq("ticket_id", ticketId)
+    .eq("type", "comment_updated")
+    .eq("payload->>commentId", commentId);
 
-  if (evDelErr1) throw bad(400, evDelErr1.message);
-  if (evDelErr2) throw bad(400, evDelErr2.message);
+  if (evDelErr) throw bad(400, evDelErr.message);
 
   const updatedAt = new Date().toISOString();
   const { error: touchErr } = await a.from("tickets").update({ updated_at: updatedAt }).eq("org_id", me.org_id).eq("id", ticketId);

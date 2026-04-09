@@ -17,7 +17,7 @@ watchEffect(() => {
 const updated = computed(() => {
   let last: { from?: string | null; updatedAt?: string } | null = null;
 
-  for (const item of props.ticket?.timeline || []) {
+  for (const item of props.ticket?.events || []) {
     if (item.type !== "updated" || !item.data?.description) continue;
 
     last = {
@@ -52,8 +52,8 @@ const save = async () => {
 
   updateDetail({
     description: to,
-    timeline: [
-      ...(props.ticket.timeline || []),
+    events: [
+      ...(props.ticket.events || []),
       {
         id: `local-${crypto.randomUUID()}`,
         __key: `description-${crypto.randomUUID()}`,

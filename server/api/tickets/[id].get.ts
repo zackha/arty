@@ -21,19 +21,35 @@ export default defineEventHandler(async (event) => {
   if (!ticket) throw bad(404, "Ticket not found");
   await assertTicketAccess(a, me.org_id, uid, ticket);
 
-  const [{ data: events, error: eErr }, { data: attachments, error: attErr }, { data: commentAtts, error: caErr }, { error: seenUpsertErr }] = await Promise.all([
-    a.from("ticket_events").select("id, type, actor_id, payload, created_at").eq("org_id", me.org_id).eq("ticket_id", id).order("created_at", { ascending: true }),
-    a.from("ticket_attachments").select("id, path, name, size, mime, created_at, uploader_id").eq("org_id", me.org_id).eq("ticket_id", id).order("created_at", { ascending: true }),
-    a
-      .from("ticket_comment_attachments")
-      .select("id, comment_id, path, name, size, mime, created_at, uploader_id")
-      .eq("org_id", me.org_id)
-      .eq("ticket_id", id)
-      .order("created_at", { ascending: true }),
-    uid !== ticket.created_by ? a.from("ticket_seen").upsert({ ticket_id: id, user_id: uid, seen_at: now }, { onConflict: "ticket_id,user_id" }) : Promise.resolve({ error: null }),
-  ]);
+  const [{ data: events, error: eErr }, { data: comments, error: cErr }, { data: attachments, error: attErr }, { data: commentAtts, error: caErr }, { error: seenUpsertErr }] =
+    await Promise.all([
+      a
+        .from("ticket_events")
+        .select("id, type, actor_id, payload, created_at")
+        .eq("org_id", me.org_id)
+        .eq("ticket_id", id)
+        .neq("type", "comment")
+        .order("created_at", { ascending: true }),
+      a.from("ticket_comments").select("id, author_id, body, created_at, updated_at").eq("org_id", me.org_id).eq("ticket_id", id).order("created_at", { ascending: true }),
+      a
+        .from("ticket_attachments")
+        .select("id, path, name, size, mime, created_at, uploader_id")
+        .eq("org_id", me.org_id)
+        .eq("ticket_id", id)
+        .order("created_at", { ascending: true }),
+      a
+        .from("ticket_comment_attachments")
+        .select("id, comment_id, path, name, size, mime, created_at, uploader_id")
+        .eq("org_id", me.org_id)
+        .eq("ticket_id", id)
+        .order("created_at", { ascending: true }),
+      uid !== ticket.created_by
+        ? a.from("ticket_seen").upsert({ ticket_id: id, user_id: uid, seen_at: now }, { onConflict: "ticket_id,user_id" })
+        : Promise.resolve({ error: null }),
+    ]);
 
   if (eErr) throw bad(400, eErr.message);
+  if (cErr) throw bad(400, cErr.message);
   if (attErr) throw bad(400, attErr.message);
   if (caErr) throw bad(400, caErr.message);
   if (seenUpsertErr) throw bad(400, seenUpsertErr.message);
@@ -57,6 +73,10 @@ export default defineEventHandler(async (event) => {
 
   addId(ticket.created_by);
   addId(ticket.assigned_to);
+
+  for (const comment of comments ?? []) {
+    addId(comment.author_id);
+  }
 
   for (const ev of events ?? []) {
     addId(ev.actor_id);
@@ -88,7 +108,15 @@ export default defineEventHandler(async (event) => {
       attachments: attachmentsWithUrls,
       comment_attachments: commentAttachments,
       ticket_seen_by,
-      timeline: (events ?? []).map((x) => ({
+      comments: (comments ?? []).map((x) => ({
+        id: x.id,
+        type: "comment",
+        actor_id: x.author_id,
+        created_at: x.created_at,
+        updated_at: x.updated_at,
+        data: { commentId: x.id, message: x.body },
+      })),
+      events: (events ?? []).map((x) => ({
         id: x.id,
         type: x.type,
         actor_id: x.actor_id,

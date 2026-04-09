@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 import { H3Event } from "h3";
+import MarkdownIt from "markdown-it";
 import { serverSupabaseServiceRole } from "#supabase/server";
 
 const STATUS_LABEL_TR: Record<TicketStatus, string> = { open: "Açık", in_progress: "İşleniyor", resolved: "Tamamlandı", closed: "Kapandı" };
@@ -7,6 +8,7 @@ const PRIORITY_LABEL_TR: Record<TicketPriority, string> = { low: "Düşük", med
 const BASE_FONT = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
 const BODY_STYLE = `${BASE_FONT}font-size:12px;line-height:1.5;color:#111;-webkit-text-size-adjust:100%;`;
 const HEADER_STYLE = `${BASE_FONT}font-size:12px;line-height:1.5;color:#111;`;
+const markdown = new MarkdownIt({ breaks: true, linkify: true });
 let resend: Resend | null = null;
 
 const getMailFrom = () => {
@@ -21,6 +23,8 @@ const getResend = () => {
   resend = new Resend(process.env.RESEND_API_KEY);
   return resend;
 };
+
+const renderMarkdown = (value?: string | null) => markdown.render((value ?? "").replace(/^\s+/, ""));
 
 const footerHtml = () => `<div style="margin-top:12px;font-size:12px;line-height:1.5;color:#666;">
         —<br>
@@ -50,7 +54,7 @@ const headerHtml = (avatarUrl: string | null, fullName: string, action: string, 
 
 export const sendTicketAssignedEmail = (event: H3Event, payload: TicketMailPayload) => {
   const fullName = `${payload.firstName} ${payload.lastName}`;
-  const description = (payload.ticket.description ?? "").replace(/^\s+/, "");
+  const description = renderMarkdown(payload.ticket.description);
   const avatarUrl = payload.avatarPath ? serverSupabaseServiceRole(event).storage.from("user-avatars").getPublicUrl(payload.avatarPath).data.publicUrl : null;
 
   return getResend().emails.send({
@@ -61,7 +65,7 @@ export const sendTicketAssignedEmail = (event: H3Event, payload: TicketMailPaylo
     subject: `${payload.ticket.title} #${payload.ticket.number}`,
     html: `<div style="${BODY_STYLE}">
       ${headerHtml(avatarUrl, fullName, "bir talep oluşturdu", payload.ticket.number)}
-      <div style="margin-top:12px;white-space:pre-line;word-break:break-word;">${description}</div>
+      <div style="margin-top:12px;word-break:break-word;">${description}</div>
       ${footerHtml()}
     </div>`,
   });
@@ -69,7 +73,7 @@ export const sendTicketAssignedEmail = (event: H3Event, payload: TicketMailPaylo
 
 export const sendTicketCommentEmail = (event: H3Event, payload: TicketCommentMailPayload) => {
   const fullName = `${payload.firstName} ${payload.lastName}`;
-  const comment = payload.comment.replace(/^\s+/, "");
+  const comment = renderMarkdown(payload.comment);
   const avatarUrl = payload.avatarPath ? serverSupabaseServiceRole(event).storage.from("user-avatars").getPublicUrl(payload.avatarPath).data.publicUrl : null;
 
   return getResend().emails.send({
@@ -80,7 +84,7 @@ export const sendTicketCommentEmail = (event: H3Event, payload: TicketCommentMai
     subject: `Re: ${payload.ticket.title} #${payload.ticket.number}`,
     html: `<div style="${BODY_STYLE}">
       ${headerHtml(avatarUrl, fullName, "bu talebe yorum yaptı", payload.ticket.number)}
-      <div style="margin-top:12px;white-space:pre-line;word-break:break-word;">${comment}</div>
+      <div style="margin-top:12px;word-break:break-word;">${comment}</div>
       ${footerHtml()}
     </div>`,
   });

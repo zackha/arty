@@ -1,4 +1,5 @@
 export const useTickets = () => {
+  const { users: workspaceUsers, me } = useWorkspace();
   const tickets = useState<any[]>("tickets:list", () => []);
   const selectedId = useState<string | number | null>("tickets:selectedId", () => null);
   const detailMap = useState<Record<string, any>>("tickets:detailMap", () => ({}));
@@ -7,7 +8,25 @@ export const useTickets = () => {
   const detail = computed(() => {
     if (selectedId.value == null) return null;
     const id = String(selectedId.value);
-    return detailMap.value[id] ?? tickets.value.find((ticket) => String(ticket.id) === id) ?? null;
+    const source = detailMap.value[id] ?? tickets.value.find((ticket) => String(ticket.id) === id) ?? null;
+    if (!source) return null;
+
+    const allUsers = [...workspaceUsers.value, ...(me.value ? [me.value] : [])];
+    const byId = Object.fromEntries(allUsers.filter((user) => user?.auth_user_id).map((user) => [user.auth_user_id, user]));
+    const userMap = { ...byId, ...(source.user_map || {}) };
+
+    return {
+      ...source,
+      created_by_user: source.created_by_user ?? (source.created_by ? (userMap[source.created_by] ?? null) : null),
+      assigned_to_user: source.assigned_to_user ?? (source.assigned_to ? (userMap[source.assigned_to] ?? null) : null),
+      user_map: userMap,
+      ticket_seen_by: (source.ticket_seen_by || [])
+        .map((view: any) => ({
+          ...view,
+          user: view?.user ?? (view?.user_id ? (userMap[view.user_id] ?? null) : null),
+        }))
+        .filter((view: any) => view.user),
+    };
   });
   const { prepareTicketAttachmentUploads, prepareTicketCommentAttachmentUploads, uploadPreparedTicketAttachments } = useFileStorage();
 

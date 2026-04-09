@@ -105,10 +105,11 @@ export async function getTicketMailRecipients(supa: any, orgId: string, assigned
 }
 
 export async function assertTicketAccess(supa: any, orgId: string, userId: string, ticket: TicketAccessRow) {
+  if (ticket.created_by === userId) return [] as string[];
+  if (ticket.assigned_to === userId) return [] as string[];
+
   const supervisedUserIds = await listUsersInSupervisedTeams(supa, orgId, userId);
 
-  if (ticket.created_by === userId) return supervisedUserIds;
-  if (ticket.assigned_to === userId) return supervisedUserIds;
   if (ticket.created_by && supervisedUserIds.includes(ticket.created_by)) return supervisedUserIds;
   if (ticket.assigned_to && supervisedUserIds.includes(ticket.assigned_to)) return supervisedUserIds;
 

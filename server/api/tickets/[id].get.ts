@@ -2,10 +2,9 @@ import { admin, bad, meLite, mustUid } from "~~/server/lib/app";
 import { addSignedTicketAttachmentUrls, assertTicketAccess } from "~~/server/lib/ticket-access";
 
 export default defineEventHandler(async (event) => {
-  const me = await meLite(event);
-  const a = admin(event);
-
   const uid = await mustUid(event);
+  const me = await meLite(event, uid);
+  const a = admin(event);
   const now = new Date().toISOString();
 
   const id = event.context.params?.id as string;
@@ -66,45 +65,11 @@ export default defineEventHandler(async (event) => {
   for (const f of commentAttsWithUrls) {
     (commentAttachments[f.comment_id] ||= []).push(f);
   }
-
-  const ids = new Set<string>();
-  const isUuid = (v: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
-  const addId = (v: unknown) => typeof v === "string" && isUuid(v) && ids.add(v);
-
-  addId(ticket.created_by);
-  addId(ticket.assigned_to);
-
-  for (const comment of comments ?? []) {
-    addId(comment.author_id);
-  }
-
-  for (const ev of events ?? []) {
-    addId(ev.actor_id);
-    const p: any = ev.payload || {};
-    addId(p.from);
-    addId(p.to);
-    addId(p.actor_id);
-  }
-
-  for (const seen of ts ?? []) addId(seen.user_id);
-
-  const idList = [...ids];
-  const { data: users, error: uErr } = idList.length
-    ? await a.from("users").select("auth_user_id, first_name, last_name, email, role, avatar_path").eq("org_id", me.org_id).in("auth_user_id", idList)
-    : { data: [], error: null };
-
-  if (uErr) throw bad(400, uErr.message);
-
-  const userMap = Object.fromEntries((users ?? []).map((u) => [u.auth_user_id, u]));
-
-  const ticket_seen_by = (ts ?? []).filter((r) => r.user_id !== ticket.created_by && r.user_id !== uid).map((r) => ({ user: userMap[r.user_id], seen_at: r.seen_at }));
+  const ticket_seen_by = (ts ?? []).filter((r) => r.user_id !== ticket.created_by && r.user_id !== uid).map((r) => ({ user_id: r.user_id, seen_at: r.seen_at }));
 
   return {
     ticket: {
       ...ticket,
-      created_by_user: ticket.created_by ? (userMap[ticket.created_by] ?? null) : null,
-      assigned_to_user: ticket.assigned_to ? (userMap[ticket.assigned_to] ?? null) : null,
-      user_map: userMap,
       attachments: attachmentsWithUrls,
       comment_attachments: commentAttachments,
       ticket_seen_by,

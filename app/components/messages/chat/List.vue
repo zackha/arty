@@ -62,7 +62,7 @@ defineExpose({ scrollToBottom });
                 {{ props.name(props.author(item.message.author_id)) }}
               </div>
 
-              <div class="font-medium wrap-break-word whitespace-pre-wrap">{{ item.message.body }}</div>
+              <UiMarkdownPreview :value="item.message.body" ui="flush" class="font-medium" />
               <NuxtTime :datetime="item.message.created_at" locale="tr-TR" hour="2-digit" minute="2-digit" class="mt-1 flex justify-end text-xs text-black/50" />
 
               <button

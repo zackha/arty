@@ -8,7 +8,7 @@ const {
 } = defineProps<{
   value?: string;
   class?: string;
-  ui?: "default" | "compact";
+  ui?: "default" | "compact" | "flush";
 }>();
 
 const md = new MarkdownIt({
@@ -23,5 +23,5 @@ const rendered = computed(() => {
 </script>
 
 <template>
-  <div :class="['markdown-body', ui === 'compact' ? 'markdown-body-compact text-[10px]' : 'p-4', cls]" v-html="rendered" />
+  <div :class="['markdown-body', ui === 'compact' ? 'markdown-body-compact text-[10px]' : ui === 'flush' ? '' : 'p-4', cls]" v-html="rendered" />
 </template>

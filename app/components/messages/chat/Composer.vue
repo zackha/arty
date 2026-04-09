@@ -14,25 +14,23 @@ const formEl = ref<HTMLElement | null>(null);
 
 const focus = async () => {
   await nextTick();
-  formEl.value?.querySelector("textarea")?.focus();
+  (formEl.value?.querySelector('[contenteditable="true"]') as HTMLElement | null)?.focus();
 };
 
 defineExpose({ focus });
 </script>
 
 <template>
-  <form ref="formEl" class="m-3 mt-0 flex items-end justify-between gap-2 rounded-3xl bg-white p-1.5 shadow-md" @submit.prevent="emit('submit')">
-    <UTextarea
-      v-model="input"
-      autoresize
-      :rows="1"
-      size="xl"
-      variant="none"
-      class="flex-1 font-medium"
-      :disabled="disabled"
-      :placeholder="pending ? 'İlk mesajı yaz…' : 'Mesaj yaz…'"
-      :ui="{ base: 'placeholder:text-black/70 placeholder:font-light' }"
-      @keydown.enter.exact.prevent="emit('submit')" />
+  <form ref="formEl" class="m-3 mt-0 flex items-end justify-between gap-2 rounded-4xl bg-white p-1.5 shadow-md" @submit.prevent="emit('submit')">
+    <div class="min-w-0 flex-1">
+      <LazyUiMarkdownEditor
+        v-model="input"
+        :placeholder="pending ? 'İlk mesajı yaz…' : 'Mesaj yaz…'"
+        :ui="{
+          content: 'min-h-10',
+          base: 'mt-0.5 min-h-10 max-h-56 overflow-y-auto p-0 font-medium sm:px-3 sm:py-2 [&_:is(p,h1,h2,h3,h4,h5,h6).is-empty]:before:text-black/60 [&_:is(p,h1,h2,h3,h4,h5,h6).is-empty]:before:font-normal',
+        }" />
+    </div>
 
     <Transition name="fade">
       <button

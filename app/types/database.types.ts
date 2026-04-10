@@ -611,6 +611,28 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      create_ticket_with_number: {
+        Args: {
+          p_assigned_to: string;
+          p_created_at?: string;
+          p_created_by: string;
+          p_description: string;
+          p_org_id: string;
+          p_priority?: string;
+          p_status?: string;
+          p_title: string;
+          p_updated_at?: string;
+        };
+        Returns: {
+          assigned_to: string;
+          description: string;
+          id: string;
+          number: number;
+          priority: string;
+          status: string;
+          title: string;
+        }[];
+      };
       current_org_id: { Args: never; Returns: string };
       is_manager: { Args: never; Returns: boolean };
       is_thread_participant: {

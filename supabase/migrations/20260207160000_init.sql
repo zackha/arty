@@ -450,10 +450,78 @@ as $$
   order by coalesce(t.last_message_at, t.created_at) desc;
 $$;
 
+create or replace function public.create_ticket_with_number(
+  p_org_id uuid,
+  p_created_by uuid,
+  p_assigned_to uuid,
+  p_title text,
+  p_description text,
+  p_priority text default 'medium',
+  p_status text default 'open',
+  p_created_at timestamptz default now(),
+  p_updated_at timestamptz default now()
+)
+returns table (
+  id uuid,
+  number bigint,
+  title text,
+  priority text,
+  status text,
+  assigned_to uuid,
+  description text
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_number bigint;
+begin
+  perform pg_advisory_xact_lock(hashtextextended(p_org_id::text, 0));
+
+  select coalesce(t.number, 0) + 1
+  into v_number
+  from public.tickets t
+  where t.org_id = p_org_id
+  order by t.number desc
+  limit 1;
+
+  v_number := coalesce(v_number, 1);
+
+  return query
+  insert into public.tickets (
+    org_id,
+    number,
+    created_by,
+    assigned_to,
+    title,
+    description,
+    priority,
+    status,
+    created_at,
+    updated_at
+  )
+  values (
+    p_org_id,
+    v_number,
+    p_created_by,
+    p_assigned_to,
+    p_title,
+    p_description,
+    p_priority,
+    p_status,
+    p_created_at,
+    p_updated_at
+  )
+  returning tickets.id, tickets.number, tickets.title, tickets.priority, tickets.status, tickets.assigned_to, tickets.description;
+end;
+$$;
+
 grant execute on function public.current_org_id() to authenticated;
 grant execute on function public.is_manager() to authenticated;
 grant execute on function public.is_thread_participant(uuid, uuid) to authenticated;
 grant execute on function public.list_chat_threads() to authenticated;
+grant execute on function public.create_ticket_with_number(uuid, uuid, uuid, text, text, text, text, timestamptz, timestamptz) to authenticated;
 
 alter publication supabase_realtime add table public.chat_messages;
 alter publication supabase_realtime add table public.chat_participants;

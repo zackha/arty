@@ -42,6 +42,19 @@ export type WorkspaceMe = WorkspaceUser & {
   organization?: WorkspaceOrganization | null;
 };
 
+export type AppMeLite = {
+  org_id: string;
+  role: AppRole;
+  avatar_path: string | null;
+  first_name: string;
+  last_name: string;
+};
+
+export type AppRequestCache = {
+  uid?: string | null;
+  meLite?: Record<string, Promise<AppMeLite>>;
+};
+
 export type UpdateMeInput = {
   firstName: string;
   lastName: string;
@@ -207,6 +220,35 @@ export type ChatThreadListRow = ChatThreadRow & {
 
 export type ChatThreadsRpc = {
   rpc(fn: "list_chat_threads"): Promise<{ data: ChatThreadListRow[] | null; error: { message: string } | null }>;
+};
+
+export type CreateTicketWithNumberArgs = {
+  p_org_id: string;
+  p_created_by: string;
+  p_assigned_to: string;
+  p_title: string;
+  p_description: string;
+  p_priority: string;
+  p_status: string;
+  p_created_at: string;
+  p_updated_at: string;
+};
+
+export type CreateTicketWithNumberRow = {
+  id: string;
+  number: number;
+  title: string;
+  priority: string;
+  status: string;
+  assigned_to: string;
+  description: string;
+};
+
+export type CreateTicketRpc = {
+  rpc(fn: "create_ticket_with_number", args: CreateTicketWithNumberArgs): Promise<{
+    data: CreateTicketWithNumberRow | null;
+    error: { message: string } | null;
+  }>;
 };
 
 export type TicketMailPayload = {

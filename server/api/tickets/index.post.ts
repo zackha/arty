@@ -23,29 +23,17 @@ export default defineEventHandler(async (event) => {
   const title = await makeTicketTitle(b.description);
   const now = new Date().toISOString();
 
-  const { data: last, error: nErr } = await a.from("tickets").select("number").eq("org_id", me.org_id).order("number", { ascending: false }).limit(1).maybeSingle();
-
-  if (nErr) throw bad(400, nErr.message);
-
-  const number = (last?.number ?? 0) + 1;
-
-  const { data: ticket, error: tErr } = await a
-    .from("tickets")
-    .insert({
-      org_id: me.org_id,
-      number,
-      created_by: uid,
-      assigned_to: b.assignedTo,
-      title,
-      description: b.description,
-      priority: b.priority ?? "medium",
-      status: "open",
-      created_at: now,
-      updated_at: now,
-    })
-    .select("id, number, title, priority, status, assigned_to, description")
-    .single();
-
+  const { data: ticket, error: tErr } = await (a as typeof a & CreateTicketRpc).rpc("create_ticket_with_number", {
+    p_org_id: me.org_id,
+    p_created_by: uid,
+    p_assigned_to: b.assignedTo,
+    p_title: title,
+    p_description: b.description,
+    p_priority: b.priority ?? "medium",
+    p_status: "open",
+    p_created_at: now,
+    p_updated_at: now,
+  });
   if (tErr) throw bad(400, tErr.message);
   if (!ticket?.id) throw bad(400, "Ticket create failed");
 

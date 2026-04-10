@@ -2,6 +2,9 @@ import { createError, readBody } from "h3";
 import type { H3Event } from "h3";
 import type { ZodSchema } from "zod";
 import { serverSupabaseClient, serverSupabaseServiceRole, serverSupabaseUser } from "#supabase/server";
+
+const requestCache = (event: H3Event) => (event.context._app ??= {}) as AppRequestCache;
+
 export const bad = (statusCode: number, statusMessage: string) => createError({ statusCode, statusMessage });
 export async function body<T>(event: H3Event, schema: ZodSchema<T>) {
   const parsed = schema.safeParse(await readBody(event));
@@ -9,8 +12,11 @@ export async function body<T>(event: H3Event, schema: ZodSchema<T>) {
   return parsed.data;
 }
 export async function uid(event: H3Event) {
+  const cache = requestCache(event);
+  if (cache.uid !== undefined) return cache.uid;
   const c: any = await serverSupabaseUser(event);
-  return c?.sub || c?.id || null;
+  cache.uid = c?.sub || c?.id || null;
+  return cache.uid;
 }
 
 export async function mustUid(event: H3Event) {
@@ -20,14 +26,16 @@ export async function mustUid(event: H3Event) {
 }
 export async function meLite(event: H3Event, id = "") {
   const resolvedId = id || (await mustUid(event));
-  const supa = await serverSupabaseClient(event);
-
-  const { data, error } = await supa.from("users").select("org_id, role, avatar_path, first_name, last_name").eq("auth_user_id", resolvedId).maybeSingle();
-
-  if (error) throw bad(400, error.message);
-  if (!data) throw bad(404, "User not found");
-
-  return data as { org_id: string; role: "manager" | "staff"; avatar_path: string | null; first_name: string; last_name: string };
+  const cache = requestCache(event);
+  cache.meLite ??= {};
+  cache.meLite[resolvedId] ??= (async () => {
+    const supa = await serverSupabaseClient(event);
+    const { data, error } = await supa.from("users").select("org_id, role, avatar_path, first_name, last_name").eq("auth_user_id", resolvedId).maybeSingle();
+    if (error) throw bad(400, error.message);
+    if (!data) throw bad(404, "User not found");
+    return data as AppMeLite;
+  })();
+  return await cache.meLite[resolvedId]!;
 }
 export async function mustManager(event: H3Event) {
   const me = await meLite(event);

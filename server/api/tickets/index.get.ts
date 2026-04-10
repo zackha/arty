@@ -11,12 +11,7 @@ export default defineEventHandler(async (event) => {
   const a = admin(event);
   const supervisedUserIds = await listUsersInSupervisedTeams(a, me.org_id, uid);
 
-  const q = a
-    .from("tickets_with_counts")
-    .select(TICKET_SELECT)
-    .eq("org_id", me.org_id)
-    .or(buildTicketVisibilityOrFilter(uid, supervisedUserIds))
-    .order("updated_at", { ascending: false });
+  const q = a.from("tickets").select(TICKET_SELECT).eq("org_id", me.org_id).or(buildTicketVisibilityOrFilter(uid, supervisedUserIds)).order("updated_at", { ascending: false });
 
   const { data, error } = await q;
   if (error) throw bad(400, error.message);

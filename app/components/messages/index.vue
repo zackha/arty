@@ -47,7 +47,7 @@ const revokeAttachments = (attachments: Array<{ url?: string | null }> = []) => 
 
 const typingText = (thread?: ChatThread | null, inList = false) => {
   const userId = thread && (!inList || thread.id !== activeId.value) ? typingByThread.value[thread.id] : "";
-  return !userId ? "" : isGroupThread(thread) ? `${userNames.value.get(userId) ?? "İsimsiz"} yaziyor...` : "yaziyor...";
+  return !userId ? "" : isGroupThread(thread) ? `${userNames.value.get(userId) ?? "İsimsiz"} yazıyor...` : "yazıyor...";
 };
 
 let channel: ReturnType<typeof supabase.channel> | null = null;

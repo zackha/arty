@@ -198,6 +198,17 @@ export type ChatThreadRow = {
   created_at: string;
 };
 
+export type ChatThreadListRow = ChatThreadRow & {
+  display_title: string;
+  unread_count: number;
+  last_message_body: string;
+  participant_user_ids: string[];
+};
+
+export type ChatThreadsRpc = {
+  rpc(fn: "list_chat_threads"): Promise<{ data: ChatThreadListRow[] | null; error: { message: string } | null }>;
+};
+
 export type TicketMailPayload = {
   to: string[];
   cc: string[];

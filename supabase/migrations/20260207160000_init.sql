@@ -64,6 +64,8 @@ create table public.tickets (
   description text not null,
   priority text not null default 'medium',
   status text not null default 'open',
+  comment_count integer not null default 0,
+  attachment_count integer not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint tickets_title_not_blank check (btrim(title) <> ''),
@@ -251,6 +253,52 @@ begin
 end;
 $$;
 
+create or replace function public.bump_ticket_comment_count()
+returns trigger
+language plpgsql
+as $$
+begin
+  if tg_op = 'INSERT' then
+    update public.tickets
+    set comment_count = comment_count + 1
+    where id = new.ticket_id;
+    return new;
+  end if;
+
+  if tg_op = 'DELETE' then
+    update public.tickets
+    set comment_count = greatest(comment_count - 1, 0)
+    where id = old.ticket_id;
+    return old;
+  end if;
+
+  return null;
+end;
+$$;
+
+create or replace function public.bump_ticket_attachment_count()
+returns trigger
+language plpgsql
+as $$
+begin
+  if tg_op = 'INSERT' then
+    update public.tickets
+    set attachment_count = attachment_count + 1
+    where id = new.ticket_id;
+    return new;
+  end if;
+
+  if tg_op = 'DELETE' then
+    update public.tickets
+    set attachment_count = greatest(attachment_count - 1, 0)
+    where id = old.ticket_id;
+    return old;
+  end if;
+
+  return null;
+end;
+$$;
+
 create trigger set_tickets_updated_at
 before update on public.tickets
 for each row execute function public.set_updated_at();
@@ -263,40 +311,19 @@ create trigger set_notes_updated_at
 before update on public.notes
 for each row execute function public.set_updated_at();
 
-create or replace view public.tickets_with_counts
-with (security_invoker = true) as
-select
-  t.id,
-  t.org_id,
-  t.number,
-  t.created_by,
-  t.assigned_to,
-  t.title,
-  t.description,
-  t.priority,
-  t.status,
-  t.created_at,
-  t.updated_at,
-  coalesce(c.comment_count, 0)::integer as comment_count,
-  coalesce(a.attachment_count, 0)::integer as attachment_count
-from public.tickets t
-left join (
-  select org_id, ticket_id, count(*)::integer as comment_count
-  from public.ticket_comments
-  group by org_id, ticket_id
-) c on c.org_id = t.org_id and c.ticket_id = t.id
-left join (
-  select org_id, ticket_id, count(*)::integer as attachment_count
-  from public.ticket_attachments
-  group by org_id, ticket_id
-) a on a.org_id = t.org_id and a.ticket_id = t.id;
+create trigger bump_ticket_comment_count
+after insert or delete on public.ticket_comments
+for each row execute function public.bump_ticket_comment_count();
+
+create trigger bump_ticket_attachment_count
+after insert or delete on public.ticket_attachments
+for each row execute function public.bump_ticket_attachment_count();
 
 grant usage on schema public to authenticated;
 grant select, update on public.users to authenticated;
 grant select on public.organizations to authenticated;
 grant select on public.teams to authenticated;
 grant select, insert, delete on public.team_assignments to authenticated;
-grant select on public.tickets_with_counts to authenticated;
 grant select on public.chat_threads to authenticated;
 grant select on public.chat_participants to authenticated;
 grant select on public.chat_messages to authenticated;
@@ -345,9 +372,88 @@ as $$
   );
 $$;
 
+create or replace function public.list_chat_threads()
+returns table (
+  id uuid,
+  org_id uuid,
+  created_by uuid,
+  title text,
+  icon_path text,
+  last_message_at timestamptz,
+  created_at timestamptz,
+  display_title text,
+  unread_count integer,
+  last_message_body text,
+  participant_user_ids uuid[]
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  with my_threads as (
+    select cp.thread_id, cp.last_read_at
+    from public.chat_participants cp
+    where cp.user_id = auth.uid()
+  ),
+  participants as (
+    select
+      cp.thread_id,
+      coalesce(array_agg(cp.user_id order by cp.joined_at) filter (where cp.user_id <> auth.uid()), '{}'::uuid[]) as participant_user_ids,
+      coalesce(
+        array_agg(coalesce(nullif(btrim(concat_ws(' ', u.first_name, u.last_name)), ''), 'Birisi') order by cp.joined_at)
+          filter (where cp.user_id <> auth.uid()),
+        '{}'::text[]
+      ) as participant_names
+    from public.chat_participants cp
+    join my_threads mt on mt.thread_id = cp.thread_id
+    join public.users u on u.auth_user_id = cp.user_id
+    group by cp.thread_id
+  )
+  select
+    t.id,
+    t.org_id,
+    t.created_by,
+    t.title,
+    t.icon_path,
+    t.last_message_at,
+    t.created_at,
+    case
+      when nullif(btrim(t.title), '') is not null then btrim(t.title)
+      when coalesce(array_length(p.participant_names, 1), 0) = 1 then coalesce(p.participant_names[1], 'DM')
+      when coalesce(array_length(p.participant_names, 1), 0) > 1 then array_to_string(p.participant_names[1:3], ', ')
+      else 'Sohbet'
+    end as display_title,
+    coalesce((
+      select count(*)::integer
+      from public.chat_messages m
+      where m.thread_id = t.id
+        and m.author_id <> auth.uid()
+        and m.created_at > coalesce(mt.last_read_at, '-infinity'::timestamptz)
+    ), 0) as unread_count,
+    coalesce((
+      select
+        case
+          when btrim(m.body) <> '' then btrim(m.body)
+          when jsonb_array_length(m.attachments) > 0 then 'Ekli mesaj'
+          else ''
+        end
+      from public.chat_messages m
+      where m.thread_id = t.id
+      order by m.created_at desc
+      limit 1
+    ), '') as last_message_body,
+    coalesce(p.participant_user_ids, '{}'::uuid[]) as participant_user_ids
+  from my_threads mt
+  join public.chat_threads t on t.id = mt.thread_id
+  left join participants p on p.thread_id = t.id
+  order by coalesce(t.last_message_at, t.created_at) desc;
+$$;
+
 grant execute on function public.current_org_id() to authenticated;
 grant execute on function public.is_manager() to authenticated;
 grant execute on function public.is_thread_participant(uuid, uuid) to authenticated;
+grant execute on function public.list_chat_threads() to authenticated;
 
 alter publication supabase_realtime add table public.chat_messages;
 alter publication supabase_realtime add table public.chat_participants;

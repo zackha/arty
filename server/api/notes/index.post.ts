@@ -1,15 +1,16 @@
-import { admin, bad, body, meLite, mustUid } from "~~/server/lib/app";
+import { serverSupabaseClient } from "#supabase/server";
+import { bad, body, meLite, mustUid } from "~~/server/lib/app";
 import { CreateNoteSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {
   const me = await meLite(event);
   const uid = await mustUid(event);
   const b = await body(event, CreateNoteSchema);
-  const a = admin(event);
+  const supa = await serverSupabaseClient(event);
 
   const now = new Date().toISOString();
 
-  const { data, error } = await a
+  const { data, error } = await supa
     .from("notes")
     .insert({
       org_id: me.org_id,

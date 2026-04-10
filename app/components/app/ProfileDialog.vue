@@ -3,6 +3,7 @@ import { toast } from "vue-sonner";
 
 const { me, updateMe, createOrgUser, updateOrgUser, addTeamMember } = useWorkspace();
 const { uploadUserAvatar, removeFromBucket } = useFileStorage();
+const { updatePassword } = useAuth();
 
 const props = withDefaults(
   defineProps<{
@@ -31,6 +32,7 @@ const createTeamIds = ref<string[]>([]);
 const selectedFile = ref<File | null>(null);
 const removeAvatar = ref(false);
 const initialAvatarPath = ref("");
+const newPassword = ref("");
 
 const form = reactive({
   firstName: "",
@@ -63,6 +65,7 @@ watch(
       form.role = "staff";
       form.description = "";
       form.avatarPath = "";
+      newPassword.value = "";
       initialAvatarPath.value = "";
       createTeamIds.value = [];
       resetTransient();
@@ -77,6 +80,7 @@ watch(
       form.role = user?.role ?? "staff";
       form.description = user?.description ?? "";
       form.avatarPath = user?.avatar_path ?? "";
+      newPassword.value = "";
       initialAvatarPath.value = form.avatarPath;
       createTeamIds.value = [];
       resetTransient();
@@ -89,6 +93,7 @@ watch(
     form.role = (me.value?.role as AppRole | undefined) ?? "staff";
     form.description = me.value?.description ?? "";
     form.avatarPath = me.value?.avatar_path ?? "";
+    newPassword.value = "";
     initialAvatarPath.value = form.avatarPath;
     createTeamIds.value = [];
     resetTransient();
@@ -117,6 +122,8 @@ const save = async () => {
   saving.value = true;
 
   try {
+    if (newPassword.value && newPassword.value.length < 8) throw new Error("Şifre en az 8 karakter olmalı.");
+
     let newAvatarPath = form.avatarPath;
     const oldAvatar = initialAvatarPath.value;
     const fileForCreate = selectedFile.value;
@@ -183,6 +190,7 @@ const save = async () => {
         description: form.description.trim(),
         avatarPath: newAvatarPath,
       });
+      if (newPassword.value) await updatePassword(newPassword.value);
       emit("saved");
     }
 
@@ -219,6 +227,7 @@ const save = async () => {
           v-model:email="form.email"
           v-model:role="form.role"
           v-model:description="form.description"
+          v-model:new-password="newPassword"
           :mode="mode" />
 
         <AppProfileTeamsSection v-model:selected-team-ids="createTeamIds" :mode="mode" :open="modelValue" :user-id="userId" />

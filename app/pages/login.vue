@@ -12,8 +12,14 @@ const isRecovery = computed(() => String(route.query.mode || "").toLowerCase() =
 const email = ref("");
 const password = ref("");
 const newPassword = ref("");
+const showPasswordLogin = ref(false);
 const pending = ref(false);
 const activeAction = ref<"login" | "magic" | "reset" | "update" | "">("");
+
+const toggleLoginMode = () => {
+  showPasswordLogin.value = !showPasswordLogin.value;
+  if (!showPasswordLogin.value) password.value = "";
+};
 
 const submit = (type: "login" | "magic" | "reset" | "update") => {
   if (pending.value) return;
@@ -79,7 +85,7 @@ const submit = (type: "login" | "magic" | "reset" | "update") => {
             <NuxtLink to="/login" class="pt-1 text-center text-sm text-zinc-500 transition hover:text-zinc-900">Normal girişe dön</NuxtLink>
           </div>
 
-          <form v-else class="mt-6 flex w-full flex-col gap-3" @submit.prevent="submit('login')">
+          <form v-else class="mt-6 flex w-full flex-col gap-3" @submit.prevent="submit(showPasswordLogin ? 'login' : 'magic')">
             <input
               v-model="email"
               type="email"
@@ -89,6 +95,7 @@ const submit = (type: "login" | "magic" | "reset" | "update") => {
               class="h-14 w-full rounded-xl border border-black/10 bg-white px-4 text-base text-zinc-900 transition outline-none focus:border-black/25 focus:shadow-sm" />
 
             <input
+              v-if="showPasswordLogin"
               v-model="password"
               type="password"
               minlength="6"
@@ -99,22 +106,22 @@ const submit = (type: "login" | "magic" | "reset" | "update") => {
             <button
               type="submit"
               class="relative w-full cursor-pointer rounded-xl bg-neutral-800 px-10 py-4 text-base font-semibold text-neutral-100 transition hover:bg-neutral-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
-              :disabled="activeAction === 'login'"
+              :disabled="activeAction === (showPasswordLogin ? 'login' : 'magic')"
               data-testid="login">
-              <span class="button-label" :class="{ loading: activeAction === 'login' }">Giriş yap</span>
-              <UiSpinner class="button-loader size-5" :class="{ loading: activeAction === 'login' }" />
+              <span class="button-label" :class="{ loading: activeAction === (showPasswordLogin ? 'login' : 'magic') }"> Giriş yap </span>
+              <UiSpinner class="button-loader size-5" :class="{ loading: activeAction === (showPasswordLogin ? 'login' : 'magic') }" />
             </button>
 
             <button
               type="button"
               class="relative w-full cursor-pointer rounded-xl border border-black/10 px-10 py-4 text-base font-semibold text-zinc-700 transition hover:bg-zinc-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
-              :disabled="activeAction === 'magic'"
-              @click="submit('magic')">
-              <span class="button-label" :class="{ loading: activeAction === 'magic' }">Magic link ile devam et</span>
-              <UiSpinner class="button-loader size-5" :class="{ loading: activeAction === 'magic' }" />
+              :disabled="pending"
+              @click="toggleLoginMode">
+              {{ showPasswordLogin ? "Magic link ile giriş yap" : "Şifre ile giriş yap" }}
             </button>
 
             <button
+              v-if="showPasswordLogin"
               type="button"
               class="relative min-h-5 cursor-pointer text-sm text-zinc-500 transition hover:text-zinc-900 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
               :disabled="activeAction === 'reset'"

@@ -23,7 +23,7 @@ export default defineEventHandler(async (event) => {
   const title = await makeTicketTitle(b.description);
   const now = new Date().toISOString();
 
-  const { data: ticket, error: tErr } = await (a as typeof a & CreateTicketRpc).rpc("create_ticket_with_number", {
+  const { data: ticketResult, error: tErr } = await (a as typeof a & CreateTicketRpc).rpc("create_ticket_with_number", {
     p_org_id: me.org_id,
     p_created_by: uid,
     p_assigned_to: b.assignedTo,
@@ -34,6 +34,7 @@ export default defineEventHandler(async (event) => {
     p_created_at: now,
     p_updated_at: now,
   });
+  const ticket = Array.isArray(ticketResult) ? ticketResult[0] : ticketResult;
   if (tErr) throw bad(400, tErr.message);
   if (!ticket?.id) throw bad(400, "Ticket create failed");
 

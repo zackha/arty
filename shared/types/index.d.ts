@@ -246,7 +246,7 @@ export type CreateTicketWithNumberRow = {
 
 export type CreateTicketRpc = {
   rpc(fn: "create_ticket_with_number", args: CreateTicketWithNumberArgs): Promise<{
-    data: CreateTicketWithNumberRow | null;
+    data: CreateTicketWithNumberRow[] | null;
     error: { message: string } | null;
   }>;
 };

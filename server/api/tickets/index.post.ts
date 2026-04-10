@@ -9,18 +9,14 @@ export default defineEventHandler(async (event) => {
   const uid = await mustUid(event);
   const b = await body(event, CreateTicketSchema);
   const a = admin(event);
+  const titlePromise = makeTicketTitle(b.description);
 
-  const { data: assignee, error: assErr } = await a
-    .from("users")
-    .select("auth_user_id, email, first_name, avatar_path")
-    .eq("org_id", me.org_id)
-    .eq("auth_user_id", b.assignedTo)
-    .maybeSingle();
+  const { data: assignee, error: assErr } = await a.from("users").select("auth_user_id").eq("org_id", me.org_id).eq("auth_user_id", b.assignedTo).maybeSingle();
 
   if (assErr) throw bad(400, assErr.message);
   if (!assignee) throw bad(400, "Assigned user not in your organization");
 
-  const title = await makeTicketTitle(b.description);
+  const title = await titlePromise;
   const now = new Date().toISOString();
 
   const { data: ticketResult, error: tErr } = await (a as typeof a & CreateTicketRpc).rpc("create_ticket_with_number", {
@@ -53,30 +49,34 @@ export default defineEventHandler(async (event) => {
     if (attErr) throw bad(400, attErr.message);
   }
 
-  try {
-    const assigneeRecipients = await getTicketMailRecipients(a, me.org_id, b.assignedTo, uid);
-    const creatorSupervisorRecipients = await getUserAndSupervisorMailRecipients(a, me.org_id, uid, uid);
-    const recipients = mergeTicketMailRecipients(assigneeRecipients, creatorSupervisorRecipients);
+  void (async () => {
+    try {
+      const [assigneeRecipients, creatorSupervisorRecipients] = await Promise.all([
+        getTicketMailRecipients(a, me.org_id, b.assignedTo, uid),
+        getUserAndSupervisorMailRecipients(a, me.org_id, uid, uid),
+      ]);
+      const recipients = mergeTicketMailRecipients(assigneeRecipients, creatorSupervisorRecipients);
 
-    if (hasTicketMailRecipients(recipients)) {
-      await sendTicketAssignedEmail(event, {
-        ...recipients,
-        firstName: me.first_name,
-        lastName: me.last_name,
-        avatarPath: me.avatar_path,
-        ticket: {
-          id: ticket.id,
-          number: ticket.number,
-          title: ticket.title,
-          priority: ticket.priority as TicketPriority,
-          status: ticket.status as TicketStatus,
-          description: ticket.description,
-        },
-      });
+      if (hasTicketMailRecipients(recipients)) {
+        await sendTicketAssignedEmail(event, {
+          ...recipients,
+          firstName: me.first_name,
+          lastName: me.last_name,
+          avatarPath: me.avatar_path,
+          ticket: {
+            id: ticket.id,
+            number: ticket.number,
+            title: ticket.title,
+            priority: ticket.priority as TicketPriority,
+            status: ticket.status as TicketStatus,
+            description: ticket.description,
+          },
+        });
+      }
+    } catch (e) {
+      console.error("sendTicketAssignedEmail failed:", e);
     }
-  } catch (e) {
-    console.error("sendTicketAssignedEmail failed:", e);
-  }
+  })();
 
   return { ok: true, id: ticket.id, title: ticket.title, number: ticket.number };
 });

@@ -1,45 +1,46 @@
-// server/utils/ai.ts
-import { createError } from "h3";
+const MAX_TITLE_LENGTH = 90;
+const DEFAULT_TITLE = "Yeni Talep";
 
-const MAX = 90;
-
-const bad = (statusCode: number, statusMessage: string) => createError({ statusCode, statusMessage });
-
-const norm = (s: string) =>
-  s
+const normalize = (value: string) =>
+  value
     .replace(/\s+/g, " ")
     .replace(/^["'“”‘’]+|["'“”‘’]+$/g, "")
     .trim()
-    .slice(0, MAX);
+    .slice(0, MAX_TITLE_LENGTH);
 
-const stripGreeting = (s: string) => s.replace(/^(merhaba|selam|hi|hello|dear|sayın)\b[^,\n:]{0,40}[,:\n]*/i, "").trim();
+const fallbackTitle = (description: string) => {
+  const firstLine = description
+    .replace(/^(merhaba|selam|hi|hello|dear|sayın)\b[^,\n:]{0,40}[,:\n]*/i, "")
+    .split(/\n+/)
+    .map(normalize)
+    .find(Boolean);
 
-const isExtracted = (title: string, desc: string) => desc.toLowerCase().startsWith(title.toLowerCase().slice(0, 30));
+  return normalize((firstLine ?? description).split(/[.!?]/)[0] ?? "").split(/\s+/).slice(0, 8).join(" ") || DEFAULT_TITLE;
+};
 
-const fallback = (desc: string) => norm((desc.replace(/^(merhaba|selam|hi|hello).*?\n/i, "").split(/[.!?\n]/)[0] ?? "").trim().split(/\s+/).slice(0, 8).join(" "));
+const readOutputText = (response: any) => {
+  if (typeof response?.output_text === "string" && response.output_text.trim()) return response.output_text;
 
-const readText = (r: any) => {
-  const ot = r?.output_text;
-  if (typeof ot === "string" && ot.trim()) return ot;
-
-  const content = r?.output?.[0]?.content;
+  const content = response?.output?.[0]?.content;
   if (!Array.isArray(content)) return "";
 
-  const item = content.find((c: any) => c?.type === "output_text" && typeof c?.text === "string");
-  return item?.text ?? "";
+  return content.find((item: any) => item?.type === "output_text" && typeof item?.text === "string")?.text ?? "";
+};
+
+const isTooCloseToDescription = (title: string, description: string) => {
+  const probe = title.toLowerCase().slice(0, 30);
+  return !!probe && description.toLowerCase().startsWith(probe);
 };
 
 export async function makeTicketTitle(description: string) {
   const { openaiApiKey, openaiModel } = useRuntimeConfig();
-  if (!openaiApiKey) throw bad(500, "OPENAI_API_KEY is missing");
+  const fallback = fallbackTitle(description);
 
-  const controller = new AbortController();
-  const t = setTimeout(() => controller.abort(), 5000);
+  if (!openaiApiKey || !openaiModel) return fallback;
 
   try {
-    const r: any = await $fetch("https://api.openai.com/v1/responses", {
+    const response: any = await $fetch("https://api.openai.com/v1/responses", {
       method: "POST",
-      signal: controller.signal,
       headers: {
         Authorization: `Bearer ${openaiApiKey}`,
         "Content-Type": "application/json",
@@ -49,18 +50,14 @@ export async function makeTicketTitle(description: string) {
         temperature: 0.2,
         max_output_tokens: 60,
         instructions:
-          "Create a professional task title. Detect language and write in the SAME language. Ignore greetings/names. Do NOT copy or shorten sentences. Output ONLY the title, one line, max 8 words, no quotes.",
+          "Create a professional ticket title. Detect the language and write in the same language. Ignore greetings and names. Return one short line only, max 8 words, no quotes.",
         input: description,
       },
     });
 
-    let title = stripGreeting(norm(readText(r)));
-    if (!title || isExtracted(title, description)) title = fallback(description);
-    return title || "Yeni Talep";
+    const title = normalize(readOutputText(response));
+    return title && !isTooCloseToDescription(title, description) ? title : fallback;
   } catch {
-    // AI fail/timeout -> deterministic fallback
-    return fallback(description) || "Yeni Talep";
-  } finally {
-    clearTimeout(t);
+    return fallback;
   }
 }

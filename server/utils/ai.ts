@@ -1,7 +1,7 @@
 const MAX_TITLE_LENGTH = 90;
 const DEFAULT_TITLE = "Yeni Talep";
 
-const normalize = (value: string) =>
+const clean = (value: string) =>
   value
     .replace(/\s+/g, " ")
     .replace(/^["'“”‘’]+|["'“”‘’]+$/g, "")
@@ -9,28 +9,25 @@ const normalize = (value: string) =>
     .slice(0, MAX_TITLE_LENGTH);
 
 const fallbackTitle = (description: string) => {
-  const firstLine = description
-    .replace(/^(merhaba|selam|hi|hello|dear|sayın)\b[^,\n:]{0,40}[,:\n]*/i, "")
-    .split(/\n+/)
-    .map(normalize)
-    .find(Boolean);
+  const text =
+    description
+      .replace(/^(merhaba|selam|hi|hello|dear|sayın)\b[^,\n:]{0,40}[,:\n]*/i, "")
+      .split(/\n+/)
+      .map(clean)
+      .find(Boolean) || description;
 
-  return normalize((firstLine ?? description).split(/[.!?]/)[0] ?? "").split(/\s+/).slice(0, 8).join(" ") || DEFAULT_TITLE;
+  const title = clean(text.split(/[.!?]/)[0] || "")
+    .split(" ")
+    .slice(0, 8)
+    .join(" ");
+
+  return title || DEFAULT_TITLE;
 };
 
-const readOutputText = (response: any) => {
-  if (typeof response?.output_text === "string" && response.output_text.trim()) return response.output_text;
+const getOutputText = (response: any) =>
+  typeof response?.output_text === "string" ? response.output_text : response?.output?.[0]?.content?.find((item: any) => item?.type === "output_text")?.text || "";
 
-  const content = response?.output?.[0]?.content;
-  if (!Array.isArray(content)) return "";
-
-  return content.find((item: any) => item?.type === "output_text" && typeof item?.text === "string")?.text ?? "";
-};
-
-const isTooCloseToDescription = (title: string, description: string) => {
-  const probe = title.toLowerCase().slice(0, 30);
-  return !!probe && description.toLowerCase().startsWith(probe);
-};
+const isTooClose = (title: string, description: string) => !!title && description.toLowerCase().startsWith(title.toLowerCase().slice(0, 30));
 
 export async function makeTicketTitle(description: string) {
   const { openaiApiKey, openaiModel } = useRuntimeConfig();
@@ -55,8 +52,8 @@ export async function makeTicketTitle(description: string) {
       },
     });
 
-    const title = normalize(readOutputText(response));
-    return title && !isTooCloseToDescription(title, description) ? title : fallback;
+    const title = clean(getOutputText(response));
+    return title && !isTooClose(title, description) ? title : fallback;
   } catch {
     return fallback;
   }

@@ -38,7 +38,7 @@ const newPassword = defineModel<string>("newPassword", { default: "" });
       <input v-model="description" placeholder="İş ünvanınız" class="w-full outline-none" />
     </div>
 
-    <div v-if="mode === 'self'" class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
+    <div v-if="mode !== 'create'" class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
       <label class="text-black/40"> Şifre güncelle </label>
       <input v-model="newPassword" type="password" autocomplete="new-password" placeholder="Yeni şifre" class="w-full outline-none" />
     </div>

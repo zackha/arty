@@ -24,6 +24,11 @@ export default defineEventHandler(async (event) => {
     if (authErr) throw bad(400, authErr.message);
   }
 
+  if (b.newPassword) {
+    const { error: authErr } = await a.auth.admin.updateUserById(id, { password: b.newPassword });
+    if (authErr) throw bad(400, authErr.message);
+  }
+
   const { error } = await a
     .from("users")
     .update({

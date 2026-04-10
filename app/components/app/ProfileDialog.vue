@@ -176,6 +176,7 @@ const save = async () => {
         role: form.role,
         description: form.description.trim(),
         avatarPath: newAvatarPath,
+        newPassword: newPassword.value || undefined,
       });
 
       if (previousEmail !== nextEmail) {

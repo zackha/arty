@@ -99,6 +99,7 @@ export type UpdateOrgUserInput = {
   role: AppRole;
   avatarPath?: string;
   description?: string;
+  newPassword?: string;
 };
 
 export type AppProfileMode = "self" | "edit" | "create";

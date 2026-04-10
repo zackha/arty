@@ -40,6 +40,7 @@ export const UpdateOrgUserSchema = z.object({
   role: z.enum(["manager", "staff"]),
   avatarPath: z.string().trim().max(500).optional(),
   description: z.string().trim().max(500).optional(),
+  newPassword: z.string().trim().min(8).max(72).optional(),
 });
 export const CreateTeamSchema = z.object({
   name: z.string().trim().min(1).max(200),

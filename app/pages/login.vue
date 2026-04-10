@@ -117,7 +117,7 @@ const submit = (type: "login" | "magic" | "reset" | "update") => {
               class="relative w-full cursor-pointer rounded-xl border border-black/10 px-10 py-4 text-base font-semibold text-zinc-700 transition hover:bg-zinc-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
               :disabled="pending"
               @click="toggleLoginMode">
-              {{ showPasswordLogin ? "Magic link ile giriş yap" : "Şifre ile giriş yap" }}
+              {{ showPasswordLogin ? "Magic link ile devam et" : "Şifre ile devam et" }}
             </button>
 
             <button

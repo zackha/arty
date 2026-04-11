@@ -47,11 +47,11 @@ export type Database = {
         };
         Relationships: [
           {
-            foreignKeyName: "chat_message_attachments_message_id_fkey";
-            columns: ["message_id"];
+            foreignKeyName: "chat_message_attachments_message_fkey";
+            columns: ["org_id", "thread_id", "message_id"];
             isOneToOne: false;
             referencedRelation: "chat_messages";
-            referencedColumns: ["id"];
+            referencedColumns: ["org_id", "thread_id", "id"];
           },
           {
             foreignKeyName: "chat_message_attachments_thread_fkey";

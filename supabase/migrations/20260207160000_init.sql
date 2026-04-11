@@ -648,13 +648,6 @@ for select
 to authenticated
 using (id = public.current_org_id());
 
-create policy organizations_update_own_manager
-on public.organizations
-for update
-to authenticated
-using (id = public.current_org_id() and public.is_manager())
-with check (id = public.current_org_id());
-
 create policy users_select_same_org
 on public.users
 for select

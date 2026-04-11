@@ -229,9 +229,6 @@ export type CreateTicketWithNumberArgs = {
   p_title: string;
   p_description: string;
   p_priority: string;
-  p_status: string;
-  p_created_at: string;
-  p_updated_at: string;
 };
 
 export type CreateTicketWithNumberRow = {

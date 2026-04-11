@@ -1,5 +1,15 @@
 {
-  "plugins": ["prettier-plugin-tailwindcss"],
+  "plugins": ["prettier-plugin-sql", "prettier-plugin-tailwindcss"],
   "bracketSameLine": true,
-  "printWidth": 180
+  "printWidth": 180,
+  "overrides": [
+    {
+      "files": "*.sql",
+      "options": {
+        "parser": "sql",
+        "language": "postgresql",
+        "keywordCase": "preserve"
+      }
+    }
+  ]
 }

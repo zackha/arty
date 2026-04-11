@@ -310,6 +310,10 @@ create index idx_ticket_comments_org_ticket_created_at on public.ticket_comments
 
 create index idx_ticket_events_org_ticket_created_at on public.ticket_events (org_id, ticket_id, created_at);
 
+create unique index ticket_events_seen_unique on public.ticket_events (org_id, ticket_id, actor_id)
+where
+  type = 'seen';
+
 create index idx_ticket_events_payload_comment_id on public.ticket_events ((payload ->> 'commentId'))
 where
   payload ? 'commentId';
@@ -482,6 +486,22 @@ select
     created_at,
     updated_at
   ) on public.tickets to authenticated;
+
+grant
+select
+  on public.ticket_comments to authenticated;
+
+grant
+select
+  on public.ticket_events to authenticated;
+
+grant
+select
+  on public.ticket_attachments to authenticated;
+
+grant
+select
+  on public.ticket_comment_attachments to authenticated;
 
 grant
 select
@@ -715,6 +735,56 @@ begin
 end;
 $$;
 
+create or replace function public.mark_ticket_seen (p_ticket_id uuid) returns void language plpgsql security definer
+set
+  search_path = public as $$
+declare
+  v_auth_uid uuid := auth.uid();
+  v_org_id uuid := public.current_org_id();
+begin
+  if v_auth_uid is null then
+    raise exception 'Unauthorized' using errcode = '28000';
+  end if;
+
+  if v_org_id is null then
+    raise exception 'Invalid organization' using errcode = '42501';
+  end if;
+
+  if not exists (
+    select 1
+    from public.tickets t
+    where t.org_id = v_org_id
+      and t.id = p_ticket_id
+      and (
+        t.created_by = v_auth_uid
+        or t.assigned_to = v_auth_uid
+        or exists (
+          select 1
+          from public.team_assignments supervisor
+          join public.team_assignments member on member.org_id = supervisor.org_id
+            and member.team_id = supervisor.team_id
+            and member.user_id in (t.created_by, t.assigned_to)
+          where supervisor.org_id = v_org_id
+            and supervisor.user_id = v_auth_uid
+            and supervisor.relation = 'supervisor'
+        )
+      )
+  ) then
+    raise exception 'Ticket not found' using errcode = '42501';
+  end if;
+
+  insert into public.ticket_events (org_id, ticket_id, actor_id, type, payload, created_at)
+  values (v_org_id, p_ticket_id, v_auth_uid, 'seen', null, now())
+  on conflict (org_id, ticket_id, actor_id)
+  where
+    type = 'seen'
+  do update
+  set
+    created_at = excluded.created_at,
+    payload = null;
+end;
+$$;
+
 revoke all on function public.current_org_id ()
 from
   public;
@@ -735,6 +805,10 @@ revoke all on function public.create_ticket_with_number (uuid, uuid, uuid, text,
 from
   public;
 
+revoke all on function public.mark_ticket_seen (uuid)
+from
+  public;
+
 grant
 execute on function public.current_org_id () to authenticated;
 
@@ -749,6 +823,9 @@ execute on function public.list_chat_threads () to authenticated;
 
 grant
 execute on function public.create_ticket_with_number (uuid, uuid, uuid, text, text, text) to authenticated;
+
+grant
+execute on function public.mark_ticket_seen (uuid) to authenticated;
 
 alter publication supabase_realtime
 add table public.chat_messages;
@@ -965,6 +1042,7 @@ with
     and split_part(name, '/', 2) <> ''
     and split_part(name, '/', 3) <> ''
     and split_part(name, '/', 4) = ''
+    and split_part(name, '/', 2) = coalesce(auth.uid ()::text, '')
   );
 
 create policy storage_user_avatars_update_org on storage.objects
@@ -975,6 +1053,7 @@ for update
     and split_part(name, '/', 2) <> ''
     and split_part(name, '/', 3) <> ''
     and split_part(name, '/', 4) = ''
+    and split_part(name, '/', 2) = coalesce(auth.uid ()::text, '')
   )
 with
   check (
@@ -983,6 +1062,7 @@ with
     and split_part(name, '/', 2) <> ''
     and split_part(name, '/', 3) <> ''
     and split_part(name, '/', 4) = ''
+    and split_part(name, '/', 2) = coalesce(auth.uid ()::text, '')
   );
 
 create policy storage_user_avatars_delete_org on storage.objects for delete to authenticated using (
@@ -991,12 +1071,14 @@ create policy storage_user_avatars_delete_org on storage.objects for delete to a
   and split_part(name, '/', 2) <> ''
   and split_part(name, '/', 3) <> ''
   and split_part(name, '/', 4) = ''
+  and split_part(name, '/', 2) = coalesce(auth.uid ()::text, '')
 );
 
 create policy storage_org_logos_insert_org on storage.objects for insert to authenticated
 with
   check (
     bucket_id = 'org-logos'
+    and public.is_manager ()
     and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
     and split_part(name, '/', 2) <> ''
     and split_part(name, '/', 3) = ''
@@ -1006,6 +1088,7 @@ create policy storage_org_logos_update_org on storage.objects
 for update
   to authenticated using (
     bucket_id = 'org-logos'
+    and public.is_manager ()
     and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
     and split_part(name, '/', 2) <> ''
     and split_part(name, '/', 3) = ''
@@ -1013,6 +1096,7 @@ for update
 with
   check (
     bucket_id = 'org-logos'
+    and public.is_manager ()
     and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
     and split_part(name, '/', 2) <> ''
     and split_part(name, '/', 3) = ''
@@ -1020,6 +1104,7 @@ with
 
 create policy storage_org_logos_delete_org on storage.objects for delete to authenticated using (
   bucket_id = 'org-logos'
+  and public.is_manager ()
   and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
   and split_part(name, '/', 2) <> ''
   and split_part(name, '/', 3) = ''
@@ -1033,6 +1118,16 @@ with
     and split_part(name, '/', 2) <> ''
     and split_part(name, '/', 3) <> ''
     and split_part(name, '/', 4) = ''
+    and exists (
+      select
+        1
+      from
+        public.chat_threads t
+      where
+        t.org_id = public.current_org_id ()
+        and t.id::text = split_part(name, '/', 2)
+        and public.is_thread_participant (t.id)
+    )
   );
 
 create policy storage_chat_thread_icons_update_org on storage.objects
@@ -1043,6 +1138,16 @@ for update
     and split_part(name, '/', 2) <> ''
     and split_part(name, '/', 3) <> ''
     and split_part(name, '/', 4) = ''
+    and exists (
+      select
+        1
+      from
+        public.chat_threads t
+      where
+        t.org_id = public.current_org_id ()
+        and t.id::text = split_part(name, '/', 2)
+        and public.is_thread_participant (t.id)
+    )
   )
 with
   check (
@@ -1051,6 +1156,16 @@ with
     and split_part(name, '/', 2) <> ''
     and split_part(name, '/', 3) <> ''
     and split_part(name, '/', 4) = ''
+    and exists (
+      select
+        1
+      from
+        public.chat_threads t
+      where
+        t.org_id = public.current_org_id ()
+        and t.id::text = split_part(name, '/', 2)
+        and public.is_thread_participant (t.id)
+    )
   );
 
 create policy storage_chat_thread_icons_delete_org on storage.objects for delete to authenticated using (
@@ -1059,6 +1174,16 @@ create policy storage_chat_thread_icons_delete_org on storage.objects for delete
   and split_part(name, '/', 2) <> ''
   and split_part(name, '/', 3) <> ''
   and split_part(name, '/', 4) = ''
+  and exists (
+    select
+      1
+    from
+      public.chat_threads t
+    where
+      t.org_id = public.current_org_id ()
+      and t.id::text = split_part(name, '/', 2)
+      and public.is_thread_participant (t.id)
+  )
 );
 
 create policy storage_chat_attachments_insert_org on storage.objects for insert to authenticated
@@ -1070,6 +1195,16 @@ with
     and split_part(name, '/', 3) <> ''
     and split_part(name, '/', 4) <> ''
     and split_part(name, '/', 5) = ''
+    and exists (
+      select
+        1
+      from
+        public.chat_participants cp
+      where
+        cp.org_id = public.current_org_id ()
+        and cp.thread_id::text = split_part(name, '/', 2)
+        and cp.user_id = auth.uid ()
+    )
   );
 
 create policy storage_chat_attachments_update_org on storage.objects
@@ -1081,6 +1216,16 @@ for update
     and split_part(name, '/', 3) <> ''
     and split_part(name, '/', 4) <> ''
     and split_part(name, '/', 5) = ''
+    and exists (
+      select
+        1
+      from
+        public.chat_participants cp
+      where
+        cp.org_id = public.current_org_id ()
+        and cp.thread_id::text = split_part(name, '/', 2)
+        and cp.user_id = auth.uid ()
+    )
   )
 with
   check (
@@ -1090,6 +1235,16 @@ with
     and split_part(name, '/', 3) <> ''
     and split_part(name, '/', 4) <> ''
     and split_part(name, '/', 5) = ''
+    and exists (
+      select
+        1
+      from
+        public.chat_participants cp
+      where
+        cp.org_id = public.current_org_id ()
+        and cp.thread_id::text = split_part(name, '/', 2)
+        and cp.user_id = auth.uid ()
+    )
   );
 
 create policy storage_chat_attachments_delete_org on storage.objects for delete to authenticated using (
@@ -1099,6 +1254,16 @@ create policy storage_chat_attachments_delete_org on storage.objects for delete 
   and split_part(name, '/', 3) <> ''
   and split_part(name, '/', 4) <> ''
   and split_part(name, '/', 5) = ''
+  and exists (
+    select
+      1
+    from
+      public.chat_participants cp
+    where
+      cp.org_id = public.current_org_id ()
+      and cp.thread_id::text = split_part(name, '/', 2)
+      and cp.user_id = auth.uid ()
+  )
 );
 
 create policy storage_ticket_attachments_insert_org on storage.objects for insert to authenticated
@@ -1107,6 +1272,32 @@ with
     bucket_id = 'ticket-attachments'
     and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
     and split_part(name, '/', 2) <> ''
+    and exists (
+      select
+        1
+      from
+        public.tickets t
+      where
+        t.org_id = public.current_org_id ()
+        and t.id::text = split_part(name, '/', 2)
+        and (
+          t.created_by = auth.uid ()
+          or t.assigned_to = auth.uid ()
+          or exists (
+            select
+              1
+            from
+              public.team_assignments supervisor
+              join public.team_assignments member on member.org_id = supervisor.org_id
+              and member.team_id = supervisor.team_id
+              and member.user_id in (t.created_by, t.assigned_to)
+            where
+              supervisor.org_id = public.current_org_id ()
+              and supervisor.user_id = auth.uid ()
+              and supervisor.relation = 'supervisor'
+          )
+        )
+    )
     and (
       (
         split_part(name, '/', 3) <> ''
@@ -1118,6 +1309,16 @@ with
         and split_part(name, '/', 4) <> ''
         and split_part(name, '/', 5) <> ''
         and split_part(name, '/', 6) = ''
+        and exists (
+          select
+            1
+          from
+            public.ticket_comments c
+          where
+            c.org_id = public.current_org_id ()
+            and c.ticket_id::text = split_part(name, '/', 2)
+            and c.id::text = split_part(name, '/', 4)
+        )
       )
     )
   );
@@ -1128,6 +1329,32 @@ for update
     bucket_id = 'ticket-attachments'
     and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
     and split_part(name, '/', 2) <> ''
+    and exists (
+      select
+        1
+      from
+        public.tickets t
+      where
+        t.org_id = public.current_org_id ()
+        and t.id::text = split_part(name, '/', 2)
+        and (
+          t.created_by = auth.uid ()
+          or t.assigned_to = auth.uid ()
+          or exists (
+            select
+              1
+            from
+              public.team_assignments supervisor
+              join public.team_assignments member on member.org_id = supervisor.org_id
+              and member.team_id = supervisor.team_id
+              and member.user_id in (t.created_by, t.assigned_to)
+            where
+              supervisor.org_id = public.current_org_id ()
+              and supervisor.user_id = auth.uid ()
+              and supervisor.relation = 'supervisor'
+          )
+        )
+    )
     and (
       (
         split_part(name, '/', 3) <> ''
@@ -1139,6 +1366,16 @@ for update
         and split_part(name, '/', 4) <> ''
         and split_part(name, '/', 5) <> ''
         and split_part(name, '/', 6) = ''
+        and exists (
+          select
+            1
+          from
+            public.ticket_comments c
+          where
+            c.org_id = public.current_org_id ()
+            and c.ticket_id::text = split_part(name, '/', 2)
+            and c.id::text = split_part(name, '/', 4)
+        )
       )
     )
   )
@@ -1147,6 +1384,32 @@ with
     bucket_id = 'ticket-attachments'
     and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
     and split_part(name, '/', 2) <> ''
+    and exists (
+      select
+        1
+      from
+        public.tickets t
+      where
+        t.org_id = public.current_org_id ()
+        and t.id::text = split_part(name, '/', 2)
+        and (
+          t.created_by = auth.uid ()
+          or t.assigned_to = auth.uid ()
+          or exists (
+            select
+              1
+            from
+              public.team_assignments supervisor
+              join public.team_assignments member on member.org_id = supervisor.org_id
+              and member.team_id = supervisor.team_id
+              and member.user_id in (t.created_by, t.assigned_to)
+            where
+              supervisor.org_id = public.current_org_id ()
+              and supervisor.user_id = auth.uid ()
+              and supervisor.relation = 'supervisor'
+          )
+        )
+    )
     and (
       (
         split_part(name, '/', 3) <> ''
@@ -1158,6 +1421,16 @@ with
         and split_part(name, '/', 4) <> ''
         and split_part(name, '/', 5) <> ''
         and split_part(name, '/', 6) = ''
+        and exists (
+          select
+            1
+          from
+            public.ticket_comments c
+          where
+            c.org_id = public.current_org_id ()
+            and c.ticket_id::text = split_part(name, '/', 2)
+            and c.id::text = split_part(name, '/', 4)
+        )
       )
     )
   );
@@ -1166,6 +1439,32 @@ create policy storage_ticket_attachments_delete_org on storage.objects for delet
   bucket_id = 'ticket-attachments'
   and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
   and split_part(name, '/', 2) <> ''
+  and exists (
+    select
+      1
+    from
+      public.tickets t
+    where
+      t.org_id = public.current_org_id ()
+      and t.id::text = split_part(name, '/', 2)
+      and (
+        t.created_by = auth.uid ()
+        or t.assigned_to = auth.uid ()
+        or exists (
+          select
+            1
+          from
+            public.team_assignments supervisor
+            join public.team_assignments member on member.org_id = supervisor.org_id
+            and member.team_id = supervisor.team_id
+            and member.user_id in (t.created_by, t.assigned_to)
+          where
+            supervisor.org_id = public.current_org_id ()
+            and supervisor.user_id = auth.uid ()
+            and supervisor.relation = 'supervisor'
+        )
+      )
+  )
   and (
     (
       split_part(name, '/', 3) <> ''
@@ -1177,6 +1476,16 @@ create policy storage_ticket_attachments_delete_org on storage.objects for delet
       and split_part(name, '/', 4) <> ''
       and split_part(name, '/', 5) <> ''
       and split_part(name, '/', 6) = ''
+      and exists (
+        select
+          1
+        from
+          public.ticket_comments c
+        where
+          c.org_id = public.current_org_id ()
+          and c.ticket_id::text = split_part(name, '/', 2)
+          and c.id::text = split_part(name, '/', 4)
+      )
     )
   )
 );

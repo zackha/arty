@@ -33,8 +33,8 @@ export default defineNuxtPlugin(() => {
         })
         .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_messages", filter: `org_id=eq.${orgId}` }, refresh)
         .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_threads" }, refresh)
-        .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_participants" }, refresh)
-        .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_participants" }, refresh)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_participants", filter: `org_id=eq.${orgId}` }, refresh)
+        .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_participants", filter: `org_id=eq.${orgId}` }, refresh)
         .subscribe();
 
       onCleanup(() => {

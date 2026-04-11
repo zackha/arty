@@ -29,12 +29,12 @@ export default defineEventHandler(async (event) => {
   const other = otherIds[0];
 
   if (otherIds.length === 1 && other) {
-    const { data: myThreads, error: mtErr } = await admin.from("chat_participants").select("thread_id").eq("user_id", uid);
+    const { data: myThreads, error: mtErr } = await admin.from("chat_participants").select("thread_id").eq("org_id", orgId).eq("user_id", uid);
     if (mtErr) throw bad(400, mtErr.message);
 
     const threadIds = (myThreads ?? []).map((x) => x.thread_id);
     if (threadIds.length) {
-      const { data: parts, error: pErr } = await admin.from("chat_participants").select("thread_id, user_id").in("thread_id", threadIds);
+      const { data: parts, error: pErr } = await admin.from("chat_participants").select("thread_id, user_id").eq("org_id", orgId).in("thread_id", threadIds);
       if (pErr) throw bad(400, pErr.message);
 
       const map = new Map<string, Set<string>>();
@@ -56,7 +56,7 @@ export default defineEventHandler(async (event) => {
   if (tErr) throw bad(400, tErr.message);
 
   const participantIds = [uid, ...otherIds];
-  const rows = participantIds.map((id) => ({ thread_id: thread.id, user_id: id }));
+  const rows = participantIds.map((id) => ({ org_id: orgId, thread_id: thread.id, user_id: id }));
 
   const { error: pErr } = await admin.from("chat_participants").insert(rows);
   if (pErr) throw bad(400, pErr.message);

@@ -57,35 +57,38 @@ export type Database = {
         Row: {
           joined_at: string;
           last_read_at: string | null;
+          org_id: string;
           thread_id: string;
           user_id: string;
         };
         Insert: {
           joined_at?: string;
           last_read_at?: string | null;
+          org_id: string;
           thread_id: string;
           user_id: string;
         };
         Update: {
           joined_at?: string;
           last_read_at?: string | null;
+          org_id?: string;
           thread_id?: string;
           user_id?: string;
         };
         Relationships: [
           {
-            foreignKeyName: "chat_participants_thread_id_fkey";
-            columns: ["thread_id"];
+            foreignKeyName: "chat_participants_org_thread_fkey";
+            columns: ["org_id", "thread_id"];
             isOneToOne: false;
             referencedRelation: "chat_threads";
-            referencedColumns: ["id"];
+            referencedColumns: ["org_id", "id"];
           },
           {
-            foreignKeyName: "chat_participants_user_id_fkey";
-            columns: ["user_id"];
+            foreignKeyName: "chat_participants_org_user_fkey";
+            columns: ["org_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "users";
-            referencedColumns: ["auth_user_id"];
+            referencedColumns: ["org_id", "auth_user_id"];
           },
         ];
       };
@@ -458,34 +461,37 @@ export type Database = {
       };
       ticket_seen: {
         Row: {
+          org_id: string;
           seen_at: string;
           ticket_id: string;
           user_id: string;
         };
         Insert: {
+          org_id: string;
           seen_at?: string;
           ticket_id: string;
           user_id: string;
         };
         Update: {
+          org_id?: string;
           seen_at?: string;
           ticket_id?: string;
           user_id?: string;
         };
         Relationships: [
           {
-            foreignKeyName: "ticket_seen_ticket_id_fkey";
-            columns: ["ticket_id"];
+            foreignKeyName: "ticket_seen_org_ticket_fkey";
+            columns: ["org_id", "ticket_id"];
             isOneToOne: false;
             referencedRelation: "tickets";
-            referencedColumns: ["id"];
+            referencedColumns: ["org_id", "id"];
           },
           {
-            foreignKeyName: "ticket_seen_user_id_fkey";
-            columns: ["user_id"];
+            foreignKeyName: "ticket_seen_org_user_fkey";
+            columns: ["org_id", "user_id"];
             isOneToOne: false;
             referencedRelation: "users";
-            referencedColumns: ["auth_user_id"];
+            referencedColumns: ["org_id", "auth_user_id"];
           },
         ];
       };
@@ -513,7 +519,7 @@ export type Database = {
           created_by: string;
           description: string;
           id?: string;
-          number?: number;
+          number: number;
           org_id: string;
           priority?: string;
           status?: string;

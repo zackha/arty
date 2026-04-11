@@ -116,6 +116,13 @@ export async function assertTicketAccess(supa: any, orgId: string, userId: strin
   throw bad(403, "Forbidden");
 }
 
+export function assertTicketAttachmentPaths(orgId: string, attachments: AttachmentUpload[] = []) {
+  const prefix = `${orgId}/tickets/`;
+  if (attachments.some((attachment) => !attachment.path?.startsWith(prefix))) {
+    throw bad(400, "Invalid ticket attachment path");
+  }
+}
+
 export async function addSignedTicketAttachmentUrls<T extends { path?: string | null }>(supa: any, attachments: T[] = []): Promise<Array<T & { url: string | null }>> {
   return addSignedStorageUrls(supa.storage, "ticket-attachments", attachments);
 }

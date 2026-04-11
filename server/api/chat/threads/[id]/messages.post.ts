@@ -26,7 +26,7 @@ export default defineEventHandler(async (event) => {
 
   if (insErr) throw bad(400, insErr.message);
 
-  await admin.from("chat_threads").update({ last_message_at: inserted.created_at }).eq("id", threadId);
+  await admin.from("chat_threads").update({ last_message_at: inserted.created_at }).eq("org_id", thread.org_id).eq("id", threadId);
 
   return (await addSignedChatMessageAttachments(admin.storage, [inserted]))[0];
 });

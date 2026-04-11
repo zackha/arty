@@ -1,5 +1,5 @@
 import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
-import { addSignedTicketAttachmentUrls, assertTicketAccess } from "~~/server/lib/ticket-access";
+import { addSignedTicketAttachmentUrls, assertTicketAccess, assertTicketAttachmentPaths } from "~~/server/lib/ticket-access";
 import { AttachmentListSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {
@@ -21,6 +21,7 @@ export default defineEventHandler(async (event) => {
   if (!c) throw bad(404, "Comment not found");
 
   const b = await body(event, AttachmentListSchema);
+  assertTicketAttachmentPaths(me.org_id, b.attachments);
 
   const rows = b.attachments.map((f) => ({
     org_id: me.org_id,

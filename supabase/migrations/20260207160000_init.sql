@@ -57,7 +57,7 @@ create table public.team_assignments (
 create table public.tickets (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references public.organizations (id) on delete cascade,
-  number bigint not null default 0,
+  number bigint not null,
   created_by uuid not null,
   assigned_to uuid not null,
   title text not null,
@@ -132,6 +132,7 @@ create table public.ticket_attachments (
   mime text,
   created_at timestamptz not null default now(),
   constraint ticket_attachments_path_not_blank check (btrim(path) <> ''),
+  constraint ticket_attachments_path_org_prefix_check check (path like org_id::text || '/tickets/%'),
   constraint ticket_attachments_name_not_blank check (btrim(name) <> ''),
   constraint ticket_attachments_size_check check (size > 0 and size <= 1048576),
   constraint ticket_attachments_ticket_fkey foreign key (org_id, ticket_id)
@@ -152,6 +153,7 @@ create table public.ticket_comment_attachments (
   mime text,
   created_at timestamptz not null default now(),
   constraint ticket_comment_attachments_path_not_blank check (btrim(path) <> ''),
+  constraint ticket_comment_attachments_path_org_prefix_check check (path like org_id::text || '/tickets/%'),
   constraint ticket_comment_attachments_name_not_blank check (btrim(name) <> ''),
   constraint ticket_comment_attachments_size_check check (size > 0 and size <= 1048576),
   constraint ticket_comment_attachments_comment_fkey foreign key (org_id, ticket_id, comment_id)
@@ -161,10 +163,15 @@ create table public.ticket_comment_attachments (
 );
 
 create table public.ticket_seen (
-  ticket_id uuid not null references public.tickets (id) on delete cascade,
-  user_id uuid not null references public.users (auth_user_id) on delete cascade,
+  org_id uuid not null,
+  ticket_id uuid not null,
+  user_id uuid not null,
   seen_at timestamptz not null default now(),
-  primary key (ticket_id, user_id)
+  primary key (org_id, ticket_id, user_id),
+  constraint ticket_seen_org_ticket_fkey foreign key (org_id, ticket_id)
+    references public.tickets (org_id, id) on delete cascade,
+  constraint ticket_seen_org_user_fkey foreign key (org_id, user_id)
+    references public.users (org_id, auth_user_id) on delete cascade
 );
 
 create table public.chat_threads (
@@ -181,11 +188,16 @@ create table public.chat_threads (
 );
 
 create table public.chat_participants (
-  thread_id uuid not null references public.chat_threads (id) on delete cascade,
-  user_id uuid not null references public.users (auth_user_id) on delete cascade,
+  org_id uuid not null,
+  thread_id uuid not null,
+  user_id uuid not null,
   last_read_at timestamptz,
   joined_at timestamptz not null default now(),
-  primary key (thread_id, user_id)
+  primary key (org_id, thread_id, user_id),
+  constraint chat_participants_org_thread_fkey foreign key (org_id, thread_id)
+    references public.chat_threads (org_id, id) on delete cascade,
+  constraint chat_participants_org_user_fkey foreign key (org_id, user_id)
+    references public.users (org_id, auth_user_id) on delete cascade
 );
 
 create table public.chat_messages (
@@ -234,11 +246,12 @@ create index idx_ticket_events_payload_comment_id on public.ticket_events ((payl
 create index idx_ticket_attachments_org_ticket_created_at on public.ticket_attachments (org_id, ticket_id, created_at);
 create index idx_ticket_comment_attachments_org_ticket_comment_created_at
   on public.ticket_comment_attachments (org_id, ticket_id, comment_id, created_at);
-create index idx_ticket_seen_ticket_seen_at on public.ticket_seen (ticket_id, seen_at);
-create index idx_ticket_seen_user_id on public.ticket_seen (user_id);
+create index idx_ticket_seen_org_ticket_seen_at on public.ticket_seen (org_id, ticket_id, seen_at);
+create index idx_ticket_seen_org_user_id on public.ticket_seen (org_id, user_id);
 
 create index idx_chat_threads_org_last_message_at on public.chat_threads (org_id, last_message_at desc nulls last);
-create index idx_chat_participants_user_thread on public.chat_participants (user_id, thread_id);
+create index idx_chat_participants_org_user_thread on public.chat_participants (org_id, user_id, thread_id);
+create index idx_chat_participants_org_thread on public.chat_participants (org_id, thread_id);
 create index idx_chat_messages_thread_created_at on public.chat_messages (thread_id, created_at);
 create index idx_chat_messages_org_thread_created_at on public.chat_messages (org_id, thread_id, created_at);
 create index idx_notes_org_user_updated_at on public.notes (org_id, user_id, updated_at desc);
@@ -320,10 +333,26 @@ after insert or delete on public.ticket_attachments
 for each row execute function public.bump_ticket_attachment_count();
 
 grant usage on schema public to authenticated;
-grant select, update on public.users to authenticated;
+grant select on public.users to authenticated;
+grant update (first_name, last_name, avatar_path, description, last_seen_at) on public.users to authenticated;
 grant select on public.organizations to authenticated;
 grant select on public.teams to authenticated;
 grant select, insert, delete on public.team_assignments to authenticated;
+grant select (
+  id,
+  org_id,
+  number,
+  created_by,
+  assigned_to,
+  title,
+  description,
+  priority,
+  status,
+  comment_count,
+  attachment_count,
+  created_at,
+  updated_at
+) on public.tickets to authenticated;
 grant select on public.chat_threads to authenticated;
 grant select on public.chat_participants to authenticated;
 grant select on public.chat_messages to authenticated;
@@ -367,7 +396,8 @@ as $$
   select exists (
     select 1
     from public.chat_participants cp
-    where cp.thread_id = p_thread_id
+    where cp.org_id = public.current_org_id()
+      and cp.thread_id = p_thread_id
       and cp.user_id = p_user_id
   );
 $$;
@@ -392,12 +422,14 @@ security definer
 set search_path = public
 as $$
   with my_threads as (
-    select cp.thread_id, cp.last_read_at
+    select cp.org_id, cp.thread_id, cp.last_read_at
     from public.chat_participants cp
-    where cp.user_id = auth.uid()
+    where cp.org_id = public.current_org_id()
+      and cp.user_id = auth.uid()
   ),
   participants as (
     select
+      cp.org_id,
       cp.thread_id,
       coalesce(array_agg(cp.user_id order by cp.joined_at) filter (where cp.user_id <> auth.uid()), '{}'::uuid[]) as participant_user_ids,
       coalesce(
@@ -406,9 +438,9 @@ as $$
         '{}'::text[]
       ) as participant_names
     from public.chat_participants cp
-    join my_threads mt on mt.thread_id = cp.thread_id
-    join public.users u on u.auth_user_id = cp.user_id
-    group by cp.thread_id
+    join my_threads mt on mt.org_id = cp.org_id and mt.thread_id = cp.thread_id
+    join public.users u on u.org_id = cp.org_id and u.auth_user_id = cp.user_id
+    group by cp.org_id, cp.thread_id
   )
   select
     t.id,
@@ -427,7 +459,8 @@ as $$
     coalesce((
       select count(*)::integer
       from public.chat_messages m
-      where m.thread_id = t.id
+      where m.org_id = t.org_id
+        and m.thread_id = t.id
         and m.author_id <> auth.uid()
         and m.created_at > coalesce(mt.last_read_at, '-infinity'::timestamptz)
     ), 0) as unread_count,
@@ -439,14 +472,15 @@ as $$
           else ''
         end
       from public.chat_messages m
-      where m.thread_id = t.id
+      where m.org_id = t.org_id
+        and m.thread_id = t.id
       order by m.created_at desc
       limit 1
     ), '') as last_message_body,
     coalesce(p.participant_user_ids, '{}'::uuid[]) as participant_user_ids
   from my_threads mt
-  join public.chat_threads t on t.id = mt.thread_id
-  left join participants p on p.thread_id = t.id
+  join public.chat_threads t on t.org_id = mt.org_id and t.id = mt.thread_id
+  left join participants p on p.org_id = t.org_id and p.thread_id = t.id
   order by coalesce(t.last_message_at, t.created_at) desc;
 $$;
 
@@ -475,18 +509,45 @@ security definer
 set search_path = public
 as $$
 declare
+  v_auth_uid uuid := auth.uid();
+  v_org_id uuid := public.current_org_id();
   v_number bigint;
 begin
+  if v_auth_uid is null then
+    raise exception 'Unauthorized' using errcode = '28000';
+  end if;
+
+  if p_org_id is distinct from v_org_id then
+    raise exception 'Invalid organization' using errcode = '42501';
+  end if;
+
+  if p_created_by is distinct from v_auth_uid then
+    raise exception 'Invalid creator' using errcode = '42501';
+  end if;
+
+  if nullif(btrim(p_title), '') is null then
+    raise exception 'Title is required' using errcode = '23514';
+  end if;
+
+  if nullif(btrim(p_description), '') is null then
+    raise exception 'Description is required' using errcode = '23514';
+  end if;
+
+  if not exists (
+    select 1
+    from public.users u
+    where u.org_id = p_org_id
+      and u.auth_user_id = p_assigned_to
+  ) then
+    raise exception 'Assigned user not in your organization' using errcode = '23503';
+  end if;
+
   perform pg_advisory_xact_lock(hashtextextended(p_org_id::text, 0));
 
-  select coalesce(t.number, 0) + 1
+  select coalesce(max(t.number), 0) + 1
   into v_number
   from public.tickets t
-  where t.org_id = p_org_id
-  order by t.number desc
-  limit 1;
-
-  v_number := coalesce(v_number, 1);
+  where t.org_id = p_org_id;
 
   return query
   insert into public.tickets (
@@ -506,8 +567,8 @@ begin
     v_number,
     p_created_by,
     p_assigned_to,
-    p_title,
-    p_description,
+    btrim(p_title),
+    btrim(p_description),
     p_priority,
     p_status,
     p_created_at,
@@ -565,26 +626,59 @@ create policy users_update_self
 on public.users
 for update
 to authenticated
-using (auth_user_id = auth.uid())
+using (auth_user_id = auth.uid() and org_id = public.current_org_id())
 with check (auth_user_id = auth.uid() and org_id = public.current_org_id());
+
+create policy tickets_select_same_org
+on public.tickets
+for select
+to authenticated
+using (org_id = public.current_org_id());
+
+create policy ticket_comments_select_same_org
+on public.ticket_comments
+for select
+to authenticated
+using (org_id = public.current_org_id());
+
+create policy ticket_events_select_same_org
+on public.ticket_events
+for select
+to authenticated
+using (org_id = public.current_org_id());
+
+create policy ticket_attachments_select_same_org
+on public.ticket_attachments
+for select
+to authenticated
+using (org_id = public.current_org_id());
+
+create policy ticket_comment_attachments_select_same_org
+on public.ticket_comment_attachments
+for select
+to authenticated
+using (org_id = public.current_org_id());
 
 create policy chat_threads_select_participant
 on public.chat_threads
 for select
 to authenticated
-using (public.is_thread_participant(id));
+using (org_id = public.current_org_id() and public.is_thread_participant(id));
 
 create policy chat_participants_select_visible
 on public.chat_participants
 for select
 to authenticated
-using (user_id = auth.uid() or public.is_thread_participant(thread_id));
+using (
+  org_id = public.current_org_id()
+  and (user_id = auth.uid() or public.is_thread_participant(thread_id))
+);
 
 create policy chat_messages_select_participant
 on public.chat_messages
 for select
 to authenticated
-using (public.is_thread_participant(thread_id));
+using (org_id = public.current_org_id() and public.is_thread_participant(thread_id));
 
 create policy notes_select_own
 on public.notes
@@ -625,12 +719,6 @@ set
   file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;
 
-create policy storage_user_avatars_read_public
-on storage.objects
-for select
-to public
-using (bucket_id = 'user-avatars');
-
 create policy storage_user_avatars_insert_org
 on storage.objects
 for insert
@@ -662,12 +750,6 @@ using (
   and split_part(name, '/', 1) = coalesce(public.current_org_id()::text, '')
 );
 
-create policy storage_org_logos_read_public
-on storage.objects
-for select
-to public
-using (bucket_id = 'org-logos');
-
 create policy storage_org_logos_insert_org
 on storage.objects
 for insert
@@ -698,12 +780,6 @@ using (
   bucket_id = 'org-logos'
   and split_part(name, '/', 1) = coalesce(public.current_org_id()::text, '')
 );
-
-create policy storage_chat_thread_icons_read_public
-on storage.objects
-for select
-to public
-using (bucket_id = 'chat-thread-icons');
 
 create policy storage_chat_thread_icons_insert_org
 on storage.objects
@@ -771,35 +847,39 @@ using (
   and split_part(name, '/', 2) = 'chat-messages'
 );
 
-create policy storage_ticket_attachments_insert_authenticated
+create policy storage_ticket_attachments_insert_org
 on storage.objects
 for insert
 to authenticated
 with check (
   bucket_id = 'ticket-attachments'
-  and split_part(name, '/', 1) = 'tickets'
+  and split_part(name, '/', 1) = coalesce(public.current_org_id()::text, '')
+  and split_part(name, '/', 2) = 'tickets'
 );
 
-create policy storage_ticket_attachments_update_authenticated
+create policy storage_ticket_attachments_update_org
 on storage.objects
 for update
 to authenticated
 using (
   bucket_id = 'ticket-attachments'
-  and split_part(name, '/', 1) = 'tickets'
+  and split_part(name, '/', 1) = coalesce(public.current_org_id()::text, '')
+  and split_part(name, '/', 2) = 'tickets'
 )
 with check (
   bucket_id = 'ticket-attachments'
-  and split_part(name, '/', 1) = 'tickets'
+  and split_part(name, '/', 1) = coalesce(public.current_org_id()::text, '')
+  and split_part(name, '/', 2) = 'tickets'
 );
 
-create policy storage_ticket_attachments_delete_authenticated
+create policy storage_ticket_attachments_delete_org
 on storage.objects
 for delete
 to authenticated
 using (
   bucket_id = 'ticket-attachments'
-  and split_part(name, '/', 1) = 'tickets'
+  and split_part(name, '/', 1) = coalesce(public.current_org_id()::text, '')
+  and split_part(name, '/', 2) = 'tickets'
 );
 
 commit;

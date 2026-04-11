@@ -1,5 +1,5 @@
 import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
-import { addSignedTicketAttachmentUrls, assertTicketAccess } from "~~/server/lib/ticket-access";
+import { addSignedTicketAttachmentUrls, assertTicketAccess, assertTicketAttachmentPaths } from "~~/server/lib/ticket-access";
 import { AttachmentListSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {
@@ -9,6 +9,7 @@ export default defineEventHandler(async (event) => {
 
   const ticketId = String(event.context.params?.id || "");
   const b = await body(event, AttachmentListSchema);
+  assertTicketAttachmentPaths(me.org_id, b.attachments);
 
   const { data: t, error: tErr } = await a.from("tickets").select("id, created_by, assigned_to").eq("org_id", me.org_id).eq("id", ticketId).maybeSingle();
   if (tErr) throw bad(400, tErr.message);

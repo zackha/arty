@@ -30,6 +30,12 @@ export const useTickets = () => {
   });
   const { prepareTicketAttachmentUploads, prepareTicketCommentAttachmentUploads, uploadPreparedTicketAttachments } = useFileStorage();
 
+  const ticketAttachmentOrgId = () => {
+    const orgId = me.value?.org_id;
+    if (!orgId) throw new Error("Organization not found");
+    return orgId;
+  };
+
   const addAttachments = (current: File[], picked: Iterable<File>) => {
     const next = [...current];
     const seen = new Set(next.map((file) => `${file.name}-${file.size}-${file.lastModified}`));
@@ -112,7 +118,7 @@ export const useTickets = () => {
 
   const uploadTicketAttachments = async (ticketId: string, files: File[]) => {
     if (!files.length) return [] as TicketAttachmentUpload[];
-    const prepared = prepareTicketAttachmentUploads(ticketId, files);
+    const prepared = prepareTicketAttachmentUploads(ticketAttachmentOrgId(), ticketId, files);
     const uploaded = await uploadPreparedTicketAttachments(prepared);
     if (!uploaded.length) return uploaded;
     await $fetch(`/api/tickets/${ticketId}/attachments`, {
@@ -124,7 +130,7 @@ export const useTickets = () => {
 
   const uploadDetailAttachments = async (ticketId: string, files: File[], actor?: any) => {
     if (!files.length) return [] as any[];
-    const prepared = prepareTicketAttachmentUploads(ticketId, files);
+    const prepared = prepareTicketAttachmentUploads(ticketAttachmentOrgId(), ticketId, files);
     const active = String(detail.value?.id ?? "") === String(ticketId);
     if (active) {
       const current = detail.value?.attachments || [];
@@ -240,7 +246,7 @@ export const useTickets = () => {
     if (files.length) {
       void (async () => {
         try {
-          const uploaded = await uploadPreparedTicketAttachments(prepareTicketCommentAttachmentUploads(ticketId, res.commentId, files));
+          const uploaded = await uploadPreparedTicketAttachments(prepareTicketCommentAttachmentUploads(ticketAttachmentOrgId(), ticketId, res.commentId, files));
           if (!uploaded.length) return;
           const attachmentRes = await $fetch<{ ok: boolean; attachments: any[] }>(`/api/tickets/${ticketId}/comment/${res.commentId}/attachments`, {
             method: "POST",

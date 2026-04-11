@@ -305,7 +305,7 @@ watch(
         if (!id || !hasThread(id)) return;
         void dropThread(id);
       })
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chat_threads" }, ({ new: thread }) => {
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chat_threads", filter: `org_id=eq.${value}` }, ({ new: thread }) => {
         const id = String(thread.id || "");
         if (!id || !hasThread(id)) return;
         const title = `${thread.title ?? ""}`.trim();
@@ -316,12 +316,12 @@ watch(
           ...(title ? { display_title: title } : {}),
         });
       })
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_participants" }, ({ new: part }) => {
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_participants", filter: `org_id=eq.${value}` }, ({ new: part }) => {
         const threadId = String(part.thread_id || "");
         if (!threadId) return;
         if (String(part.user_id || "") === uid || hasThread(threadId)) refreshThreads();
       })
-      .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_participants" }, ({ old }) => {
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_participants", filter: `org_id=eq.${value}` }, ({ old }) => {
         const threadId = String(old.thread_id || "");
         if (!threadId) return;
         if (String(old.user_id || "") === uid || hasThread(threadId)) refreshThreads();

@@ -34,24 +34,24 @@ export const useFileStorage = () => {
     return path;
   };
 
-  const prepareTicketAttachmentUploads = (ticketId: string, files: File[]) =>
+  const prepareTicketAttachmentUploads = (orgId: string, ticketId: string, files: File[]) =>
     files.map((file) => {
       if (file.size > ticketAttachmentMaxSize) throw new Error(`1MB üstü dosya: ${file.name}`);
       return {
         file,
-        path: `tickets/${ticketId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.\-() ]+/g, "_")}`,
+        path: `${orgId}/tickets/${ticketId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.\-() ]+/g, "_")}`,
         name: file.name,
         size: file.size,
         mime: file.type || undefined,
       };
     });
 
-  const prepareTicketCommentAttachmentUploads = (ticketId: string, commentId: string, files: File[]) =>
+  const prepareTicketCommentAttachmentUploads = (orgId: string, ticketId: string, commentId: string, files: File[]) =>
     files.map((file) => {
       if (file.size > ticketAttachmentMaxSize) throw new Error(`1MB üstü dosya: ${file.name}`);
       return {
         file,
-        path: `tickets/${ticketId}/comments/${commentId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.\-() ]+/g, "_")}`,
+        path: `${orgId}/tickets/${ticketId}/comments/${commentId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.\-() ]+/g, "_")}`,
         name: file.name,
         size: file.size,
         mime: file.type || undefined,

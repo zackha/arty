@@ -1,6 +1,7 @@
 import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
 import {
   assertTicketAccess,
+  assertTicketAttachmentPaths,
   EMPTY_TICKET_MAIL_RECIPIENTS,
   getTicketMailRecipients,
   getUserAndSupervisorMailRecipients,
@@ -45,6 +46,8 @@ export default defineEventHandler(async (event) => {
   if (!c?.id) throw bad(400, "Comment create failed");
 
   if (b.attachments?.length) {
+    assertTicketAttachmentPaths(me.org_id, b.attachments);
+
     const rows = b.attachments.map((f) => ({
       org_id: me.org_id,
       ticket_id: id,

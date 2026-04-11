@@ -43,7 +43,7 @@ export default defineEventHandler(async (event) => {
         .eq("ticket_id", id)
         .order("created_at", { ascending: true }),
       uid !== ticket.created_by
-        ? a.from("ticket_seen").upsert({ ticket_id: id, user_id: uid, seen_at: now }, { onConflict: "ticket_id,user_id" })
+        ? a.from("ticket_seen").upsert({ org_id: me.org_id, ticket_id: id, user_id: uid, seen_at: now }, { onConflict: "org_id,ticket_id,user_id" })
         : Promise.resolve({ error: null }),
     ]);
 
@@ -56,7 +56,7 @@ export default defineEventHandler(async (event) => {
   const [attachmentsWithUrls, commentAttsWithUrls, { data: ts, error: tsErr }] = await Promise.all([
     addSignedTicketAttachmentUrls(a, attachments ?? []),
     addSignedTicketAttachmentUrls(a, commentAtts ?? []),
-    a.from("ticket_seen").select("user_id, seen_at").eq("ticket_id", id).order("seen_at", { ascending: true }),
+    a.from("ticket_seen").select("user_id, seen_at").eq("org_id", me.org_id).eq("ticket_id", id).order("seen_at", { ascending: true }),
   ]);
 
   if (tsErr) throw bad(400, tsErr.message);

@@ -1,5 +1,12 @@
+import { serverSupabaseClient } from "#supabase/server";
 import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
-import { getTicketMailRecipients, getUserAndSupervisorMailRecipients, hasTicketMailRecipients, mergeTicketMailRecipients } from "~~/server/lib/ticket-access";
+import {
+  assertTicketAttachmentPaths,
+  getTicketMailRecipients,
+  getUserAndSupervisorMailRecipients,
+  hasTicketMailRecipients,
+  mergeTicketMailRecipients,
+} from "~~/server/lib/ticket-access";
 import { CreateTicketSchema } from "~~/server/utils/schemas";
 import { makeTicketTitle } from "~~/server/utils/ai";
 import { sendTicketAssignedEmail } from "~~/server/utils/mailer";
@@ -9,6 +16,7 @@ export default defineEventHandler(async (event) => {
   const uid = await mustUid(event);
   const b = await body(event, CreateTicketSchema);
   const a = admin(event);
+  const supa = await serverSupabaseClient(event);
   const titlePromise = makeTicketTitle(b.description);
 
   const { data: assignee, error: assErr } = await a.from("users").select("auth_user_id").eq("org_id", me.org_id).eq("auth_user_id", b.assignedTo).maybeSingle();
@@ -19,7 +27,7 @@ export default defineEventHandler(async (event) => {
   const title = await titlePromise;
   const now = new Date().toISOString();
 
-  const { data: ticketResult, error: tErr } = await (a as typeof a & CreateTicketRpc).rpc("create_ticket_with_number", {
+  const { data: ticketResult, error: tErr } = await (supa as typeof supa & CreateTicketRpc).rpc("create_ticket_with_number", {
     p_org_id: me.org_id,
     p_created_by: uid,
     p_assigned_to: b.assignedTo,
@@ -35,6 +43,8 @@ export default defineEventHandler(async (event) => {
   if (!ticket?.id) throw bad(400, "Ticket create failed");
 
   if (b.attachments?.length) {
+    assertTicketAttachmentPaths(me.org_id, b.attachments);
+
     const rows = b.attachments.map((f) => ({
       org_id: me.org_id,
       ticket_id: ticket.id,

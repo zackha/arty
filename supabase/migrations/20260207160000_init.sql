@@ -210,18 +210,36 @@ create table public.chat_messages (
   thread_id uuid not null,
   author_id uuid not null,
   body text not null default '',
-  attachments jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now(),
-  constraint chat_messages_attachments_is_array check (jsonb_typeof(attachments) = 'array'),
-  constraint chat_messages_body_or_attachments check (
-    btrim(body) <> ''
-    or jsonb_array_length(attachments) > 0
-  ),
   constraint chat_messages_org_thread_fkey foreign key (org_id, thread_id) references public.chat_threads (org_id, id) on delete cascade,
-  constraint chat_messages_org_author_fkey foreign key (org_id, author_id) references public.users (org_id, auth_user_id) on delete restrict
+  constraint chat_messages_org_author_fkey foreign key (org_id, author_id) references public.users (org_id, auth_user_id) on delete restrict,
+  constraint chat_messages_org_thread_id_unique unique (org_id, thread_id, id)
 );
 
 alter table public.chat_messages replica identity full;
+
+create table public.chat_message_attachments (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null,
+  thread_id uuid not null,
+  message_id uuid not null,
+  uploader_id uuid not null,
+  path text not null,
+  name text not null,
+  size bigint not null,
+  mime text,
+  created_at timestamptz not null default now(),
+  constraint chat_message_attachments_path_not_blank check (btrim(path) <> ''),
+  constraint chat_message_attachments_path_org_prefix_check check (path like org_id::text || '/chat-messages/%'),
+  constraint chat_message_attachments_name_not_blank check (btrim(name) <> ''),
+  constraint chat_message_attachments_size_check check (
+    size > 0
+    and size <= 1048576
+  ),
+  constraint chat_message_attachments_message_fkey foreign key (org_id, thread_id, message_id) references public.chat_messages (org_id, thread_id, id) on delete cascade,
+  constraint chat_message_attachments_thread_fkey foreign key (org_id, thread_id) references public.chat_threads (org_id, id) on delete cascade,
+  constraint chat_message_attachments_uploader_fkey foreign key (org_id, uploader_id) references public.users (org_id, auth_user_id) on delete restrict
+);
 
 create table public.notes (
   id uuid primary key default gen_random_uuid(),
@@ -271,6 +289,8 @@ create index idx_chat_participants_org_thread on public.chat_participants (org_i
 create index idx_chat_messages_thread_created_at on public.chat_messages (thread_id, created_at);
 
 create index idx_chat_messages_org_thread_created_at on public.chat_messages (org_id, thread_id, created_at);
+
+create index idx_chat_message_attachments_org_thread_message_created_at on public.chat_message_attachments (org_id, thread_id, message_id, created_at);
 
 create index idx_notes_org_user_updated_at on public.notes (org_id, user_id, updated_at desc);
 
@@ -441,6 +461,12 @@ grant
 select
 ,
   insert,
+  delete on public.chat_message_attachments to authenticated;
+
+grant
+select
+,
+  insert,
 update,
 delete on public.notes to authenticated;
 
@@ -541,7 +567,13 @@ set
       select
         case
           when btrim(m.body) <> '' then btrim(m.body)
-          when jsonb_array_length(m.attachments) > 0 then 'Ekli mesaj'
+          when exists (
+            select 1
+            from public.chat_message_attachments a
+            where a.org_id = m.org_id
+              and a.thread_id = m.thread_id
+              and a.message_id = m.id
+          ) then 'Ekli mesaj'
           else ''
         end
       from public.chat_messages m
@@ -684,6 +716,9 @@ alter publication supabase_realtime
 add table public.chat_messages;
 
 alter publication supabase_realtime
+add table public.chat_message_attachments;
+
+alter publication supabase_realtime
 add table public.chat_participants;
 
 alter publication supabase_realtime
@@ -712,6 +747,8 @@ alter table public.chat_threads enable row level security;
 alter table public.chat_participants enable row level security;
 
 alter table public.chat_messages enable row level security;
+
+alter table public.chat_message_attachments enable row level security;
 
 alter table public.notes enable row level security;
 
@@ -778,6 +815,27 @@ select
     org_id = public.current_org_id ()
     and public.is_thread_participant (thread_id)
   );
+
+create policy chat_message_attachments_select_participant on public.chat_message_attachments for
+select
+  to authenticated using (
+    org_id = public.current_org_id ()
+    and public.is_thread_participant (thread_id)
+  );
+
+create policy chat_message_attachments_insert_participant on public.chat_message_attachments for insert to authenticated
+with
+  check (
+    org_id = public.current_org_id ()
+    and uploader_id = auth.uid ()
+    and public.is_thread_participant (thread_id)
+  );
+
+create policy chat_message_attachments_delete_own on public.chat_message_attachments for delete to authenticated using (
+  org_id = public.current_org_id ()
+  and uploader_id = auth.uid ()
+  and public.is_thread_participant (thread_id)
+);
 
 create policy notes_select_own on public.notes for
 select

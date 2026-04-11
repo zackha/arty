@@ -10,8 +10,9 @@ export default defineEventHandler(async (event) => {
   const { uid, admin, thread } = await requireChatThread(event, threadId);
   const payload = await body(event, CreateChatMessageSchema);
   const text = payload.body?.trim() || "";
-  const attachments = payload.attachments || [];
+  const attachments = payload.attachments ?? [];
   if (!text && !attachments.length) throw bad(400, "Empty message");
+  if (attachments.some((attachment) => !attachment.path?.startsWith(`${thread.org_id}/chat-messages/`))) throw bad(400, "Invalid attachment path");
   const { data: inserted, error: insErr } = await admin
     .from("chat_messages")
     .insert({
@@ -19,14 +20,22 @@ export default defineEventHandler(async (event) => {
       thread_id: threadId,
       author_id: uid,
       body: text,
-      attachments,
     })
-    .select("id, author_id, body, attachments, created_at")
+    .select("id, author_id, body, created_at")
     .single();
 
   if (insErr) throw bad(400, insErr.message);
 
+  const rows = attachments.map((attachment) => ({ ...attachment, org_id: thread.org_id, thread_id: threadId, message_id: inserted.id, uploader_id: uid }));
+  if (rows.length) {
+    const { error: attachmentErr } = await admin.from("chat_message_attachments").insert(rows);
+    if (attachmentErr) {
+      await admin.from("chat_messages").delete().eq("id", inserted.id);
+      throw bad(400, attachmentErr.message);
+    }
+  }
+
   await admin.from("chat_threads").update({ last_message_at: inserted.created_at }).eq("org_id", thread.org_id).eq("id", threadId);
 
-  return (await addSignedChatMessageAttachments(admin.storage, [inserted]))[0];
+  return (await addSignedChatMessageAttachments(admin.storage, [inserted], rows))[0];
 });

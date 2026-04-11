@@ -18,6 +18,9 @@ export default defineEventHandler(async (event) => {
   const { data: commentAttachments, error: commentAttachmentsErr } = await a.from("ticket_comment_attachments").select("path").eq("org_id", me.org_id);
   if (commentAttachmentsErr) throw bad(400, commentAttachmentsErr.message);
 
+  const { data: chatAttachments, error: chatAttachmentsErr } = await a.from("chat_message_attachments").select("path").eq("org_id", me.org_id);
+  if (chatAttachmentsErr) throw bad(400, chatAttachmentsErr.message);
+
   await Promise.all([
     removeStoragePaths(a.storage, "org-logos", organization.logo_path ? [organization.logo_path] : []),
     removeStoragePaths(
@@ -29,6 +32,11 @@ export default defineEventHandler(async (event) => {
       ...(ticketAttachments ?? []).map((attachment) => attachment.path).filter((path): path is string => Boolean(path)),
       ...(commentAttachments ?? []).map((attachment) => attachment.path).filter((path): path is string => Boolean(path)),
     ]),
+    removeStoragePaths(
+      a.storage,
+      "chat-attachments",
+      (chatAttachments ?? []).map((attachment) => attachment.path).filter((path): path is string => Boolean(path)),
+    ),
   ]);
 
   const { error: deleteOrgErr } = await a.from("organizations").delete().eq("id", me.org_id);

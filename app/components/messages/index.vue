@@ -329,12 +329,10 @@ watch(
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: `org_id=eq.${value}` }, async ({ new: message }) => {
         const next = message as (ChatMessage & { thread_id?: string }) | null;
         if (!next?.id || !next.thread_id) return;
-        const hasAttachments = !!next.attachments?.length;
         if (next.author_id !== uid) clearTyping(next.thread_id);
         const isActiveInsert = activeId.value === next.thread_id && !messages.value.some((item) => item.id === next.id);
         const known = hasThread(next.thread_id);
-        if (hasAttachments && (threadMessages.value[next.thread_id] || activeId.value === next.thread_id)) await loadMessages(next.thread_id, true);
-        else if (threadMessages.value[next.thread_id]) pushMessage(next.thread_id, next);
+        if (threadMessages.value[next.thread_id]) pushMessage(next.thread_id, { ...next, attachments: [] });
         if (isActiveInsert) {
           if (next.author_id !== uid) read(next.thread_id);
           syncThreadPreview(next.thread_id, { unread_count: 0 });
@@ -345,6 +343,16 @@ watch(
           if (threadMessages.value[next.thread_id]) syncThreadPreview(next.thread_id, { unread_count: activeId.value === next.thread_id ? 0 : unread });
           else patchThread(next.thread_id, { last_message_body: previewOf(next), last_message_at: next.created_at, unread_count: activeId.value === next.thread_id ? 0 : unread });
           return;
+        }
+        refreshThreads();
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_message_attachments", filter: `org_id=eq.${value}` }, async ({ new: attachment }) => {
+        const threadId = String(attachment.thread_id || "");
+        if (!threadId) return;
+        if (threadMessages.value[threadId] || activeId.value === threadId) {
+          await loadMessages(threadId, true);
+          syncThreadPreview(threadId, activeId.value === threadId ? { unread_count: 0 } : {});
+          if (activeId.value === threadId) await scroll();
         }
         refreshThreads();
       })

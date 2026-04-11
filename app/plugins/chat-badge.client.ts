@@ -31,6 +31,7 @@ export default defineNuxtPlugin(() => {
           void notify(message as ChatMessage & { thread_id?: string });
           refresh();
         })
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_message_attachments", filter: `org_id=eq.${orgId}` }, refresh)
         .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_messages", filter: `org_id=eq.${orgId}` }, refresh)
         .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_threads" }, refresh)
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_participants", filter: `org_id=eq.${orgId}` }, refresh)

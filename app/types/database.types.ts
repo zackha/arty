@@ -8,9 +8,69 @@ export type Database = {
   };
   public: {
     Tables: {
+      chat_message_attachments: {
+        Row: {
+          created_at: string;
+          id: string;
+          message_id: string;
+          mime: string | null;
+          name: string;
+          org_id: string;
+          path: string;
+          size: number;
+          thread_id: string;
+          uploader_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          message_id: string;
+          mime?: string | null;
+          name: string;
+          org_id: string;
+          path: string;
+          size: number;
+          thread_id: string;
+          uploader_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          message_id?: string;
+          mime?: string | null;
+          name?: string;
+          org_id?: string;
+          path?: string;
+          size?: number;
+          thread_id?: string;
+          uploader_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "chat_message_attachments_message_id_fkey";
+            columns: ["message_id"];
+            isOneToOne: false;
+            referencedRelation: "chat_messages";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "chat_message_attachments_thread_fkey";
+            columns: ["org_id", "thread_id"];
+            isOneToOne: false;
+            referencedRelation: "chat_threads";
+            referencedColumns: ["org_id", "id"];
+          },
+          {
+            foreignKeyName: "chat_message_attachments_uploader_fkey";
+            columns: ["org_id", "uploader_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["org_id", "auth_user_id"];
+          },
+        ];
+      };
       chat_messages: {
         Row: {
-          attachments: Json;
           author_id: string;
           body: string;
           created_at: string;
@@ -19,7 +79,6 @@ export type Database = {
           thread_id: string;
         };
         Insert: {
-          attachments?: Json;
           author_id: string;
           body?: string;
           created_at?: string;
@@ -28,7 +87,6 @@ export type Database = {
           thread_id: string;
         };
         Update: {
-          attachments?: Json;
           author_id?: string;
           body?: string;
           created_at?: string;

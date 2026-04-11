@@ -8,14 +8,18 @@ export default defineEventHandler(async (event) => {
 
   const { supa, admin, thread } = await requireChatThread(event, threadId);
 
-  const { data, error } = await supa
-    .from("chat_messages")
-    .select("id, author_id, body, attachments, created_at")
-    .eq("org_id", thread.org_id)
-    .eq("thread_id", threadId)
-    .order("created_at", { ascending: true });
+  const [{ data, error }, { data: attachments, error: attachmentErr }] = await Promise.all([
+    supa.from("chat_messages").select("id, author_id, body, created_at").eq("org_id", thread.org_id).eq("thread_id", threadId).order("created_at", { ascending: true }),
+    admin
+      .from("chat_message_attachments")
+      .select("id, message_id, path, name, size, mime, created_at")
+      .eq("org_id", thread.org_id)
+      .eq("thread_id", threadId)
+      .order("created_at", { ascending: true }),
+  ]);
 
   if (error) throw bad(400, error.message);
+  if (attachmentErr) throw bad(400, attachmentErr.message);
 
-  return await addSignedChatMessageAttachments(admin.storage, data ?? []);
+  return await addSignedChatMessageAttachments(admin.storage, data ?? [], attachments ?? []);
 });

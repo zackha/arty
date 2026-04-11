@@ -25,7 +25,6 @@ export default defineEventHandler(async (event) => {
   if (!assignee) throw bad(400, "Assigned user not in your organization");
 
   const title = await titlePromise;
-  const now = new Date().toISOString();
 
   const { data: ticketResult, error: tErr } = await (supa as typeof supa & CreateTicketRpc).rpc("create_ticket_with_number", {
     p_org_id: me.org_id,
@@ -34,9 +33,6 @@ export default defineEventHandler(async (event) => {
     p_title: title,
     p_description: b.description,
     p_priority: b.priority ?? "medium",
-    p_status: "open",
-    p_created_at: now,
-    p_updated_at: now,
   });
   const ticket = Array.isArray(ticketResult) ? ticketResult[0] : ticketResult;
   if (tErr) throw bad(400, tErr.message);

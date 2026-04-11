@@ -312,6 +312,38 @@ begin
 end;
 $$;
 
+create or replace function public.sync_chat_thread_last_message_at()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if tg_op = 'INSERT' then
+    update public.chat_threads
+    set last_message_at = greatest(coalesce(last_message_at, new.created_at), new.created_at)
+    where org_id = new.org_id
+      and id = new.thread_id;
+    return new;
+  end if;
+
+  if tg_op = 'DELETE' then
+    update public.chat_threads t
+    set last_message_at = (
+      select max(m.created_at)
+      from public.chat_messages m
+      where m.org_id = old.org_id
+        and m.thread_id = old.thread_id
+    )
+    where t.org_id = old.org_id
+      and t.id = old.thread_id
+      and t.last_message_at is not distinct from old.created_at;
+    return old;
+  end if;
+
+  return null;
+end;
+$$;
+
 create trigger set_tickets_updated_at
 before update on public.tickets
 for each row execute function public.set_updated_at();
@@ -331,6 +363,10 @@ for each row execute function public.bump_ticket_comment_count();
 create trigger bump_ticket_attachment_count
 after insert or delete on public.ticket_attachments
 for each row execute function public.bump_ticket_attachment_count();
+
+create trigger sync_chat_thread_last_message_at
+after insert or delete on public.chat_messages
+for each row execute function public.sync_chat_thread_last_message_at();
 
 grant usage on schema public to authenticated;
 grant select on public.users to authenticated;
@@ -490,10 +526,7 @@ create or replace function public.create_ticket_with_number(
   p_assigned_to uuid,
   p_title text,
   p_description text,
-  p_priority text default 'medium',
-  p_status text default 'open',
-  p_created_at timestamptz default now(),
-  p_updated_at timestamptz default now()
+  p_priority text default 'medium'
 )
 returns table (
   id uuid,
@@ -570,19 +603,25 @@ begin
     btrim(p_title),
     btrim(p_description),
     p_priority,
-    p_status,
-    p_created_at,
-    p_updated_at
+    'open',
+    now(),
+    now()
   )
   returning tickets.id, tickets.number, tickets.title, tickets.priority, tickets.status, tickets.assigned_to, tickets.description;
 end;
 $$;
 
+revoke all on function public.current_org_id() from public;
+revoke all on function public.is_manager() from public;
+revoke all on function public.is_thread_participant(uuid, uuid) from public;
+revoke all on function public.list_chat_threads() from public;
+revoke all on function public.create_ticket_with_number(uuid, uuid, uuid, text, text, text) from public;
+
 grant execute on function public.current_org_id() to authenticated;
 grant execute on function public.is_manager() to authenticated;
 grant execute on function public.is_thread_participant(uuid, uuid) to authenticated;
 grant execute on function public.list_chat_threads() to authenticated;
-grant execute on function public.create_ticket_with_number(uuid, uuid, uuid, text, text, text, text, timestamptz, timestamptz) to authenticated;
+grant execute on function public.create_ticket_with_number(uuid, uuid, uuid, text, text, text) to authenticated;
 
 alter publication supabase_realtime add table public.chat_messages;
 alter publication supabase_realtime add table public.chat_participants;

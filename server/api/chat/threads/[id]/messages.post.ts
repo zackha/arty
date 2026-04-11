@@ -11,11 +11,19 @@ export default defineEventHandler(async (event) => {
   const payload = await body(event, CreateChatMessageSchema);
   const text = payload.body?.trim() || "";
   const attachments = payload.attachments ?? [];
+  const messageId = payload.id ?? crypto.randomUUID();
   if (!text && !attachments.length) throw bad(400, "Empty message");
-  if (attachments.some((attachment) => !attachment.path?.startsWith(`${thread.org_id}/chat-messages/`))) throw bad(400, "Invalid attachment path");
+  if (
+    attachments.some((attachment) => {
+      const parts = attachment.path?.split("/") ?? [];
+      return parts.length !== 4 || parts[0] !== thread.org_id || parts[1] !== threadId || parts[2] !== messageId || !parts[3];
+    })
+  )
+    throw bad(400, "Invalid attachment path");
   const { data: inserted, error: insErr } = await admin
     .from("chat_messages")
     .insert({
+      id: messageId,
       org_id: thread.org_id,
       thread_id: threadId,
       author_id: uid,

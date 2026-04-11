@@ -39,7 +39,7 @@ export default defineEventHandler(async (event) => {
   if (!ticket?.id) throw bad(400, "Ticket create failed");
 
   if (b.attachments?.length) {
-    assertTicketAttachmentPaths(me.org_id, b.attachments);
+    assertTicketAttachmentPaths(me.org_id, ticket.id, b.attachments);
 
     const rows = b.attachments.map((f) => ({
       org_id: me.org_id,

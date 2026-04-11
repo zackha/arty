@@ -46,7 +46,7 @@ export default defineEventHandler(async (event) => {
   if (!c?.id) throw bad(400, "Comment create failed");
 
   if (b.attachments?.length) {
-    assertTicketAttachmentPaths(me.org_id, b.attachments);
+    assertTicketAttachmentPaths(me.org_id, id, b.attachments, c.id);
 
     const rows = b.attachments.map((f) => ({
       org_id: me.org_id,

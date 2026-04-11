@@ -92,6 +92,7 @@ export const UpdateTicketCommentSchema = z.object({
 });
 
 export const CreateChatMessageSchema = z.object({
+  id: z.string().uuid().optional(),
   body: z.string().optional(),
   attachments: z.array(AttachmentSchema).optional(),
 });

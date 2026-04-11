@@ -59,8 +59,6 @@ const typingSeenTimers = new Map<string, ReturnType<typeof setTimeout>>();
 let lastReadKey = "";
 let typingSent = false;
 const hasThread = (id: string) => threads.value.some((thread) => thread.id === id);
-const optimisticId = () => `optimistic:${crypto.randomUUID()}`;
-
 const clearTyping = (threadId?: string) => {
   if (!threadId) {
     for (const timer of typingSeenTimers.values()) clearTimeout(timer);
@@ -93,8 +91,9 @@ const focusInput = async () => await detailEl.value?.focus();
 
 const ensurePendingThread = async (draft: PendingMessageThread) => {
   pendingThreadPromise ??= (async () => {
-    const iconPath = isGroupThread(activeThread.value) && draft.iconFile && orgId.value ? await uploadChatThreadIcon(orgId.value, draft.iconFile) : null;
-    const thread = await $fetch<{ id: string }>("/api/chat/threads", { method: "POST", body: { participantIds: draft.participant_user_ids, title: draft.title, iconPath } });
+    const thread = await $fetch<{ id: string }>("/api/chat/threads", { method: "POST", body: { participantIds: draft.participant_user_ids, title: draft.title } });
+    const iconPath = isGroupThread(activeThread.value) && draft.iconFile && orgId.value ? await uploadChatThreadIcon(orgId.value, draft.iconFile, thread.id) : null;
+    if (iconPath) await $fetch<void>(`/api/chat/threads/${thread.id}`, { method: "PATCH", body: { iconPath } });
     return { id: thread.id, iconPath };
   })();
 
@@ -178,6 +177,7 @@ const send = async () => {
   const body = input.value.trim();
   const pickedFiles = [...files.value];
   if (!id || (!body && !pickedFiles.length)) return;
+  const messageId = crypto.randomUUID();
   const localAttachments = pickedFiles.map((file) => ({
     id: `local-${crypto.randomUUID()}`,
     path: "",
@@ -186,7 +186,7 @@ const send = async () => {
     mime: file.type || undefined,
     url: file.type.startsWith("image/") ? URL.createObjectURL(file) : "",
   }));
-  const optimistic = { id: optimisticId(), author_id: meId.value, body, attachments: localAttachments, created_at: new Date().toISOString() };
+  const optimistic = { id: messageId, author_id: meId.value, body, attachments: localAttachments, created_at: new Date().toISOString() };
   input.value = "";
   files.value = [];
   stopTyping();
@@ -195,15 +195,16 @@ const send = async () => {
   await scroll();
   let uploaded: ChatAttachmentUpload[] = [];
   try {
+    const draft = isPending(id) ? pending.value : null;
+    const pendingThread = draft ? await ensurePendingThread(draft) : null;
     if (pickedFiles.length) {
       if (!orgId.value) throw new Error("Missing org");
-      uploaded = await uploadPreparedChatAttachments(prepareChatAttachmentUploads(orgId.value, pickedFiles));
+      uploaded = await uploadPreparedChatAttachments(prepareChatAttachmentUploads(orgId.value, pendingThread?.id ?? id, messageId, pickedFiles));
     }
 
-    if (isPending(id) && pending.value) {
-      const draft = pending.value;
-      const thread = await ensurePendingThread(draft);
-      const message = await $fetch<ChatMessage>(`/api/chat/threads/${thread.id}/messages`, { method: "POST", body: { body, attachments: uploaded } });
+    if (draft && pendingThread) {
+      const thread = pendingThread;
+      const message = await $fetch<ChatMessage>(`/api/chat/threads/${thread.id}/messages`, { method: "POST", body: { id: messageId, body, attachments: uploaded } });
       if (!hasThread(thread.id)) {
         threads.value = [
           { ...draft, id: thread.id, icon_path: thread.iconPath, last_message_at: message.created_at, last_message_body: previewOf(message), unread_count: 0 },
@@ -224,7 +225,7 @@ const send = async () => {
       return;
     }
 
-    const message = await $fetch<ChatMessage>(`/api/chat/threads/${id}/messages`, { method: "POST", body: { body, attachments: uploaded } });
+    const message = await $fetch<ChatMessage>(`/api/chat/threads/${id}/messages`, { method: "POST", body: { id: messageId, body, attachments: uploaded } });
     pushMessage(id, message);
     syncThreadPreview(id, { unread_count: 0 });
     revokeAttachments(localAttachments);

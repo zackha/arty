@@ -28,7 +28,7 @@ export const useFileStorage = () => {
   };
 
   const uploadChatThreadIcon = async (orgId: string, file: File, key: string = crypto.randomUUID()) => {
-    const path = `${orgId}/chat-threads/${key}/icon-${Date.now()}.${ext(file)}`;
+    const path = `${orgId}/${key}/icon-${Date.now()}.${ext(file)}`;
     const { error } = await supabase.storage.from("chat-thread-icons").upload(path, file, { upsert: true, contentType: file.type || undefined });
     if (error) throw new Error(error.message);
     return path;
@@ -39,7 +39,7 @@ export const useFileStorage = () => {
       if (file.size > ticketAttachmentMaxSize) throw new Error(`1MB üstü dosya: ${file.name}`);
       return {
         file,
-        path: `${orgId}/tickets/${ticketId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.\-() ]+/g, "_")}`,
+        path: `${orgId}/${ticketId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.\-() ]+/g, "_")}`,
         name: file.name,
         size: file.size,
         mime: file.type || undefined,
@@ -51,19 +51,19 @@ export const useFileStorage = () => {
       if (file.size > ticketAttachmentMaxSize) throw new Error(`1MB üstü dosya: ${file.name}`);
       return {
         file,
-        path: `${orgId}/tickets/${ticketId}/comments/${commentId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.\-() ]+/g, "_")}`,
+        path: `${orgId}/${ticketId}/comments/${commentId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.\-() ]+/g, "_")}`,
         name: file.name,
         size: file.size,
         mime: file.type || undefined,
       };
     });
 
-  const prepareChatAttachmentUploads = (orgId: string, files: File[]) =>
+  const prepareChatAttachmentUploads = (orgId: string, threadId: string, messageId: string, files: File[]) =>
     files.map((file) => {
       if (file.size > ticketAttachmentMaxSize) throw new Error(`1MB üstü dosya: ${file.name}`);
       return {
         file,
-        path: `${orgId}/chat-messages/${crypto.randomUUID()}-${file.name.replace(/[^\w.\-() ]+/g, "_")}`,
+        path: `${orgId}/${threadId}/${messageId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.\-() ]+/g, "_")}`,
         name: file.name,
         size: file.size,
         mime: file.type || undefined,

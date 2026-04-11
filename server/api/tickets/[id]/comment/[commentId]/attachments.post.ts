@@ -21,7 +21,7 @@ export default defineEventHandler(async (event) => {
   if (!c) throw bad(404, "Comment not found");
 
   const b = await body(event, AttachmentListSchema);
-  assertTicketAttachmentPaths(me.org_id, b.attachments);
+  assertTicketAttachmentPaths(me.org_id, ticketId, b.attachments, commentId);
 
   const rows = b.attachments.map((f) => ({
     org_id: me.org_id,

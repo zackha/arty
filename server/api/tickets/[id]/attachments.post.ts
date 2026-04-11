@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
 
   const ticketId = String(event.context.params?.id || "");
   const b = await body(event, AttachmentListSchema);
-  assertTicketAttachmentPaths(me.org_id, b.attachments);
+  assertTicketAttachmentPaths(me.org_id, ticketId, b.attachments);
 
   const { data: t, error: tErr } = await a.from("tickets").select("id, created_by, assigned_to").eq("org_id", me.org_id).eq("id", ticketId).maybeSingle();
   if (tErr) throw bad(400, tErr.message);

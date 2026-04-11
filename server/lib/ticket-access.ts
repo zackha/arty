@@ -116,9 +116,15 @@ export async function assertTicketAccess(supa: any, orgId: string, userId: strin
   throw bad(403, "Forbidden");
 }
 
-export function assertTicketAttachmentPaths(orgId: string, attachments: AttachmentUpload[] = []) {
-  const prefix = `${orgId}/tickets/`;
-  if (attachments.some((attachment) => !attachment.path?.startsWith(prefix))) {
+export function assertTicketAttachmentPaths(orgId: string, ticketId: string, attachments: AttachmentUpload[] = [], commentId?: string) {
+  if (
+    attachments.some((attachment) => {
+      const parts = attachment.path?.split("/") ?? [];
+      return commentId
+        ? parts.length !== 5 || parts[0] !== orgId || parts[1] !== ticketId || parts[2] !== "comments" || parts[3] !== commentId || !parts[4]
+        : parts.length !== 3 || parts[0] !== orgId || parts[1] !== ticketId || !parts[2];
+    })
+  ) {
     throw bad(400, "Invalid ticket attachment path");
   }
 }

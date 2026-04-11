@@ -7,7 +7,15 @@ create table public.organizations (
   name text not null,
   logo_path text,
   created_at timestamptz not null default now(),
-  constraint organizations_name_not_blank check (btrim(name) <> '')
+  constraint organizations_name_not_blank check (btrim(name) <> ''),
+  constraint organizations_logo_path_check check (
+    logo_path is null
+    or (
+      split_part(logo_path, '/', 1) = id::text
+      and split_part(logo_path, '/', 2) <> ''
+      and split_part(logo_path, '/', 3) = ''
+    )
+  )
 );
 
 create table public.users (
@@ -25,6 +33,15 @@ create table public.users (
   constraint users_last_name_not_blank check (btrim(last_name) <> ''),
   constraint users_role_check check (
     role = any (array['manager'::text, 'staff'::text])
+  ),
+  constraint users_avatar_path_check check (
+    avatar_path is null
+    or (
+      split_part(avatar_path, '/', 1) = org_id::text
+      and split_part(avatar_path, '/', 2) = auth_user_id::text
+      and split_part(avatar_path, '/', 3) <> ''
+      and split_part(avatar_path, '/', 4) = ''
+    )
   ),
   constraint users_org_auth_unique unique (org_id, auth_user_id)
 );
@@ -149,7 +166,11 @@ create table public.ticket_attachments (
   mime text,
   created_at timestamptz not null default now(),
   constraint ticket_attachments_path_not_blank check (btrim(path) <> ''),
-  constraint ticket_attachments_path_org_prefix_check check (path like org_id::text || '/tickets/%'),
+  constraint ticket_attachments_path_org_prefix_check check (
+    path like org_id::text || '/' || ticket_id::text || '/%'
+    and split_part(path, '/', 3) <> ''
+    and split_part(path, '/', 4) = ''
+  ),
   constraint ticket_attachments_name_not_blank check (btrim(name) <> ''),
   constraint ticket_attachments_size_check check (
     size > 0
@@ -171,7 +192,11 @@ create table public.ticket_comment_attachments (
   mime text,
   created_at timestamptz not null default now(),
   constraint ticket_comment_attachments_path_not_blank check (btrim(path) <> ''),
-  constraint ticket_comment_attachments_path_org_prefix_check check (path like org_id::text || '/tickets/%'),
+  constraint ticket_comment_attachments_path_org_prefix_check check (
+    path like org_id::text || '/' || ticket_id::text || '/comments/' || comment_id::text || '/%'
+    and split_part(path, '/', 5) <> ''
+    and split_part(path, '/', 6) = ''
+  ),
   constraint ticket_comment_attachments_name_not_blank check (btrim(name) <> ''),
   constraint ticket_comment_attachments_size_check check (
     size > 0
@@ -189,6 +214,15 @@ create table public.chat_threads (
   icon_path text,
   created_at timestamptz not null default now(),
   last_message_at timestamptz,
+  constraint chat_threads_icon_path_check check (
+    icon_path is null
+    or (
+      split_part(icon_path, '/', 1) = org_id::text
+      and split_part(icon_path, '/', 2) = id::text
+      and split_part(icon_path, '/', 3) <> ''
+      and split_part(icon_path, '/', 4) = ''
+    )
+  ),
   constraint chat_threads_org_created_by_fkey foreign key (org_id, created_by) references public.users (org_id, auth_user_id) on delete restrict,
   constraint chat_threads_org_id_id_unique unique (org_id, id)
 );
@@ -230,7 +264,11 @@ create table public.chat_message_attachments (
   mime text,
   created_at timestamptz not null default now(),
   constraint chat_message_attachments_path_not_blank check (btrim(path) <> ''),
-  constraint chat_message_attachments_path_org_prefix_check check (path like org_id::text || '/chat-messages/%'),
+  constraint chat_message_attachments_path_org_prefix_check check (
+    path like org_id::text || '/' || thread_id::text || '/' || message_id::text || '/%'
+    and split_part(path, '/', 4) <> ''
+    and split_part(path, '/', 5) = ''
+  ),
   constraint chat_message_attachments_name_not_blank check (btrim(name) <> ''),
   constraint chat_message_attachments_size_check check (
     size > 0
@@ -924,6 +962,9 @@ with
   check (
     bucket_id = 'user-avatars'
     and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
+    and split_part(name, '/', 2) <> ''
+    and split_part(name, '/', 3) <> ''
+    and split_part(name, '/', 4) = ''
   );
 
 create policy storage_user_avatars_update_org on storage.objects
@@ -931,16 +972,25 @@ for update
   to authenticated using (
     bucket_id = 'user-avatars'
     and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
+    and split_part(name, '/', 2) <> ''
+    and split_part(name, '/', 3) <> ''
+    and split_part(name, '/', 4) = ''
   )
 with
   check (
     bucket_id = 'user-avatars'
     and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
+    and split_part(name, '/', 2) <> ''
+    and split_part(name, '/', 3) <> ''
+    and split_part(name, '/', 4) = ''
   );
 
 create policy storage_user_avatars_delete_org on storage.objects for delete to authenticated using (
   bucket_id = 'user-avatars'
   and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
+  and split_part(name, '/', 2) <> ''
+  and split_part(name, '/', 3) <> ''
+  and split_part(name, '/', 4) = ''
 );
 
 create policy storage_org_logos_insert_org on storage.objects for insert to authenticated
@@ -948,6 +998,8 @@ with
   check (
     bucket_id = 'org-logos'
     and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
+    and split_part(name, '/', 2) <> ''
+    and split_part(name, '/', 3) = ''
   );
 
 create policy storage_org_logos_update_org on storage.objects
@@ -955,16 +1007,22 @@ for update
   to authenticated using (
     bucket_id = 'org-logos'
     and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
+    and split_part(name, '/', 2) <> ''
+    and split_part(name, '/', 3) = ''
   )
 with
   check (
     bucket_id = 'org-logos'
     and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
+    and split_part(name, '/', 2) <> ''
+    and split_part(name, '/', 3) = ''
   );
 
 create policy storage_org_logos_delete_org on storage.objects for delete to authenticated using (
   bucket_id = 'org-logos'
   and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
+  and split_part(name, '/', 2) <> ''
+  and split_part(name, '/', 3) = ''
 );
 
 create policy storage_chat_thread_icons_insert_org on storage.objects for insert to authenticated
@@ -972,6 +1030,9 @@ with
   check (
     bucket_id = 'chat-thread-icons'
     and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
+    and split_part(name, '/', 2) <> ''
+    and split_part(name, '/', 3) <> ''
+    and split_part(name, '/', 4) = ''
   );
 
 create policy storage_chat_thread_icons_update_org on storage.objects
@@ -979,16 +1040,25 @@ for update
   to authenticated using (
     bucket_id = 'chat-thread-icons'
     and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
+    and split_part(name, '/', 2) <> ''
+    and split_part(name, '/', 3) <> ''
+    and split_part(name, '/', 4) = ''
   )
 with
   check (
     bucket_id = 'chat-thread-icons'
     and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
+    and split_part(name, '/', 2) <> ''
+    and split_part(name, '/', 3) <> ''
+    and split_part(name, '/', 4) = ''
   );
 
 create policy storage_chat_thread_icons_delete_org on storage.objects for delete to authenticated using (
   bucket_id = 'chat-thread-icons'
   and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
+  and split_part(name, '/', 2) <> ''
+  and split_part(name, '/', 3) <> ''
+  and split_part(name, '/', 4) = ''
 );
 
 create policy storage_chat_attachments_insert_org on storage.objects for insert to authenticated
@@ -996,7 +1066,10 @@ with
   check (
     bucket_id = 'chat-attachments'
     and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
-    and split_part(name, '/', 2) = 'chat-messages'
+    and split_part(name, '/', 2) <> ''
+    and split_part(name, '/', 3) <> ''
+    and split_part(name, '/', 4) <> ''
+    and split_part(name, '/', 5) = ''
   );
 
 create policy storage_chat_attachments_update_org on storage.objects
@@ -1004,19 +1077,28 @@ for update
   to authenticated using (
     bucket_id = 'chat-attachments'
     and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
-    and split_part(name, '/', 2) = 'chat-messages'
+    and split_part(name, '/', 2) <> ''
+    and split_part(name, '/', 3) <> ''
+    and split_part(name, '/', 4) <> ''
+    and split_part(name, '/', 5) = ''
   )
 with
   check (
     bucket_id = 'chat-attachments'
     and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
-    and split_part(name, '/', 2) = 'chat-messages'
+    and split_part(name, '/', 2) <> ''
+    and split_part(name, '/', 3) <> ''
+    and split_part(name, '/', 4) <> ''
+    and split_part(name, '/', 5) = ''
   );
 
 create policy storage_chat_attachments_delete_org on storage.objects for delete to authenticated using (
   bucket_id = 'chat-attachments'
   and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
-  and split_part(name, '/', 2) = 'chat-messages'
+  and split_part(name, '/', 2) <> ''
+  and split_part(name, '/', 3) <> ''
+  and split_part(name, '/', 4) <> ''
+  and split_part(name, '/', 5) = ''
 );
 
 create policy storage_ticket_attachments_insert_org on storage.objects for insert to authenticated
@@ -1024,7 +1106,20 @@ with
   check (
     bucket_id = 'ticket-attachments'
     and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
-    and split_part(name, '/', 2) = 'tickets'
+    and split_part(name, '/', 2) <> ''
+    and (
+      (
+        split_part(name, '/', 3) <> ''
+        and split_part(name, '/', 3) <> 'comments'
+        and split_part(name, '/', 4) = ''
+      )
+      or (
+        split_part(name, '/', 3) = 'comments'
+        and split_part(name, '/', 4) <> ''
+        and split_part(name, '/', 5) <> ''
+        and split_part(name, '/', 6) = ''
+      )
+    )
   );
 
 create policy storage_ticket_attachments_update_org on storage.objects
@@ -1032,19 +1127,58 @@ for update
   to authenticated using (
     bucket_id = 'ticket-attachments'
     and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
-    and split_part(name, '/', 2) = 'tickets'
+    and split_part(name, '/', 2) <> ''
+    and (
+      (
+        split_part(name, '/', 3) <> ''
+        and split_part(name, '/', 3) <> 'comments'
+        and split_part(name, '/', 4) = ''
+      )
+      or (
+        split_part(name, '/', 3) = 'comments'
+        and split_part(name, '/', 4) <> ''
+        and split_part(name, '/', 5) <> ''
+        and split_part(name, '/', 6) = ''
+      )
+    )
   )
 with
   check (
     bucket_id = 'ticket-attachments'
     and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
-    and split_part(name, '/', 2) = 'tickets'
+    and split_part(name, '/', 2) <> ''
+    and (
+      (
+        split_part(name, '/', 3) <> ''
+        and split_part(name, '/', 3) <> 'comments'
+        and split_part(name, '/', 4) = ''
+      )
+      or (
+        split_part(name, '/', 3) = 'comments'
+        and split_part(name, '/', 4) <> ''
+        and split_part(name, '/', 5) <> ''
+        and split_part(name, '/', 6) = ''
+      )
+    )
   );
 
 create policy storage_ticket_attachments_delete_org on storage.objects for delete to authenticated using (
   bucket_id = 'ticket-attachments'
   and split_part(name, '/', 1) = coalesce(public.current_org_id ()::text, '')
-  and split_part(name, '/', 2) = 'tickets'
+  and split_part(name, '/', 2) <> ''
+  and (
+    (
+      split_part(name, '/', 3) <> ''
+      and split_part(name, '/', 3) <> 'comments'
+      and split_part(name, '/', 4) = ''
+    )
+    or (
+      split_part(name, '/', 3) = 'comments'
+      and split_part(name, '/', 4) <> ''
+      and split_part(name, '/', 5) <> ''
+      and split_part(name, '/', 6) = ''
+    )
+  )
 );
 
 commit;

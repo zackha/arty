@@ -251,6 +251,10 @@ export type CreateTicketRpc = {
   }>;
 };
 
+export type MarkTicketSeenRpc = {
+  rpc(fn: "mark_ticket_seen", args: { p_ticket_id: string }): Promise<{ data: null; error: { message: string } | null }>;
+};
+
 export type TicketMailPayload = {
   to: string[];
   cc: string[];

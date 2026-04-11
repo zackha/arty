@@ -129,7 +129,8 @@ create table public.ticket_events (
         'updated'::text,
         'priority_changed'::text,
         'assignee_changed'::text,
-        'status_changed'::text
+        'status_changed'::text,
+        'seen'::text
       ]
     )
   ),
@@ -178,16 +179,6 @@ create table public.ticket_comment_attachments (
   ),
   constraint ticket_comment_attachments_comment_fkey foreign key (org_id, ticket_id, comment_id) references public.ticket_comments (org_id, ticket_id, id) on delete cascade,
   constraint ticket_comment_attachments_uploader_fkey foreign key (org_id, uploader_id) references public.users (org_id, auth_user_id) on delete restrict
-);
-
-create table public.ticket_seen (
-  org_id uuid not null,
-  ticket_id uuid not null,
-  user_id uuid not null,
-  seen_at timestamptz not null default now(),
-  primary key (org_id, ticket_id, user_id),
-  constraint ticket_seen_org_ticket_fkey foreign key (org_id, ticket_id) references public.tickets (org_id, id) on delete cascade,
-  constraint ticket_seen_org_user_fkey foreign key (org_id, user_id) references public.users (org_id, auth_user_id) on delete cascade
 );
 
 create table public.chat_threads (
@@ -270,10 +261,6 @@ where
 create index idx_ticket_attachments_org_ticket_created_at on public.ticket_attachments (org_id, ticket_id, created_at);
 
 create index idx_ticket_comment_attachments_org_ticket_comment_created_at on public.ticket_comment_attachments (org_id, ticket_id, comment_id, created_at);
-
-create index idx_ticket_seen_org_ticket_seen_at on public.ticket_seen (org_id, ticket_id, seen_at);
-
-create index idx_ticket_seen_org_user_id on public.ticket_seen (org_id, user_id);
 
 create index idx_chat_threads_org_last_message_at on public.chat_threads (org_id, last_message_at desc nulls last);
 
@@ -719,8 +706,6 @@ alter table public.ticket_events enable row level security;
 alter table public.ticket_attachments enable row level security;
 
 alter table public.ticket_comment_attachments enable row level security;
-
-alter table public.ticket_seen enable row level security;
 
 alter table public.chat_threads enable row level security;
 

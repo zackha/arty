@@ -1,3 +1,4 @@
+import { serverSupabaseClient } from "#supabase/server";
 import { admin, bad, meLite, mustUid } from "~~/server/lib/app";
 import { addSignedTicketAttachmentUrls, assertTicketAccess } from "~~/server/lib/ticket-access";
 
@@ -5,7 +6,7 @@ export default defineEventHandler(async (event) => {
   const uid = await mustUid(event);
   const me = await meLite(event, uid);
   const a = admin(event);
-  const now = new Date().toISOString();
+  const supa = await serverSupabaseClient(event);
 
   const id = event.context.params?.id as string;
 
@@ -20,7 +21,7 @@ export default defineEventHandler(async (event) => {
   if (!ticket) throw bad(404, "Ticket not found");
   await assertTicketAccess(a, me.org_id, uid, ticket);
 
-  const [{ data: events, error: eErr }, { data: comments, error: cErr }, { data: attachments, error: attErr }, { data: commentAtts, error: caErr }, { error: seenUpsertErr }] =
+  const [{ data: events, error: eErr }, { data: comments, error: cErr }, { data: attachments, error: attErr }, { data: commentAtts, error: caErr }, { error: seenErr }] =
     await Promise.all([
       a
         .from("ticket_events")
@@ -28,6 +29,7 @@ export default defineEventHandler(async (event) => {
         .eq("org_id", me.org_id)
         .eq("ticket_id", id)
         .neq("type", "comment")
+        .neq("type", "seen")
         .order("created_at", { ascending: true }),
       a.from("ticket_comments").select("id, author_id, body, created_at, updated_at").eq("org_id", me.org_id).eq("ticket_id", id).order("created_at", { ascending: true }),
       a
@@ -42,21 +44,19 @@ export default defineEventHandler(async (event) => {
         .eq("org_id", me.org_id)
         .eq("ticket_id", id)
         .order("created_at", { ascending: true }),
-      uid !== ticket.created_by
-        ? a.from("ticket_seen").upsert({ org_id: me.org_id, ticket_id: id, user_id: uid, seen_at: now }, { onConflict: "org_id,ticket_id,user_id" })
-        : Promise.resolve({ error: null }),
+      uid !== ticket.created_by ? (supa as typeof supa & MarkTicketSeenRpc).rpc("mark_ticket_seen", { p_ticket_id: id }) : Promise.resolve({ error: null }),
     ]);
 
   if (eErr) throw bad(400, eErr.message);
   if (cErr) throw bad(400, cErr.message);
   if (attErr) throw bad(400, attErr.message);
   if (caErr) throw bad(400, caErr.message);
-  if (seenUpsertErr) throw bad(400, seenUpsertErr.message);
+  if (seenErr) throw bad(400, seenErr.message);
 
   const [attachmentsWithUrls, commentAttsWithUrls, { data: ts, error: tsErr }] = await Promise.all([
     addSignedTicketAttachmentUrls(a, attachments ?? []),
     addSignedTicketAttachmentUrls(a, commentAtts ?? []),
-    a.from("ticket_seen").select("user_id, seen_at").eq("org_id", me.org_id).eq("ticket_id", id).order("seen_at", { ascending: true }),
+    a.from("ticket_events").select("actor_id, created_at").eq("org_id", me.org_id).eq("ticket_id", id).eq("type", "seen").order("created_at", { ascending: true }),
   ]);
 
   if (tsErr) throw bad(400, tsErr.message);
@@ -65,7 +65,7 @@ export default defineEventHandler(async (event) => {
   for (const f of commentAttsWithUrls) {
     (commentAttachments[f.comment_id] ||= []).push(f);
   }
-  const ticket_seen_by = (ts ?? []).filter((r) => r.user_id !== ticket.created_by && r.user_id !== uid).map((r) => ({ user_id: r.user_id, seen_at: r.seen_at }));
+  const ticket_seen_by = (ts ?? []).filter((r) => r.actor_id !== ticket.created_by && r.actor_id !== uid).map((r) => ({ user_id: r.actor_id, seen_at: r.created_at }));
 
   return {
     ticket: {

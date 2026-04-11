@@ -459,42 +459,6 @@ export type Database = {
           },
         ];
       };
-      ticket_seen: {
-        Row: {
-          org_id: string;
-          seen_at: string;
-          ticket_id: string;
-          user_id: string;
-        };
-        Insert: {
-          org_id: string;
-          seen_at?: string;
-          ticket_id: string;
-          user_id: string;
-        };
-        Update: {
-          org_id?: string;
-          seen_at?: string;
-          ticket_id?: string;
-          user_id?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "ticket_seen_org_ticket_fkey";
-            columns: ["org_id", "ticket_id"];
-            isOneToOne: false;
-            referencedRelation: "tickets";
-            referencedColumns: ["org_id", "id"];
-          },
-          {
-            foreignKeyName: "ticket_seen_org_user_fkey";
-            columns: ["org_id", "user_id"];
-            isOneToOne: false;
-            referencedRelation: "users";
-            referencedColumns: ["org_id", "auth_user_id"];
-          },
-        ];
-      };
       tickets: {
         Row: {
           assigned_to: string;
@@ -658,6 +622,7 @@ export type Database = {
           unread_count: number;
         }[];
       };
+      mark_ticket_seen: { Args: { p_ticket_id: string }; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;

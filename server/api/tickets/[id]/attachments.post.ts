@@ -14,7 +14,7 @@ export default defineEventHandler(async (event) => {
   const { data: t, error: tErr } = await a.from("tickets").select("id, created_by, assigned_to").eq("org_id", me.org_id).eq("id", ticketId).maybeSingle();
   if (tErr) throw bad(400, tErr.message);
   if (!t) throw bad(404, "Ticket not found");
-  await assertTicketAccess(a, me.org_id, uid, t);
+  await assertTicketAccess(event, ticketId);
 
   const rows = b.attachments.map((f) => ({
     org_id: me.org_id,

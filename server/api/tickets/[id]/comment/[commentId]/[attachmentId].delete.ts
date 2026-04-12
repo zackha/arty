@@ -1,10 +1,9 @@
-import { admin, bad, meLite, mustUid } from "~~/server/lib/app";
+import { admin, bad, meLite } from "~~/server/lib/app";
 import { removeStoragePaths } from "~~/server/lib/storage";
 import { assertTicketAccess } from "~~/server/lib/ticket-access";
 
 export default defineEventHandler(async (event) => {
   const me = await meLite(event);
-  const uid = await mustUid(event);
   const a = admin(event);
 
   const ticketId = String(event.context.params?.id || "");
@@ -13,7 +12,7 @@ export default defineEventHandler(async (event) => {
   const { data: ticket, error: ticketErr } = await a.from("tickets").select("created_by, assigned_to").eq("org_id", me.org_id).eq("id", ticketId).maybeSingle();
   if (ticketErr) throw bad(400, ticketErr.message);
   if (!ticket) throw bad(404, "Ticket not found");
-  await assertTicketAccess(a, me.org_id, uid, ticket);
+  await assertTicketAccess(event, ticketId);
 
   const { data: att, error: fErr } = await a
     .from("ticket_comment_attachments")

@@ -255,6 +255,10 @@ export type MarkTicketSeenRpc = {
   rpc(fn: "mark_ticket_seen", args: { p_ticket_id: string }): Promise<{ data: null; error: { message: string } | null }>;
 };
 
+export type CanAccessTicketRpc = {
+  rpc(fn: "can_access_ticket", args: { p_ticket_id: string }): Promise<{ data: boolean | null; error: { message: string } | null }>;
+};
+
 export type TicketMailPayload = {
   to: string[];
   cc: string[];

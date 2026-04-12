@@ -36,7 +36,7 @@ export default defineEventHandler(async (event) => {
 
   if (tErr) throw bad(400, tErr.message);
   if (!old) throw bad(404, "Ticket not found");
-  await assertTicketAccess(a, me.org_id, uid, old);
+  await assertTicketAccess(event, id);
 
   if (b.assignedTo) {
     const { data: assignee, error: assErr } = await a.from("users").select("auth_user_id").eq("org_id", me.org_id).eq("auth_user_id", b.assignedTo).maybeSingle();

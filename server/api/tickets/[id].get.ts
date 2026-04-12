@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
 
   if (tErr) throw bad(400, tErr.message);
   if (!ticket) throw bad(404, "Ticket not found");
-  await assertTicketAccess(a, me.org_id, uid, ticket);
+  await assertTicketAccess(event, id);
 
   const [{ data: events, error: eErr }, { data: comments, error: cErr }, { data: attachments, error: attErr }, { data: commentAtts, error: caErr }, { error: seenErr }] =
     await Promise.all([

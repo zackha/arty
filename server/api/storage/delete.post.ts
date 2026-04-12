@@ -44,7 +44,7 @@ export default defineEventHandler(async (event) => {
     if (error) throw bad(400, error.message);
     if (!ticket) throw bad(404, "Ticket not found");
 
-    await assertTicketAccess(a, me.org_id, uid, ticket);
+    await assertTicketAccess(event, id || "");
   }
 
   await removeStoragePaths(a.storage, bucket, paths);

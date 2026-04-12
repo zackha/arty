@@ -1,3 +1,5 @@
+import type { H3Event } from "h3";
+import { serverSupabaseClient } from "#supabase/server";
 import { bad } from "~~/server/lib/app";
 import { addSignedStorageUrls } from "~~/server/lib/storage";
 
@@ -104,16 +106,12 @@ export async function getTicketMailRecipients(supa: any, orgId: string, assigned
   return getUserAndSupervisorMailRecipients(supa, orgId, assignedTo, excludeUserId);
 }
 
-export async function assertTicketAccess(supa: any, orgId: string, userId: string, ticket: TicketAccessRow) {
-  if (ticket.created_by === userId) return [] as string[];
-  if (ticket.assigned_to === userId) return [] as string[];
+export async function assertTicketAccess(event: H3Event, ticketId: string) {
+  const supa = await serverSupabaseClient(event);
+  const { data, error } = await (supa as typeof supa & CanAccessTicketRpc).rpc("can_access_ticket", { p_ticket_id: ticketId });
 
-  const supervisedUserIds = await listUsersInSupervisedTeams(supa, orgId, userId);
-
-  if (ticket.created_by && supervisedUserIds.includes(ticket.created_by)) return supervisedUserIds;
-  if (ticket.assigned_to && supervisedUserIds.includes(ticket.assigned_to)) return supervisedUserIds;
-
-  throw bad(403, "Forbidden");
+  if (error) throw bad(400, error.message);
+  if (!data) throw bad(403, "Forbidden");
 }
 
 export function assertTicketAttachmentPaths(orgId: string, ticketId: string, attachments: AttachmentUpload[] = [], commentId?: string) {

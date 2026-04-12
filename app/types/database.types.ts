@@ -639,6 +639,7 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      can_access_ticket: { Args: { p_ticket_id: string }; Returns: boolean };
       create_ticket_with_number: {
         Args: {
           p_assigned_to: string;

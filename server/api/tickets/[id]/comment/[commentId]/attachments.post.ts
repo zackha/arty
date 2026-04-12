@@ -13,7 +13,7 @@ export default defineEventHandler(async (event) => {
   const { data: ticket, error: ticketErr } = await a.from("tickets").select("created_by, assigned_to").eq("org_id", me.org_id).eq("id", ticketId).maybeSingle();
   if (ticketErr) throw bad(400, ticketErr.message);
   if (!ticket) throw bad(404, "Ticket not found");
-  await assertTicketAccess(a, me.org_id, uid, ticket);
+  await assertTicketAccess(event, ticketId);
 
   const { data: c, error: cErr } = await a.from("ticket_comments").select("id").eq("org_id", me.org_id).eq("ticket_id", ticketId).eq("id", commentId).maybeSingle();
 

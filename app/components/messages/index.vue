@@ -220,7 +220,6 @@ const send = async () => {
         clearPending();
         activeId.value = thread.id;
       }
-      revokeAttachments(localAttachments);
       await scroll();
       return;
     }
@@ -228,7 +227,6 @@ const send = async () => {
     const message = await $fetch<ChatMessage>(`/api/chat/threads/${id}/messages`, { method: "POST", body: { id: messageId, body, attachments: uploaded } });
     pushMessage(id, message);
     syncThreadPreview(id, { unread_count: 0 });
-    revokeAttachments(localAttachments);
   } catch {
     if (uploaded.length)
       await removeFromBucket(
@@ -331,9 +329,10 @@ watch(
         const next = message as (ChatMessage & { thread_id?: string }) | null;
         if (!next?.id || !next.thread_id) return;
         if (next.author_id !== uid) clearTyping(next.thread_id);
-        const isActiveInsert = activeId.value === next.thread_id && !messages.value.some((item) => item.id === next.id);
+        const existingMessage = threadMessages.value[next.thread_id]?.some((item) => item.id === next.id);
+        const isActiveInsert = activeId.value === next.thread_id && !existingMessage;
         const known = hasThread(next.thread_id);
-        if (threadMessages.value[next.thread_id]) pushMessage(next.thread_id, { ...next, attachments: [] });
+        if (threadMessages.value[next.thread_id] && !existingMessage) pushMessage(next.thread_id, { ...next, attachments: [] });
         if (isActiveInsert) {
           if (next.author_id !== uid) read(next.thread_id);
           syncThreadPreview(next.thread_id, { unread_count: 0 });
@@ -350,6 +349,7 @@ watch(
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_message_attachments", filter: `org_id=eq.${value}` }, async ({ new: attachment }) => {
         const threadId = String(attachment.thread_id || "");
         if (!threadId) return;
+        if (String(attachment.uploader_id || "") === uid) return;
         if (threadMessages.value[threadId] || activeId.value === threadId) {
           await loadMessages(threadId, true);
           syncThreadPreview(threadId, activeId.value === threadId ? { unread_count: 0 } : {});

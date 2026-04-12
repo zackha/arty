@@ -220,6 +220,7 @@ const send = async () => {
         clearPending();
         activeId.value = thread.id;
       }
+      revokeAttachments(localAttachments);
       await scroll();
       return;
     }
@@ -227,6 +228,7 @@ const send = async () => {
     const message = await $fetch<ChatMessage>(`/api/chat/threads/${id}/messages`, { method: "POST", body: { id: messageId, body, attachments: uploaded } });
     pushMessage(id, message);
     syncThreadPreview(id, { unread_count: 0 });
+    revokeAttachments(localAttachments);
   } catch {
     if (uploaded.length)
       await removeFromBucket(

@@ -70,17 +70,6 @@ export const useMessages = () => {
     threadMessages.value[id] = value;
   };
   const pushMessage = (id: string, message: ChatMessage) => {
-    const existing = itemsOf(id).find((item) => item.id === message.id);
-    const nextMessage = existing?.attachments?.some((attachment) => attachment.url)
-      ? {
-          ...message,
-          attachments: (message.attachments || []).map((attachment, index) => {
-            const local = existing.attachments?.[index];
-            return local?.url ? { ...attachment, id: local.id, url: local.url } : attachment;
-          }),
-        }
-      : message;
-
     setMessages(id, [
       ...itemsOf(id).filter(
         (item) =>
@@ -92,7 +81,7 @@ export const useMessages = () => {
             (item.attachments?.length ?? 0) === (message.attachments?.length ?? 0)
           ),
       ),
-      nextMessage,
+      message,
     ]);
   };
   const dropMessageState = (threadId: string, messageId: string) =>

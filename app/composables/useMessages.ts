@@ -71,16 +71,15 @@ export const useMessages = () => {
   };
   const pushMessage = (id: string, message: ChatMessage) => {
     const existing = itemsOf(id).find((item) => item.id === message.id);
-    const nextMessage =
-      existing?.attachments?.some((attachment) => attachment.url)
-        ? {
-            ...message,
-            attachments: (message.attachments || []).map((attachment, index) => {
-              const local = existing.attachments?.[index];
-              return local?.url ? { ...attachment, id: local.id, url: local.url } : attachment;
-            }),
-          }
-        : message;
+    const nextMessage = existing?.attachments?.some((attachment) => attachment.url)
+      ? {
+          ...message,
+          attachments: (message.attachments || []).map((attachment, index) => {
+            const local = existing.attachments?.[index];
+            return local?.url ? { ...attachment, id: local.id, url: local.url } : attachment;
+          }),
+        }
+      : message;
 
     setMessages(id, [
       ...itemsOf(id).filter(

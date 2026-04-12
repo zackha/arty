@@ -79,13 +79,21 @@ export const useFileStorage = () => {
 
   const uploadPreparedTicketAttachments = async (files: Array<AttachmentUpload & { file: File }>) => {
     const attachments = files.map(({ file, ...item }) => item);
-    await uploadFiles("ticket-attachments", { attachments: JSON.stringify(attachments) }, files.map((item) => item.file));
+    await uploadFiles(
+      "ticket-attachments",
+      { attachments: JSON.stringify(attachments) },
+      files.map((item) => item.file),
+    );
     return attachments;
   };
 
   const uploadPreparedChatAttachments = async (files: Array<AttachmentUpload & { file: File }>) => {
     const attachments = files.map(({ file, ...item }) => item);
-    await uploadFiles("chat-attachments", { attachments: JSON.stringify(attachments) }, files.map((item) => item.file));
+    await uploadFiles(
+      "chat-attachments",
+      { attachments: JSON.stringify(attachments) },
+      files.map((item) => item.file),
+    );
     return attachments;
   };
 

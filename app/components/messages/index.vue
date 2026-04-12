@@ -88,6 +88,7 @@ const stopTyping = (threadId = activeId.value) => {
 
 const scroll = async () => await detailEl.value?.scrollToBottom();
 const focusInput = async () => await detailEl.value?.focus();
+const threadUnread = (id: string) => Number(threads.value.find((thread) => thread.id === id)?.unread_count ?? 0);
 
 const ensurePendingThread = async (draft: PendingMessageThread) => {
   pendingThreadPromise ??= (async () => {
@@ -145,7 +146,7 @@ const open = async (id: string, focus = false) => {
   stopTyping();
   activeId.value = id;
   if (isPending(id)) return void (focus && (await focusInput()));
-  if (threadMessages.value[id]) {
+  if (threadMessages.value[id] && !threadUnread(id)) {
     syncThreadPreview(id, { unread_count: 0 });
     await scroll();
     read(id);
@@ -167,7 +168,7 @@ const load = async (force = false) => {
     activeId.value = pending.value ? pendingId : sortedThreads.value[0]?.id || "";
   const id = activeId.value;
   if (!id || isPending(id)) return;
-  if (!threadMessages.value[id]) return void (await open(id));
+  if (!threadMessages.value[id] || threadUnread(id)) return void (await open(id));
   syncThreadPreview(id, { unread_count: 0 });
   read(id);
 };
@@ -319,7 +320,7 @@ watch(
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_participants", filter: `org_id=eq.${value}` }, ({ new: part }) => {
         const threadId = String(part.thread_id || "");
         if (!threadId) return;
-        if (String(part.user_id || "") === uid || hasThread(threadId)) refreshThreads();
+        if (String(part.user_id || "") !== uid && hasThread(threadId)) refreshThreads();
       })
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_participants", filter: `org_id=eq.${value}` }, ({ old }) => {
         const threadId = String(old.thread_id || "");

@@ -30,9 +30,7 @@ const emit = defineEmits<{
           Ayarlar
         </button>
 
-        <button type="button" class="cursor-pointer px-2 py-1 text-xs text-black/45 hover:bg-black/5 hover:text-black" @click="emit('remove')">
-          {{ pending ? "Vazgec" : "Sil" }}
-        </button>
+        <button type="button" class="cursor-pointer px-2 py-1 text-xs text-black/45 hover:bg-black/5 hover:text-black" @click="emit('remove')">Sil</button>
       </div>
     </div>
   </header>

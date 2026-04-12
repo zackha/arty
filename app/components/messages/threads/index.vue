@@ -14,6 +14,8 @@ const props = defineProps<{
   avatarBucket: (thread?: ChatThread | null) => string;
   typingText: (thread?: ChatThread | null, inList?: boolean) => string;
 }>();
+
+const threadKey = (thread: ChatThread) => thread.created_at || thread.id;
 </script>
 
 <template>
@@ -34,7 +36,7 @@ const props = defineProps<{
     <TransitionGroup v-else name="list" tag="div" class="space-y-1 overflow-y-auto">
       <button
         v-for="thread in props.threads"
-        :key="thread.id"
+        :key="threadKey(thread)"
         type="button"
         class="group hover:bg-desert-storm-50 relative w-full cursor-pointer rounded-2xl p-3 text-left transition"
         :class="thread.id === props.activeId ? 'bg-desert-storm-50' : 'bg-transparent'"

@@ -17,6 +17,8 @@ export default defineEventHandler(async (event) => {
   const bucket = field("bucket") as StorageBucket;
   const attachments = field("attachments") ? (JSON.parse(field("attachments")) as AttachmentUpload[]) : null;
   const items = attachments ?? [{ path: field("path"), name: fileParts[0]?.filename ?? "", size: fileParts[0]?.data.length ?? 0, mime: fileParts[0]?.type }];
+  const chatThreadChecks = new Map<string, ReturnType<typeof requireChatThread>>();
+  const ticketChecks = new Map<string, Promise<void>>();
 
   if (!bucket || !fileParts.length || fileParts.length !== items.length) throw bad(400, "Invalid upload");
 
@@ -42,7 +44,9 @@ export default defineEventHandler(async (event) => {
     }
 
     if (bucket === "chat-thread-icons" || bucket === "chat-attachments") {
-      const { uid: threadUid, thread } = await requireChatThread(event, parts[1] || "");
+      const threadId = parts[1] || "";
+      chatThreadChecks.set(threadId, chatThreadChecks.get(threadId) ?? requireChatThread(event, threadId));
+      const { uid: threadUid, thread } = await chatThreadChecks.get(threadId)!;
       if (thread.org_id !== me.org_id) throw bad(403, "Forbidden");
       if (bucket === "chat-thread-icons" && (thread.created_by !== threadUid || parts.length !== 3)) throw bad(403, "Forbidden");
       if (bucket === "chat-attachments" && (parts.length !== 4 || !parts[2] || !parts[3])) throw bad(400, "Invalid attachment path");
@@ -52,24 +56,35 @@ export default defineEventHandler(async (event) => {
     if (bucket === "ticket-attachments") {
       const ticketId = parts[1] || "";
       assertTicketAttachmentPaths(me.org_id, ticketId, [items.find((item) => item.path === path)!], parts[2] === "comments" ? parts[3] : undefined);
-      const { data: ticket, error } = await a.from("tickets").select("id, created_by, assigned_to").eq("org_id", me.org_id).eq("id", ticketId).maybeSingle();
-      if (error) throw bad(400, error.message);
-      if (!ticket) throw bad(404, "Ticket not found");
-      await assertTicketAccess(a, me.org_id, uid, ticket);
+      ticketChecks.set(
+        ticketId,
+        ticketChecks.get(ticketId) ??
+          (async () => {
+            const { data: ticket, error } = await a.from("tickets").select("id, created_by, assigned_to").eq("org_id", me.org_id).eq("id", ticketId).maybeSingle();
+            if (error) throw bad(400, error.message);
+            if (!ticket) throw bad(404, "Ticket not found");
+            await assertTicketAccess(a, me.org_id, uid, ticket);
+          })(),
+      );
+      await ticketChecks.get(ticketId)!;
       return;
     }
 
     throw bad(400, "Invalid bucket");
   };
 
+  const uploads = [];
   for (const [index, item] of items.entries()) {
     const file = fileParts[index]!;
     if (imageBuckets.has(bucket)) assertImage(file);
     if (file.data.length !== item.size) throw bad(400, "Invalid upload");
     await assertPath(item.path);
-    const { error } = await a.storage.from(bucket).upload(item.path, file.data, { upsert: imageBuckets.has(bucket), contentType: file.type || undefined });
-    if (error) throw bad(400, error.message);
+    uploads.push(a.storage.from(bucket).upload(item.path, file.data, { upsert: imageBuckets.has(bucket), contentType: file.type || undefined }));
   }
+
+  const results = await Promise.all(uploads);
+  const error = results.find((result) => result.error)?.error;
+  if (error) throw bad(400, error.message);
 
   return { ok: true };
 });

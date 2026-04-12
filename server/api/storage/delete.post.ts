@@ -7,26 +7,46 @@ export default defineEventHandler(async (event) => {
   const me = await meLite(event);
   const uid = await mustUid(event);
   const a = admin(event);
-  const b = await readBody<{ bucket?: StorageBucket; paths?: string[] }>(event);
-  const paths = [...new Set((b.paths ?? []).filter(Boolean))];
-  if (!b.bucket || !paths.length) return { ok: true };
+  const { bucket, paths: input } = await readBody<{ bucket?: StorageBucket; paths?: string[] }>(event);
+  const paths = [...new Set(input?.filter(Boolean) ?? [])];
+
+  if (!bucket || !paths.length) return { ok: true };
+  if (!["user-avatars", "org-logos", "chat-thread-icons", "chat-attachments", "ticket-attachments"].includes(bucket)) throw bad(400, "Invalid bucket");
 
   for (const path of paths) {
-    const parts = path.split("/");
-    if (parts[0] !== me.org_id) throw bad(403, "Forbidden");
-    if (b.bucket === "user-avatars" && parts[1] !== uid && me.role !== "manager") throw bad(403, "Forbidden");
-    else if (b.bucket === "org-logos" && me.role !== "manager") throw bad(403, "Forbidden");
-    else if (b.bucket === "chat-thread-icons" || b.bucket === "chat-attachments") {
-      const { uid: threadUid, thread } = await requireChatThread(event, parts[1] || "");
-      if (b.bucket === "chat-thread-icons" && thread.created_by !== threadUid) throw bad(403, "Forbidden");
-    } else if (b.bucket === "ticket-attachments") {
-      const { data: ticket, error } = await a.from("tickets").select("id, created_by, assigned_to").eq("org_id", me.org_id).eq("id", parts[1] || "").maybeSingle();
-      if (error) throw bad(400, error.message);
-      if (!ticket) throw bad(404, "Ticket not found");
-      await assertTicketAccess(a, me.org_id, uid, ticket);
-    } else throw bad(400, "Invalid bucket");
+    const [, id] = path.split("/");
+
+    if (!path.startsWith(`${me.org_id}/`)) throw bad(403, "Forbidden");
+
+    if (bucket === "user-avatars") {
+      if (id !== uid && me.role !== "manager") throw bad(403, "Forbidden");
+      continue;
+    }
+
+    if (bucket === "org-logos") {
+      if (me.role !== "manager") throw bad(403, "Forbidden");
+      continue;
+    }
+
+    if (bucket === "chat-thread-icons" || bucket === "chat-attachments") {
+      const { uid: threadUid, thread } = await requireChatThread(event, id || "");
+      if (bucket === "chat-thread-icons" && thread.created_by !== threadUid) throw bad(403, "Forbidden");
+      continue;
+    }
+
+    const { data: ticket, error } = await a
+      .from("tickets")
+      .select("id, created_by, assigned_to")
+      .eq("org_id", me.org_id)
+      .eq("id", id || "")
+      .maybeSingle();
+
+    if (error) throw bad(400, error.message);
+    if (!ticket) throw bad(404, "Ticket not found");
+
+    await assertTicketAccess(a, me.org_id, uid, ticket);
   }
 
-  await removeStoragePaths(a.storage, b.bucket, paths);
+  await removeStoragePaths(a.storage, bucket, paths);
   return { ok: true };
 });

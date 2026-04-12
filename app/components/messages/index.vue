@@ -219,7 +219,6 @@ const send = async () => {
         clearPending();
         activeId.value = thread.id;
       }
-      refreshThreads();
       revokeAttachments(localAttachments);
       await scroll();
       return;
@@ -355,7 +354,6 @@ watch(
           syncThreadPreview(threadId, activeId.value === threadId ? { unread_count: 0 } : {});
           if (activeId.value === threadId) await scroll();
         }
-        refreshThreads();
       })
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_messages", filter: `org_id=eq.${value}` }, ({ old }) => {
         const id = String(old.id || "");

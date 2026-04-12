@@ -5,32 +5,39 @@ export const useFileStorage = () => {
 
   const getPublicUrl = (bucket: StorageBucket, path?: string | null) => (path ? supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl : "");
 
+  const uploadFiles = async <T>(bucket: StorageBucket, fields: Record<string, string | undefined>, files: File[]) => {
+    const form = new FormData();
+    form.append("bucket", bucket);
+    for (const [key, value] of Object.entries(fields)) {
+      if (value === undefined) continue;
+      form.append(key, value);
+    }
+    for (const file of files) form.append("files", file, file.name);
+    return await $fetch<T>("/api/storage/upload", { method: "POST", body: form });
+  };
+
   const removeFromBucket = async (bucket: StorageBucket, paths: Array<string | null | undefined>) => {
     const list = [...new Set(paths.filter((path): path is string => Boolean(path)))];
     if (!list.length) return;
 
-    const { error } = await supabase.storage.from(bucket).remove(list);
-    if (error) throw new Error(error.message);
+    await $fetch("/api/storage/delete", { method: "POST", body: { bucket, paths: list } });
   };
 
   const uploadUserAvatar = async (orgId: string, userId: string, file: File) => {
     const path = `${orgId}/${userId}/avatar-${Date.now()}.${ext(file)}`;
-    const { error } = await supabase.storage.from("user-avatars").upload(path, file, { upsert: true, contentType: file.type || undefined });
-    if (error) throw new Error(error.message);
+    await uploadFiles("user-avatars", { path }, [file]);
     return path;
   };
 
   const uploadOrgLogo = async (orgId: string, file: File, versioned = true) => {
     const path = versioned ? `${orgId}/logo-${Date.now()}.${ext(file)}` : `${orgId}/logo.${ext(file)}`;
-    const { error } = await supabase.storage.from("org-logos").upload(path, file, { upsert: true, contentType: file.type || undefined });
-    if (error) throw new Error(error.message);
+    await uploadFiles("org-logos", { path }, [file]);
     return path;
   };
 
   const uploadChatThreadIcon = async (orgId: string, file: File, key: string = crypto.randomUUID()) => {
     const path = `${orgId}/${key}/icon-${Date.now()}.${ext(file)}`;
-    const { error } = await supabase.storage.from("chat-thread-icons").upload(path, file, { upsert: true, contentType: file.type || undefined });
-    if (error) throw new Error(error.message);
+    await uploadFiles("chat-thread-icons", { path }, [file]);
     return path;
   };
 
@@ -71,31 +78,15 @@ export const useFileStorage = () => {
     });
 
   const uploadPreparedTicketAttachments = async (files: Array<AttachmentUpload & { file: File }>) => {
-    await Promise.all(
-      files.map(async (item) => {
-        const { error } = await supabase.storage.from("ticket-attachments").upload(item.path, item.file, {
-          upsert: false,
-          contentType: item.file.type || undefined,
-        });
-        if (error) throw new Error(error.message);
-      }),
-    );
-
-    return files.map(({ file, ...item }) => item);
+    const attachments = files.map(({ file, ...item }) => item);
+    await uploadFiles("ticket-attachments", { attachments: JSON.stringify(attachments) }, files.map((item) => item.file));
+    return attachments;
   };
 
   const uploadPreparedChatAttachments = async (files: Array<AttachmentUpload & { file: File }>) => {
-    await Promise.all(
-      files.map(async (item) => {
-        const { error } = await supabase.storage.from("chat-attachments").upload(item.path, item.file, {
-          upsert: false,
-          contentType: item.file.type || undefined,
-        });
-        if (error) throw new Error(error.message);
-      }),
-    );
-
-    return files.map(({ file, ...item }) => item);
+    const attachments = files.map(({ file, ...item }) => item);
+    await uploadFiles("chat-attachments", { attachments: JSON.stringify(attachments) }, files.map((item) => item.file));
+    return attachments;
   };
 
   return {

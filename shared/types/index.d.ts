@@ -259,6 +259,10 @@ export type CanAccessTicketRpc = {
   rpc(fn: "can_access_ticket", args: { p_ticket_id: string }): Promise<{ data: boolean | null; error: { message: string } | null }>;
 };
 
+export type UpdateTicketCommentRpc = {
+  rpc(fn: "update_ticket_comment", args: { p_ticket_id: string; p_comment_id: string; p_body: string }): Promise<{ data: null; error: { message: string } | null }>;
+};
+
 export type TicketMailPayload = {
   to: string[];
   cc: string[];

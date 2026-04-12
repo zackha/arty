@@ -1,53 +1,23 @@
-import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
-import { assertTicketAccess } from "~~/server/lib/ticket-access";
+import { serverSupabaseClient } from "#supabase/server";
+import { bad, body } from "~~/server/lib/app";
 import { UpdateTicketCommentSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {
-  const me = await meLite(event);
-  const uid = await mustUid(event);
   const b = await body(event, UpdateTicketCommentSchema);
-  const a = admin(event);
+  const supa = await serverSupabaseClient(event);
 
   const ticketId = event.context.params?.id as string;
   const commentId = event.context.params?.commentId as string;
 
-  const { data: ticket, error: tErr } = await a.from("tickets").select("id, created_by, assigned_to").eq("org_id", me.org_id).eq("id", ticketId).maybeSingle();
-
-  if (tErr) throw bad(400, tErr.message);
-  if (!ticket) throw bad(404, "Ticket not found");
-  await assertTicketAccess(event, ticketId);
-
-  const { data: c, error: cErr } = await a.from("ticket_comments").select("id, body").eq("org_id", me.org_id).eq("ticket_id", ticketId).eq("id", commentId).maybeSingle();
-
-  if (cErr) throw bad(400, cErr.message);
-  if (!c) throw bad(404, "Comment not found");
-
-  const from = c.body;
-  const to = b.body;
-
-  const updatedAt = new Date().toISOString();
-
-  const { error: upErr } = await a.from("ticket_comments").update({ body: to, updated_at: updatedAt }).eq("org_id", me.org_id).eq("ticket_id", ticketId).eq("id", commentId);
-
-  if (upErr) throw bad(400, upErr.message);
-
-  const { error: insErr } = await a.from("ticket_events").insert({
-    org_id: me.org_id,
-    ticket_id: ticketId,
-    actor_id: uid,
-    type: "comment_updated",
-    payload: {
-      commentId,
-      from,
-      updatedAt,
-    },
+  const { error } = await (supa as typeof supa & UpdateTicketCommentRpc).rpc("update_ticket_comment", {
+    p_ticket_id: ticketId,
+    p_comment_id: commentId,
+    p_body: b.body,
   });
-
-  if (insErr) throw bad(400, insErr.message);
-
-  const { error: touchErr } = await a.from("tickets").update({ updated_at: updatedAt }).eq("org_id", me.org_id).eq("id", ticketId);
-
-  if (touchErr) throw bad(400, touchErr.message);
+  if (error) {
+    const statusCode = error.message === "Unauthorized" ? 401 : error.message === "Forbidden" ? 403 : error.message.endsWith("not found") ? 404 : 400;
+    throw bad(statusCode, error.message);
+  }
 
   return { ok: true };
 });

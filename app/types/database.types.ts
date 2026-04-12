@@ -682,6 +682,10 @@ export type Database = {
         }[];
       };
       mark_ticket_seen: { Args: { p_ticket_id: string }; Returns: undefined };
+      update_ticket_comment: {
+        Args: { p_body: string; p_comment_id: string; p_ticket_id: string };
+        Returns: undefined;
+      };
     };
     Enums: {
       [_ in never]: never;

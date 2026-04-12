@@ -48,9 +48,19 @@ export default defineEventHandler(async (event) => {
   if (nextCountErr) throw bad(400, nextCountErr.message);
 
   if ((nextCount ?? 0) === 0) {
+    const { data: attachments, error: attachmentErr } = await admin.from("chat_message_attachments").select("path").eq("org_id", thread.org_id).eq("thread_id", threadId);
+    if (attachmentErr) throw bad(400, attachmentErr.message);
+
     const { error: deleteErr } = await admin.from("chat_threads").delete().eq("org_id", thread.org_id).eq("id", threadId);
     if (deleteErr) throw bad(400, deleteErr.message);
-    await removeStoragePaths(admin.storage, "chat-thread-icons", [thread.icon_path]);
+    await Promise.all([
+      removeStoragePaths(admin.storage, "chat-thread-icons", [thread.icon_path]),
+      removeStoragePaths(
+        admin.storage,
+        "chat-attachments",
+        (attachments ?? []).map((attachment) => attachment.path),
+      ),
+    ]);
   }
 
   return { ok: true };

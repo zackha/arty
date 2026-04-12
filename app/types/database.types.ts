@@ -640,12 +640,10 @@ export type Database = {
     };
     Functions: {
       can_access_ticket: { Args: { p_ticket_id: string }; Returns: boolean };
-      create_ticket_with_number: {
+      create_ticket: {
         Args: {
           p_assigned_to: string;
-          p_created_by: string;
           p_description: string;
-          p_org_id: string;
           p_priority?: string;
           p_title: string;
         };
@@ -659,13 +657,13 @@ export type Database = {
           title: string;
         }[];
       };
-      current_org_id: { Args: never; Returns: string };
-      is_manager: { Args: never; Returns: boolean };
+      get_current_org_id: { Args: never; Returns: string };
+      is_current_user_manager: { Args: never; Returns: boolean };
       is_thread_participant: {
         Args: { p_thread_id: string; p_user_id?: string };
         Returns: boolean;
       };
-      list_chat_threads: {
+      list_threads: {
         Args: never;
         Returns: {
           created_at: string;

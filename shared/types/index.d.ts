@@ -219,19 +219,17 @@ export type ChatThreadListRow = ChatThreadRow & {
 };
 
 export type ChatThreadsRpc = {
-  rpc(fn: "list_chat_threads"): Promise<{ data: ChatThreadListRow[] | null; error: { message: string } | null }>;
+  rpc(fn: "list_threads"): Promise<{ data: ChatThreadListRow[] | null; error: { message: string } | null }>;
 };
 
-export type CreateTicketWithNumberArgs = {
-  p_org_id: string;
-  p_created_by: string;
+export type CreateTicketArgs = {
   p_assigned_to: string;
   p_title: string;
   p_description: string;
   p_priority: string;
 };
 
-export type CreateTicketWithNumberRow = {
+export type CreateTicketRow = {
   id: string;
   number: number;
   title: string;
@@ -243,10 +241,10 @@ export type CreateTicketWithNumberRow = {
 
 export type CreateTicketRpc = {
   rpc(
-    fn: "create_ticket_with_number",
-    args: CreateTicketWithNumberArgs,
+    fn: "create_ticket",
+    args: CreateTicketArgs,
   ): Promise<{
-    data: CreateTicketWithNumberRow[] | null;
+    data: CreateTicketRow[] | null;
     error: { message: string } | null;
   }>;
 };

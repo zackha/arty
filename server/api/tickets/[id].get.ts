@@ -44,7 +44,7 @@ export default defineEventHandler(async (event) => {
         .eq("org_id", me.org_id)
         .eq("ticket_id", id)
         .order("created_at", { ascending: true }),
-      uid !== ticket.created_by ? (supa as typeof supa & MarkTicketSeenRpc).rpc("mark_ticket_seen", { p_ticket_id: id }) : Promise.resolve({ error: null }),
+      (supa as typeof supa & MarkTicketSeenRpc).rpc("mark_ticket_seen", { p_ticket_id: id }),
     ]);
 
   if (eErr) throw bad(400, eErr.message);

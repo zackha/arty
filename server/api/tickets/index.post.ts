@@ -26,9 +26,7 @@ export default defineEventHandler(async (event) => {
 
   const title = await titlePromise;
 
-  const { data: ticketResult, error: tErr } = await (supa as typeof supa & CreateTicketRpc).rpc("create_ticket_with_number", {
-    p_org_id: me.org_id,
-    p_created_by: uid,
+  const { data: ticketResult, error: tErr } = await (supa as typeof supa & CreateTicketRpc).rpc("create_ticket", {
     p_assigned_to: b.assignedTo,
     p_title: title,
     p_description: b.description,

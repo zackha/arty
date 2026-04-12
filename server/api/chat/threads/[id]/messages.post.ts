@@ -43,7 +43,5 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  await admin.from("chat_threads").update({ last_message_at: inserted.created_at }).eq("org_id", thread.org_id).eq("id", threadId);
-
   return (await addSignedChatMessageAttachments(admin.storage, [inserted], rows))[0];
 });

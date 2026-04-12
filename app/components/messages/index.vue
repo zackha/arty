@@ -56,6 +56,7 @@ let readTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingThreadPromise: Promise<{ id: string; iconPath: string | null }> | null = null;
 const messageLoads = new Map<string, Promise<ChatMessage[]>>();
 const typingSeenTimers = new Map<string, ReturnType<typeof setTimeout>>();
+const localDeletes = new Set<string>();
 let lastReadKey = "";
 let typingSent = false;
 const hasThread = (id: string) => threads.value.some((thread) => thread.id === id);
@@ -250,7 +251,14 @@ const removeMessage = async (messageId: string) => {
   dropMessageState(threadId, messageId);
   syncThreadPreview(threadId, { unread_count: 0 });
   await scroll();
-  await $fetch(`/api/chat/threads/${threadId}/messages/${messageId}`, { method: "DELETE" });
+  localDeletes.add(messageId);
+  try {
+    await $fetch(`/api/chat/threads/${threadId}/messages/${messageId}`, { method: "DELETE" });
+  } catch (error) {
+    localDeletes.delete(messageId);
+    throw error;
+  }
+  setTimeout(() => localDeletes.delete(messageId), 5000);
 };
 
 const read = (threadId = activeId.value) => {
@@ -360,6 +368,7 @@ watch(
       })
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_messages", filter: `org_id=eq.${value}` }, ({ old }) => {
         const id = String(old.id || "");
+        if (id && localDeletes.delete(id)) return;
         const threadId = String(old.thread_id || "");
         const resolved = id ? findThreadIdByMessage(id, threadId) : threadId;
         if (id && resolved) dropMessageState(resolved, id);

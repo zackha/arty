@@ -2,7 +2,7 @@ export default defineNuxtPlugin(() => {
   const supabase = useSupabaseClient();
   const rightPane = useState("right-pane", () => "tickets");
   const { me } = useWorkspace();
-  const { activeId, meId, threads, loadThreads, refreshThreads, author, name, isGroupThread } = useMessages();
+  const { activeId, meId, threads, loadThreads, refreshThreads, author, name, isGroupThread, findThreadIdByMessage, dropMessageState } = useMessages();
   const electron = window.electron;
 
   electron?.onOpenThread?.(({ threadId }) => threadId && ((rightPane.value = "messages"), (activeId.value = threadId)));
@@ -32,7 +32,13 @@ export default defineNuxtPlugin(() => {
           refresh();
         })
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_message_attachments", filter: `org_id=eq.${orgId}` }, refresh)
-        .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_messages", filter: `org_id=eq.${orgId}` }, refresh)
+        .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_messages", filter: `org_id=eq.${orgId}` }, ({ old }) => {
+          const id = String(old.id || "");
+          const threadId = String(old.thread_id || "");
+          const resolved = id ? findThreadIdByMessage(id, threadId) : threadId;
+          if (id && resolved) dropMessageState(resolved, id);
+          refresh();
+        })
         .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_threads" }, refresh)
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_participants", filter: `org_id=eq.${orgId}` }, refresh)
         .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_participants", filter: `org_id=eq.${orgId}` }, refresh)

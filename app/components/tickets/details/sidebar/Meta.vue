@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import type { AvatarProps, SelectMenuItem } from "@nuxt/ui";
+import type { SelectMenuItem } from "@nuxt/ui";
 
 const props = defineProps<{
   ticket?: any;
 }>();
 
-const supabase = useSupabaseClient();
 const { me, users: workspaceUsers } = useWorkspace();
 const { updateDetail, patchTicket } = useTickets();
 
@@ -20,17 +19,15 @@ const statusItems = Object.entries(STATUS_META)
   .map(([value, meta]) => ({ label: meta.label, value, icon: meta.icon, iconClass: meta.menuIconClass })) satisfies SelectMenuItem[];
 
 const users = computed(() => (workspaceUsers.value || []).filter((user: any) => user.auth_user_id !== props.ticket?.created_by));
+const userName = (user?: any) => `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim();
+const assigneeUser = computed(() => users.value.find((user: any) => user.auth_user_id === assignee.value) ?? props.ticket?.assigned_to_user);
+const userById = (id: unknown) => users.value.find((user: any) => user.auth_user_id === id);
 const assigneeItems = computed(() =>
   users.value.map(
     (u: any) =>
       ({
-        label: `${u.first_name} ${u.last_name}`.trim(),
+        label: userName(u),
         value: u.auth_user_id,
-        avatar: {
-          src: u.avatar_path ? supabase.storage.from("user-avatars").getPublicUrl(u.avatar_path).data.publicUrl : "",
-          alt: `${u.first_name} ${u.last_name}`.trim(),
-          loading: "lazy" as const,
-        },
       }) satisfies SelectMenuItem,
   ),
 );
@@ -146,11 +143,10 @@ const priority = computed({
   <div class="flex">
     <USelectMenu v-model="assignee" value-key="value" :content="{ align: 'start' }" :items="assigneeItems" :search-input="{ placeholder: 'Kullanıcı ara...' }">
       <template #leading="{ ui }">
-        <UAvatar
-          v-if="assignee"
-          v-bind="assigneeItems.find((item) => item.value === assignee)?.avatar"
-          :class="ui.leadingAvatar()"
-          :size="ui.leadingAvatarSize() as AvatarProps['size']" />
+        <UiAvatar v-if="assigneeUser" :path="assigneeUser.avatar_path" :name="userName(assigneeUser)" :class="ui.leadingAvatar()" :size="ui.leadingAvatarSize()" />
+      </template>
+      <template #item-leading="{ item }">
+        <UiAvatar :path="userById(item.value)?.avatar_path" :name="userName(userById(item.value))" size="2xs" />
       </template>
     </USelectMenu>
   </div>

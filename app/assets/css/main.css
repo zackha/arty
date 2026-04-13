@@ -35,11 +35,7 @@
 }
 
 html,
-body,
-button,
-input,
-textarea,
-select {
+body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

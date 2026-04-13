@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { toast } from "vue-sonner";
-
 const props = withDefaults(
   defineProps<{
     mode: AppProfileMode;
@@ -83,12 +81,6 @@ const submitLabel = computed(() => {
   return props.mode === "create" ? "Kullanıcı ekle" : "Kaydet";
 });
 
-const title = computed(() => {
-  if (props.mode === "create") return "Kullanıcı ekle";
-  if (props.mode === "edit") return "Kullanıcı düzenle";
-  return "Profil";
-});
-
 const hasTeamUser = (team: WorkspaceTeam, userId?: string | null) =>
   Boolean(userId) && (team.members.some((member) => member.auth_user_id === userId) || team.supervisors.some((supervisor) => supervisor.auth_user_id === userId));
 
@@ -139,7 +131,7 @@ const addSelectedUserToTeam = async () => {
     await addTeamMember(teamSelection.value, { userId: props.userId });
     teamSelection.value = "";
   } catch (error: any) {
-    toast.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");
+    push.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");
   } finally {
     teamSavingKey.value = "";
   }
@@ -165,7 +157,7 @@ const removeSelectedUserFromTeam = async (teamId: string) => {
       await removeTeamSupervisor(teamId, props.userId);
     }
   } catch (error: any) {
-    toast.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");
+    push.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");
   } finally {
     teamSavingKey.value = "";
   }
@@ -208,7 +200,7 @@ const save = async () => {
         await addTeamMember(teamId, { userId: createdUserId });
       }
 
-      toast.success("Davet maili gönderildi.");
+      push.success("Davet maili gönderildi.");
       emit("back");
       return;
     }
@@ -230,7 +222,7 @@ const save = async () => {
       if (oldAvatar && oldAvatar !== newAvatarPath) await removeFromBucket("user-avatars", [oldAvatar]);
 
       syncForm();
-      toast.success("Profil kaydedildi.");
+      push.success("Profil kaydedildi.");
       return;
     }
 
@@ -251,10 +243,10 @@ const save = async () => {
 
     if (oldAvatar && oldAvatar !== newAvatarPath) await removeFromBucket("user-avatars", [oldAvatar]);
 
-    toast.success(previousEmail !== nextEmail ? "Yeni giriş linki güncel e-posta adresine gönderildi." : "Kullanıcı kaydedildi.");
+    push.success(previousEmail !== nextEmail ? "Yeni giriş linki güncel e-posta adresine gönderildi." : "Kullanıcı kaydedildi.");
     emit("back");
   } catch (error: any) {
-    toast.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");
+    push.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");
   } finally {
     saving.value = false;
   }
@@ -272,8 +264,6 @@ const save = async () => {
         <UIcon name="i-akar-icons-arrow-left" class="size-4" />
         Kullanıcılar
       </button>
-
-      <p class="text-base font-medium">{{ title }}</p>
     </header>
 
     <AppProfileAvatarSection

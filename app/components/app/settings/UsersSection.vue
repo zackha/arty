@@ -22,23 +22,25 @@ const closeProfile = () => {
 </script>
 
 <template>
-  <AppSettingsProfileForm v-if="profileMode" :mode="activeProfileMode" :org-id="organization?.id" :user-id="profileUserId" :users="users" @back="closeProfile" />
+  <Transition name="page" mode="out-in">
+    <AppSettingsProfileForm v-if="profileMode" :mode="activeProfileMode" :org-id="organization?.id" :user-id="profileUserId" :users="users" @back="closeProfile" />
 
-  <section v-else class="space-y-6">
-    <header class="flex items-start justify-between">
-      <div class="flex items-center gap-2">
-        <p class="text-base font-medium">Kullanıcılar</p>
-        <div class="rounded-md border border-black/5 bg-black/5 px-1.5 font-medium">{{ users.length }}</div>
-      </div>
+    <section v-else class="space-y-6">
+      <header class="flex items-start justify-between">
+        <div class="flex items-center gap-2">
+          <p class="text-base font-medium">Kullanıcılar</p>
+          <div class="rounded-md border border-black/5 bg-black/5 px-1.5 font-medium">{{ users.length }}</div>
+        </div>
 
-      <div
-        @click="openCreate"
-        class="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-black px-3 py-2 text-xs font-semibold text-white transition hover:bg-black/70">
-        <UiSystemIcon name="plus" weight="medium" class="size-3 text-white/60" />
-        Kullanıcı ekle
-      </div>
-    </header>
+        <div
+          @click="openCreate"
+          class="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-black px-3 py-2 text-xs font-semibold text-white transition hover:bg-black/70">
+          <UiSystemIcon name="plus" weight="medium" class="size-3 text-white/60" />
+          Kullanıcı ekle
+        </div>
+      </header>
 
-    <AppSettingsUsersTable @edit="openEdit" />
-  </section>
+      <AppSettingsUsersTable @edit="openEdit" />
+    </section>
+  </Transition>
 </template>

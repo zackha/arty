@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { toast } from "vue-sonner";
-
 const props = defineProps<{
   modelValue: boolean;
   organizationName: string;
@@ -28,7 +26,7 @@ const deleteAccount = async () => {
     emit("deleted");
     await navigateTo("/login");
   } catch (error: any) {
-    toast.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");
+    push.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");
   } finally {
     deleting.value = false;
   }

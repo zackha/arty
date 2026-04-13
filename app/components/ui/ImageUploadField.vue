@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { toast } from "vue-sonner";
-
 const props = withDefaults(
   defineProps<{
     previewUrl?: string;
@@ -49,12 +47,12 @@ const onFileChange = (event: Event) => {
     .filter(Boolean);
 
   if (acceptedTypes.length && !acceptedTypes.includes(file.type)) {
-    toast.error("Lütfen desteklenen bir görsel formatı seçin.");
+    push.error("Lütfen desteklenen bir görsel formatı seçin.");
     return;
   }
 
   if (file.size > props.maxSize) {
-    toast.error(`Görsel boyutu en fazla ${formatSize(props.maxSize)} olabilir.`);
+    push.error(`Görsel boyutu en fazla ${formatSize(props.maxSize)} olabilir.`);
     return;
   }
 

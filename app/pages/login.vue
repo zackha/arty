@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { toast } from "vue-sonner";
-
 definePageMeta({ middleware: "auth" });
 
 const route = useRoute();
@@ -41,7 +39,7 @@ const submit = (type: "login" | "magic" | "reset" | "update") => {
   activeAction.value = type;
   request
     .then((res) => {
-      if (res.message) (res.ok ? toast.success : toast.error)(res.message);
+      if (res.message) (res.ok ? push.success : push.error)(res.message);
     })
     .finally(() => {
       pending.value = false;

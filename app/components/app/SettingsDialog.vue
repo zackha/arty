@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { toast } from "vue-sonner";
-
 const { getPublicUrl, uploadOrgLogo, removeFromBucket } = useFileStorage();
 
 const props = defineProps<{
@@ -133,7 +131,7 @@ const saveOrganizationInfo = async () => {
       name: previousName,
       logo_path: previousLogoPath || null,
     };
-    toast.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");
+    push.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");
   } finally {
     orgSaving.value = false;
 

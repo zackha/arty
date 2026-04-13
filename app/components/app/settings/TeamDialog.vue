@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { toast } from "vue-sonner";
-
 const props = defineProps<{
   modelValue: boolean;
   team: WorkspaceTeam | null;
@@ -63,7 +61,7 @@ const availableUsers = computed(() => {
   return users.value.filter((user) => !ids.has(user.auth_user_id));
 });
 
-const showError = (error: any) => toast.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");
+const showError = (error: any) => push.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");
 
 const save = () => {
   const name = state.name.trim();

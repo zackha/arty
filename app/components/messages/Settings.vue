@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { toast } from "vue-sonner";
-
 const props = defineProps<{ modelValue: boolean }>();
 const emit = defineEmits<{ (e: "update:modelValue", value: boolean): void }>();
 
@@ -14,7 +12,7 @@ const settingsIconRemoved = ref(false);
 const ids = ref<string[]>([]);
 let titleTimer: ReturnType<typeof setTimeout> | null = null;
 
-const fail = (error: any) => toast.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");
+const fail = (error: any) => push.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");
 const canManage = computed(() => activeThread.value?.created_by === meId.value);
 const idSet = computed(() => new Set(ids.value));
 const members = computed(() => users.value.filter((user: WorkspaceUser) => idSet.value.has(user.auth_user_id)));

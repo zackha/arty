@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { toast } from "vue-sonner";
-
 const { updatePassword } = useAuth();
 
 const saving = ref(false);
@@ -16,9 +14,9 @@ const save = async () => {
   try {
     await updatePassword(newPassword.value);
     newPassword.value = "";
-    toast.success("Şifre güncellendi.");
+    push.success("Şifre güncellendi.");
   } catch (error: any) {
-    toast.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");
+    push.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");
   } finally {
     saving.value = false;
   }

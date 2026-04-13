@@ -5,7 +5,12 @@ export default defineNuxtConfig({
 
   devtools: { enabled: false },
 
-  modules: ["@nuxt/ui", "@nuxtjs/supabase", "@nuxthub/core"],
+  modules: ["@nuxt/ui", "@nuxtjs/supabase", "@nuxthub/core", "notivue/nuxt"],
+
+  notivue: {
+    limit: 3,
+    notifications: { global: { duration: 3000 } },
+  },
 
   hub: {
     cache: {
@@ -69,14 +74,13 @@ export default defineNuxtConfig({
 
   vite: {
     optimizeDeps: {
-      include: ["vue-sonner", "markdown-it"],
+      include: ["markdown-it"],
     },
     build: {
       rollupOptions: {
         output: {
           manualChunks(id) {
             if (id.includes("markdown-it")) return "markdown";
-            if (id.includes("vue-sonner")) return "sonner";
             if (id.includes("@supabase/supabase-js")) return "supabase";
           },
         },

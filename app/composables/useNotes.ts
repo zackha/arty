@@ -1,5 +1,3 @@
-import { toast } from "vue-sonner";
-
 export const useNotes = () => {
   const notes = useState<StickyNote[]>("notes:list", () => []);
   const creating = useState("notes:creating", () => false);
@@ -18,7 +16,7 @@ export const useNotes = () => {
         loaded.value = true;
       } catch {
         notes.value = [];
-        toast.error("Notlar yuklenemedi.");
+        push.error("Notlar yüklenemedi.");
       } finally {
         pending.value = false;
       }
@@ -54,7 +52,7 @@ export const useNotes = () => {
         if (current && snapshot) Object.assign(current, snapshot);
 
         snapshots.delete(note.id);
-        toast.error("Not kaydedilemedi.");
+        push.error("Not kaydedilemedi.");
       });
   };
 
@@ -86,7 +84,7 @@ export const useNotes = () => {
       })
       .catch(() => {
         notes.value = notes.value.filter((item) => item.id !== tempId);
-        toast.error("Yeni not olusturulamadi.");
+        push.error("Yeni not oluşturulamadı.");
       })
       .finally(() => {
         creating.value = false;
@@ -148,7 +146,7 @@ export const useNotes = () => {
 
     $fetch(`/api/notes/${noteId}`, { method: "DELETE" }).catch(() => {
       notes.value.splice(index, 0, removedNote);
-      toast.error("Not silinemedi.");
+      push.error("Not silinemedi.");
     });
   };
 

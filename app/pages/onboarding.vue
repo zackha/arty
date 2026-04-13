@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { toast } from "vue-sonner";
-
 useSeoMeta({ title: "Skarp" });
 definePageMeta({ middleware: "auth" });
 
@@ -105,16 +103,16 @@ const addInvite = () => {
 
 const addInviteAsync = async () => {
   const email = state.inviteEmail.trim().toLowerCase();
-  if (!emailPattern.test(email)) return toast.error("Lütfen geçerli bir e-posta adresi girin.");
+  if (!emailPattern.test(email)) return push.error("Lütfen geçerli bir e-posta adresi girin.");
   if (email === authEmail.toLowerCase() || state.invites.some((invite) => invite.email.trim().toLowerCase() === email)) {
-    return toast.error("Bu e-posta adresi zaten listede yer alıyor.");
+    return push.error("Bu e-posta adresi zaten listede yer alıyor.");
   }
 
   state.checkingInvite = true;
 
   try {
     const result = await requestFetch<{ exists: boolean }>("/api/onboarding/email-exists", { method: "POST", body: { email } });
-    if (result.exists) return toast.error("Bu e-posta adresi sistemde kayıtlı. Mevcut kullanıcılar eklenemez.");
+    if (result.exists) return push.error("Bu e-posta adresi sistemde kayıtlı. Mevcut kullanıcılar eklenemez.");
 
     state.invites.push({
       firstName: inferName(email),
@@ -130,7 +128,7 @@ const addInviteAsync = async () => {
     state.inviteRole = "staff";
     editingInviteIndex.value = null;
   } catch (error: any) {
-    toast.error(error?.data?.statusMessage || error?.message || "E-posta adresi doğrulanırken bir sorun oluştu.");
+    push.error(error?.data?.statusMessage || error?.message || "E-posta adresi doğrulanırken bir sorun oluştu.");
   } finally {
     state.checkingInvite = false;
   }
@@ -147,7 +145,7 @@ const deleteAccount = async () => {
     await signOut();
     await navigateTo("/login");
   } catch (error: any) {
-    toast.error(error?.data?.statusMessage || error?.message || "Hesap silme işlemi tamamlanamadı.");
+    push.error(error?.data?.statusMessage || error?.message || "Hesap silme işlemi tamamlanamadı.");
   } finally {
     state.deleting = false;
   }
@@ -172,11 +170,11 @@ const submit = async () => {
     .filter((invite) => invite.firstName || invite.email);
 
   if (new Set(users.map((invite) => invite.email.toLowerCase())).size !== users.length) {
-    return toast.error("Aynı e-posta adresi birden fazla kez eklenemez.");
+    return push.error("Aynı e-posta adresi birden fazla kez eklenemez.");
   }
 
   if (users.some((invite) => !invite.firstName || !emailPattern.test(invite.email))) {
-    return toast.error("Lütfen tüm kullanıcılar için geçerli bir e-posta adresi girin.");
+    return push.error("Lütfen tüm kullanıcılar için geçerli bir e-posta adresi girin.");
   }
 
   state.pending = true;
@@ -218,7 +216,7 @@ const submit = async () => {
     await supabase.auth.refreshSession();
     await navigateTo("/");
   } catch (error: any) {
-    toast.error(error?.data?.statusMessage || error?.message || "Kurulum işlemi tamamlanamadı.");
+    push.error(error?.data?.statusMessage || error?.message || "Kurulum işlemi tamamlanamadı.");
   } finally {
     state.pending = false;
   }

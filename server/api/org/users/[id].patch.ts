@@ -11,6 +11,7 @@ export default defineEventHandler(async (event) => {
   const b = await body(event, UpdateOrgUserSchema);
   const a = admin(event);
   const nextEmail = b.email.trim().toLowerCase();
+  const avatarPath = b.avatarPath?.trim() || null;
 
   const { data: existing, error: existingErr } = await a.from("users").select("email").eq("org_id", me.org_id).eq("auth_user_id", id).maybeSingle();
 
@@ -36,7 +37,7 @@ export default defineEventHandler(async (event) => {
       last_name: b.lastName,
       email: nextEmail,
       role: b.role,
-      avatar_path: b.avatarPath ?? null,
+      avatar_path: avatarPath,
       description: b.description ?? null,
     })
     .eq("org_id", me.org_id)

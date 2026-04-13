@@ -5,6 +5,7 @@ export default defineEventHandler(async (event) => {
   const me = await mustManager(event);
   const b = await body(event, CreateOrgUserSchema);
   const a = admin(event);
+  const avatarPath = b.avatarPath?.trim() || null;
 
   const redirectTo = `${getRequestURL(event).origin}/confirm`;
 
@@ -26,7 +27,7 @@ export default defineEventHandler(async (event) => {
     last_name: b.lastName,
     email: b.email,
     role: b.role ?? "staff",
-    avatar_path: b.avatarPath ?? null,
+    avatar_path: avatarPath,
     description: b.description ?? null,
   });
 

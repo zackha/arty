@@ -1,6 +1,7 @@
 export const useWorkspace = () => {
   const apiFetch = useRequestFetch();
   const teamApiFetch = apiFetch as <T>(request: string, options?: { method?: string; body?: unknown; headers?: Record<string, string> }) => Promise<T>;
+  const optionalPath = (path?: string | null) => path?.trim() || null;
 
   const me = useState<WorkspaceMe | null>("workspace:me", () => null);
   const organization = useState<WorkspaceOrganization | null>("workspace:organization", () => null);
@@ -73,7 +74,7 @@ export const useWorkspace = () => {
         ...me.value,
         first_name: body.firstName,
         last_name: body.lastName,
-        avatar_path: body.avatarPath ?? null,
+        avatar_path: optionalPath(body.avatarPath),
         description: body.description ?? null,
       };
     }
@@ -84,7 +85,7 @@ export const useWorkspace = () => {
     patchUser(myId, {
       first_name: body.firstName,
       last_name: body.lastName,
-      avatar_path: body.avatarPath ?? null,
+      avatar_path: optionalPath(body.avatarPath),
       description: body.description ?? null,
     });
   };
@@ -95,7 +96,7 @@ export const useWorkspace = () => {
     const nextOrganization: WorkspaceOrganization = {
       ...(organization.value ?? {}),
       name: body.name,
-      logo_path: body.logoPath ?? null,
+      logo_path: optionalPath(body.logoPath),
     };
 
     organization.value = nextOrganization;
@@ -199,7 +200,7 @@ export const useWorkspace = () => {
       last_name: body.lastName,
       email: body.email,
       role: body.role,
-      avatar_path: body.avatarPath ?? null,
+      avatar_path: optionalPath(body.avatarPath),
       description: body.description ?? null,
     });
 
@@ -210,7 +211,7 @@ export const useWorkspace = () => {
         last_name: body.lastName,
         email: body.email,
         role: body.role,
-        avatar_path: body.avatarPath ?? null,
+        avatar_path: optionalPath(body.avatarPath),
         description: body.description ?? null,
       };
     }

@@ -12,11 +12,9 @@ defineProps<{
 const ticketCreateOpen = useState<boolean>("ticket-create-open", () => false);
 
 const settingsOpen = ref(false);
-const profileOpen = ref(false);
 
 const openTicketDialog = () => (ticketCreateOpen.value = true);
 const openSettingsDialog = () => (settingsOpen.value = true);
-const openProfileDialog = () => (profileOpen.value = true);
 </script>
 
 <template>
@@ -30,12 +28,10 @@ const openProfileDialog = () => (profileOpen.value = true);
     </div>
 
     <div class="space-y-2">
-      <AppSidebarSettingsAction :visible="data?.role === 'manager'" @open="openSettingsDialog" />
-      <AppSidebarProfileMenu :data="data" @open-profile="openProfileDialog" />
+      <AppSidebarSettingsAction @open="openSettingsDialog" />
     </div>
   </aside>
 
   <TicketsCreate v-model="ticketCreateOpen" />
   <AppSettingsDialog v-model="settingsOpen" />
-  <AppProfileDialog v-model="profileOpen" />
 </template>

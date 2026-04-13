@@ -1,20 +1,26 @@
 <script setup lang="ts">
 defineProps<{
-  section: "organization" | "users" | "teams" | "help";
-  organizationName: string;
-  organizationLogoUrl: string;
+  section: "organization" | "profile" | "users" | "teams" | "security" | "help";
 }>();
 
 defineEmits<{
   (e: "close"): void;
-  (e: "update:section", value: "organization" | "users" | "teams" | "help"): void;
+  (e: "update:section", value: "organization" | "profile" | "users" | "teams" | "security" | "help"): void;
 }>();
 
-const sections = [
-  { key: "users", label: "Kullanıcılar", icon: "person" },
-  { key: "teams", label: "Takımlar", icon: "peoplegroup" },
-  { key: "help", label: "Yardım", icon: "questionmark.circle" },
-] as const;
+const { signOut } = useAuth();
+
+const sections = computed(
+  () =>
+    [
+      { key: "profile", label: "Profil", icon: "akar-icons-person" },
+      { key: "organization", label: "Hesap Ayarları", icon: "akar-icons-gear" },
+      { key: "users", label: "Kullanıcılar", icon: "akar-icons-person" },
+      { key: "teams", label: "Takımlar", icon: "akar-icons-people-group" },
+      { key: "security", label: "Güvenlik", icon: "akar-icons-lock-on" },
+      { key: "help", label: "Yardım", icon: "akar-icons-question" },
+    ] as const,
+);
 </script>
 
 <template>
@@ -24,26 +30,19 @@ const sections = [
     </button>
 
     <button
-      type="button"
-      class="mb-1 flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left transition"
-      :class="section === 'organization' ? 'bg-black/5' : 'hover:bg-black/5'"
-      @click="$emit('update:section', 'organization')">
-      <UiAvatar :src="organizationLogoUrl" :alt="organizationName" size="lg" class="shrink-0" />
-      <div class="flex min-w-0 flex-1 flex-col">
-        <p class="truncate font-medium">{{ organizationName }}</p>
-        <p class="text-black/35">Free</p>
-      </div>
-    </button>
-
-    <button
       v-for="item in sections"
       :key="item.key"
       type="button"
       class="mb-1 flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left transition"
       :class="section === item.key ? 'bg-black/5' : 'hover:bg-black/5'"
       @click="$emit('update:section', item.key)">
-      <UiSystemIcon :name="item.icon" weight="medium" class="size-4.5 shrink-0" />
+      <UIcon :name="item.icon" class="size-4.5 shrink-0" />
       <span class="font-medium">{{ item.label }}</span>
+    </button>
+
+    <button type="button" class="mt-auto flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left text-red-600 transition hover:bg-red-500/10" @click="signOut">
+      <UIcon name="i-akar-icons-sign-out" class="size-4.5 shrink-0" />
+      <span class="font-medium">Çıkış yap</span>
     </button>
   </aside>
 </template>

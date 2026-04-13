@@ -1,25 +1,30 @@
 <script setup lang="ts">
 const { organization, users } = useWorkspace();
 
-const profileOpen = ref(false);
-const profileMode = ref<"create" | "edit">("edit");
-const profileUserId = ref<string | null>(null);
+const profileMode = ref<"create" | "edit" | null>(null);
+const profileUserId = ref("");
+const activeProfileMode = computed(() => profileMode.value ?? "edit");
 
 const openCreate = () => {
   profileMode.value = "create";
-  profileUserId.value = null;
-  profileOpen.value = true;
+  profileUserId.value = "";
 };
 
 const openEdit = (userId: string) => {
   profileMode.value = "edit";
   profileUserId.value = userId;
-  profileOpen.value = true;
+};
+
+const closeProfile = () => {
+  profileMode.value = null;
+  profileUserId.value = "";
 };
 </script>
 
 <template>
-  <section class="space-y-6">
+  <AppSettingsProfileForm v-if="profileMode" :mode="activeProfileMode" :org-id="organization?.id" :user-id="profileUserId" :users="users" @back="closeProfile" />
+
+  <section v-else class="space-y-6">
     <header class="flex items-start justify-between">
       <div class="flex items-center gap-2">
         <p class="text-base font-medium">Kullanıcılar</p>
@@ -35,7 +40,5 @@ const openEdit = (userId: string) => {
     </header>
 
     <AppSettingsUsersTable @edit="openEdit" />
-
-    <AppProfileDialog v-model="profileOpen" :mode="profileMode" :user-id="profileUserId" :users="users" :org-id="organization?.id" />
   </section>
 </template>

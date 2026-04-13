@@ -13,7 +13,9 @@ const emit = defineEmits<{
 
 const { organization, users, updateOrganization } = useWorkspace();
 
-const activeSection = ref<"organization" | "users" | "teams" | "help">("organization");
+type SettingsSection = "organization" | "profile" | "users" | "teams" | "security" | "help";
+
+const activeSection = ref<SettingsSection>("organization");
 const releaseNotesOpen = ref(false);
 
 const orgSaving = ref(false);
@@ -157,12 +159,7 @@ onBeforeUnmount(() => {
     @update:open="emit('update:modelValue', $event)">
     <template #content>
       <div v-if="organization" class="flex h-168 overflow-y-auto">
-        <AppSettingsSidebar
-          :section="activeSection"
-          :organization-name="orgForm.name || organization.name || ''"
-          :organization-logo-url="orgLogoUrl"
-          @close="emit('update:modelValue', false)"
-          @update:section="activeSection = $event" />
+        <AppSettingsSidebar :section="activeSection" @close="emit('update:modelValue', false)" @update:section="activeSection = $event" />
 
         <main class="flex-1 overflow-y-auto p-6">
           <AppSettingsOrganizationSection
@@ -178,9 +175,13 @@ onBeforeUnmount(() => {
             @select-logo="onOrgFileChange"
             @update:organization-name="orgForm.name = $event" />
 
+          <AppSettingsProfileForm v-else-if="activeSection === 'profile'" mode="self" />
+
           <AppSettingsUsersSection v-else-if="activeSection === 'users'" />
 
           <AppSettingsTeamsSection v-else-if="activeSection === 'teams'" />
+
+          <AppSettingsSecuritySection v-else-if="activeSection === 'security'" />
 
           <AppSettingsHelpSection v-else @open-release-notes="releaseNotesOpen = true" />
         </main>

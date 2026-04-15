@@ -1,10 +1,12 @@
 <script setup lang="ts">
-const props = defineProps<{ note: StickyNote }>();
+defineProps<{
+  note: StickyNote;
+}>();
 
 const { updateNote, flushNote, setNoteColor, removeNote } = useNotes();
 
+const noteColors = ["#d6d6d8", "#fed5d7", "#fdd4e3", "#ffe3cd", "#c3f0de", "#c6eff9", "#c8dafb", "#e2d8fd"];
 const paletteOpen = ref(false);
-const isRecent = computed(() => Date.now() - new Date(props.note.updated_at).getTime() < 5000);
 </script>
 
 <template>
@@ -20,17 +22,26 @@ const isRecent = computed(() => Date.now() - new Date(props.note.updated_at).get
       @blur="flushNote(note)" />
 
     <div class="note-actions mt-2 flex items-center justify-between select-none" :class="{ 'is-active': paletteOpen }">
-      <NuxtTime locale="tr-TR" :datetime="note.updated_at" relative class="text-black/40 transition-opacity duration-200" :class="isRecent ? 'opacity-0' : 'opacity-100'" />
+      <NuxtTime
+        locale="tr-TR"
+        :datetime="note.updated_at"
+        relative
+        class="text-black/40 transition-opacity duration-200"
+        :class="Date.now() - new Date(note.updated_at).getTime() < 5000 ? 'opacity-0' : 'opacity-100'" />
 
       <div class="flex gap-2">
         <UPopover arrow v-model:open="paletteOpen" :ui="{ content: 'rounded-full ring-0', arrow: 'stroke-0' }" :content="{ side: 'bottom', sideOffset: 0 }">
-          <UiSystemIcon name="paintpalette" weight="medium" class="size-5.5 cursor-pointer transition hover:text-black" :class="paletteOpen ? 'text-black' : 'text-black/40'" />
+          <UiSystemIcon
+            name="paintpalette"
+            weight="medium"
+            class="size-5.5 cursor-pointer transition hover:text-black"
+            :class="{ 'text-black': paletteOpen, 'text-black/40': !paletteOpen }" />
 
           <template #content>
             <div class="flex flex-wrap gap-1 px-2 py-2">
               <button
-                v-for="color in NOTE_COLORS"
-                :key="color"
+                v-for="color in noteColors"
+                :key="`${note.id}-${color}`"
                 type="button"
                 class="size-5 cursor-pointer rounded-full border border-black/10 transition hover:opacity-50"
                 :style="{ backgroundColor: color }"

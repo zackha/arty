@@ -1,14 +1,20 @@
 <script setup lang="ts">
 const { creating, createNote } = useNotes();
 
-const draft = ref("");
-const draftColor = ref(randomColor());
-const paletteOpen = ref(false);
+const noteColors = ["#d6d6d8", "#fed5d7", "#fdd4e3", "#ffe3cd", "#c3f0de", "#c6eff9", "#c8dafb", "#e2d8fd"];
+const pickRandomColor = () => noteColors[Math.floor(Math.random() * noteColors.length)]!;
+
+const draft = useState("notes:draft", () => "");
+const draftColor = useState("notes:draftColor", pickRandomColor);
+const paletteOpen = useState("notes:draftPaletteOpen", () => false);
 
 const submit = () => {
-  createNote(draft.value, draftColor.value);
+  const body = draft.value.trim();
+  if (!body) return;
+
+  createNote(body, draftColor.value);
   draft.value = "";
-  draftColor.value = randomColor();
+  draftColor.value = pickRandomColor();
 };
 </script>
 
@@ -24,14 +30,18 @@ const submit = () => {
         :ui="{ root: 'min-h-20 w-full resize-none', base: 'p-0 placeholder:text-black/50 font-medium rounded-none' }" />
 
       <div class="note-actions mt-2 flex items-center justify-between" :class="{ 'is-active': !!draft.trim() || paletteOpen }">
-        <UPopover v-model:open="paletteOpen" :ui="{ content: 'rounded-full ring-0' }" :content="{ align: 'start' }">
-          <UiSystemIcon name="paintpalette" weight="medium" class="size-5.5 cursor-pointer transition hover:text-black" :class="paletteOpen ? 'text-black' : 'text-black/40'" />
+        <UPopover v-model:open="paletteOpen" :ui="{ content: 'rounded-full ring-0 ' }" :content="{ align: 'start' }">
+          <UiSystemIcon
+            name="paintpalette"
+            weight="medium"
+            class="size-5.5 cursor-pointer transition hover:text-black"
+            :class="{ 'text-black': paletteOpen, 'text-black/40': !paletteOpen }" />
 
           <template #content>
             <div class="flex flex-wrap gap-1 px-2 py-2">
               <button
-                v-for="color in NOTE_COLORS"
-                :key="color"
+                v-for="color in noteColors"
+                :key="`draft-${color}`"
                 type="button"
                 class="size-5 cursor-pointer rounded-full border border-black/10 transition hover:opacity-50"
                 :style="{ backgroundColor: color }"

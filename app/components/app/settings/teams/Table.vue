@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AppSettingsTeamRow from "./Row.vue";
+
 const { teams } = useWorkspace();
 
 defineEmits<{

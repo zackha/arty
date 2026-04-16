@@ -1,4 +1,9 @@
 <script setup lang="ts">
+import AppSettingsDeleteOrganizationDialog from "./DeleteDialog.vue";
+import AppSettingsOrganizationDangerZone from "./DangerZone.vue";
+import AppSettingsOrganizationOverviewCard from "./OverviewCard.vue";
+import AppSettingsOrganizationUpgradeCard from "./UpgradeCard.vue";
+
 const emit = defineEmits<{
   (e: "close-settings"): void;
 }>();

@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import AppSettingsTeamForm from "./Form.vue";
+import AppSettingsTeamsTable from "./Table.vue";
+
 const { teams } = useWorkspace();
 
 const formMode = ref<"create" | "edit" | null>(null);

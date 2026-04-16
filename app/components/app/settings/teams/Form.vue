@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AppSettingsTeamMemberRow from "./MemberRow.vue";
+
 const props = defineProps<{
   team: WorkspaceTeam | null;
 }>();

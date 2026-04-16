@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AppSettingsUserRow from "./Row.vue";
+
 const { users } = useWorkspace();
 
 defineEmits<{

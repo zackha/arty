@@ -256,8 +256,9 @@ const save = async () => {
 <template>
   <section class="space-y-6">
     <header class="flex items-center justify-between">
+      <p v-if="mode === 'self'" class="text-base font-medium">Profil</p>
       <button
-        v-if="mode !== 'self'"
+        v-else
         type="button"
         class="flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 text-black/55 transition hover:bg-black/5 hover:text-black"
         @click="emit('back')">
@@ -274,35 +275,35 @@ const save = async () => {
       :last-name="form.lastName" />
 
     <div class="space-y-4">
-      <div class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
-        <label class="text-black/40"> Ad </label>
+      <label class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
+        <span class="text-black/40">Ad</span>
         <input v-model="form.firstName" placeholder="İsim" class="w-full outline-none" />
-      </div>
+      </label>
 
-      <div class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
-        <label class="text-black/40"> Soyad </label>
+      <label class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
+        <span class="text-black/40">Soyad</span>
         <input v-model="form.lastName" placeholder="Soyisim" class="w-full outline-none" />
-      </div>
+      </label>
 
-      <div class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
-        <label class="text-black/40"> E-posta </label>
+      <label class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
+        <span class="text-black/40">E-posta</span>
         <input v-model="form.email" type="email" :readonly="mode === 'self'" :disabled="mode === 'self'" placeholder="ornek@firma.com" class="w-full outline-none" />
-      </div>
+      </label>
 
-      <div v-if="mode !== 'self'" class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
-        <label class="text-black/40"> Rol </label>
+      <label v-if="mode !== 'self'" class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
+        <span class="text-black/40">Rol</span>
         <USelect v-model="form.role" :items="['staff', 'manager']" variant="none" :ui="{ base: 'p-0 rounded-none', item: '' }" class="w-full" />
-      </div>
+      </label>
 
-      <div class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
-        <label class="text-black/40"> İş Tanımı </label>
+      <label class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
+        <span class="text-black/40">İş Tanımı</span>
         <input v-model="form.description" placeholder="İş ünvanınız" class="w-full outline-none" />
-      </div>
+      </label>
 
-      <div v-if="mode === 'edit'" class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
-        <label class="text-black/40"> Şifre güncelle </label>
+      <label v-if="mode === 'edit'" class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
+        <span class="text-black/40">Şifre güncelle</span>
         <input v-model="newPassword" type="password" autocomplete="new-password" placeholder="Yeni şifre" class="w-full outline-none" />
-      </div>
+      </label>
     </div>
 
     <div class="flex flex-col space-y-3 rounded-lg border border-black/15 p-2.5">

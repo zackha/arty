@@ -10,17 +10,14 @@ defineEmits<{
 
 const { signOut } = useAuth();
 
-const sections = computed(
-  () =>
-    [
-      { key: "profile", label: "Profil", icon: "akar-icons-person" },
-      { key: "organization", label: "Hesap Ayarları", icon: "akar-icons-gear" },
-      { key: "users", label: "Kullanıcılar", icon: "akar-icons-people-group" },
-      { key: "teams", label: "Takımlar", icon: "akar-icons-people-multiple" },
-      { key: "security", label: "Güvenlik", icon: "akar-icons-lock-on" },
-      { key: "help", label: "Yardım", icon: "akar-icons-question" },
-    ] as const,
-);
+const sections = [
+  { key: "profile", label: "Profil", icon: "akar-icons-person" },
+  { key: "organization", label: "Hesap Ayarları", icon: "akar-icons-gear" },
+  { key: "users", label: "Kullanıcılar", icon: "akar-icons-people-group" },
+  { key: "teams", label: "Takımlar", icon: "akar-icons-people-multiple" },
+  { key: "security", label: "Güvenlik", icon: "akar-icons-lock-on" },
+  { key: "help", label: "Yardım", icon: "akar-icons-question" },
+] as const;
 </script>
 
 <template>

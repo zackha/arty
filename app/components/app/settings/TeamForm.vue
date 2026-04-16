@@ -1,11 +1,10 @@
 <script setup lang="ts">
 const props = defineProps<{
-  modelValue: boolean;
   team: WorkspaceTeam | null;
 }>();
 
 const emit = defineEmits<{
-  (e: "update:modelValue", value: boolean): void;
+  (e: "back"): void;
 }>();
 
 const { users, createTeam, updateTeam, deleteTeam, addTeamMember, addTeamSupervisor, removeTeamMember, removeTeamSupervisor } = useWorkspace();
@@ -23,20 +22,11 @@ const state = reactive({
 
 const hasRole = (userId: string, role: TeamRole) => state.users.some((item) => item.userId === userId && item.role === role);
 
-const close = () => {
-  emit("update:modelValue", false);
-  teamId.value = "";
-  initialName.value = "";
-  state.name = "";
-  state.selectedUserId = "";
-  state.users = [];
-};
+const showError = (error: any) => push.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");
 
 watch(
-  () => [props.modelValue, props.team?.id] as const,
-  ([isOpen]) => {
-    if (!isOpen) return;
-
+  () => props.team?.id,
+  () => {
     teamId.value = props.team?.id ?? "";
     initialName.value = props.team?.name ?? "";
     state.name = props.team?.name ?? "";
@@ -61,8 +51,6 @@ const availableUsers = computed(() => {
   return users.value.filter((user) => !ids.has(user.auth_user_id));
 });
 
-const showError = (error: any) => push.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");
-
 const save = () => {
   const name = state.name.trim();
   if (!name) return;
@@ -78,7 +66,7 @@ const save = () => {
     : updateTeam(teamId.value, { name })
   )
     .then(() => {
-      if (!teamId.value) close();
+      if (!teamId.value) emit("back");
     })
     .catch(showError)
     .finally(() => {
@@ -94,9 +82,8 @@ const queueSave = () => {
 
 const confirmDelete = () => {
   if (!teamId.value || !confirm("Takımı silmek istiyor musun?")) return;
-
   deleteTeam(teamId.value)
-    .then(() => close())
+    .then(() => emit("back"))
     .catch(showError);
 };
 
@@ -125,7 +112,6 @@ const removeUser = (userId: string) => {
     if (previous.some((item) => item.userId === userId && item.role === "member")) {
       await removeTeamMember(teamId.value, userId);
     }
-
     if (previous.some((item) => item.userId === userId && item.role === "supervisor")) {
       await removeTeamSupervisor(teamId.value, userId);
     }
@@ -153,7 +139,6 @@ const setUserRole = (userId: string, role: TeamRole) => {
       if (hadMemberRole) await removeTeamMember(teamId.value, userId);
       return;
     }
-
     if (!hadMemberRole) await addTeamMember(teamId.value, { userId });
     if (hadSupervisorRole) await removeTeamSupervisor(teamId.value, userId);
   })().catch((error) => {
@@ -165,65 +150,58 @@ const setUserRole = (userId: string, role: TeamRole) => {
 onBeforeUnmount(() => {
   if (nameDebounceTimer) clearTimeout(nameDebounceTimer);
 });
-
-const modalTitle = computed(() => (teamId.value ? "Takımı düzenle" : "Takım oluştur"));
-const modalDescription = computed(() => (teamId.value ? "Takım adını, üyeleri ve yetkilileri yönetin" : "Yeni bir takım oluşturup üyelerini belirleyin"));
 </script>
 
 <template>
-  <UModal :open="modelValue" :title="modalTitle" :description="modalDescription" @update:open="emit('update:modelValue', $event)">
-    <template #content>
-      <section class="max-h-[75vh] space-y-3 overflow-y-auto p-6">
-        <header class="flex items-center justify-between">
-          <div>
-            <p class="font-semibold">{{ teamId ? "Takımı düzenle" : "Takım oluştur" }}</p>
-          </div>
+  <section class="space-y-6">
+    <header class="flex items-center justify-between">
+      <button type="button" class="flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 text-black/55 transition hover:bg-black/5 hover:text-black" @click="emit('back')">
+        <UIcon name="i-akar-icons-arrow-left" class="size-4" />
+        Takımlar
+      </button>
+    </header>
 
-          <button type="button" class="inline-flex size-9 items-center justify-center rounded-xl transition hover:bg-black/5" aria-label="Takım modalını kapat" @click="close">
-            <UIcon name="i-akar-icons-cross" class="size-4" />
-          </button>
-        </header>
+    <div class="space-y-4">
+      <label class="flex flex-col gap-1 rounded-lg border border-black/15 p-2.5">
+        <span class="text-black/40">Takım adı</span>
+        <input v-model="state.name" class="w-full font-medium outline-none" @input="queueSave" @keydown.enter.prevent="save" />
+      </label>
 
-        <div class="space-y-4">
-          <label class="flex flex-col gap-1 rounded-lg border border-black/15 p-2.5">
-            <span class="text-black/40">Takım adı</span>
-            <input v-model="state.name" class="w-full font-medium outline-none" @input="queueSave" @keydown.enter.prevent="save" />
-          </label>
+      <div class="space-y-2">
+        <p class="font-medium">
+          Üyeler
+          <span class="ml-1 rounded-md border border-black/5 bg-black/5 px-1.5 text-sm font-medium">{{ teamUsers.length }}</span>
+        </p>
 
-          <div class="space-y-2">
-            <p class="font-semibold">Takım Üyeleri {{ teamUsers.length }}</p>
+        <select v-if="availableUsers.length" v-model="state.selectedUserId" class="w-full rounded-lg border border-black/10 bg-white px-3 py-2 outline-none" @change="addUser">
+          <option value="">Kullanıcı seç</option>
+          <option v-for="user in availableUsers" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
+        </select>
 
-            <select v-if="availableUsers.length" v-model="state.selectedUserId" class="w-full rounded-lg border border-black/10 bg-white px-3 py-2 outline-none" @change="addUser">
-              <option value="">Kullanıcı seç</option>
-              <option v-for="user in availableUsers" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
-            </select>
-
-            <div v-if="teamUsers.length" class="overflow-hidden rounded-2xl border border-black/10">
-              <AppSettingsTeamMemberRow
-                v-for="user in teamUsers"
-                :key="user.auth_user_id"
-                :team-role="user.teamRole"
-                :user="user"
-                @remove="removeUser(user.auth_user_id)"
-                @update:team-role="setUserRole(user.auth_user_id, $event)" />
-            </div>
-
-            <p v-else class="rounded-2xl border border-dashed border-black/10 px-3 py-6 text-center text-black/45">Henüz kullanıcı yok.</p>
-          </div>
-
-          <div v-if="!teamId" class="flex justify-end">
-            <button type="button" class="rounded-lg bg-black px-3 py-2 text-white disabled:opacity-50" :disabled="saving || !state.name.trim()" @click="save">
-              {{ saving ? "Kaydediliyor" : "Oluştur" }}
-            </button>
-          </div>
-
-          <div v-if="teamId">
-            <button type="button" class="cursor-pointer rounded-full bg-red-700 px-3 py-1 font-medium text-white transition hover:opacity-80" @click="confirmDelete">
-              Takımı sil
-            </button>
-          </div>
+        <div v-if="teamUsers.length" class="overflow-hidden rounded-2xl border border-black/10">
+          <AppSettingsTeamMemberRow
+            v-for="user in teamUsers"
+            :key="user.auth_user_id"
+            :team-role="user.teamRole"
+            :user="user"
+            @remove="removeUser(user.auth_user_id)"
+            @update:team-role="setUserRole(user.auth_user_id, $event)" />
         </div>
-      </section>
-    </template>
-  </UModal>
+
+        <p v-else class="rounded-2xl border border-dashed border-black/10 px-3 py-6 text-center text-black/45">Henüz kullanıcı yok.</p>
+      </div>
+
+      <div class="flex items-center justify-between">
+        <button v-if="teamId" type="button" class="cursor-pointer rounded-full bg-red-700 px-3 py-1 font-medium text-white transition hover:opacity-80" @click="confirmDelete">
+          Takımı sil
+        </button>
+
+        <div v-if="!teamId" class="ml-auto">
+          <button type="button" class="rounded-lg bg-black px-3 py-2 text-white disabled:opacity-50" :disabled="saving || !state.name.trim()" @click="save">
+            {{ saving ? "Kaydediliyor..." : "Oluştur" }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
 </template>

@@ -21,11 +21,11 @@ const helpLinks = [
 
 <template>
   <section class="space-y-4">
-    <header class="flex flex-col items-center">
+    <div class="flex flex-col items-center">
       <p class="font-semibold">Skarp</p>
       <p class="text-black/40">v{{ appVersion }}</p>
       <img src="/ios-icon.png" alt="Skarp" class="size-60 rounded-xl object-cover p-6" />
-    </header>
+    </div>
 
     <nav class="mt-4 flex flex-col gap-3">
       <a v-for="item in helpLinks" :key="item.title" :href="item.href" class="bg-desert-storm-50 flex flex-col gap-1 rounded-md border border-black/5 p-3 hover:bg-black/5">

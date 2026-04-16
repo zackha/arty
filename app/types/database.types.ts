@@ -640,6 +640,15 @@ export type Database = {
     };
     Functions: {
       can_access_ticket: { Args: { p_ticket_id: string }; Returns: boolean };
+      create_note: {
+        Args: { p_body: string; p_color?: string };
+        Returns: {
+          body: string;
+          color: string;
+          id: string;
+          updated_at: string;
+        }[];
+      };
       create_ticket: {
         Args: {
           p_assigned_to: string;
@@ -657,11 +666,21 @@ export type Database = {
           title: string;
         }[];
       };
+      delete_note: { Args: { p_id: string }; Returns: undefined };
       get_current_org_id: { Args: never; Returns: string };
       is_current_user_manager: { Args: never; Returns: boolean };
       is_thread_participant: {
         Args: { p_thread_id: string; p_user_id?: string };
         Returns: boolean;
+      };
+      list_notes: {
+        Args: never;
+        Returns: {
+          body: string;
+          color: string;
+          id: string;
+          updated_at: string;
+        }[];
       };
       list_threads: {
         Args: never;
@@ -680,6 +699,15 @@ export type Database = {
         }[];
       };
       mark_ticket_seen: { Args: { p_ticket_id: string }; Returns: undefined };
+      update_note: {
+        Args: { p_body?: string; p_color?: string; p_id: string };
+        Returns: {
+          body: string;
+          color: string;
+          id: string;
+          updated_at: string;
+        }[];
+      };
       update_ticket_comment: {
         Args: { p_body: string; p_comment_id: string; p_ticket_id: string };
         Returns: undefined;

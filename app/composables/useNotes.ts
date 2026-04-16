@@ -31,7 +31,7 @@ export const useNotes = () => {
     try {
       const note = await $fetch<StickyNote>("/api/notes", { method: "POST", body: { body: trimmedBody, color } });
       const current = notes.value.find((n) => n.id === tempId);
-      if (current) Object.assign(current, note);
+      if (current) Object.assign(current, note, { key: note.id });
     } catch {
       notes.value = notes.value.filter((n) => n.id !== tempId);
       push.error("Yeni not oluşturulamadı.");

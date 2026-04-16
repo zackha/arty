@@ -18,7 +18,7 @@ const emit = defineEmits<{
 }>();
 
 const { me, teams, updateMe, createOrgUser, updateOrgUser, addTeamMember, removeTeamMember, removeTeamSupervisor } = useWorkspace();
-const { uploadUserAvatar, removeFromBucket } = useFileStorage();
+const { uploadUserAvatar, removeFromBucket, getPublicUrl } = useFileStorage();
 
 const saving = ref(false);
 const selectedTeamIds = ref<string[]>([]);
@@ -26,6 +26,7 @@ const teamSelection = ref("");
 const teamSavingKey = ref("");
 const selectedFile = ref<File | null>(null);
 const removeAvatar = ref(false);
+const avatarPreviewUrl = ref("");
 const initialAvatarPath = ref("");
 const newPassword = ref("");
 
@@ -41,12 +42,36 @@ const form = reactive({
 const selectedUser = computed(() => props.users.find((user) => user.auth_user_id === props.userId) ?? null);
 const targetUserId = computed(() => (props.mode === "self" ? me.value?.auth_user_id : props.userId));
 
+const clearAvatarPreview = () => {
+  if (!avatarPreviewUrl.value) return;
+  URL.revokeObjectURL(avatarPreviewUrl.value);
+  avatarPreviewUrl.value = "";
+};
+
 const resetTransient = () => {
   newPassword.value = "";
   selectedTeamIds.value = [];
   selectedFile.value = null;
   removeAvatar.value = false;
+  clearAvatarPreview();
 };
+
+const avatarSrc = computed(() => avatarPreviewUrl.value || (!removeAvatar.value && form.avatarPath ? getPublicUrl("user-avatars", form.avatarPath) : ""));
+
+const onAvatarFileChange = (file: File) => {
+  clearAvatarPreview();
+  selectedFile.value = file;
+  removeAvatar.value = false;
+  avatarPreviewUrl.value = URL.createObjectURL(file);
+};
+
+const markAvatarForRemoval = () => {
+  clearAvatarPreview();
+  selectedFile.value = null;
+  removeAvatar.value = true;
+};
+
+onBeforeUnmount(clearAvatarPreview);
 
 const syncForm = () => {
   if (props.mode === "create") {
@@ -267,12 +292,19 @@ const save = async () => {
       </button>
     </header>
 
-    <AppProfileAvatarSection
-      v-model:selected-file="selectedFile"
-      v-model:remove-avatar="removeAvatar"
-      :avatar-path="form.avatarPath"
-      :first-name="form.firstName"
-      :last-name="form.lastName" />
+    <div class="flex flex-col items-center gap-4 pt-2">
+      <UiImageUploadField
+        :preview-url="avatarSrc"
+        preview-alt="Avatar"
+        select-label="Avatar seç"
+        remove-label="Avatarı kaldır"
+        @select="onAvatarFileChange"
+        @remove="markAvatarForRemoval">
+        <template #preview>
+          <UiAvatar :src="avatarSrc" :name="`${form.firstName} ${form.lastName}`" size="3xl" class="size-30 shadow-xl" />
+        </template>
+      </UiImageUploadField>
+    </div>
 
     <div class="space-y-4">
       <label class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">

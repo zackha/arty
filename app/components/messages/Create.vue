@@ -14,7 +14,28 @@ const selectedIds = ref<string[]>([]);
 const groupTitle = ref("");
 const groupIcon = ref<File | null>(null);
 const groupIconRemoved = ref(false);
+const groupIconPreviewUrl = ref("");
 const groupTitleInput = ref<HTMLInputElement | null>(null);
+
+const groupIconDisplaySrc = computed(() => groupIconPreviewUrl.value || defaultGroupIconSrc);
+
+const onGroupIconChange = (file: File) => {
+  if (groupIconPreviewUrl.value) URL.revokeObjectURL(groupIconPreviewUrl.value);
+  groupIcon.value = file;
+  groupIconRemoved.value = false;
+  groupIconPreviewUrl.value = URL.createObjectURL(file);
+};
+
+const markGroupIconForRemoval = () => {
+  if (groupIconPreviewUrl.value) URL.revokeObjectURL(groupIconPreviewUrl.value);
+  groupIconPreviewUrl.value = "";
+  groupIcon.value = null;
+  groupIconRemoved.value = true;
+};
+
+onBeforeUnmount(() => {
+  if (groupIconPreviewUrl.value) URL.revokeObjectURL(groupIconPreviewUrl.value);
+});
 
 const canStart = computed(() => selectedIds.value.length === 1 || (selectedIds.value.length > 1 && !!groupTitle.value.trim()));
 
@@ -26,6 +47,8 @@ watch(
     groupTitle.value = "";
     groupIcon.value = null;
     groupIconRemoved.value = false;
+    if (groupIconPreviewUrl.value) URL.revokeObjectURL(groupIconPreviewUrl.value);
+    groupIconPreviewUrl.value = "";
   },
 );
 
@@ -76,16 +99,17 @@ const start = async () => {
         </header>
 
         <div v-if="selectedIds.length > 1" class="space-y-6">
-          <AppProfileAvatarSection
-            v-model:selected-file="groupIcon"
-            v-model:remove-avatar="groupIconRemoved"
-            :src="defaultGroupIconSrc"
-            name="Grup"
-            bucket="chat-thread-icons"
-            preview-class="size-20"
+          <UiImageUploadField
+            :preview-url="groupIconDisplaySrc"
             preview-alt="Grup ikonu"
             select-label="İkon seç"
-            remove-label="İkonu kaldır" />
+            remove-label="İkonu kaldır"
+            @select="onGroupIconChange"
+            @remove="markGroupIconForRemoval">
+            <template #preview>
+              <UiAvatar :src="groupIconDisplaySrc" name="Grup" size="3xl" class="size-20 shadow-xl" />
+            </template>
+          </UiImageUploadField>
 
           <input
             ref="groupTitleInput"

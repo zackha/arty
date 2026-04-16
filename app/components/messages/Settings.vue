@@ -3,14 +3,31 @@ const props = defineProps<{ modelValue: boolean }>();
 const emit = defineEmits<{ (e: "update:modelValue", value: boolean): void }>();
 
 const { me, users } = useWorkspace();
-const { removeFromBucket, uploadChatThreadIcon } = useFileStorage();
+const { removeFromBucket, uploadChatThreadIcon, getPublicUrl } = useFileStorage();
 const { activeId, activeThread, meId, iconBucket, title, name, groupIconSrc, isGroupThread, patchThread, removeThreadState } = useMessages();
 
 const settingsTitle = ref("");
 const settingsIcon = ref<File | null>(null);
 const settingsIconRemoved = ref(false);
+const settingsIconPreviewUrl = ref("");
 const ids = ref<string[]>([]);
 let titleTimer: ReturnType<typeof setTimeout> | null = null;
+
+const settingsIconDisplaySrc = computed(() => settingsIconPreviewUrl.value || groupIconSrc(activeThread.value) || getPublicUrl(iconBucket, activeThread.value?.icon_path));
+
+const onSettingsIconChange = (file: File) => {
+  if (settingsIconPreviewUrl.value) URL.revokeObjectURL(settingsIconPreviewUrl.value);
+  settingsIcon.value = file;
+  settingsIconRemoved.value = false;
+  settingsIconPreviewUrl.value = URL.createObjectURL(file);
+};
+
+const markSettingsIconForRemoval = () => {
+  if (settingsIconPreviewUrl.value) URL.revokeObjectURL(settingsIconPreviewUrl.value);
+  settingsIconPreviewUrl.value = "";
+  settingsIcon.value = null;
+  settingsIconRemoved.value = true;
+};
 
 const fail = (error: any) => push.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");
 const canManage = computed(() => activeThread.value?.created_by === meId.value);
@@ -25,6 +42,8 @@ watch(
     settingsTitle.value = activeThread.value?.title || "";
     settingsIcon.value = null;
     settingsIconRemoved.value = false;
+    if (settingsIconPreviewUrl.value) URL.revokeObjectURL(settingsIconPreviewUrl.value);
+    settingsIconPreviewUrl.value = "";
     ids.value = [meId.value, ...(activeThread.value?.participant_user_ids ?? [])].filter(Boolean);
   },
   { immediate: true },
@@ -120,6 +139,7 @@ const leaveGroup = () => {
 
 onBeforeUnmount(() => {
   if (titleTimer) clearTimeout(titleTimer);
+  if (settingsIconPreviewUrl.value) URL.revokeObjectURL(settingsIconPreviewUrl.value);
 });
 </script>
 
@@ -138,18 +158,17 @@ onBeforeUnmount(() => {
           <p class="font-semibold">{{ title(activeThread) }}</p>
           <UButton icon="i-lucide-x" color="neutral" class="cursor-pointer" variant="ghost" aria-label="Grup ayarları modalını kapat" @click="emit('update:modelValue', false)" />
         </header>
-        <AppProfileAvatarSection
-          v-model:selected-file="settingsIcon"
-          v-model:remove-avatar="settingsIconRemoved"
-          :avatar-path="activeThread.icon_path"
-          :src="groupIconSrc(activeThread)"
-          :name="title(activeThread)"
-          :bucket="iconBucket"
-          avatar-size="xl"
-          preview-class="size-20"
+        <UiImageUploadField
+          :preview-url="settingsIconDisplaySrc"
           preview-alt="Grup ikonu"
           select-label="İkon seç"
-          remove-label="İkonu kaldır" />
+          remove-label="İkonu kaldır"
+          @select="onSettingsIconChange"
+          @remove="markSettingsIconForRemoval">
+          <template #preview>
+            <UiAvatar :src="settingsIconDisplaySrc" :name="title(activeThread)" size="xl" class="size-20 shadow-xl" />
+          </template>
+        </UiImageUploadField>
 
         <input
           v-model="settingsTitle"

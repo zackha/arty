@@ -2,16 +2,18 @@ const saveTimers = new Map<string, ReturnType<typeof setTimeout>>();
 
 export const NOTE_COLORS = ["#d6d6d8", "#fed5d7", "#fdd4e3", "#ffe3cd", "#c3f0de", "#c6eff9", "#c8dafb", "#e2d8fd"];
 
+const fetchHandler = async () => {
+  const loaded = useState("notes:loaded", () => false);
+  if (loaded.value) return;
+  const notes = useState<StickyNote[]>("notes", () => []);
+  notes.value = await $fetch<StickyNote[]>("/api/notes");
+  loaded.value = true;
+};
+
 export const useNotes = () => {
   const notes = useState<StickyNote[]>("notes", () => []);
-  const loaded = useState("notes:loaded", () => false);
 
-  const fetchNotes = () =>
-    useAsyncData("notes:fetch", async () => {
-      if (loaded.value) return;
-      notes.value = await $fetch<StickyNote[]>("/api/notes");
-      loaded.value = true;
-    });
+  const fetchNotes = () => useAsyncData("notes:fetch", fetchHandler);
 
   const saveNote = (note: StickyNote) => {
     if (note.id.startsWith("temp:")) return;

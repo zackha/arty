@@ -64,7 +64,27 @@ defineExpose({ scrollToBottom });
 
               <UiMarkdownPreview v-if="item.message.body" :value="item.message.body" ui="flush" class="font-medium" />
               <UiAttachmentList v-if="item.message.attachments?.length" :items="item.message.attachments" :removable="false" />
-              <NuxtTime :datetime="item.message.created_at" locale="tr-TR" hour="2-digit" minute="2-digit" class="flex justify-end text-xs text-black/30" />
+              <div class="flex items-center justify-end gap-1">
+                <NuxtTime :datetime="item.message.created_at" locale="tr-TR" hour="2-digit" minute="2-digit" class="text-xs text-black/30" />
+                <UPopover
+                  v-if="item.message.author_id === props.meId && item.message.read_by?.length"
+                  mode="hover"
+                  :ui="{ content: 'rounded-2xl shadow' }"
+                  :content="{ side: 'top', align: 'end', sideOffset: 6 }">
+                  <UIcon name="i-akar-icons-double-check" class="size-4.5 cursor-default text-blue-400" />
+                  <template #content>
+                    <div class="flex flex-col gap-2 px-3 py-2">
+                      <div v-for="r in item.message.read_by" :key="r.user_id" class="flex items-center gap-2">
+                        <UiAvatar :path="props.author(r.user_id)?.avatar_path" bucket="user-avatars" :name="props.name(props.author(r.user_id))" size="xs" />
+                        <div class="flex flex-col">
+                          <span class="text-xs font-medium">{{ props.name(props.author(r.user_id)) }}</span>
+                          <NuxtTime locale="tr-TR" :datetime="r.read_at" relative class="text-xs text-black/40" />
+                        </div>
+                      </div>
+                    </div>
+                  </template>
+                </UPopover>
+              </div>
 
               <button
                 v-if="item.message.author_id === props.meId"

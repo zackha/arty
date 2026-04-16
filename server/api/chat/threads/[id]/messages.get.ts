@@ -9,7 +9,12 @@ export default defineEventHandler(async (event) => {
   const { supa, admin, thread } = await requireChatThread(event, threadId);
 
   const [{ data, error }, { data: attachments, error: attachmentErr }] = await Promise.all([
-    supa.from("chat_messages").select("id, author_id, body, created_at").eq("org_id", thread.org_id).eq("thread_id", threadId).order("created_at", { ascending: true }),
+    (supa as any)
+      .from("chat_messages")
+      .select("id, author_id, body, created_at, read_by")
+      .eq("org_id", thread.org_id)
+      .eq("thread_id", threadId)
+      .order("created_at", { ascending: true }) as Promise<{ data: ChatMessageRow[] | null; error: any }>,
     admin
       .from("chat_message_attachments")
       .select("id, message_id, path, name, size, mime, created_at")

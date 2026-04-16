@@ -188,7 +188,7 @@ const send = async () => {
     mime: file.type || undefined,
     url: file.type.startsWith("image/") ? URL.createObjectURL(file) : "",
   }));
-  const optimistic = { id: messageId, author_id: meId.value, body, attachments: localAttachments, created_at: new Date().toISOString() };
+  const optimistic = { id: messageId, author_id: meId.value, body, attachments: localAttachments, created_at: new Date().toISOString(), read_by: [] as ChatMessageRead[] };
   input.value = "";
   files.value = [];
   stopTyping();
@@ -324,6 +324,14 @@ watch(
           last_message_at: typeof thread.last_message_at === "string" ? thread.last_message_at : null,
           ...(title ? { display_title: title } : {}),
         });
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chat_messages", filter: `org_id=eq.${value}` }, ({ new: message }) => {
+        const threadId = String(message.thread_id || "");
+        const messageId = String(message.id || "");
+        if (!threadId || !messageId || !threadMessages.value[threadId]) return;
+        const idx = threadMessages.value[threadId].findIndex((m) => m.id === messageId);
+        if (idx === -1) return;
+        threadMessages.value[threadId][idx] = { ...threadMessages.value[threadId][idx]!, read_by: message.read_by ?? [] };
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_participants", filter: `org_id=eq.${value}` }, ({ new: part }) => {
         const threadId = String(part.thread_id || "");

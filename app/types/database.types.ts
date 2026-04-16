@@ -76,6 +76,7 @@ export type Database = {
           created_at: string;
           id: string;
           org_id: string;
+          read_by: Json;
           thread_id: string;
         };
         Insert: {
@@ -84,6 +85,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           org_id: string;
+          read_by?: Json;
           thread_id: string;
         };
         Update: {
@@ -92,6 +94,7 @@ export type Database = {
           created_at?: string;
           id?: string;
           org_id?: string;
+          read_by?: Json;
           thread_id?: string;
         };
         Relationships: [
@@ -697,6 +700,10 @@ export type Database = {
           title: string;
           unread_count: number;
         }[];
+      };
+      mark_chat_thread_read: {
+        Args: { p_thread_id: string };
+        Returns: undefined;
       };
       mark_ticket_seen: { Args: { p_ticket_id: string }; Returns: undefined };
       update_note: {

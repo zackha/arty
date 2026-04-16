@@ -187,12 +187,21 @@ export type ChatThread = {
   created_at: string;
 };
 
-export type ChatMessage = {
+export type ChatMessageRead = {
+  user_id: string;
+  read_at: string;
+};
+
+export type ChatMessageRow = {
   id: string;
   author_id: string;
   body: string;
-  attachments: ChatAttachment[];
   created_at: string;
+  read_by: ChatMessageRead[];
+};
+
+export type ChatMessage = ChatMessageRow & {
+  attachments: ChatAttachment[];
 };
 
 export type ChatAttachment = AttachmentUpload & {

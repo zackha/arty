@@ -5,7 +5,6 @@ defineProps<{
 
 const { updateNote, flushNote, setNoteColor, removeNote } = useNotes();
 
-const noteColors = ["#d6d6d8", "#fed5d7", "#fdd4e3", "#ffe3cd", "#c3f0de", "#c6eff9", "#c8dafb", "#e2d8fd"];
 const paletteOpen = ref(false);
 </script>
 
@@ -40,7 +39,7 @@ const paletteOpen = ref(false);
           <template #content>
             <div class="flex flex-wrap gap-1 px-2 py-2">
               <button
-                v-for="color in noteColors"
+                v-for="color in NOTE_COLORS"
                 :key="`${note.id}-${color}`"
                 type="button"
                 class="size-5 cursor-pointer rounded-full border border-black/10 transition hover:opacity-50"

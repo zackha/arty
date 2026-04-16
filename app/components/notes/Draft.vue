@@ -1,26 +1,26 @@
 <script setup lang="ts">
-const { creating, createNote } = useNotes();
+const { createNote } = useNotes();
 
-const noteColors = ["#d6d6d8", "#fed5d7", "#fdd4e3", "#ffe3cd", "#c3f0de", "#c6eff9", "#c8dafb", "#e2d8fd"];
-const pickRandomColor = () => noteColors[Math.floor(Math.random() * noteColors.length)]!;
+const randomColor = () => NOTE_COLORS[Math.floor(Math.random() * NOTE_COLORS.length)]!;
 
 const draft = useState("notes:draft", () => "");
-const draftColor = useState("notes:draftColor", pickRandomColor);
-const paletteOpen = useState("notes:draftPaletteOpen", () => false);
+const color = ref(randomColor());
+const paletteOpen = ref(false);
+const submitting = ref(false);
 
-const submit = () => {
-  const body = draft.value.trim();
-  if (!body) return;
-
-  createNote(body, draftColor.value);
+const submit = async () => {
+  if (submitting.value) return;
+  submitting.value = true;
+  await createNote(draft.value, color.value);
   draft.value = "";
-  draftColor.value = pickRandomColor();
+  color.value = randomColor();
+  submitting.value = false;
 };
 </script>
 
 <template>
   <div class="mb-4 inline-block w-full break-inside-avoid align-top">
-    <div class="note-card rounded-lg border border-black/10 p-4 shadow" :style="{ backgroundColor: draftColor }">
+    <div class="note-card rounded-lg border border-black/10 p-4 shadow" :style="{ backgroundColor: color }">
       <UTextarea
         v-model="draft"
         autoresize
@@ -40,12 +40,12 @@ const submit = () => {
           <template #content>
             <div class="flex flex-wrap gap-1 px-2 py-2">
               <button
-                v-for="color in noteColors"
-                :key="`draft-${color}`"
+                v-for="c in NOTE_COLORS"
+                :key="`draft-${c}`"
                 type="button"
                 class="size-5 cursor-pointer rounded-full border border-black/10 transition hover:opacity-50"
-                :style="{ backgroundColor: color }"
-                @click="draftColor = color" />
+                :style="{ backgroundColor: c }"
+                @click="color = c" />
             </div>
           </template>
         </UPopover>
@@ -54,7 +54,7 @@ const submit = () => {
           type="button"
           class="note-save cursor-pointer rounded-full px-3 py-1 font-medium text-black/70 hover:bg-black/10 hover:text-black disabled:cursor-default disabled:opacity-50"
           :class="{ 'is-active': !!draft.trim() }"
-          :disabled="creating || !draft.trim()"
+          :disabled="submitting || !draft.trim()"
           @click="submit">
           Kaydet
         </button>

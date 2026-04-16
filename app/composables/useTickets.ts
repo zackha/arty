@@ -5,6 +5,7 @@ export const useTickets = () => {
   const detailMap = useState<Record<string, any>>("tickets:detailMap", () => ({}));
   const listLoaded = useState("tickets:list:loaded", () => false);
   const detailLoaded = useState<Record<string, boolean>>("tickets:detail:loaded", () => ({}));
+  const sessionReadIds = useState<string[]>("tickets:sessionReadIds", () => []);
   const detail = computed(() => {
     if (selectedId.value == null) return null;
     const id = String(selectedId.value);
@@ -52,6 +53,14 @@ export const useTickets = () => {
 
   const setSelectedId = (id: string | number | null) => {
     selectedId.value = id;
+    if (id != null) {
+      const sid = String(id);
+      if (!sessionReadIds.value.includes(sid)) sessionReadIds.value.push(sid);
+      const index = tickets.value.findIndex((t) => String(t.id) === sid);
+      if (index > -1 && tickets.value[index].is_unread) {
+        tickets.value[index] = { ...tickets.value[index], is_unread: false };
+      }
+    }
   };
 
   const updateDetail = (partial: Record<string, any>) => {
@@ -67,7 +76,9 @@ export const useTickets = () => {
       if (pending.value || (listLoaded.value && !force)) return;
       pending.value = true;
       try {
-        tickets.value = (await $fetch<{ tickets?: any[] }>("/api/tickets"))?.tickets ?? [];
+        const incoming = (await $fetch<{ tickets?: any[] }>("/api/tickets"))?.tickets ?? [];
+        const readSet = new Set(sessionReadIds.value);
+        tickets.value = incoming.map((t) => (readSet.has(String(t.id)) ? { ...t, is_unread: false } : t));
         listLoaded.value = true;
       } finally {
         pending.value = false;

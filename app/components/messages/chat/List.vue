@@ -63,7 +63,7 @@ defineExpose({ scrollToBottom });
               </div>
 
               <UiMarkdownPreview v-if="item.message.body" :value="item.message.body" ui="flush" class="font-medium" />
-              <UiAttachmentList v-if="item.message.attachments?.length" :items="item.message.attachments" :removable="false" />
+              <UiAttachmentList v-if="item.message.attachments?.length" :items="item.message.attachments" :removable="false" variant="message" />
               <div class="flex items-center justify-end gap-1">
                 <NuxtTime :datetime="item.message.created_at" locale="tr-TR" hour="2-digit" minute="2-digit" class="text-xs text-black/30" />
                 <UPopover

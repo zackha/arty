@@ -2,7 +2,13 @@
 const previewOpen = ref(false);
 const previewImage = ref("");
 const previews = new Map<File, string>();
-const { items, maxSize = 1024 * 1024, muted = false, removable = true } = defineProps<{ items: any[]; maxSize?: number; muted?: boolean; removable?: boolean }>();
+const {
+  items,
+  maxSize = 1024 * 1024,
+  muted = false,
+  removable = true,
+  variant = "default",
+} = defineProps<{ items: any[]; maxSize?: number; muted?: boolean; removable?: boolean; variant?: "default" | "message" }>();
 
 const emit = defineEmits<{
   (e: "remove", payload: { index: number; item: any }): void;
@@ -23,6 +29,13 @@ const imageUrlOf = (item: any) => {
   return url;
 };
 
+const formatSize = (bytes: number) => {
+  if (!bytes) return "";
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+
 const openItem = (item: any) => {
   if (isImage(item)) {
     previewImage.value = imageUrlOf(item);
@@ -33,6 +46,10 @@ const openItem = (item: any) => {
   if (item?.url) window.open(item.url, "_blank", "noopener,noreferrer");
 };
 
+const imageItems = computed(() => items.filter((item) => isImage(item)));
+const fileItems = computed(() => items.filter((item) => !isImage(item)));
+const imageGridCols = computed(() => (imageItems.value.length === 1 ? "grid-cols-1" : imageItems.value.length === 2 ? "grid-cols-2" : "grid-cols-3"));
+
 onBeforeUnmount(() => {
   for (const url of previews.values()) URL.revokeObjectURL(url);
   previews.clear();
@@ -40,7 +57,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="items.length" class="flex flex-wrap gap-2" :class="muted ? 'opacity-60' : ''">
+  <!-- DEFAULT variant: composer pill style -->
+  <div v-if="variant === 'default' && items.length" class="flex flex-wrap gap-2" :class="muted ? 'opacity-60' : ''">
     <div
       v-for="(item, index) in items"
       :key="item.id || `${item.name || 'file'}-${item.size || 0}-${index}`"
@@ -65,6 +83,46 @@ onBeforeUnmount(() => {
         class="flex size-3.5 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/10 transition hover:bg-black/15"
         @click.stop.prevent="emit('remove', { index, item })">
         <UiSystemIcon class="size-2 text-black/40" name="xmark" weight="medium" />
+      </button>
+    </div>
+  </div>
+
+  <!-- MESSAGE variant: professional thumbnail grid + file cards -->
+  <div v-else-if="variant === 'message' && items.length" class="mt-2 flex flex-col gap-2" :class="muted ? 'opacity-60' : ''">
+    <!-- Image grid -->
+    <div v-if="imageItems.length" :class="['grid gap-1', imageGridCols]">
+      <button
+        v-for="(item, index) in imageItems"
+        :key="item.id || `img-${index}`"
+        type="button"
+        class="relative overflow-hidden rounded-xl bg-black/5 focus:outline-none"
+        :class="imageItems.length === 1 ? 'max-h-64' : 'aspect-square'"
+        @click="openItem(item)">
+        <img
+          :src="imageUrlOf(item)"
+          :alt="item.name || 'Görsel'"
+          class="h-full w-full object-cover"
+          :class="imageItems.length === 1 ? 'max-h-64 object-contain' : ''"
+          loading="lazy" />
+      </button>
+    </div>
+
+    <!-- File cards -->
+    <div v-if="fileItems.length" class="flex flex-col gap-1.5">
+      <button
+        v-for="(item, index) in fileItems"
+        :key="item.id || `file-${index}`"
+        type="button"
+        class="flex w-full items-center gap-3 rounded-xl border border-black/8 bg-white/70 px-3 py-2.5 text-left transition hover:bg-black/5 active:scale-[0.99]"
+        @click="openItem(item)">
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-black/6">
+          <UiSystemIcon name="text.document" weight="medium" class="size-4.5 text-black/50" />
+        </div>
+        <div class="min-w-0 flex-1">
+          <p class="truncate text-sm font-semibold text-black/80">{{ item.name || "Dosya" }}</p>
+          <p v-if="item.size" class="text-xs text-black/40">{{ formatSize(item.size) }}</p>
+        </div>
+        <UiSystemIcon name="paperclip" weight="medium" class="size-4.5 shrink-0 text-black/30" />
       </button>
     </div>
   </div>

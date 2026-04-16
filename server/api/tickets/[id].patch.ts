@@ -1,4 +1,4 @@
-import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
+import { admin, bad, body, mustUid, meLite, markTicketSeen } from "~~/server/lib/app";
 import {
   assertTicketAccess,
   EMPTY_TICKET_MAIL_RECIPIENTS,
@@ -133,6 +133,8 @@ export default defineEventHandler(async (event) => {
   } catch (e) {
     console.error("sendTicketUpdateEmail failed:", e);
   }
+
+  await markTicketSeen(a, me.org_id, id, uid);
 
   return { ok: true };
 });

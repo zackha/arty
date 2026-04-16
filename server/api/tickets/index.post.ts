@@ -1,5 +1,5 @@
 import { serverSupabaseClient } from "#supabase/server";
-import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
+import { admin, bad, body, mustUid, meLite, markTicketSeen } from "~~/server/lib/app";
 import {
   assertTicketAttachmentPaths,
   getTicketMailRecipients,
@@ -52,6 +52,8 @@ export default defineEventHandler(async (event) => {
     const { error: attErr } = await a.from("ticket_attachments").insert(rows);
     if (attErr) throw bad(400, attErr.message);
   }
+
+  await markTicketSeen(a, me.org_id, ticket.id, uid);
 
   void (async () => {
     try {

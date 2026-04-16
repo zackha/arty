@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import AppSettingsTeamRow from "./Row.vue";
-
 const { teams } = useWorkspace();
 
 defineEmits<{
@@ -17,7 +15,7 @@ defineEmits<{
     </div>
 
     <div class="m-2 overflow-hidden rounded-xl bg-white shadow">
-      <AppSettingsTeamRow v-for="team in teams" :key="team.id" :show-border="teams.indexOf(team) !== 0" :team="team" @select="$emit('select', $event)" />
+      <AppSettingsTeamsRow v-for="team in teams" :key="team.id" :show-border="teams.indexOf(team) !== 0" :team="team" @select="$emit('select', $event)" />
     </div>
   </div>
 </template>

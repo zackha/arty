@@ -1,7 +1,4 @@
 <script setup lang="ts">
-import AppSettingsProfileForm from "../profile/Form.vue";
-import AppSettingsUsersTable from "./Table.vue";
-
 const { organization, users } = useWorkspace();
 
 const profileMode = ref<"create" | "edit" | null>(null);

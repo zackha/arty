@@ -1,7 +1,4 @@
 <script setup lang="ts">
-import AppSettingsTeamForm from "./Form.vue";
-import AppSettingsTeamsTable from "./Table.vue";
-
 const { teams } = useWorkspace();
 
 const formMode = ref<"create" | "edit" | null>(null);
@@ -25,7 +22,7 @@ const closeForm = () => {
 
 <template>
   <Transition name="page" mode="out-in">
-    <AppSettingsTeamForm v-if="formMode" :team="selectedTeam" @back="closeForm" />
+    <AppSettingsTeamsForm v-if="formMode" :team="selectedTeam" @back="closeForm" />
 
     <section v-else class="space-y-6">
       <header class="flex items-start justify-between">

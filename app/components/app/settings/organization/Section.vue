@@ -1,9 +1,4 @@
 <script setup lang="ts">
-import AppSettingsDeleteOrganizationDialog from "./DeleteDialog.vue";
-import AppSettingsOrganizationDangerZone from "./DangerZone.vue";
-import AppSettingsOrganizationOverviewCard from "./OverviewCard.vue";
-import AppSettingsOrganizationUpgradeCard from "./UpgradeCard.vue";
-
 const emit = defineEmits<{
   (e: "close-settings"): void;
 }>();
@@ -145,7 +140,7 @@ onBeforeUnmount(() => {
       </section>
     </div>
 
-    <AppSettingsDeleteOrganizationDialog
+    <AppSettingsOrganizationDeleteDialog
       :model-value="deleteOpen"
       :organization-name="form.name || organization?.name || ''"
       @deleted="emit('close-settings')"

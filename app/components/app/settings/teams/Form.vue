@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import AppSettingsTeamMemberRow from "./MemberRow.vue";
-
 const props = defineProps<{
   team: WorkspaceTeam | null;
 }>();
@@ -181,7 +179,7 @@ onBeforeUnmount(() => {
         </select>
 
         <div v-if="teamUsers.length" class="overflow-hidden rounded-2xl border border-black/10">
-          <AppSettingsTeamMemberRow
+          <AppSettingsTeamsMemberRow
             v-for="user in teamUsers"
             :key="user.auth_user_id"
             :team-role="user.teamRole"

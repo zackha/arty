@@ -31,7 +31,7 @@ watch(
     @update:open="emit('update:modelValue', $event)">
     <template #content>
       <div v-if="organization" class="flex h-168 overflow-y-auto">
-        <AppSettingsSidebar :section="activeSection" @close="emit('update:modelValue', false)" @update:section="activeSection = $event" />
+        <AppSettingsSharedSidebar :section="activeSection" @close="emit('update:modelValue', false)" @update:section="activeSection = $event" />
 
         <main class="flex-1 overflow-y-auto p-6">
           <AppSettingsOrganizationSection v-if="activeSection === 'organization'" @close-settings="emit('update:modelValue', false)" />
@@ -48,7 +48,7 @@ watch(
         </main>
       </div>
 
-      <AppSettingsReleaseNotesDialog v-model="releaseNotesOpen" />
+      <AppSettingsHelpReleaseNotesDialog v-model="releaseNotesOpen" />
     </template>
   </UModal>
 </template>

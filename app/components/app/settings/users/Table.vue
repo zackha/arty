@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import AppSettingsUserRow from "./Row.vue";
-
 const { users } = useWorkspace();
 
 defineEmits<{
@@ -16,7 +14,7 @@ defineEmits<{
     </div>
 
     <div class="m-2 divide-y divide-black/5 overflow-hidden rounded-xl bg-white shadow">
-      <AppSettingsUserRow v-for="user in users" :key="user.auth_user_id" :user="user" @edit="$emit('edit', $event)" />
+      <AppSettingsUsersRow v-for="user in users" :key="user.auth_user_id" :user="user" @edit="$emit('edit', $event)" />
     </div>
   </div>
 </template>

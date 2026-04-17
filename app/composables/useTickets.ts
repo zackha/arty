@@ -201,7 +201,7 @@ export const useTickets = () => {
   // ── Comments ──────────────────────────────────────────────────────────────
   const addComment = async ({ ticketId, body, files, actor }: { ticketId: string; body: string; files: File[]; actor?: any }) => {
     const message = body.trim();
-    if (!message) return null;
+    if (!message) return;
 
     const localId = `local-${crypto.randomUUID()}`;
     const stableKey = `comment-${localId}`;
@@ -260,8 +260,6 @@ export const useTickets = () => {
         } catch {}
       })();
     }
-
-    return { commentId: res.commentId, localId, stableKey };
   };
 
   const removeCommentAttachment = async (ticketId: string, commentId: string, attachment: any) => {

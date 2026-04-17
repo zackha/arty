@@ -2,7 +2,7 @@
 const { me } = useWorkspace();
 const { list, useList } = useTickets();
 
-const ticketsList = useList();
+const { pending } = useList();
 
 const tab = ref<TicketWorkspaceTab | null>("all");
 const priority = ref<TicketPriority | "">("");
@@ -72,7 +72,7 @@ const emptyDescription = computed(() =>
     </div>
 
     <div class="flex-1 overflow-y-auto">
-      <TicketsSidebarLoading v-if="ticketsList.pending.value && !list.length" />
+      <TicketsSidebarLoading v-if="pending && !list.length" />
 
       <TicketsSidebarEmpty
         v-else-if="!filteredTickets.length"

@@ -39,7 +39,7 @@ export default defineEventHandler(async (event) => {
   const commentId = commentResult.data;
 
   // Mark ticket as unread for everyone except the commenter.
-  void a.rpc("reset_ticket_seen", { p_ticket_id: id, p_actor_id: uid });
+  await a.rpc("reset_ticket_seen", { p_ticket_id: id, p_actor_id: uid });
 
   if (b.attachments?.length) {
     assertTicketAttachmentPaths(me.org_id, id, b.attachments, commentId);

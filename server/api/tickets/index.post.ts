@@ -35,6 +35,9 @@ export default defineEventHandler(async (event) => {
   }
   if (!ticket?.id) throw bad(400, "Ticket create failed");
 
+  // Mark the creator as having seen their own ticket before responding.
+  await a.rpc("mark_ticket_seen", { p_ticket_id: ticket.id, p_user_id: uid });
+
   if (b.attachments?.length) {
     assertTicketAttachmentPaths(me.org_id, ticket.id, b.attachments);
 

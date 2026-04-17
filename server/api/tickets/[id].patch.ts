@@ -45,6 +45,10 @@ export default defineEventHandler(async (event) => {
   const statusChanged = old.event_types.includes("status_changed");
   const assigneeChanged = old.event_types.includes("assignee_changed");
 
+  if (priorityChanged || statusChanged || assigneeChanged) {
+    await a.rpc("reset_ticket_seen", { p_ticket_id: id, p_actor_id: uid });
+  }
+
   // Fire-and-forget: mail (yanıtı bloklamaz)
   void (async () => {
     if (!statusChanged && !priorityChanged && !assigneeChanged) return;

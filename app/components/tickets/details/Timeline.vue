@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const props = defineProps<{
   ticket?: any;
+  pending?: boolean;
 }>();
 
 const items = computed(() => {
@@ -40,6 +41,11 @@ const timelineKey = (item: any) =>
 
 <template>
   <div>
+    <div v-if="pending && !items.length" class="flex items-center gap-2 py-4 pl-21 text-sm text-black/35">
+      <UiSpinner class="size-3.5" />
+      <span>Yükleniyor...</span>
+    </div>
+
     <div v-for="item in items" :key="timelineKey(item)">
       <div class="h-5.5 w-px border-r border-[#d0d7de] pl-21"></div>
 

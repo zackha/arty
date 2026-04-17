@@ -12,19 +12,14 @@ import { makeTicketTitle } from "~~/server/utils/ai";
 import { sendTicketAssignedEmail } from "~~/server/utils/mailer";
 
 export default defineEventHandler(async (event) => {
-  const me = await meLite(event);
-  const uid = await mustUid(event);
-  const b = await body(event, CreateTicketSchema);
   const a = admin(event);
-  const supa = await serverSupabaseClient(event);
-  const titlePromise = makeTicketTitle(b.description);
 
-  const { data: assignee, error: assErr } = await a.from("users").select("auth_user_id").eq("org_id", me.org_id).eq("auth_user_id", b.assignedTo).maybeSingle();
+  // Paralel init: auth + body parse + supabase client
+  const [me, b, supa] = await Promise.all([meLite(event), body(event, CreateTicketSchema), serverSupabaseClient(event)]);
+  const uid = await mustUid(event); // meLite sonrası cache hit
 
-  if (assErr) throw bad(400, assErr.message);
-  if (!assignee) throw bad(400, "Assigned user not in your organization");
-
-  const title = await titlePromise;
+  // AI başlık üretimi — body hazır olur olmaz başlar
+  const title = await makeTicketTitle(b.description);
 
   const { data: ticketResult, error: tErr } = await (supa as typeof supa & CreateTicketRpc).rpc("create_ticket", {
     p_assigned_to: b.assignedTo,
@@ -33,27 +28,29 @@ export default defineEventHandler(async (event) => {
     p_priority: b.priority ?? "medium",
   });
   const ticket = Array.isArray(ticketResult) ? ticketResult[0] : ticketResult;
-  if (tErr) throw bad(400, tErr.message);
+  if (tErr) {
+    if (tErr.message === "Unauthorized") throw bad(401, tErr.message);
+    if (tErr.message === "Forbidden") throw bad(403, tErr.message);
+    throw bad(400, tErr.message);
+  }
   if (!ticket?.id) throw bad(400, "Ticket create failed");
 
   if (b.attachments?.length) {
     assertTicketAttachmentPaths(me.org_id, ticket.id, b.attachments);
 
-    const rows = b.attachments.map((f) => ({
-      org_id: me.org_id,
-      ticket_id: ticket.id,
-      uploader_id: uid,
-      path: f.path,
-      name: f.name,
-      size: f.size,
-      mime: f.mime ?? null,
-    }));
-
-    const { error: attErr } = await a.from("ticket_attachments").insert(rows);
-    if (attErr) throw bad(400, attErr.message);
+    const { error: attErr } = await (supa as typeof supa & AddTicketAttachmentsRpc).rpc("add_ticket_attachments", {
+      p_ticket_id: ticket.id,
+      p_attachments: b.attachments.map((f) => ({ path: f.path, name: f.name, size: f.size, mime: f.mime ?? null })),
+    });
+    if (attErr) {
+      if (attErr.message === "Unauthorized") throw bad(401, attErr.message);
+      if (attErr.message === "Forbidden") throw bad(403, attErr.message);
+      if (attErr.message.endsWith("not found")) throw bad(404, attErr.message);
+      throw bad(400, attErr.message);
+    }
   }
 
-  await markTicketSeen(a, me.org_id, ticket.id, uid);
+  await markTicketSeen(supa as typeof supa & MarkTicketSeenRpc, ticket.id);
 
   void (async () => {
     try {

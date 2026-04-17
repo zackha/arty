@@ -44,8 +44,7 @@ export async function mustManager(event: H3Event) {
 }
 export const admin = (event: H3Event) => serverSupabaseServiceRole(event);
 
-export async function markTicketSeen(a: ReturnType<typeof admin>, orgId: string, ticketId: string, actorId: string) {
-  const now = new Date().toISOString();
-  const { data } = await a.from("ticket_events").update({ created_at: now }).eq("org_id", orgId).eq("ticket_id", ticketId).eq("actor_id", actorId).eq("type", "seen").select("id");
-  if (!data?.length) await a.from("ticket_events").insert({ org_id: orgId, ticket_id: ticketId, actor_id: actorId, type: "seen", payload: null, created_at: now });
+export async function markTicketSeen(supa: Pick<MarkTicketSeenRpc, "rpc">, ticketId: string) {
+  const { error } = await supa.rpc("mark_ticket_seen", { p_ticket_id: ticketId });
+  if (error) throw bad(400, error.message);
 }

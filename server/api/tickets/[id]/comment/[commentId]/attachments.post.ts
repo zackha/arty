@@ -1,41 +1,28 @@
-import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
-import { addSignedTicketAttachmentUrls, assertTicketAccess, assertTicketAttachmentPaths } from "~~/server/lib/ticket-access";
+import { serverSupabaseClient } from "#supabase/server";
+import { admin, bad, body, meLite } from "~~/server/lib/app";
+import { addSignedTicketAttachmentUrls, assertTicketAttachmentPaths } from "~~/server/lib/ticket-access";
 import { AttachmentListSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {
-  const me = await meLite(event);
-  const uid = await mustUid(event);
-  const a = admin(event);
-
   const ticketId = String(event.context.params?.id || "");
   const commentId = String(event.context.params?.commentId || "");
+  const a = admin(event);
 
-  const { data: ticket, error: ticketErr } = await a.from("tickets").select("created_by, assigned_to").eq("org_id", me.org_id).eq("id", ticketId).maybeSingle();
-  if (ticketErr) throw bad(400, ticketErr.message);
-  if (!ticket) throw bad(404, "Ticket not found");
-  await assertTicketAccess(event, ticketId);
-
-  const { data: c, error: cErr } = await a.from("ticket_comments").select("id").eq("org_id", me.org_id).eq("ticket_id", ticketId).eq("id", commentId).maybeSingle();
-
-  if (cErr) throw bad(400, cErr.message);
-  if (!c) throw bad(404, "Comment not found");
-
-  const b = await body(event, AttachmentListSchema);
+  const [me, b, supa] = await Promise.all([meLite(event), body(event, AttachmentListSchema), serverSupabaseClient(event)]);
   assertTicketAttachmentPaths(me.org_id, ticketId, b.attachments, commentId);
 
-  const rows = b.attachments.map((f) => ({
-    org_id: me.org_id,
-    ticket_id: ticketId,
-    comment_id: commentId,
-    uploader_id: uid,
-    path: f.path,
-    name: f.name,
-    size: f.size,
-    mime: f.mime ?? null,
-  }));
+  const { data: inserted, error } = await (supa as typeof supa & AddTicketCommentAttachmentsRpc).rpc("add_ticket_comment_attachments", {
+    p_ticket_id: ticketId,
+    p_comment_id: commentId,
+    p_attachments: b.attachments.map((f) => ({ path: f.path, name: f.name, size: f.size, mime: f.mime ?? null })),
+  });
 
-  const { data: inserted, error } = await a.from("ticket_comment_attachments").insert(rows).select("id,path,name,size,mime");
-  if (error) throw bad(400, error.message);
+  if (error) {
+    if (error.message === "Unauthorized") throw bad(401, error.message);
+    if (error.message === "Forbidden") throw bad(403, error.message);
+    if (error.message?.endsWith("not found")) throw bad(404, error.message);
+    throw bad(400, error.message);
+  }
 
   return { ok: true, attachments: await addSignedTicketAttachmentUrls(a, inserted ?? []) };
 });

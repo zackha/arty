@@ -306,6 +306,57 @@ export type DeleteTicketRpc = {
   rpc(fn: "delete_ticket", args: { p_ticket_id: string }): Promise<{ data: { storage_path: string }[] | null; error: { message: string } | null }>;
 };
 
+export type AddTicketAttachmentsArgs = {
+  p_ticket_id: string;
+  p_attachments: Array<{ path: string; name: string; size: number; mime?: string | null }>;
+};
+
+export type AddTicketAttachmentRow = {
+  id: string;
+  path: string;
+  name: string;
+  size: number;
+  mime: string | null;
+  created_at: string;
+  uploader_id: string;
+};
+
+export type AddTicketAttachmentsRpc = {
+  rpc(fn: "add_ticket_attachments", args: AddTicketAttachmentsArgs): Promise<{ data: AddTicketAttachmentRow[] | null; error: { message: string } | null }>;
+};
+
+export type DeleteTicketAttachmentRpc = {
+  rpc(
+    fn: "delete_ticket_attachment",
+    args: { p_ticket_id: string; p_attachment_id: string },
+  ): Promise<{ data: { storage_path: string }[] | null; error: { message: string } | null }>;
+};
+
+export type AddTicketCommentAttachmentsArgs = {
+  p_ticket_id: string;
+  p_comment_id: string;
+  p_attachments: Array<{ path: string; name: string; size: number; mime?: string | null }>;
+};
+
+export type AddTicketCommentAttachmentRow = {
+  id: string;
+  path: string;
+  name: string;
+  size: number;
+  mime: string | null;
+};
+
+export type AddTicketCommentAttachmentsRpc = {
+  rpc(fn: "add_ticket_comment_attachments", args: AddTicketCommentAttachmentsArgs): Promise<{ data: AddTicketCommentAttachmentRow[] | null; error: { message: string } | null }>;
+};
+
+export type DeleteTicketCommentAttachmentRpc = {
+  rpc(
+    fn: "delete_ticket_comment_attachment",
+    args: { p_ticket_id: string; p_comment_id: string; p_attachment_id: string },
+  ): Promise<{ data: { storage_path: string }[] | null; error: { message: string } | null }>;
+};
+
 export type TicketMailPayload = {
   to: string[];
   cc: string[];

@@ -12,80 +12,80 @@ import { sendTicketCommentEmail } from "~~/server/utils/mailer";
 import { CreateTicketCommentSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {
-  const me = await meLite(event);
-  const uid = await mustUid(event);
-  const b = await body(event, CreateTicketCommentSchema);
-  const a = admin(event);
-  const supa = await serverSupabaseClient(event);
-
   const id = event.context.params?.id as string;
+  const a = admin(event);
 
-  const { data: ticket, error: tErr } = await a
-    .from("tickets")
-    .select("id, number, title, description, priority, status, created_by, assigned_to")
-    .eq("org_id", me.org_id)
-    .eq("id", id)
-    .maybeSingle();
+  // Paralel init: auth + body parse + supabase client
+  const [me, uid, b, supa] = await Promise.all([meLite(event), mustUid(event), body(event, CreateTicketCommentSchema), serverSupabaseClient(event)]);
 
-  if (tErr) throw bad(400, tErr.message);
-  if (!ticket) throw bad(404, "Ticket not found");
+  // Paralel: ticket fetch (email için) + yorum oluşturma RPC
+  const [ticketResult, commentResult] = await Promise.all([
+    a.from("tickets").select("id, number, title, description, priority, status, created_by, assigned_to").eq("org_id", me.org_id).eq("id", id).maybeSingle(),
+    (supa as typeof supa & CreateTicketCommentRpc).rpc("create_ticket_comment", {
+      p_ticket_id: id,
+      p_body: b.body,
+    }),
+  ]);
 
-  const { data: commentId, error: cErr } = await (supa as typeof supa & CreateTicketCommentRpc).rpc("create_ticket_comment", {
-    p_ticket_id: id,
-    p_body: b.body,
-  });
-
-  if (cErr) {
-    const sc = cErr.message === "Unauthorized" ? 401 : cErr.message === "Forbidden" ? 403 : cErr.message.endsWith("not found") ? 404 : 400;
-    throw bad(sc, cErr.message);
+  // RPC erişim kontrolü ve validasyonu kapsar
+  if (commentResult.error) {
+    if (commentResult.error.message === "Unauthorized") throw bad(401, commentResult.error.message);
+    if (commentResult.error.message === "Forbidden") throw bad(403, commentResult.error.message);
+    if (commentResult.error.message.endsWith("not found")) throw bad(404, commentResult.error.message);
+    throw bad(400, commentResult.error.message);
   }
-  if (!commentId) throw bad(400, "Comment create failed");
+  if (!commentResult.data) throw bad(400, "Comment create failed");
+
+  const commentId = commentResult.data;
 
   if (b.attachments?.length) {
     assertTicketAttachmentPaths(me.org_id, id, b.attachments, commentId);
 
-    const rows = b.attachments.map((f) => ({
-      org_id: me.org_id,
-      ticket_id: id,
-      comment_id: commentId,
-      uploader_id: uid,
-      path: f.path,
-      name: f.name,
-      size: f.size,
-      mime: f.mime ?? null,
-    }));
-
-    const { error: attachmentErr } = await a.from("ticket_comment_attachments").insert(rows);
-    if (attachmentErr) throw bad(400, attachmentErr.message);
-  }
-
-  try {
-    const creatorRecipients = await getUserAndSupervisorMailRecipients(a, me.org_id, ticket.created_by, uid);
-    const assigneeRecipients = ticket.assigned_to ? await getTicketMailRecipients(a, me.org_id, ticket.assigned_to, uid) : EMPTY_TICKET_MAIL_RECIPIENTS;
-    const recipients = mergeTicketMailRecipients(creatorRecipients, assigneeRecipients);
-
-    if (hasTicketMailRecipients(recipients)) {
-      await sendTicketCommentEmail(event, {
-        ...recipients,
-        firstName: me.first_name,
-        lastName: me.last_name,
-        avatarPath: me.avatar_path,
-        ticket: {
-          id: ticket.id,
-          number: ticket.number,
-          title: ticket.title,
-          priority: ticket.priority as TicketPriority,
-          status: ticket.status as TicketStatus,
-          description: ticket.description,
-        },
-        comment: b.body,
-      });
+    const { error: attachmentErr } = await (supa as typeof supa & AddTicketCommentAttachmentsRpc).rpc("add_ticket_comment_attachments", {
+      p_ticket_id: id,
+      p_comment_id: commentId,
+      p_attachments: b.attachments.map((f) => ({ path: f.path, name: f.name, size: f.size, mime: f.mime ?? null })),
+    });
+    if (attachmentErr) {
+      if (attachmentErr.message === "Unauthorized") throw bad(401, attachmentErr.message);
+      if (attachmentErr.message === "Forbidden") throw bad(403, attachmentErr.message);
+      if (attachmentErr.message.endsWith("not found")) throw bad(404, attachmentErr.message);
+      throw bad(400, attachmentErr.message);
     }
-  } catch (e) {
-    console.error("sendTicketCommentEmail failed:", e);
   }
 
-  await markTicketSeen(a, me.org_id, id, uid);
+  // Fire-and-forget: markTicketSeen + mail (yanıtı bloklamaz)
+  void (async () => {
+    const ticket = ticketResult.data;
+    await markTicketSeen(supa as typeof supa & MarkTicketSeenRpc, id);
+    if (!ticket) return;
+    try {
+      const [creatorRecipients, assigneeRecipients] = await Promise.all([
+        getUserAndSupervisorMailRecipients(a, me.org_id, ticket.created_by, uid),
+        ticket.assigned_to ? getTicketMailRecipients(a, me.org_id, ticket.assigned_to, uid) : Promise.resolve(EMPTY_TICKET_MAIL_RECIPIENTS),
+      ]);
+      const recipients = mergeTicketMailRecipients(creatorRecipients, assigneeRecipients);
+      if (hasTicketMailRecipients(recipients)) {
+        await sendTicketCommentEmail(event, {
+          ...recipients,
+          firstName: me.first_name,
+          lastName: me.last_name,
+          avatarPath: me.avatar_path,
+          ticket: {
+            id: ticket.id,
+            number: ticket.number,
+            title: ticket.title,
+            priority: ticket.priority as TicketPriority,
+            status: ticket.status as TicketStatus,
+            description: ticket.description,
+          },
+          comment: b.body,
+        });
+      }
+    } catch (e) {
+      console.error("sendTicketCommentEmail failed:", e);
+    }
+  })();
 
   return { ok: true, commentId };
 });

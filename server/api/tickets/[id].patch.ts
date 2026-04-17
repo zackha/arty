@@ -16,13 +16,11 @@ async function getUserDisplayName(a: ReturnType<typeof admin>, orgId: string, us
 }
 
 export default defineEventHandler(async (event) => {
-  const me = await meLite(event);
-  const uid = await mustUid(event);
-  const b = await body(event, UpdateTicketSchema);
-  const supa = await serverSupabaseClient(event);
+  const id = event.context.params?.id as string;
   const a = admin(event);
 
-  const id = event.context.params?.id as string;
+  // Paralel init: auth + body parse + supabase client
+  const [me, uid, b, supa] = await Promise.all([meLite(event), mustUid(event), body(event, UpdateTicketSchema), serverSupabaseClient(event)]);
 
   const { data, error } = await (supa as typeof supa & UpdateTicketRpc).rpc("update_ticket", {
     p_ticket_id: id,
@@ -34,8 +32,10 @@ export default defineEventHandler(async (event) => {
   });
 
   if (error) {
-    const sc = error.message === "Unauthorized" ? 401 : error.message === "Forbidden" ? 403 : error.message.endsWith("not found") ? 404 : 400;
-    throw bad(sc, error.message);
+    if (error.message === "Unauthorized") throw bad(401, error.message);
+    if (error.message === "Forbidden") throw bad(403, error.message);
+    if (error.message.endsWith("not found")) throw bad(404, error.message);
+    throw bad(400, error.message);
   }
 
   const old = Array.isArray(data) ? data[0] : data;
@@ -45,51 +45,63 @@ export default defineEventHandler(async (event) => {
   const statusChanged = old.event_types.includes("status_changed");
   const assigneeChanged = old.event_types.includes("assignee_changed");
 
-  const ticketPayload = {
-    firstName: me.first_name,
-    lastName: me.last_name,
-    avatarPath: me.avatar_path,
-    ticket: {
-      id,
-      number: old.ticket_number,
-      title: b.title ?? old.old_title,
-      priority: (b.priority ?? old.old_priority) as TicketPriority,
-      status: (b.status ?? old.old_status) as TicketStatus,
-      description: b.description ?? old.old_description,
-    },
-  };
+  // Fire-and-forget: markTicketSeen + mail (yanıtı bloklamaz)
+  void (async () => {
+    await markTicketSeen(supa as typeof supa & MarkTicketSeenRpc, id);
 
-  try {
-    if (statusChanged || priorityChanged || assigneeChanged) {
-      const creatorRecipients = await getUserAndSupervisorMailRecipients(a, me.org_id, old.created_by, uid);
-      const oldAssigneeRecipients = old.old_assigned_to ? await getTicketMailRecipients(a, me.org_id, old.old_assigned_to, uid) : EMPTY_TICKET_MAIL_RECIPIENTS;
+    if (!statusChanged && !priorityChanged && !assigneeChanged) return;
+
+    const ticketPayload = {
+      firstName: me.first_name,
+      lastName: me.last_name,
+      avatarPath: me.avatar_path,
+      ticket: {
+        id,
+        number: old.ticket_number,
+        title: b.title ?? old.old_title,
+        priority: (b.priority ?? old.old_priority) as TicketPriority,
+        status: (b.status ?? old.old_status) as TicketStatus,
+        description: b.description ?? old.old_description,
+      },
+    };
+
+    try {
+      // Paralel: creator + eski assignee recipients
+      const [creatorRecipients, oldAssigneeRecipients] = await Promise.all([
+        getUserAndSupervisorMailRecipients(a, me.org_id, old.created_by, uid),
+        old.old_assigned_to ? getTicketMailRecipients(a, me.org_id, old.old_assigned_to, uid) : Promise.resolve(EMPTY_TICKET_MAIL_RECIPIENTS),
+      ]);
 
       if (statusChanged || priorityChanged) {
         const recipients = mergeTicketMailRecipients(creatorRecipients, oldAssigneeRecipients);
         if (hasTicketMailRecipients(recipients)) {
-          if (statusChanged) await sendTicketStatusUpdatedEmail({ ...ticketPayload, ...recipients, statusFrom: old.old_status as TicketStatus, statusTo: b.status! });
-          if (priorityChanged) await sendTicketPriorityUpdatedEmail({ ...ticketPayload, ...recipients, priorityFrom: old.old_priority as TicketPriority, priorityTo: b.priority! });
+          // Paralel: status + priority mailleri aynı anda
+          await Promise.all([
+            statusChanged ? sendTicketStatusUpdatedEmail({ ...ticketPayload, ...recipients, statusFrom: old.old_status as TicketStatus, statusTo: b.status! }) : Promise.resolve(),
+            priorityChanged
+              ? sendTicketPriorityUpdatedEmail({ ...ticketPayload, ...recipients, priorityFrom: old.old_priority as TicketPriority, priorityTo: b.priority! })
+              : Promise.resolve(),
+          ]);
         }
       }
 
       if (assigneeChanged) {
         const newAssigneeId = b.assignedTo ?? old.old_assigned_to;
-        const newAssigneeRecipients = newAssigneeId ? await getTicketMailRecipients(a, me.org_id, newAssigneeId, uid) : EMPTY_TICKET_MAIL_RECIPIENTS;
+        // Paralel: yeni assignee recipients + display isimleri
+        const [newAssigneeRecipients, assigneeFromName, assigneeToName] = await Promise.all([
+          newAssigneeId ? getTicketMailRecipients(a, me.org_id, newAssigneeId, uid) : Promise.resolve(EMPTY_TICKET_MAIL_RECIPIENTS),
+          old.old_assigned_to ? getUserDisplayName(a, me.org_id, old.old_assigned_to) : Promise.resolve(null),
+          newAssigneeId ? getUserDisplayName(a, me.org_id, newAssigneeId) : Promise.resolve(null),
+        ]);
         const recipients = mergeTicketMailRecipients(creatorRecipients, oldAssigneeRecipients, newAssigneeRecipients);
         if (hasTicketMailRecipients(recipients)) {
-          const [assigneeFromName, assigneeToName] = await Promise.all([
-            old.old_assigned_to ? getUserDisplayName(a, me.org_id, old.old_assigned_to) : Promise.resolve(null),
-            newAssigneeId ? getUserDisplayName(a, me.org_id, newAssigneeId) : Promise.resolve(null),
-          ]);
           await sendTicketAssigneeUpdatedEmail({ ...ticketPayload, ...recipients, assigneeFromName, assigneeToName });
         }
       }
+    } catch (e) {
+      console.error("sendTicketUpdateEmail failed:", e);
     }
-  } catch (e) {
-    console.error("sendTicketUpdateEmail failed:", e);
-  }
-
-  await markTicketSeen(a, me.org_id, id, uid);
+  })();
 
   return { ok: true };
 });

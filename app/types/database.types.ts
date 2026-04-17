@@ -642,6 +642,28 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      add_ticket_attachments: {
+        Args: { p_attachments: Json; p_ticket_id: string };
+        Returns: {
+          created_at: string;
+          id: string;
+          mime: string;
+          name: string;
+          path: string;
+          size: number;
+          uploader_id: string;
+        }[];
+      };
+      add_ticket_comment_attachments: {
+        Args: { p_attachments: Json; p_comment_id: string; p_ticket_id: string };
+        Returns: {
+          id: string;
+          mime: string;
+          name: string;
+          path: string;
+          size: number;
+        }[];
+      };
       can_access_ticket: { Args: { p_ticket_id: string }; Returns: boolean };
       create_note: {
         Args: { p_body: string; p_color?: string };
@@ -680,8 +702,24 @@ export type Database = {
           storage_path: string;
         }[];
       };
+      delete_ticket_attachment: {
+        Args: { p_attachment_id: string; p_ticket_id: string };
+        Returns: {
+          storage_path: string;
+        }[];
+      };
       delete_ticket_comment: {
         Args: { p_comment_id: string; p_ticket_id: string };
+        Returns: {
+          storage_path: string;
+        }[];
+      };
+      delete_ticket_comment_attachment: {
+        Args: {
+          p_attachment_id: string;
+          p_comment_id: string;
+          p_ticket_id: string;
+        };
         Returns: {
           storage_path: string;
         }[];

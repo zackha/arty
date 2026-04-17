@@ -3,6 +3,7 @@ export const useTickets = () => {
   const tickets = useState<any[]>("tickets:list", () => []);
   const selectedId = useState<string | number | null>("tickets:selectedId", () => null);
   const detailRaw = useState<any | null>("tickets:detail", () => null);
+  const detailCache = useState<Record<string, any>>("tickets:detailCache", () => ({}));
   const detail = computed(() => {
     if (selectedId.value == null) return null;
     const id = String(selectedId.value);
@@ -55,6 +56,7 @@ export const useTickets = () => {
   const updateDetail = (partial: Record<string, any>) => {
     if (!detailRaw.value?.id) return;
     detailRaw.value = { ...detailRaw.value, ...partial };
+    detailCache.value[String(detailRaw.value.id)] = detailRaw.value;
     const index = tickets.value.findIndex((t) => t.id === detailRaw.value.id);
     if (index > -1) tickets.value[index] = { ...tickets.value[index], ...detailRaw.value };
   };
@@ -86,6 +88,7 @@ export const useTickets = () => {
         const ticket = (await $fetch<{ ticket?: any }>(`/api/tickets/${id}`))?.ticket;
         if (!ticket?.id) return;
         detailRaw.value = ticket;
+        detailCache.value[id] = ticket;
         const index = tickets.value.findIndex((t) => t.id === ticket.id);
         if (index > -1) tickets.value[index] = { ...tickets.value[index], ...ticket };
       } finally {
@@ -95,8 +98,17 @@ export const useTickets = () => {
     watch(
       selectedId,
       (id) => {
+        if (id == null) {
+          detailRaw.value = null;
+          return;
+        }
+        const cached = detailCache.value[String(id)];
+        if (cached) {
+          detailRaw.value = cached;
+          return;
+        }
         detailRaw.value = null;
-        if (id != null) void fetch();
+        void fetch();
       },
       { immediate: true },
     );
@@ -108,6 +120,7 @@ export const useTickets = () => {
     const res = await $fetch<{ ticket?: any }>(`/api/tickets/${id}`, { method: "PATCH", body });
     if (res?.ticket?.id) {
       detailRaw.value = res.ticket;
+      detailCache.value[String(res.ticket.id)] = res.ticket;
       const index = tickets.value.findIndex((t) => t.id === res.ticket.id);
       if (index > -1) tickets.value[index] = { ...tickets.value[index], ...res.ticket };
       return res;

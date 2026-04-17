@@ -43,8 +43,3 @@ export async function mustManager(event: H3Event) {
   return me;
 }
 export const admin = (event: H3Event) => serverSupabaseServiceRole(event);
-
-export async function markTicketSeen(supa: Pick<MarkTicketSeenRpc, "rpc">, ticketId: string) {
-  const { error } = await supa.rpc("mark_ticket_seen", { p_ticket_id: ticketId });
-  if (error) throw bad(400, error.message);
-}

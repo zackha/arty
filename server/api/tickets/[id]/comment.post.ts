@@ -1,5 +1,5 @@
 import { serverSupabaseClient } from "#supabase/server";
-import { admin, bad, body, mustUid, meLite, markTicketSeen } from "~~/server/lib/app";
+import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
 import {
   assertTicketAttachmentPaths,
   EMPTY_TICKET_MAIL_RECIPIENTS,
@@ -54,10 +54,9 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  // Fire-and-forget: markTicketSeen + mail (yanıtı bloklamaz)
+  // Fire-and-forget: mail (yanıtı bloklamaz)
   void (async () => {
     const ticket = ticketResult.data;
-    await markTicketSeen(supa as typeof supa & MarkTicketSeenRpc, id);
     if (!ticket) return;
     try {
       const [creatorRecipients, assigneeRecipients] = await Promise.all([

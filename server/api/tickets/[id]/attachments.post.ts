@@ -1,5 +1,5 @@
 import { serverSupabaseClient } from "#supabase/server";
-import { admin, bad, body, meLite, markTicketSeen } from "~~/server/lib/app";
+import { admin, bad, body, meLite } from "~~/server/lib/app";
 import { addSignedTicketAttachmentUrls, assertTicketAttachmentPaths } from "~~/server/lib/ticket-access";
 import { AttachmentListSchema } from "~~/server/utils/schemas";
 
@@ -22,8 +22,7 @@ export default defineEventHandler(async (event) => {
     throw bad(400, error.message);
   }
 
-  // Paralel: signed URL + seen event (attachment trigger tickets.updated_at'yi günceller)
-  const [attachments] = await Promise.all([addSignedTicketAttachmentUrls(a, inserted ?? []), markTicketSeen(supa as typeof supa & MarkTicketSeenRpc, ticketId)]);
+  const attachments = await addSignedTicketAttachmentUrls(a, inserted ?? []);
 
   return { ok: true, attachments };
 });

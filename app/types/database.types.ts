@@ -759,7 +759,6 @@ export type Database = {
         Args: { p_thread_id: string };
         Returns: undefined;
       };
-      mark_ticket_seen: { Args: { p_ticket_id: string }; Returns: undefined };
       update_note: {
         Args: { p_body?: string; p_color?: string; p_id: string };
         Returns: {

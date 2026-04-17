@@ -1,5 +1,5 @@
 import { serverSupabaseClient } from "#supabase/server";
-import { admin, bad, body, mustUid, meLite, markTicketSeen } from "~~/server/lib/app";
+import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
 import {
   EMPTY_TICKET_MAIL_RECIPIENTS,
   getTicketMailRecipients,
@@ -45,10 +45,8 @@ export default defineEventHandler(async (event) => {
   const statusChanged = old.event_types.includes("status_changed");
   const assigneeChanged = old.event_types.includes("assignee_changed");
 
-  // Fire-and-forget: markTicketSeen + mail (yanıtı bloklamaz)
+  // Fire-and-forget: mail (yanıtı bloklamaz)
   void (async () => {
-    await markTicketSeen(supa as typeof supa & MarkTicketSeenRpc, id);
-
     if (!statusChanged && !priorityChanged && !assigneeChanged) return;
 
     const ticketPayload = {

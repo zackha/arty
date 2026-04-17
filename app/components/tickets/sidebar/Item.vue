@@ -27,8 +27,8 @@ const select = () => {
 
     <div v-if="!ticket.__creating" class="flex min-w-0 flex-1 flex-col space-y-1 text-left">
       <div class="flex items-start justify-between gap-4">
-        <span class="min-w-0 flex-1 items-center" :class="ticket.is_unread ? 'font-bold text-black' : 'font-semibold text-black/70'">
-          <span v-if="ticket.is_unread" class="mr-0.5 text-blue-500">●</span> <span>{{ ticket.title }} </span>
+        <span class="min-w-0 flex-1 items-center font-semibold text-black/70">
+          <span>{{ ticket.title }} </span>
         </span>
 
         <div class="flex h-5 shrink-0 items-center space-x-2.5">

@@ -26,7 +26,6 @@ export const useTickets = () => {
       created_by_user: source.created_by_user ?? userMap[source.created_by] ?? null,
       assigned_to_user: source.assigned_to_user ?? userMap[source.assigned_to] ?? null,
       user_map: userMap,
-      ticket_seen_by: (source.ticket_seen_by || []).map((v: any) => ({ ...v, user: v.user ?? userMap[v.user_id] ?? null })).filter((v: any) => v.user),
     };
   });
 
@@ -73,10 +72,6 @@ export const useTickets = () => {
   // ── Selection ─────────────────────────────────────────────────────────────
   const select = (id: string | number | null) => {
     selectedId.value = id;
-    if (id == null) return;
-    const sid = String(id);
-    const i = list.value.findIndex((t) => String(t.id) === sid);
-    if (i > -1 && list.value[i].is_unread) list.value[i] = { ...list.value[i], is_unread: false };
   };
 
   // ── List ──────────────────────────────────────────────────────────────────

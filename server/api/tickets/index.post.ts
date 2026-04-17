@@ -1,5 +1,5 @@
 import { serverSupabaseClient } from "#supabase/server";
-import { admin, bad, body, mustUid, meLite, markTicketSeen } from "~~/server/lib/app";
+import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
 import {
   assertTicketAttachmentPaths,
   getTicketMailRecipients,
@@ -49,8 +49,6 @@ export default defineEventHandler(async (event) => {
       throw bad(400, attErr.message);
     }
   }
-
-  await markTicketSeen(supa as typeof supa & MarkTicketSeenRpc, ticket.id);
 
   void (async () => {
     try {

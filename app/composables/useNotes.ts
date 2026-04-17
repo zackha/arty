@@ -34,7 +34,13 @@ export const useNotes = () => {
 
   const queue = (note: StickyNote) => {
     clearTimeout(timers.get(note.id));
-    timers.set(note.id, setTimeout(() => { timers.delete(note.id); persist(note); }, 250));
+    timers.set(
+      note.id,
+      setTimeout(() => {
+        timers.delete(note.id);
+        persist(note);
+      }, 250),
+    );
   };
 
   // ── Mutations ─────────────────────────────────────────────────────────────

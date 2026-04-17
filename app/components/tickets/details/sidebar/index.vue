@@ -53,10 +53,6 @@ const deleteTicket = () => confirm("Talebi silmek istiyor musun?");
         @remove:uploaded="deleteAttachment(String($event))" />
     </section>
 
-    <section v-if="ticket?.ticket_seen_by?.length" class="flex flex-col space-y-2.5">
-      <TicketsDetailsSidebarSeenBy :ticket="ticket" />
-    </section>
-
     <section class="flex flex-col space-y-2.5">
       <TicketsDetailsSidebarActions @files="onAttachmentFiles" @feedback="sendFeedback" @delete="deleteTicket" />
     </section>

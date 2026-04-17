@@ -146,8 +146,7 @@ create table public.ticket_events (
         'updated'::text,
         'priority_changed'::text,
         'assignee_changed'::text,
-        'status_changed'::text,
-        'seen'::text
+        'status_changed'::text
       ]
     )
   ),
@@ -309,10 +308,6 @@ create index idx_team_assignments_org_relation on public.team_assignments (org_i
 create index idx_ticket_comments_org_ticket_created_at on public.ticket_comments (org_id, ticket_id, created_at);
 
 create index idx_ticket_events_org_ticket_created_at on public.ticket_events (org_id, ticket_id, created_at);
-
-create unique index ticket_events_seen_unique on public.ticket_events (org_id, ticket_id, actor_id)
-where
-  type = 'seen';
 
 create index idx_ticket_events_payload_comment_id on public.ticket_events ((payload ->> 'commentId'))
 where
@@ -837,48 +832,6 @@ set
   );
 $$;
 
-create or replace function public.mark_ticket_seen (p_ticket_id uuid) returns void language plpgsql security definer
-set
-  search_path = public as $$
-declare
-  v_auth_uid uuid := auth.uid();
-  v_org_id uuid := public.get_current_org_id();
-  v_created_by uuid;
-begin
-  if v_auth_uid is null then
-    raise exception 'Unauthorized' using errcode = '28000';
-  end if;
-
-  if v_org_id is null then
-    raise exception 'Invalid organization' using errcode = '42501';
-  end if;
-
-  if not public.can_access_ticket(p_ticket_id) then
-    raise exception 'Ticket not found' using errcode = '42501';
-  end if;
-
-  select t.created_by
-  into v_created_by
-  from public.tickets t
-  where t.org_id = v_org_id
-    and t.id = p_ticket_id;
-
-  if v_created_by is not distinct from v_auth_uid then
-    return;
-  end if;
-
-  insert into public.ticket_events (org_id, ticket_id, actor_id, type, payload, created_at)
-  values (v_org_id, p_ticket_id, v_auth_uid, 'seen', null, now())
-  on conflict (org_id, ticket_id, actor_id)
-  where
-    type = 'seen'
-  do update
-  set
-    created_at = excluded.created_at,
-    payload = null;
-end;
-$$;
-
 create or replace function public.update_ticket_comment (p_ticket_id uuid, p_comment_id uuid, p_body text) returns void language plpgsql security definer
 set
   search_path = public as $$
@@ -998,10 +951,6 @@ revoke all on function public.can_access_ticket (uuid)
 from
   public;
 
-revoke all on function public.mark_ticket_seen (uuid)
-from
-  public;
-
 revoke all on function public.update_ticket_comment (uuid, uuid, text)
 from
   public;
@@ -1035,9 +984,6 @@ execute on function public.create_ticket (uuid, text, text, text) to authenticat
 
 grant
 execute on function public.can_access_ticket (uuid) to authenticated;
-
-grant
-execute on function public.mark_ticket_seen (uuid) to authenticated;
 
 grant
 execute on function public.update_ticket_comment (uuid, uuid, text) to authenticated;

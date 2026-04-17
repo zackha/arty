@@ -150,11 +150,9 @@ cp .env.example .env
 
 Then fill in the required values in `.env`.
 
-### 3. Apply the Supabase migration file
+### 3. Apply the init migration
 
-The project database schema lives under `supabase/migrations/`. When setting up a new Supabase project, use the migration file directly instead of creating the database schema manually.
-
-The initial schema in this repository is located here:
+The project database schema lives in one first-install migration. When setting up a new Supabase project, apply this file directly instead of creating the database schema manually:
 
 - `supabase/migrations/20260207160000_init.sql`
 
@@ -327,16 +325,6 @@ This flow requires at least the following values:
 
 - `GITHUB_TOKEN`
 - `GITHUB_REPO`
-
-## Supabase Type Generation
-
-After applying migrations, use the following command to regenerate database types:
-
-```bash
-supabase gen types typescript \
- --project-id {Project ID} \
- --schema public > app/types/database.types.ts
-```
 
 ## SF Symbols Icon Generation
 

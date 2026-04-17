@@ -1,8 +1,8 @@
 <script setup lang="ts">
 useAppTitle("Notlar");
 
-const { notes, fetchNotes } = useNotes();
-const { pending } = fetchNotes();
+const { notes, useList } = useNotes();
+const { pending } = useList();
 </script>
 
 <template>

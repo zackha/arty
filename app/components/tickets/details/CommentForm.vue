@@ -4,7 +4,7 @@ const props = defineProps<{
 }>();
 
 const { me } = useWorkspace();
-const { addAttachments, removeAttachment, addDetailComment } = useTickets();
+const { mergeFiles, dropFile, addComment } = useTickets();
 const { ticketAttachmentMaxSize } = useFileStorage();
 
 const body = ref("");
@@ -14,7 +14,7 @@ const hasOversizedFiles = computed(() => files.value.some((file) => file.size > 
 
 const onFiles = (event: Event) => {
   const input = event.target as HTMLInputElement;
-  files.value = addAttachments(files.value, Array.from(input.files ?? []));
+  files.value = mergeFiles(files.value, Array.from(input.files ?? []));
   input.value = "";
 };
 
@@ -28,7 +28,7 @@ const submit = async () => {
   body.value = "";
   files.value = [];
 
-  await addDetailComment({
+  await addComment({
     ticketId: String(props.ticket.id),
     body: message,
     files: pickedFiles,
@@ -49,7 +49,7 @@ const submit = async () => {
 
         <div class="mt-3 flex min-w-0 items-end">
           <div class="w-full min-w-0 flex-1">
-            <UiAttachmentList :items="files" @remove="files = removeAttachment(files, $event.index)" />
+            <UiAttachmentList :items="files" @remove="files = dropFile(files, $event.index)" />
           </div>
 
           <div class="flex items-center justify-end space-x-4">

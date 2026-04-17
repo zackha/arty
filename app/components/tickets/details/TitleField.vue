@@ -3,7 +3,7 @@ const props = defineProps<{
   ticket?: any;
 }>();
 
-const { patchTicket } = useTickets();
+const { update } = useTickets();
 
 const title = ref("");
 const isFocused = ref(false);
@@ -25,7 +25,7 @@ const save = async () => {
   }
 
   if (value === (props.ticket.title ?? "")) return;
-  await patchTicket({ title: value }, props.ticket.id);
+  await update({ title: value }, props.ticket.id);
 };
 
 const queueSave = () => {

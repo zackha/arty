@@ -4,7 +4,7 @@ const props = defineProps<{
 }>();
 
 const { me } = useWorkspace();
-const { updateDetail, patchTicket } = useTickets();
+const { patchActive, update } = useTickets();
 
 const body = ref("");
 const editing = ref(false);
@@ -50,7 +50,7 @@ const save = async () => {
     return;
   }
 
-  updateDetail({
+  patchActive({
     description: to,
     events: [
       ...(props.ticket.events || []),
@@ -66,7 +66,7 @@ const save = async () => {
   });
 
   editing.value = false;
-  await patchTicket({ description: to }, props.ticket.id);
+  await update({ description: to }, props.ticket.id);
 };
 
 const menuItems = computed(() => [

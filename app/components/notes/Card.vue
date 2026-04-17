@@ -3,7 +3,7 @@ defineProps<{
   note: StickyNote;
 }>();
 
-const { updateNote, flushNote, setNoteColor, removeNote } = useNotes();
+const { update, flush, setColor, remove } = useNotes();
 
 const paletteOpen = ref(false);
 </script>
@@ -17,8 +17,8 @@ const paletteOpen = ref(false);
       :rows="1"
       placeholder="Not yaz..."
       :ui="{ root: 'w-full resize-none', base: 'p-0 placeholder:text-black/50 font-medium rounded-none' }"
-      @update:model-value="updateNote(note, String($event ?? ''))"
-      @blur="flushNote(note)" />
+      @update:model-value="update(note, String($event ?? ''))"
+      @blur="flush(note)" />
 
     <div class="note-actions mt-2 flex items-center justify-between select-none" :class="{ 'is-active': paletteOpen }">
       <NuxtTime
@@ -44,12 +44,12 @@ const paletteOpen = ref(false);
                 type="button"
                 class="size-5 cursor-pointer rounded-full border border-black/10 transition hover:opacity-50"
                 :style="{ backgroundColor: color }"
-                @click="setNoteColor(note, color)" />
+                @click="setColor(note, color)" />
             </div>
           </template>
         </UPopover>
 
-        <button type="button" class="inline-flex cursor-pointer text-black/40 transition hover:text-black" @click="removeNote(note.id)">
+        <button type="button" class="inline-flex cursor-pointer text-black/40 transition hover:text-black" @click="remove(note.id)">
           <UiSystemIcon name="trash" weight="medium" class="size-5" />
         </button>
       </div>

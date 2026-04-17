@@ -9,7 +9,7 @@ const props = defineProps<{
 }>();
 
 const { me } = useWorkspace();
-const { updateDetail, deleteCommentAttachment } = useTickets();
+const { patchActive, removeCommentAttachment } = useTickets();
 
 const editing = ref(false);
 const body = ref("");
@@ -44,7 +44,7 @@ const save = async () => {
 
   const updatedAt = new Date().toISOString();
 
-  updateDetail({
+  patchActive({
     comments: [
       ...(props.ticket.comments || []).map((entry: any) => {
         const entryId = String(entry.data?.commentId ?? entry.id ?? "");
@@ -87,7 +87,7 @@ const save = async () => {
 const removeComment = async () => {
   if (!props.ticket || !commentId.value || !confirm("Yorumu silmek istiyor musun?")) return;
 
-  updateDetail({
+  patchActive({
     comments: (props.ticket.comments || []).filter((entry: any) => String(entry.data?.commentId ?? entry.id ?? "") !== commentId.value),
     events: (props.ticket.events || []).filter((entry: any) => !(entry.type === "comment_updated" && String(entry.data?.commentId ?? "") === commentId.value)),
     comment_attachments: Object.fromEntries(
@@ -101,7 +101,7 @@ const removeComment = async () => {
 
 const removeAttachment = async (attachment: any) => {
   if (!props.ticket || !commentId.value || !confirm("Dosyayı silmek istiyor musun?")) return;
-  await deleteCommentAttachment(String(props.ticket.id), commentId.value, attachment);
+  await removeCommentAttachment(String(props.ticket.id), commentId.value, attachment);
 };
 
 const menuItems = computed(() => [

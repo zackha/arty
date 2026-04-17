@@ -4,7 +4,7 @@ const props = defineProps<{
 }>();
 
 const { me } = useWorkspace();
-const { addAttachments, removeAttachment, uploadDetailAttachments, deleteAttachment: deleteDetailAttachment } = useTickets();
+const { mergeFiles, dropFile, uploadDetailAttachments, removeAttachmentFromTicket } = useTickets();
 const { ticketAttachmentMaxSize } = useFileStorage();
 
 const attachmentFiles = ref<File[]>([]);
@@ -13,7 +13,7 @@ const hasOversizedAttachmentFiles = computed(() => attachmentFiles.value.some((f
 
 const onAttachmentFiles = (event: Event) => {
   const input = event.target as HTMLInputElement;
-  attachmentFiles.value = addAttachments(attachmentFiles.value, Array.from(input.files ?? []));
+  attachmentFiles.value = mergeFiles(attachmentFiles.value, Array.from(input.files ?? []));
   input.value = "";
 };
 
@@ -28,7 +28,7 @@ const uploadAttachments = async () => {
 
 const deleteAttachment = async (attachmentId: string) => {
   if (!props.ticket?.id || !confirm("Dosyayı silmek istiyor musun?")) return;
-  await deleteDetailAttachment(String(props.ticket.id), attachmentId);
+  await removeAttachmentFromTicket(String(props.ticket.id), attachmentId);
 };
 
 const sendFeedback = () => window.open("mailto:zckhtln@icloud.com?subject=Skarp%20Geri%20Bildirim&body=Geri%20bildiriminizi%20buraya%20yazabilirsiniz.", "_blank");
@@ -47,7 +47,7 @@ const deleteTicket = () => confirm("Talebi silmek istiyor musun?");
         :ticket="ticket"
         :files="attachmentFiles"
         :oversized="hasOversizedAttachmentFiles"
-        @remove:pending="attachmentFiles = removeAttachment(attachmentFiles, $event)"
+        @remove:pending="attachmentFiles = dropFile(attachmentFiles, $event)"
         @clear="attachmentFiles = []"
         @upload="uploadAttachments"
         @remove:uploaded="deleteAttachment(String($event))" />

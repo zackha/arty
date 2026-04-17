@@ -6,7 +6,7 @@ const emit = defineEmits<{
   (e: "update:modelValue", v: boolean): void;
 }>();
 const supabase = useSupabaseClient();
-const { tickets, createTicket, uploadTicketAttachments, addAttachments, removeAttachment } = useTickets();
+const { list: tickets, create: createTicket, uploadAttachments, mergeFiles, dropFile } = useTickets();
 const { me, users: workspaceUsers } = useWorkspace();
 const { ticketAttachmentMaxSize } = useFileStorage();
 const users = computed(() => workspaceUsers.value.filter((u: any) => u.auth_user_id !== me.value?.auth_user_id));
@@ -45,7 +45,7 @@ const hasOversizedFiles = computed(() => files.value.some((file) => file.size > 
 
 const onFiles = (event: Event) => {
   const input = event.target as HTMLInputElement;
-  files.value = addAttachments(files.value, Array.from(input.files ?? []));
+  files.value = mergeFiles(files.value, Array.from(input.files ?? []));
   input.value = "";
 };
 
@@ -110,7 +110,7 @@ const create = async () => {
       ...tickets.value.filter((t) => t.id !== tempId && t.id !== created.id),
     ];
 
-    const uploaded = await uploadTicketAttachments(created.id, list);
+    const uploaded = await uploadAttachments(created.id, list);
     tickets.value = tickets.value.map((t) => (t.id === created.id ? { ...t, attachment_count: uploaded.length } : t));
     reset();
   } catch {
@@ -127,7 +127,7 @@ const create = async () => {
       <div class="flex max-h-screen flex-col overflow-hidden">
         <div class="min-h-0 flex-1 overflow-y-auto p-3">
           <div class="flex w-full flex-col gap-3">
-            <UiAttachmentList :items="files" @remove="files = removeAttachment(files, $event.index)" />
+            <UiAttachmentList :items="files" @remove="files = dropFile(files, $event.index)" />
             <LazyUiMarkdownEditor v-model="form.description" placeholder="Açıklama yazın..." :ui="{ content: 'min-h-36', base: 'min-h-36 px-1 sm:px-1' }" />
           </div>
         </div>

@@ -1,6 +1,6 @@
-const saveTimers = new Map<string, ReturnType<typeof setTimeout>>();
-
 export const NOTE_COLORS = ["#d6d6d8", "#fed5d7", "#fdd4e3", "#ffe3cd", "#c3f0de", "#c6eff9", "#c8dafb", "#e2d8fd"];
+
+const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
 const fetchHandler = async () => {
   const loaded = useState("notes:loaded", () => false);
@@ -13,9 +13,11 @@ const fetchHandler = async () => {
 export const useNotes = () => {
   const notes = useState<StickyNote[]>("notes", () => []);
 
-  const fetchNotes = () => useAsyncData("notes:fetch", fetchHandler);
+  // ── Fetch ─────────────────────────────────────────────────────────────────
+  const useList = () => useAsyncData("notes:fetch", fetchHandler);
 
-  const saveNote = (note: StickyNote) => {
+  // ── Helpers ───────────────────────────────────────────────────────────────
+  const persist = (note: StickyNote) => {
     if (note.id.startsWith("temp:")) return;
     $fetch(`/api/notes/${note.id}`, {
       method: "PATCH",
@@ -23,15 +25,28 @@ export const useNotes = () => {
     }).catch(() => push.error("Not kaydedilemedi."));
   };
 
-  const createNote = async (body: string, color: string) => {
-    const trimmedBody = body.trim();
-    if (!trimmedBody) return;
+  const commit = (note: StickyNote) => {
+    if (!timers.has(note.id)) return;
+    clearTimeout(timers.get(note.id));
+    timers.delete(note.id);
+    persist(note);
+  };
+
+  const queue = (note: StickyNote) => {
+    clearTimeout(timers.get(note.id));
+    timers.set(note.id, setTimeout(() => { timers.delete(note.id); persist(note); }, 250));
+  };
+
+  // ── Mutations ─────────────────────────────────────────────────────────────
+  const create = async (body: string, color: string) => {
+    const text = body.trim();
+    if (!text) return;
 
     const tempId = `temp:${crypto.randomUUID()}`;
-    notes.value.unshift({ id: tempId, key: tempId, body: trimmedBody, color, updated_at: new Date().toISOString() });
+    notes.value.unshift({ id: tempId, key: tempId, body: text, color, updated_at: new Date().toISOString() });
 
     try {
-      const note = await $fetch<StickyNote>("/api/notes", { method: "POST", body: { body: trimmedBody, color } });
+      const note = await $fetch<StickyNote>("/api/notes", { method: "POST", body: { body: text, color } });
       const current = notes.value.find((n) => n.id === tempId);
       if (current) Object.assign(current, note, { key: tempId });
     } catch {
@@ -40,39 +55,26 @@ export const useNotes = () => {
     }
   };
 
-  const updateNote = (note: StickyNote, body: string) => {
+  const update = (note: StickyNote, body: string) => {
     note.body = body;
     note.updated_at = new Date().toISOString();
-    if (note.id.startsWith("temp:")) return;
-    clearTimeout(saveTimers.get(note.id));
-    saveTimers.set(
-      note.id,
-      setTimeout(() => {
-        saveTimers.delete(note.id);
-        saveNote(note);
-      }, 250),
-    );
+    queue(note);
   };
 
-  const flushNote = (note: StickyNote) => {
-    if (!saveTimers.has(note.id)) return;
-    clearTimeout(saveTimers.get(note.id));
-    saveTimers.delete(note.id);
-    saveNote(note);
-  };
+  const flush = (note: StickyNote) => commit(note);
 
-  const setNoteColor = (note: StickyNote, color: string) => {
+  const setColor = (note: StickyNote, color: string) => {
     if (note.color === color) return;
     note.color = color;
     note.updated_at = new Date().toISOString();
-    clearTimeout(saveTimers.get(note.id));
-    saveTimers.delete(note.id);
-    saveNote(note);
+    clearTimeout(timers.get(note.id));
+    timers.delete(note.id);
+    persist(note);
   };
 
-  const removeNote = (noteId: string) => {
-    clearTimeout(saveTimers.get(noteId));
-    saveTimers.delete(noteId);
+  const remove = (noteId: string) => {
+    clearTimeout(timers.get(noteId));
+    timers.delete(noteId);
     const index = notes.value.findIndex((n) => n.id === noteId);
     if (index < 0) return;
     const [removed] = notes.value.splice(index, 1);
@@ -83,5 +85,5 @@ export const useNotes = () => {
     });
   };
 
-  return { notes, fetchNotes, createNote, updateNote, flushNote, setNoteColor, removeNote };
+  return { notes, useList, create, update, flush, setColor, remove };
 };

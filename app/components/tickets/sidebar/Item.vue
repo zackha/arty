@@ -3,13 +3,13 @@ const props = defineProps<{
   ticket: any;
 }>();
 
-const { selectedId, setSelectedId } = useTickets();
+const { selectedId, select: selectTicket } = useTickets();
 
 const active = computed(() => String(selectedId.value ?? "") === String(props.ticket?.id ?? ""));
 
 const select = () => {
   if (props.ticket?.__creating) return;
-  setSelectedId(String(props.ticket.id));
+  selectTicket(String(props.ticket.id));
 };
 </script>
 

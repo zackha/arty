@@ -1,8 +1,8 @@
 <script setup lang="ts">
 const { me } = useWorkspace();
-const { tickets, useTicketsList } = useTickets();
+const { list, useList } = useTickets();
 
-const ticketsList = useTicketsList();
+const ticketsList = useList();
 
 const tab = ref<TicketWorkspaceTab | null>("all");
 const priority = ref<TicketPriority | "">("");
@@ -11,7 +11,7 @@ const mineOnly = ref(false);
 
 const base = computed(() => {
   const search = query.value.trim().toLowerCase();
-  const items = tickets.value.filter((ticket) => (!priority.value || ticket.priority === priority.value) && (!mineOnly.value || ticket.created_by === me.value?.auth_user_id));
+  const items = list.value.filter((ticket) => (!priority.value || ticket.priority === priority.value) && (!mineOnly.value || ticket.created_by === me.value?.auth_user_id));
 
   if (!search) return items;
 
@@ -22,7 +22,7 @@ const base = computed(() => {
 });
 
 const priorities = computed(() => {
-  const items = new Set(tickets.value.map((ticket) => ticket.priority as TicketPriority));
+  const items = new Set(list.value.map((ticket) => ticket.priority as TicketPriority));
   return (Object.keys(PRIORITY_META) as TicketPriority[]).filter((item) => items.has(item));
 });
 
@@ -36,7 +36,7 @@ const activeStatus = computed(() => STATUS_META[tab.value ?? "all"]);
 const hasFilters = computed(() => Boolean(priority.value) || mineOnly.value);
 
 const emptyTitle = computed(() =>
-  !tickets.value.length
+  !list.value.length
     ? "Henüz talep yok"
     : query.value.trim() || hasFilters.value
       ? "Eşleşen talep bulunamadı"
@@ -48,7 +48,7 @@ const emptyTitle = computed(() =>
 );
 
 const emptyDescription = computed(() =>
-  !tickets.value.length
+  !list.value.length
     ? "İlk talep oluşturulduğunda burada listelenecek."
     : query.value.trim() || hasFilters.value
       ? "Arama veya filtreleri değiştirip tekrar deneyin."
@@ -63,7 +63,7 @@ const emptyDescription = computed(() =>
 <template>
   <aside class="flex flex-col overflow-hidden border-r border-black/15 max-lg:w-xs lg:w-[34%] xl:w-[30%] 2xl:w-[26%]">
     <div class="shrink-0 p-4">
-      <TicketsSidebarHeader v-model:priority="priority" v-model:mineOnly="mineOnly" :has-tickets="Boolean(tickets.length)" :priorities="priorities" />
+      <TicketsSidebarHeader v-model:priority="priority" v-model:mineOnly="mineOnly" :has-tickets="Boolean(list.length)" :priorities="priorities" />
 
       <div class="space-y-3">
         <TicketsSidebarSearch v-model:query="query" />
@@ -72,7 +72,7 @@ const emptyDescription = computed(() =>
     </div>
 
     <div class="flex-1 overflow-y-auto">
-      <TicketsSidebarLoading v-if="ticketsList.pending.value && !tickets.length" />
+      <TicketsSidebarLoading v-if="ticketsList.pending.value && !list.length" />
 
       <TicketsSidebarEmpty
         v-else-if="!filteredTickets.length"

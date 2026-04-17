@@ -6,7 +6,7 @@ const props = defineProps<{
 }>();
 
 const { me, users: workspaceUsers } = useWorkspace();
-const { updateDetail, patchTicket } = useTickets();
+const { patchActive, update } = useTickets();
 
 const priorityItems = Object.entries(PRIORITY_META).map(([value, meta]) => ({
   label: meta.label,
@@ -44,7 +44,7 @@ const assignee = computed({
       userMap[assignedUser.auth_user_id] = assignedUser;
     }
 
-    updateDetail({
+    patchActive({
       assigned_to: value,
       assigned_to_user: assignedUser,
       user_map: userMap,
@@ -64,7 +64,7 @@ const assignee = computed({
       ],
     });
 
-    await patchTicket({ assignedTo: value }, props.ticket.id);
+    await update({ assignedTo: value }, props.ticket.id);
   },
 });
 
@@ -73,7 +73,7 @@ const status = computed({
   set: async (value) => {
     if (!props.ticket || props.ticket.status === value) return;
 
-    updateDetail({
+    patchActive({
       status: value,
       events: [
         ...(props.ticket.events || []),
@@ -91,7 +91,7 @@ const status = computed({
       ],
     });
 
-    await patchTicket({ status: value }, props.ticket.id);
+    await update({ status: value }, props.ticket.id);
   },
 });
 
@@ -100,7 +100,7 @@ const priority = computed({
   set: async (value) => {
     if (!props.ticket || props.ticket.priority === value) return;
 
-    updateDetail({
+    patchActive({
       priority: value,
       events: [
         ...(props.ticket.events || []),
@@ -118,7 +118,7 @@ const priority = computed({
       ],
     });
 
-    await patchTicket({ priority: value }, props.ticket.id);
+    await update({ priority: value }, props.ticket.id);
   },
 });
 </script>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { createNote } = useNotes();
+const { create } = useNotes();
 
 const randomColor = () => NOTE_COLORS[Math.floor(Math.random() * NOTE_COLORS.length)]!;
 
@@ -11,7 +11,7 @@ const submitting = ref(false);
 const submit = async () => {
   if (submitting.value) return;
   submitting.value = true;
-  await createNote(draft.value, color.value);
+  await create(draft.value, color.value);
   draft.value = "";
   color.value = randomColor();
   submitting.value = false;

@@ -292,7 +292,7 @@ const save = async () => {
       </button>
     </header>
 
-    <div class="flex flex-col items-center gap-4 pt-2">
+    <div class="flex flex-col items-center">
       <UiImageUploadField
         :preview-url="avatarSrc"
         preview-alt="Avatar"
@@ -301,25 +301,27 @@ const save = async () => {
         @select="onAvatarFileChange"
         @remove="markAvatarForRemoval">
         <template #preview>
-          <UiAvatar :src="avatarSrc" :name="`${form.firstName} ${form.lastName}`" size="3xl" class="size-30 shadow-xl" />
+          <UiAvatar :src="avatarSrc" :name="`${form.firstName} ${form.lastName}`" size="3xl" class="size-25 shadow-xl" />
         </template>
       </UiImageUploadField>
     </div>
 
     <div class="space-y-4">
-      <label class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
-        <span class="text-black/40">Ad</span>
-        <input v-model="form.firstName" placeholder="İsim" class="w-full outline-none" />
-      </label>
+      <div class="flex gap-4">
+        <label class="flex flex-1 flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
+          <span class="text-black/40">Ad</span>
+          <input v-model="form.firstName" class="w-full outline-none" />
+        </label>
 
-      <label class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
-        <span class="text-black/40">Soyad</span>
-        <input v-model="form.lastName" placeholder="Soyisim" class="w-full outline-none" />
-      </label>
+        <label class="flex flex-1 flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
+          <span class="text-black/40">Soyad</span>
+          <input v-model="form.lastName" class="w-full outline-none" />
+        </label>
+      </div>
 
       <label class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
         <span class="text-black/40">E-posta</span>
-        <input v-model="form.email" type="email" :readonly="mode === 'self'" :disabled="mode === 'self'" placeholder="ornek@firma.com" class="w-full outline-none" />
+        <input v-model="form.email" type="email" :readonly="mode === 'self'" :disabled="mode === 'self'" class="w-full outline-none" />
       </label>
 
       <label v-if="mode !== 'self'" class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
@@ -329,56 +331,57 @@ const save = async () => {
 
       <label class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
         <span class="text-black/40">İş Tanımı</span>
-        <input v-model="form.description" placeholder="İş ünvanınız" class="w-full outline-none" />
+        <input v-model="form.description" class="w-full outline-none" />
       </label>
 
       <label v-if="mode === 'edit'" class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
         <span class="text-black/40">Şifre güncelle</span>
         <input v-model="newPassword" type="password" autocomplete="new-password" placeholder="Yeni şifre" class="w-full outline-none" />
       </label>
-    </div>
 
-    <div class="flex flex-col space-y-3 rounded-lg border border-black/15 p-2.5">
-      <label class="text-black/40"> Takımlar </label>
+      <div class="flex flex-col space-y-3 rounded-lg border border-black/15 p-2.5">
+        <label class="text-black/40"> Takım </label>
 
-      <div v-if="visibleTeams.length" class="flex flex-wrap gap-2">
-        <div v-for="team in visibleTeams" :key="team.id" class="inline-flex items-center gap-2 rounded-full bg-black/5 px-2.5 py-1">
-          <span>{{ team.name }}</span>
-          <span class="text-black/45">{{ team.members.length }} üye</span>
+        <div v-if="visibleTeams.length" class="flex flex-wrap gap-2">
+          <div v-for="team in visibleTeams" :key="team.id" class="inline-flex items-center gap-2 rounded-full bg-black/5 px-2.5 py-1">
+            <span>{{ team.name }}</span>
+            <span class="text-black/45">{{ team.members.length }} üye</span>
+            <button
+              v-if="mode !== 'self'"
+              type="button"
+              class="text-black/40 transition hover:text-red-600"
+              :disabled="mode === 'edit' && teamSavingKey === `${team.id}:${userId}:remove`"
+              @click="removeSelectedUserFromTeam(team.id)">
+              <UIcon name="i-akar-icons-cross" class="size-3" />
+            </button>
+          </div>
+        </div>
+
+        <p v-else class="text-black/45">Henüz takımı yok.</p>
+
+        <div v-if="mode !== 'self' && availableTeams.length" class="flex items-center gap-2">
+          <select v-model="teamSelection" class="min-w-0 flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none">
+            <option value="">Takım seç</option>
+            <option v-for="team in availableTeams" :key="team.id" :value="team.id">{{ team.name }}</option>
+          </select>
+
           <button
-            v-if="mode !== 'self'"
             type="button"
-            class="text-black/40 transition hover:text-red-600"
-            :disabled="mode === 'edit' && teamSavingKey === `${team.id}:${userId}:remove`"
-            @click="removeSelectedUserFromTeam(team.id)">
-            <UIcon name="i-akar-icons-cross" class="size-3" />
+            class="rounded-lg border border-black/10 px-3 py-2 disabled:opacity-50"
+            :disabled="!teamSelection || (mode === 'edit' && teamSavingKey === `${teamSelection}:${userId}:add`)"
+            @click="addSelectedUserToTeam">
+            Takıma ekle
           </button>
         </div>
       </div>
-
-      <p v-else class="text-black/45">
-        {{ mode === "create" ? "Henüz takım seçilmedi." : mode === "self" ? "Henüz bir takıma dahil değilsin." : "Henüz takımı yok." }}
-      </p>
-
-      <div v-if="mode !== 'self' && availableTeams.length" class="flex items-center gap-2">
-        <select v-model="teamSelection" class="min-w-0 flex-1 rounded-lg border border-black/10 bg-white px-3 py-2 outline-none">
-          <option value="">Takım seç</option>
-          <option v-for="team in availableTeams" :key="team.id" :value="team.id">{{ team.name }}</option>
-        </select>
-
-        <button
-          type="button"
-          class="rounded-lg border border-black/10 px-3 py-2 disabled:opacity-50"
-          :disabled="!teamSelection || (mode === 'edit' && teamSavingKey === `${teamSelection}:${userId}:add`)"
-          @click="addSelectedUserToTeam">
-          Takıma ekle
-        </button>
-      </div>
-
-      <p v-if="mode === 'self'" class="text-center text-black/30">Kullanıcı bilgileriniz sistem genelinde ticket ve mesajlarda görünür.</p>
     </div>
 
-    <div class="flex justify-end">
+    <div class="flex items-center justify-between">
+      <p class="text-left text-xs text-black/30">
+        Kullanıcı bilgileri sistem genelinde <br />
+        ticket ve mesajlarda görünür.
+      </p>
+
       <UButton :loading="saving" :disabled="saving || !canSubmit" class="cursor-pointer font-bold transition" @click="save">
         {{ submitLabel }}
       </UButton>

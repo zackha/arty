@@ -108,37 +108,34 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="space-y-6">
+  <section class="space-y-4">
     <header class="flex items-center justify-between">
       <p class="text-base font-medium">Hesap Bilgileri</p>
       <UiSpinner v-if="saving" class="size-4 text-black/40" />
     </header>
 
-    <div class="flex flex-col items-center gap-4 pt-2">
+    <div class="flex flex-col items-center">
       <UiImageUploadField :preview-url="logoUrl" preview-alt="Logo" select-label="Logo seç" remove-label="Logoyu kaldır" @remove="markLogoForRemoval" @select="onFileChange">
         <template #preview>
-          <UiAvatar :src="logoUrl" :alt="form.name || organization?.name" size="3xl" class="size-30 shadow-xl" />
+          <UiAvatar :src="logoUrl" :alt="form.name || organization?.name" size="3xl" class="size-25 shadow-xl" />
         </template>
       </UiImageUploadField>
-
-      <label class="flex w-full flex-col gap-1 rounded-lg border border-black/15 p-2.5">
-        <span class="text-black/30">Organizasyon adı</span>
-        <input
-          :value="form.name"
-          placeholder="Organizasyon adı"
-          class="w-full font-medium outline-none"
-          @input="
-            form.name = ($event.target as HTMLInputElement).value;
-            queueSave();
-          " />
-      </label>
-
-      <section class="w-full space-y-4">
-        <AppSettingsOrganizationOverviewCard :user-count="users.length" />
-        <AppSettingsOrganizationUpgradeCard />
-        <AppSettingsOrganizationDangerZone @delete="deleteOpen = true" />
-      </section>
     </div>
+
+    <label class="flex w-full flex-col gap-1 rounded-lg border border-black/15 p-2.5">
+      <span class="text-black/30">Organizasyon adı</span>
+      <input
+        :value="form.name"
+        class="w-full font-medium outline-none"
+        @input="
+          form.name = ($event.target as HTMLInputElement).value;
+          queueSave();
+        " />
+    </label>
+
+    <AppSettingsOrganizationOverviewCard :user-count="users.length" />
+    <AppSettingsOrganizationUpgradeCard />
+    <AppSettingsOrganizationDangerZone @delete="deleteOpen = true" />
 
     <AppSettingsOrganizationDeleteDialog
       :model-value="deleteOpen"

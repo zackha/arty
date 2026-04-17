@@ -94,7 +94,7 @@ const start = async () => {
           <UButton icon="i-lucide-x" color="neutral" class="cursor-pointer" variant="ghost" aria-label="Yeni mesaj modalını kapat" @click="emit('update:modelValue', false)" />
         </header>
 
-        <div v-if="selectedIds.length > 1" class="space-y-6">
+        <div v-if="selectedIds.length > 1" class="flex flex-col items-center space-y-6">
           <UiImageUploadField
             :preview-url="groupIconDisplaySrc"
             preview-alt="Grup ikonu"

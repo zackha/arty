@@ -158,17 +158,19 @@ onBeforeUnmount(() => {
           <p class="font-semibold">{{ title(activeThread) }}</p>
           <UButton icon="i-lucide-x" color="neutral" class="cursor-pointer" variant="ghost" aria-label="Grup ayarları modalını kapat" @click="emit('update:modelValue', false)" />
         </header>
-        <UiImageUploadField
-          :preview-url="settingsIconDisplaySrc"
-          preview-alt="Grup ikonu"
-          select-label="İkon seç"
-          remove-label="İkonu kaldır"
-          @select="onSettingsIconChange"
-          @remove="markSettingsIconForRemoval">
-          <template #preview>
-            <UiAvatar :src="settingsIconDisplaySrc" :name="title(activeThread)" size="xl" class="size-20 shadow-xl" />
-          </template>
-        </UiImageUploadField>
+        <div class="flex flex-col items-center">
+          <UiImageUploadField
+            :preview-url="settingsIconDisplaySrc"
+            preview-alt="Grup ikonu"
+            select-label="İkon seç"
+            remove-label="İkonu kaldır"
+            @select="onSettingsIconChange"
+            @remove="markSettingsIconForRemoval">
+            <template #preview>
+              <UiAvatar :src="settingsIconDisplaySrc" :name="title(activeThread)" size="xl" class="size-20 shadow-xl" />
+            </template>
+          </UiImageUploadField>
+        </div>
 
         <input
           v-model="settingsTitle"

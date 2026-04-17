@@ -1,4 +1,4 @@
-export default defineNuxtPlugin(() => {
+export default defineNuxtPlugin((nuxtApp) => {
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
   const seen = new WeakSet<Element>();
@@ -29,9 +29,11 @@ export default defineNuxtPlugin(() => {
     });
   };
 
-  scan();
-  new MutationObserver((mutations) => mutations.forEach((m) => m.addedNodes.forEach((n) => n instanceof HTMLElement && scan(n)))).observe(document.body, {
-    childList: true,
-    subtree: true,
+  nuxtApp.hook("app:mounted", () => {
+    scan();
+    new MutationObserver((mutations) => mutations.forEach((m) => m.addedNodes.forEach((n) => n instanceof HTMLElement && scan(n)))).observe(document.body, {
+      childList: true,
+      subtree: true,
+    });
   });
 });

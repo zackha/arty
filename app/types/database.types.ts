@@ -532,6 +532,7 @@ export type Database = {
           number: number;
           org_id: string;
           priority: string;
+          seen: Json;
           status: string;
           title: string;
           updated_at: string;
@@ -547,6 +548,7 @@ export type Database = {
           number: number;
           org_id: string;
           priority?: string;
+          seen?: Json;
           status?: string;
           title: string;
           updated_at?: string;
@@ -562,6 +564,7 @@ export type Database = {
           number?: number;
           org_id?: string;
           priority?: string;
+          seen?: Json;
           status?: string;
           title?: string;
           updated_at?: string;
@@ -757,6 +760,14 @@ export type Database = {
       };
       mark_chat_thread_read: {
         Args: { p_thread_id: string };
+        Returns: undefined;
+      };
+      mark_ticket_seen: {
+        Args: { p_ticket_id: string; p_user_id: string };
+        Returns: undefined;
+      };
+      reset_ticket_seen: {
+        Args: { p_actor_id: string; p_ticket_id: string };
         Returns: undefined;
       };
       update_note: {

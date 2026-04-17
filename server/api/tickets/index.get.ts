@@ -1,7 +1,7 @@
 import { admin, bad, meLite, mustUid } from "~~/server/lib/app";
 import { buildTicketVisibilityOrFilter, listUsersInSupervisedTeams } from "~~/server/lib/ticket-access";
 
-const TICKET_SELECT = "id, number, title, description, priority, status, created_at, updated_at, created_by, assigned_to, comment_count, attachment_count";
+const TICKET_SELECT = "id, number, title, description, priority, status, created_at, updated_at, created_by, assigned_to, comment_count, attachment_count, seen";
 
 const USER_SELECT = "auth_user_id, first_name, last_name, email, role, avatar_path";
 
@@ -19,7 +19,6 @@ export default defineEventHandler(async (event) => {
   const tickets = data ?? [];
   if (!tickets.length) return { tickets: [] };
 
-  const ticketIds = tickets.map((t) => t.id);
   const userIds = [...new Set(tickets.flatMap((t) => [t.created_by, t.assigned_to]).filter((x): x is string => !!x))];
 
   const { data: usersData, error: usersError } = userIds.length
@@ -31,8 +30,9 @@ export default defineEventHandler(async (event) => {
   const byId = new Map((usersData ?? []).map((u) => [u.auth_user_id, u]));
 
   return {
-    tickets: tickets.map((t) => ({
+    tickets: tickets.map(({ seen, ...t }) => ({
       ...t,
+      is_unread: !((seen as string[]) ?? []).includes(uid),
       created_by_user: (t.created_by && byId.get(t.created_by)) ?? null,
       assigned_to_user: (t.assigned_to && byId.get(t.assigned_to)) ?? null,
     })),

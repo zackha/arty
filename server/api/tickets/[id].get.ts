@@ -42,6 +42,7 @@ export default defineEventHandler(async (event) => {
   const [attachmentsWithUrls, commentAttsWithUrls] = await Promise.all([
     addSignedTicketAttachmentUrls(a, attachmentsResult.data ?? []),
     addSignedTicketAttachmentUrls(a, commentAttsResult.data ?? []),
+    a.rpc("mark_ticket_seen", { p_ticket_id: id, p_user_id: uid }),
   ]);
 
   const commentAttachments = Object.create(null) as Record<string, any[]>;
@@ -52,6 +53,7 @@ export default defineEventHandler(async (event) => {
   return {
     ticket: {
       ...ticketResult.data,
+      is_unread: false,
       attachments: attachmentsWithUrls,
       comment_attachments: commentAttachments,
       comments: (commentsResult.data ?? []).map((x) => ({

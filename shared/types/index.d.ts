@@ -455,11 +455,6 @@ export type TeamUserRow = {
   description: string | null;
 };
 
-export type TicketAccessRow = {
-  created_by: string | null;
-  assigned_to: string | null;
-};
-
 export type StickyNote = {
   id: string;
   key?: string;

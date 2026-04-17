@@ -32,6 +32,7 @@ const {
   patchThread,
   removeThreadState,
   clearPending,
+  previewOf,
 } = useMessages();
 const { removeFromBucket, uploadChatThreadIcon, prepareChatAttachmentUploads, uploadPreparedChatAttachments } = useFileStorage();
 const supabase = useSupabaseClient();
@@ -42,7 +43,6 @@ const files = ref<File[]>([]);
 const typingByThread = ref<Record<string, string>>({});
 const detailEl = ref<{ scrollToBottom: () => Promise<void>; focus: () => Promise<void> } | null>(null);
 const orgId = computed(() => me.value?.org_id ?? "");
-const previewOf = (message?: Pick<ChatMessage, "body" | "attachments"> | null) => message?.body?.trim() || (message?.attachments?.length ? "Ekli mesaj" : "");
 const revokeAttachments = (attachments: Array<{ url?: string | null }> = []) => attachments.forEach((attachment) => attachment.url && URL.revokeObjectURL(attachment.url));
 
 const typingText = (thread?: ChatThread | null, inList = false) => {

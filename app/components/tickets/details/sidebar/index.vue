@@ -4,7 +4,7 @@ const props = defineProps<{
 }>();
 
 const { me } = useWorkspace();
-const { mergeFiles, dropFile, uploadDetailAttachments, removeAttachmentFromTicket } = useTickets();
+const { list, ticket, mergeFiles, dropFile, uploadDetailAttachments, removeAttachmentFromTicket, select } = useTickets();
 const { ticketAttachmentMaxSize } = useFileStorage();
 
 const attachmentFiles = ref<File[]>([]);
@@ -33,7 +33,13 @@ const deleteAttachment = async (attachmentId: string) => {
 
 const sendFeedback = () => window.open("mailto:zckhtln@icloud.com?subject=Skarp%20Geri%20Bildirim&body=Geri%20bildiriminizi%20buraya%20yazabilirsiniz.", "_blank");
 
-const deleteTicket = () => confirm("Talebi silmek istiyor musun?");
+const deleteTicket = async () => {
+  if (!props.ticket?.id || !confirm("Talebi kalıcı olarak silmek istiyor musun?")) return;
+  const id = String(props.ticket.id);
+  await $fetch(`/api/tickets/${id}`, { method: "DELETE" });
+  list.value = list.value.filter((t) => t.id !== id);
+  select(null);
+};
 </script>
 
 <template>

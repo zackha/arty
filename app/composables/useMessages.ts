@@ -169,5 +169,6 @@ export const useMessages = () => {
     patchThread,
     removeThreadState,
     clearPending,
+    previewOf,
   };
 };

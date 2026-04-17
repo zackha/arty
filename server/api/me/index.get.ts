@@ -1,4 +1,3 @@
-// server/api/me/index.get.ts
 import { serverSupabaseClient } from "#supabase/server";
 import { bad, mustUid } from "~~/server/lib/app";
 

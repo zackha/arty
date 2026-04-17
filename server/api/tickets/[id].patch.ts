@@ -19,7 +19,6 @@ export default defineEventHandler(async (event) => {
   const id = event.context.params?.id as string;
   const a = admin(event);
 
-  // Paralel init: auth + body parse + supabase client
   const [me, uid, b, supa] = await Promise.all([meLite(event), mustUid(event), body(event, UpdateTicketSchema), serverSupabaseClient(event)]);
 
   const { data, error } = await (supa as typeof supa & UpdateTicketRpc).rpc("update_ticket", {
@@ -49,7 +48,6 @@ export default defineEventHandler(async (event) => {
     await a.rpc("reset_ticket_seen", { p_ticket_id: id, p_actor_id: uid });
   }
 
-  // Fire-and-forget: mail (yanıtı bloklamaz)
   void (async () => {
     if (!statusChanged && !priorityChanged && !assigneeChanged) return;
 
@@ -68,7 +66,6 @@ export default defineEventHandler(async (event) => {
     };
 
     try {
-      // Paralel: creator + eski assignee recipients
       const [creatorRecipients, oldAssigneeRecipients] = await Promise.all([
         getUserAndSupervisorMailRecipients(a, me.org_id, old.created_by, uid),
         old.old_assigned_to ? getTicketMailRecipients(a, me.org_id, old.old_assigned_to, uid) : Promise.resolve(EMPTY_TICKET_MAIL_RECIPIENTS),
@@ -77,7 +74,6 @@ export default defineEventHandler(async (event) => {
       if (statusChanged || priorityChanged) {
         const recipients = mergeTicketMailRecipients(creatorRecipients, oldAssigneeRecipients);
         if (hasTicketMailRecipients(recipients)) {
-          // Paralel: status + priority mailleri aynı anda
           await Promise.all([
             statusChanged ? sendTicketStatusUpdatedEmail({ ...ticketPayload, ...recipients, statusFrom: old.old_status as TicketStatus, statusTo: b.status! }) : Promise.resolve(),
             priorityChanged
@@ -89,7 +85,6 @@ export default defineEventHandler(async (event) => {
 
       if (assigneeChanged) {
         const newAssigneeId = b.assignedTo ?? old.old_assigned_to;
-        // Paralel: yeni assignee recipients + display isimleri
         const [newAssigneeRecipients, assigneeFromName, assigneeToName] = await Promise.all([
           newAssigneeId ? getTicketMailRecipients(a, me.org_id, newAssigneeId, uid) : Promise.resolve(EMPTY_TICKET_MAIL_RECIPIENTS),
           old.old_assigned_to ? getUserDisplayName(a, me.org_id, old.old_assigned_to) : Promise.resolve(null),

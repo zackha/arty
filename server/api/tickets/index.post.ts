@@ -14,11 +14,9 @@ import { sendTicketAssignedEmail } from "~~/server/utils/mailer";
 export default defineEventHandler(async (event) => {
   const a = admin(event);
 
-  // Paralel init: auth + body parse + supabase client
   const [me, b, supa] = await Promise.all([meLite(event), body(event, CreateTicketSchema), serverSupabaseClient(event)]);
-  const uid = await mustUid(event); // meLite sonrası cache hit
+  const uid = await mustUid(event);
 
-  // AI başlık üretimi — body hazır olur olmaz başlar
   const title = await makeTicketTitle(b.description);
 
   const { data: ticketResult, error: tErr } = await (supa as typeof supa & CreateTicketRpc).rpc("create_ticket", {

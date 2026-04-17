@@ -13,7 +13,6 @@ const { pendingId, pending, threads, activeId, users, name, defaultGroupIconSrc,
 const selectedIds = ref<string[]>([]);
 const groupTitle = ref("");
 const groupIcon = ref<File | null>(null);
-const groupIconRemoved = ref(false);
 const groupIconPreviewUrl = ref("");
 const groupTitleInput = ref<HTMLInputElement | null>(null);
 
@@ -22,7 +21,6 @@ const groupIconDisplaySrc = computed(() => groupIconPreviewUrl.value || defaultG
 const onGroupIconChange = (file: File) => {
   if (groupIconPreviewUrl.value) URL.revokeObjectURL(groupIconPreviewUrl.value);
   groupIcon.value = file;
-  groupIconRemoved.value = false;
   groupIconPreviewUrl.value = URL.createObjectURL(file);
 };
 
@@ -30,7 +28,6 @@ const markGroupIconForRemoval = () => {
   if (groupIconPreviewUrl.value) URL.revokeObjectURL(groupIconPreviewUrl.value);
   groupIconPreviewUrl.value = "";
   groupIcon.value = null;
-  groupIconRemoved.value = true;
 };
 
 onBeforeUnmount(() => {
@@ -46,7 +43,6 @@ watch(
     selectedIds.value = [];
     groupTitle.value = "";
     groupIcon.value = null;
-    groupIconRemoved.value = false;
     if (groupIconPreviewUrl.value) URL.revokeObjectURL(groupIconPreviewUrl.value);
     groupIconPreviewUrl.value = "";
   },

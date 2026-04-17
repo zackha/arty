@@ -154,7 +154,7 @@ Then fill in the required values in `.env`.
 
 The project database schema lives in one first-install migration. When setting up a new Supabase project, apply this file directly instead of creating the database schema manually:
 
-- `supabase/migrations/20260207160000_init.sql`
+- `supabase/migrations/migrations.sql`
 
 After applying the migration to your Supabase project, regenerate the database types.
 

@@ -7,7 +7,6 @@ export const useWorkspace = () => {
   const users = useState<WorkspaceUser[]>("workspace:users", () => []);
   const teams = useState<WorkspaceTeam[]>("workspace:teams", () => []);
   const loaded = useState("workspace:loaded", () => false);
-  const inflight = useState<Promise<void> | null>("workspace:inflight", () => null);
 
   // ── Helpers ───────────────────────────────────────────────────────────────
   const patchUser = (userId: string, patch: Partial<WorkspaceUser>) => {
@@ -29,28 +28,18 @@ export const useWorkspace = () => {
   // ── Load ──────────────────────────────────────────────────────────────────
   const load = async () => {
     if (loaded.value) return;
-    if (inflight.value) return inflight.value;
 
-    inflight.value = Promise.all([
+    const [meData, orgData, teamData] = await Promise.all([
       $fetch<WorkspaceMe>("/api/me"),
       $fetch<{ organization: WorkspaceOrganization | null; users: WorkspaceUser[] }>("/api/org"),
       $fetch<WorkspaceTeam[]>("/api/org/teams"),
-    ])
-      .then(([meData, orgData, teamData]) => {
-        me.value = meData;
-        organization.value = orgData.organization ?? meData.organization ?? null;
-        users.value = orgData.users ?? [];
-        teams.value = teamData ?? [];
-        loaded.value = true;
-      })
-      .catch((error: any) => {
-        if (Number(error?.statusCode ?? error?.status ?? 0) !== 401) throw error;
-      })
-      .finally(() => {
-        inflight.value = null;
-      });
+    ]);
 
-    return inflight.value;
+    me.value = meData;
+    organization.value = orgData.organization ?? meData.organization ?? null;
+    users.value = orgData.users ?? [];
+    teams.value = teamData ?? [];
+    loaded.value = true;
   };
 
   const reset = () => {
@@ -59,7 +48,6 @@ export const useWorkspace = () => {
     users.value = [];
     teams.value = [];
     loaded.value = false;
-    inflight.value = null;
   };
 
   // ── Me ────────────────────────────────────────────────────────────────────

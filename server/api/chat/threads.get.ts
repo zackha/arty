@@ -1,4 +1,3 @@
-// server/api/chat/threads.get.ts
 import { serverSupabaseClient } from "#supabase/server";
 import { mustUid, bad } from "~~/server/lib/app";
 

@@ -1,4 +1,3 @@
-// server/api/onboarding/complete.post.ts
 import { admin, bad, body, mustUid } from "~~/server/lib/app";
 import { CompleteOnboardingSchema } from "~~/server/utils/schemas";
 

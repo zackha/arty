@@ -1,4 +1,3 @@
-// server/api/chat/threads/[id]/messages.get.ts
 import { bad } from "~~/server/lib/app";
 import { addSignedChatMessageAttachments, requireChatThread } from "~~/server/lib/chat";
 

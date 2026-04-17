@@ -204,13 +204,13 @@ export type ChatMessage = ChatMessageRow & {
   attachments: ChatAttachment[];
 };
 
-export type ChatAttachment = AttachmentUpload & {
+type ChatAttachment = AttachmentUpload & {
   id?: string;
   mime?: string | null;
   url?: string | null;
 };
 
-export type ChatThreadRow = {
+type ChatThreadRow = {
   id: string;
   org_id: string;
   created_by: string;
@@ -220,7 +220,7 @@ export type ChatThreadRow = {
   created_at: string;
 };
 
-export type ChatThreadListRow = ChatThreadRow & {
+type ChatThreadListRow = ChatThreadRow & {
   display_title: string;
   unread_count: number;
   last_message_body: string;
@@ -231,14 +231,14 @@ export type ChatThreadsRpc = {
   rpc(fn: "list_threads"): Promise<{ data: ChatThreadListRow[] | null; error: { message: string } | null }>;
 };
 
-export type CreateTicketArgs = {
+type CreateTicketArgs = {
   p_assigned_to: string;
   p_title: string;
   p_description: string;
   p_priority: string;
 };
 
-export type CreateTicketRow = {
+type CreateTicketRow = {
   id: string;
   number: number;
   title: string;
@@ -266,7 +266,7 @@ export type UpdateTicketCommentRpc = {
   rpc(fn: "update_ticket_comment", args: { p_ticket_id: string; p_comment_id: string; p_body: string }): Promise<{ data: null; error: { message: string } | null }>;
 };
 
-export type UpdateTicketArgs = {
+type UpdateTicketArgs = {
   p_ticket_id: string;
   p_title?: string | null;
   p_description?: string | null;
@@ -275,7 +275,7 @@ export type UpdateTicketArgs = {
   p_assigned_to?: string | null;
 };
 
-export type UpdateTicketRow = {
+type UpdateTicketRow = {
   ticket_number: number;
   old_title: string;
   old_description: string;
@@ -302,12 +302,12 @@ export type DeleteTicketRpc = {
   rpc(fn: "delete_ticket", args: { p_ticket_id: string }): Promise<{ data: { storage_path: string }[] | null; error: { message: string } | null }>;
 };
 
-export type AddTicketAttachmentsArgs = {
+type AddTicketAttachmentsArgs = {
   p_ticket_id: string;
   p_attachments: Array<{ path: string; name: string; size: number; mime?: string | null }>;
 };
 
-export type AddTicketAttachmentRow = {
+type AddTicketAttachmentRow = {
   id: string;
   path: string;
   name: string;
@@ -328,13 +328,13 @@ export type DeleteTicketAttachmentRpc = {
   ): Promise<{ data: { storage_path: string }[] | null; error: { message: string } | null }>;
 };
 
-export type AddTicketCommentAttachmentsArgs = {
+type AddTicketCommentAttachmentsArgs = {
   p_ticket_id: string;
   p_comment_id: string;
   p_attachments: Array<{ path: string; name: string; size: number; mime?: string | null }>;
 };
 
-export type AddTicketCommentAttachmentRow = {
+type AddTicketCommentAttachmentRow = {
   id: string;
   path: string;
   name: string;
@@ -386,13 +386,13 @@ export type TicketPriorityUpdatedMailPayload = TicketMailPayload & {
   priorityTo: TicketPriority;
 };
 
-export type ElectronNotifyPayload = {
+type ElectronNotifyPayload = {
   threadId: string;
   title?: string;
   body?: string;
 };
 
-export type ElectronOpenThreadPayload = {
+type ElectronOpenThreadPayload = {
   threadId: string;
 };
 
@@ -423,8 +423,6 @@ declare global {
     };
   }
 }
-
-export {};
 
 export type TicketAssigneeUpdatedMailPayload = TicketMailPayload & {
   assigneeFromName?: string | null;

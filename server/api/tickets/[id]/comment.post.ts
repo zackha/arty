@@ -15,10 +15,8 @@ export default defineEventHandler(async (event) => {
   const id = event.context.params?.id as string;
   const a = admin(event);
 
-  // Paralel init: auth + body parse + supabase client
   const [me, uid, b, supa] = await Promise.all([meLite(event), mustUid(event), body(event, CreateTicketCommentSchema), serverSupabaseClient(event)]);
 
-  // Paralel: ticket fetch (email için) + yorum oluşturma RPC
   const [ticketResult, commentResult] = await Promise.all([
     a.from("tickets").select("id, number, title, description, priority, status, created_by, assigned_to").eq("org_id", me.org_id).eq("id", id).maybeSingle(),
     (supa as typeof supa & CreateTicketCommentRpc).rpc("create_ticket_comment", {
@@ -27,7 +25,6 @@ export default defineEventHandler(async (event) => {
     }),
   ]);
 
-  // RPC erişim kontrolü ve validasyonu kapsar
   if (commentResult.error) {
     if (commentResult.error.message === "Unauthorized") throw bad(401, commentResult.error.message);
     if (commentResult.error.message === "Forbidden") throw bad(403, commentResult.error.message);
@@ -38,7 +35,6 @@ export default defineEventHandler(async (event) => {
 
   const commentId = commentResult.data;
 
-  // Mark ticket as unread for everyone except the commenter.
   await a.rpc("reset_ticket_seen", { p_ticket_id: id, p_actor_id: uid });
 
   if (b.attachments?.length) {
@@ -57,7 +53,6 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  // Fire-and-forget: mail (yanıtı bloklamaz)
   void (async () => {
     const ticket = ticketResult.data;
     if (!ticket) return;

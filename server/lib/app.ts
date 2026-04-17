@@ -11,7 +11,7 @@ export async function body<T>(event: H3Event, schema: ZodSchema<T>) {
   if (!parsed.success) throw bad(400, "Invalid request body");
   return parsed.data;
 }
-export async function uid(event: H3Event) {
+async function uid(event: H3Event) {
   const cache = requestCache(event);
   if (cache.uid !== undefined) return cache.uid;
   const c: any = await serverSupabaseUser(event);

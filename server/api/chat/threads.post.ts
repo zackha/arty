@@ -1,4 +1,3 @@
-// server/api/chat/threads.post.ts
 import { serverSupabaseClient, serverSupabaseServiceRole } from "#supabase/server";
 import { bad, mustUid } from "~~/server/lib/app";
 
@@ -19,7 +18,6 @@ export default defineEventHandler(async (event) => {
 
   const orgId = me.org_id as string;
 
-  // 2) Hedef kullanıcılar aynı org mu?
   const { data: members, error: memErr } = await supa.from("users").select("auth_user_id").eq("org_id", orgId).in("auth_user_id", otherIds);
 
   if (memErr) throw bad(400, memErr.message);

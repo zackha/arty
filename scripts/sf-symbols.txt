@@ -12,8 +12,6 @@ ellipsis.bubble
 ellipsis.bubble.fill
 gearshape
 paperclip
-exclamationmark.circle.fill
-chart.bar.fill
 lock
 person.2
 tag
@@ -25,9 +23,5 @@ trash
 heart
 bubble.left.and.text.bubble.right.fill
 paperplane.fill
-checkmark
-person
-questionmark.circle
 plus
-chevron.right
-arrow.left
+peoplegroup

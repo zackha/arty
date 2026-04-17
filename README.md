@@ -238,7 +238,7 @@ Recommended values:
 
 - `preview` and `production` currently share the same Supabase project. Preview data and realtime activity can therefore affect production data.
 - The first cache usage in this repository is the GitHub releases endpoint. Realtime, auth-sensitive, or user-specific data should not be cached until those flows are reviewed separately.
-- A root `wrangler.jsonc` file is intentionally not committed yet. NuxtHub/Nitro already generates deployment config during build, and the KV namespace IDs are environment-specific Cloudflare resources. Until those real IDs exist, binding the `CACHE` namespace in the Cloudflare dashboard is the safest setup.
+- The root `wrangler.jsonc` keeps the Worker name, compatibility date, preview URL behavior, and `CACHE` KV binding in source control. Keep environment-specific secrets in Cloudflare, not in the repository.
 
 ## Development
 
@@ -340,20 +340,16 @@ supabase gen types typescript \
 
 ## SF Symbols Icon Generation
 
-SF Symbols icons used by the project are generated from `scripts/sf-symbols.txt`.
+SF Symbols icons used by the project are generated from `scripts/sf-symbols.txt` and `scripts/sf-symbols-bold.txt`.
 
 To add a new icon:
 
-- write the SF Symbol name you want to add into `scripts/sf-symbols.txt`
+- write the SF Symbol name into the list for the weight used by the UI
 - run the command below
 - icons will be generated automatically under `public/icons`
 
 ```bash
-pnpm exec sf-symbols-svg \
-  --output ./public/icons \
-  --icons-list ./scripts/sf-symbols.txt \
-  --fonts-dir /Library/Fonts \
-  --weight medium
+pnpm generate:sf
 ```
 
 ## Desktop App Icons

@@ -1,6 +1,6 @@
+import { serverSupabaseClient } from "#supabase/server";
 import { admin, bad, body, mustUid, meLite, markTicketSeen } from "~~/server/lib/app";
 import {
-  assertTicketAccess,
   assertTicketAttachmentPaths,
   EMPTY_TICKET_MAIL_RECIPIENTS,
   getTicketMailRecipients,
@@ -16,6 +16,7 @@ export default defineEventHandler(async (event) => {
   const uid = await mustUid(event);
   const b = await body(event, CreateTicketCommentSchema);
   const a = admin(event);
+  const supa = await serverSupabaseClient(event);
 
   const id = event.context.params?.id as string;
 
@@ -29,29 +30,24 @@ export default defineEventHandler(async (event) => {
   if (tErr) throw bad(400, tErr.message);
   if (!ticket) throw bad(404, "Ticket not found");
 
-  await assertTicketAccess(event, id);
+  const { data: commentId, error: cErr } = await (supa as typeof supa & CreateTicketCommentRpc).rpc("create_ticket_comment", {
+    p_ticket_id: id,
+    p_body: b.body,
+  });
 
-  const { data: c, error: cErr } = await a
-    .from("ticket_comments")
-    .insert({
-      org_id: me.org_id,
-      ticket_id: id,
-      author_id: uid,
-      body: b.body,
-    })
-    .select("id")
-    .single();
-
-  if (cErr) throw bad(400, cErr.message);
-  if (!c?.id) throw bad(400, "Comment create failed");
+  if (cErr) {
+    const sc = cErr.message === "Unauthorized" ? 401 : cErr.message === "Forbidden" ? 403 : cErr.message.endsWith("not found") ? 404 : 400;
+    throw bad(sc, cErr.message);
+  }
+  if (!commentId) throw bad(400, "Comment create failed");
 
   if (b.attachments?.length) {
-    assertTicketAttachmentPaths(me.org_id, id, b.attachments, c.id);
+    assertTicketAttachmentPaths(me.org_id, id, b.attachments, commentId);
 
     const rows = b.attachments.map((f) => ({
       org_id: me.org_id,
       ticket_id: id,
-      comment_id: c.id,
+      comment_id: commentId,
       uploader_id: uid,
       path: f.path,
       name: f.name,
@@ -59,11 +55,9 @@ export default defineEventHandler(async (event) => {
       mime: f.mime ?? null,
     }));
 
-    const { error: caErr } = await a.from("ticket_comment_attachments").insert(rows);
-    if (caErr) throw bad(400, caErr.message);
+    const { error: attachmentErr } = await a.from("ticket_comment_attachments").insert(rows);
+    if (attachmentErr) throw bad(400, attachmentErr.message);
   }
-
-  await a.from("tickets").update({ updated_at: new Date().toISOString() }).eq("org_id", me.org_id).eq("id", id);
 
   try {
     const creatorRecipients = await getUserAndSupervisorMailRecipients(a, me.org_id, ticket.created_by, uid);
@@ -93,5 +87,5 @@ export default defineEventHandler(async (event) => {
 
   await markTicketSeen(a, me.org_id, id, uid);
 
-  return { ok: true, commentId: c.id };
+  return { ok: true, commentId };
 });

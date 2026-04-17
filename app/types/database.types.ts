@@ -669,7 +669,23 @@ export type Database = {
           title: string;
         }[];
       };
+      create_ticket_comment: {
+        Args: { p_body: string; p_ticket_id: string };
+        Returns: string;
+      };
       delete_note: { Args: { p_id: string }; Returns: undefined };
+      delete_ticket: {
+        Args: { p_ticket_id: string };
+        Returns: {
+          storage_path: string;
+        }[];
+      };
+      delete_ticket_comment: {
+        Args: { p_comment_id: string; p_ticket_id: string };
+        Returns: {
+          storage_path: string;
+        }[];
+      };
       get_current_org_id: { Args: never; Returns: string };
       is_current_user_manager: { Args: never; Returns: boolean };
       is_thread_participant: {
@@ -713,6 +729,26 @@ export type Database = {
           color: string;
           id: string;
           updated_at: string;
+        }[];
+      };
+      update_ticket: {
+        Args: {
+          p_assigned_to?: string;
+          p_description?: string;
+          p_priority?: string;
+          p_status?: string;
+          p_ticket_id: string;
+          p_title?: string;
+        };
+        Returns: {
+          created_by: string;
+          event_types: string[];
+          old_assigned_to: string;
+          old_description: string;
+          old_priority: string;
+          old_status: string;
+          old_title: string;
+          ticket_number: number;
         }[];
       };
       update_ticket_comment: {

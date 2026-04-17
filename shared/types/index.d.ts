@@ -270,6 +270,42 @@ export type UpdateTicketCommentRpc = {
   rpc(fn: "update_ticket_comment", args: { p_ticket_id: string; p_comment_id: string; p_body: string }): Promise<{ data: null; error: { message: string } | null }>;
 };
 
+export type UpdateTicketArgs = {
+  p_ticket_id: string;
+  p_title?: string | null;
+  p_description?: string | null;
+  p_priority?: string | null;
+  p_status?: string | null;
+  p_assigned_to?: string | null;
+};
+
+export type UpdateTicketRow = {
+  ticket_number: number;
+  old_title: string;
+  old_description: string;
+  old_priority: string;
+  old_status: string;
+  old_assigned_to: string;
+  created_by: string;
+  event_types: string[];
+};
+
+export type UpdateTicketRpc = {
+  rpc(fn: "update_ticket", args: UpdateTicketArgs): Promise<{ data: UpdateTicketRow[] | null; error: { message: string } | null }>;
+};
+
+export type CreateTicketCommentRpc = {
+  rpc(fn: "create_ticket_comment", args: { p_ticket_id: string; p_body: string }): Promise<{ data: string | null; error: { message: string } | null }>;
+};
+
+export type DeleteTicketCommentRpc = {
+  rpc(fn: "delete_ticket_comment", args: { p_ticket_id: string; p_comment_id: string }): Promise<{ data: { storage_path: string }[] | null; error: { message: string } | null }>;
+};
+
+export type DeleteTicketRpc = {
+  rpc(fn: "delete_ticket", args: { p_ticket_id: string }): Promise<{ data: { storage_path: string }[] | null; error: { message: string } | null }>;
+};
+
 export type TicketMailPayload = {
   to: string[];
   cc: string[];

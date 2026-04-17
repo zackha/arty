@@ -344,7 +344,8 @@ create or replace function public.sync_ticket_comment_count () returns trigger l
 begin
   if tg_op = 'INSERT' then
     update public.tickets
-    set comment_count = comment_count + 1
+    set comment_count = comment_count + 1,
+        updated_at = now()
     where id = new.ticket_id;
     return new;
   end if;
@@ -411,7 +412,13 @@ end;
 $$;
 
 create trigger set_tickets_updated_at before
-update on public.tickets for each row
+update on public.tickets for each row when (
+  new.title is distinct from old.title
+  or new.description is distinct from old.description
+  or new.priority is distinct from old.priority
+  or new.status is distinct from old.status
+  or new.assigned_to is distinct from old.assigned_to
+)
 execute function public.set_updated_at ();
 
 create trigger set_ticket_comments_updated_at before

@@ -32,7 +32,7 @@ export default defineEventHandler(async (event) => {
   return {
     tickets: tickets.map(({ seen, ...t }) => ({
       ...t,
-      is_unread: !((seen as string[]) ?? []).includes(uid),
+      is_unread: !((seen as any[]) ?? []).some((e: any) => e.user_id === uid),
       created_by_user: (t.created_by && byId.get(t.created_by)) ?? null,
       assigned_to_user: (t.assigned_to && byId.get(t.assigned_to)) ?? null,
     })),

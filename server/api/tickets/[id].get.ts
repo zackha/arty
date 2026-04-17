@@ -11,7 +11,7 @@ export default defineEventHandler(async (event) => {
   const [ticketResult, eventsResult, commentsResult, attachmentsResult, commentAttsResult] = await Promise.all([
     a
       .from("tickets")
-      .select("id, number, title, description, priority, status, created_at, updated_at, created_by, assigned_to, comment_count, attachment_count")
+      .select("id, number, title, description, priority, status, created_at, updated_at, created_by, assigned_to, comment_count, attachment_count, seen")
       .eq("org_id", me.org_id)
       .eq("id", id)
       .maybeSingle(),
@@ -39,21 +39,32 @@ export default defineEventHandler(async (event) => {
   if (attachmentsResult.error) throw bad(400, attachmentsResult.error.message);
   if (commentAttsResult.error) throw bad(400, commentAttsResult.error.message);
 
-  const [attachmentsWithUrls, commentAttsWithUrls] = await Promise.all([
+  const seenEntries = ((ticketResult.data.seen ?? []) as { user_id: string; seen_at: string }[]).filter((e) => e.user_id !== uid);
+  const seenUserIds = seenEntries.map((e) => e.user_id);
+
+  const [attachmentsWithUrls, commentAttsWithUrls, seenUsersResult] = await Promise.all([
     addSignedTicketAttachmentUrls(a, attachmentsResult.data ?? []),
     addSignedTicketAttachmentUrls(a, commentAttsResult.data ?? []),
+    seenUserIds.length
+      ? a.from("users").select("auth_user_id, first_name, last_name, avatar_path").eq("org_id", me.org_id).in("auth_user_id", seenUserIds)
+      : Promise.resolve({ data: [] }),
     a.rpc("mark_ticket_seen", { p_ticket_id: id, p_user_id: uid }),
   ]);
+
+  const seenAtMap = new Map(seenEntries.map((e) => [e.user_id, e.seen_at]));
 
   const commentAttachments = Object.create(null) as Record<string, any[]>;
   for (const f of commentAttsWithUrls) {
     (commentAttachments[(f as any).comment_id] ||= []).push(f);
   }
 
+  const { seen: _seen, ...ticketData } = ticketResult.data;
+
   return {
     ticket: {
-      ...ticketResult.data,
+      ...ticketData,
       is_unread: false,
+      seen_by: (seenUsersResult.data ?? []).map((u) => ({ ...u, seen_at: seenAtMap.get(u.auth_user_id) ?? null })),
       attachments: attachmentsWithUrls,
       comment_attachments: commentAttachments,
       comments: (commentsResult.data ?? []).map((x) => ({

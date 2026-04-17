@@ -12,17 +12,17 @@ export default defineNuxtRouteMiddleware(async (to) => {
 
   if (to.path === "/login" && !isRecovery) {
     if (!onboardingDone) return navigateTo("/onboarding");
-    await workspace.ensure();
+    await workspace.load();
     return navigateTo("/");
   }
 
   if (to.path === "/onboarding" && onboardingDone) {
-    await workspace.ensure();
+    await workspace.load();
     return navigateTo("/");
   }
 
   if (to.path === "/") {
     if (!onboardingDone) return navigateTo("/onboarding");
-    await workspace.ensure();
+    await workspace.load();
   }
 });

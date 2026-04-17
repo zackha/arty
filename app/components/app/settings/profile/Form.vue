@@ -17,7 +17,7 @@ const emit = defineEmits<{
   (e: "back"): void;
 }>();
 
-const { me, teams, updateMe, createOrgUser, updateOrgUser, addTeamMember, removeTeamMember, removeTeamSupervisor } = useWorkspace();
+const { me, teams, updateMe, createUser, updateUser, addTeamMember, removeTeamMember, removeTeamSupervisor } = useWorkspace();
 const { uploadUserAvatar, removeFromBucket, getPublicUrl } = useFileStorage();
 
 const saving = ref(false);
@@ -200,7 +200,7 @@ const save = async () => {
     const targetOrgId = props.orgId || selectedUser.value?.org_id || me.value?.org_id;
 
     if (props.mode === "create") {
-      const createdUserId = await createOrgUser({
+      const createdUserId = await createUser({
         firstName: form.firstName.trim(),
         lastName: form.lastName.trim(),
         email: form.email.trim(),
@@ -211,7 +211,7 @@ const save = async () => {
       if (selectedFile.value && createdUserId && targetOrgId) {
         const createdAvatarPath = await uploadUserAvatar(targetOrgId, createdUserId, selectedFile.value);
 
-        await updateOrgUser(createdUserId, {
+        await updateUser(createdUserId, {
           firstName: form.firstName.trim(),
           lastName: form.lastName.trim(),
           email: form.email.trim(),
@@ -256,7 +256,7 @@ const save = async () => {
     const previousEmail = (selectedUser.value?.email || "").trim().toLowerCase();
     const nextEmail = form.email.trim().toLowerCase();
 
-    await updateOrgUser(props.userId, {
+    await updateUser(props.userId, {
       firstName: form.firstName.trim(),
       lastName: form.lastName.trim(),
       email: form.email.trim(),

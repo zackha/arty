@@ -5,7 +5,7 @@ definePageMeta({ middleware: "auth" });
 const supabase = useSupabaseClient();
 const requestFetch = useRequestFetch();
 const { signOut } = useAuth();
-const { updateMe, updateOrganization, updateOrgUser } = useWorkspace();
+const { updateMe, updateOrganization, updateUser } = useWorkspace();
 const { uploadUserAvatar, uploadOrgLogo } = useFileStorage();
 
 const authUser = (await supabase.auth.getUser()).data.user;
@@ -203,7 +203,7 @@ const submit = async () => {
       const created = createdByEmail.get(invite.email.trim().toLowerCase());
       if (!created) continue;
 
-      await updateOrgUser(created.auth_user_id, {
+      await updateUser(created.auth_user_id, {
         firstName: created.first_name,
         lastName: created.last_name,
         email: created.email,

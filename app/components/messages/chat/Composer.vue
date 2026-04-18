@@ -65,6 +65,7 @@ defineExpose({ focus });
       <div class="min-w-0 flex-1">
         <LazyUiMarkdownEditor
           v-model="input"
+          :autofocus="pending"
           :placeholder="pending ? 'İlk mesajı yaz…' : 'Mesaj yaz…'"
           :ui="{
             content: 'min-h-10',

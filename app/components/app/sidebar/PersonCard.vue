@@ -1,6 +1,24 @@
 <script setup lang="ts">
 defineProps<{ user: SidebarUser; isMe?: boolean }>();
 const emit = defineEmits<{ (e: "open-ticket", userId: string): void }>();
+
+const { threads, pending, activeId, pendingId, clearPending } = useMessages();
+const rightPane = useState("right-pane");
+const openDmRequest = useState("chat:open-dm", () => "");
+
+const openDm = (userId: string, userName: string) => {
+  const existing = threads.value.find((t) => !t.title?.trim() && t.participant_user_ids?.length === 1 && t.participant_user_ids?.[0] === userId)?.id;
+  clearPending();
+  if (existing) {
+    activeId.value = existing;
+    openDmRequest.value = existing;
+  } else {
+    pending.value = { title: null, display_title: userName, participant_user_ids: [userId], iconFile: null, icon_src: null, messages: [], created_at: new Date().toISOString() };
+    activeId.value = pendingId;
+    openDmRequest.value = pendingId;
+  }
+  rightPane.value = "messages";
+};
 </script>
 
 <template>
@@ -21,7 +39,12 @@ const emit = defineEmits<{ (e: "open-ticket", userId: string): void }>();
         </div>
         <p class="relative text-lg font-medium">{{ user.name }}</p>
         <p class="relative text-xs text-black/40" :class="!isMe && !user.online && user.last_seen_at ? 'mb-1' : 'mb-2'">{{ user.description }}</p>
-        <button v-if="!isMe" type="button" class="button relative mt-1 w-full bg-blue-500 px-3 text-xs text-black" @click="emit('open-ticket', user.id)">Talep Oluştur</button>
+        <div v-if="!isMe" class="relative mt-1 flex w-full gap-1.5">
+          <button type="button" class="button flex-1 bg-blue-500 px-3 text-xs" @click="emit('open-ticket', user.id)">Talep Oluştur</button>
+          <button type="button" class="button bg-blue-500 px-2" @click="openDm(user.id, user.name)">
+            <UiSystemIcon name="ellipsis.bubble.fill" weight="medium" class="size-3" />
+          </button>
+        </div>
         <p v-if="!user.online && user.last_seen_at" class="relative mt-2 text-[9px] text-black/40">
           Son görülme: <NuxtTime locale="tr-TR" :datetime="user.last_seen_at" relative />
         </p>

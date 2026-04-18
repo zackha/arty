@@ -89,6 +89,18 @@ const stopTyping = (threadId = activeId.value) => {
 
 const scroll = async () => await detailEl.value?.scrollToBottom();
 const focusInput = async () => await detailEl.value?.focus();
+
+const openDmRequest = useState("chat:open-dm", () => "");
+watch(
+  openDmRequest,
+  async (id) => {
+    if (!id) return;
+    openDmRequest.value = "";
+    await nextTick();
+    await open(id, true);
+  },
+  { immediate: true },
+);
 const threadUnread = (id: string) => Number(threads.value.find((thread) => thread.id === id)?.unread_count ?? 0);
 
 const ensurePendingThread = async (draft: PendingMessageThread) => {

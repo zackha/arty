@@ -89,7 +89,7 @@ body {
   word-break: break-word;
 
   & > * {
-    @apply my-4;
+    @apply my-2;
   }
 
   & > :first-child {
@@ -202,13 +202,9 @@ body {
 }
 
 .markdown-body-compact {
-  & > * {
-    @apply my-2;
-  }
-
   & p,
   & li {
-    @apply leading-3.5;
+    @apply leading-4;
   }
 
   & ul,

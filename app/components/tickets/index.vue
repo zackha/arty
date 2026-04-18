@@ -1,9 +1,17 @@
 <script setup lang="ts">
 useAppTitle("Talepler");
 
-const { ticket, useDetail } = useTickets();
+const route = useRoute();
+const { ticket, useDetail, select, list } = useTickets();
 
 const detail = useDetail();
+
+watchEffect(() => {
+  const number = route.params.number as string | undefined;
+  if (!number) return;
+  const found = list.value.find((t) => String(t.number) === String(number));
+  if (found) select(found.id);
+});
 </script>
 
 <template>

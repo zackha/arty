@@ -3,21 +3,16 @@ const props = defineProps<{
   ticket: any;
 }>();
 
-const { selectedId, select: selectTicket } = useTickets();
+const { selectedId, select } = useTickets();
 
 const active = computed(() => String(selectedId.value ?? "") === String(props.ticket?.id ?? ""));
-
-const select = () => {
-  if (props.ticket?.__creating) return;
-  selectTicket(String(props.ticket.id));
-};
 </script>
 
 <template>
   <div
     class="hover:bg-desert-storm-50 border-desert-storm-100 flex w-full cursor-pointer gap-2.5 border-t px-4 py-5 pe-4.5 transition last:border-b"
     :class="active ? 'bg-desert-storm-50' : ''"
-    @click="select">
+    @click="!ticket.__creating && (select(String(ticket.id)), navigateTo(`/ticket/${ticket.number}`))">
     <UiSystemIcon
       v-if="!ticket.__creating"
       :class="STATUS_META[ticket.status as TicketStatus].tone"

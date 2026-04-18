@@ -1,11 +1,10 @@
 <script setup lang="ts">
-definePageMeta({ middleware: "auth" });
+definePageMeta({ middleware: "auth", alias: ["/ticket/:number"] });
 
 const user = useSupabaseUser();
-const showApp = computed(() => !!user.value);
 </script>
 
 <template>
-  <Landing v-if="!showApp" />
+  <Landing v-if="!user" />
   <App v-else />
 </template>

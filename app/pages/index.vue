@@ -1,5 +1,5 @@
 <script setup lang="ts">
-definePageMeta({ middleware: "auth", alias: ["/ticket/:number"] });
+definePageMeta({ middleware: "auth", key: () => "/", alias: ["/ticket/:number"] });
 
 const user = useSupabaseUser();
 </script>

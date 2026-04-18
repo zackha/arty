@@ -42,6 +42,8 @@ export const useWorkspace = () => {
     loaded.value = true;
   };
 
+  if (!loaded.value) void load();
+
   const reset = () => {
     me.value = null;
     organization.value = null;
@@ -171,7 +173,6 @@ export const useWorkspace = () => {
     users,
     teams,
     reset,
-    load,
     updateMe,
     updateOrganization,
     deleteOrganization,

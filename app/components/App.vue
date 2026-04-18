@@ -1,8 +1,7 @@
 <script setup lang="ts">
-const { me, load } = useWorkspace();
+const { me } = useWorkspace();
 const route = useRoute();
 const pane = useState("pane", () => (route.path.startsWith("/messages") ? "messages" : route.path.startsWith("/notes") ? "notes" : "tickets"));
-void load();
 </script>
 
 <template>

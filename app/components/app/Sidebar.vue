@@ -10,10 +10,14 @@ defineProps<{
 }>();
 
 const ticketCreateOpen = useState<boolean>("ticket-create-open", () => false);
+const ticketCreateAssignee = ref("");
 
 const settingsOpen = ref(false);
 
-const openTicketDialog = () => (ticketCreateOpen.value = true);
+const openTicketDialog = (userId = "") => {
+  ticketCreateAssignee.value = userId;
+  ticketCreateOpen.value = true;
+};
 const openSettingsDialog = () => (settingsOpen.value = true);
 </script>
 
@@ -32,6 +36,6 @@ const openSettingsDialog = () => (settingsOpen.value = true);
     </div>
   </aside>
 
-  <TicketsCreate v-model="ticketCreateOpen" />
+  <TicketsCreate v-model="ticketCreateOpen" :assigned-to="ticketCreateAssignee" />
   <AppSettingsDialog v-model="settingsOpen" />
 </template>

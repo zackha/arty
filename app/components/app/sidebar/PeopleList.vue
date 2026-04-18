@@ -1,9 +1,9 @@
 <script setup lang="ts">
-const { users: workspaceUsers, teams } = useWorkspace();
+const { users: workspaceUsers, teams, me } = useWorkspace();
 const { onlineUserIds } = useWorkspacePresence();
 
 defineEmits<{
-  (e: "open-ticket"): void;
+  (e: "open-ticket", userId: string): void;
 }>();
 
 const teamNamesByUserId = computed(() => {
@@ -39,6 +39,6 @@ const users = computed<SidebarUser[]>(() =>
 
 <template>
   <div class="space-y-1">
-    <AppSidebarPersonCard v-for="user in users" :key="user.id" :user="user" @open-ticket="$emit('open-ticket')" />
+    <AppSidebarPersonCard v-for="user in users" :key="user.id" :user="user" :is-me="user.id === me?.auth_user_id" @open-ticket="$emit('open-ticket', $event)" />
   </div>
 </template>

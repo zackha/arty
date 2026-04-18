@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { AvatarProps, SelectMenuItem } from "@nuxt/ui";
 
-defineProps<{ modelValue: boolean }>();
+const props = defineProps<{ modelValue: boolean; assignedTo?: string }>();
 const emit = defineEmits<{
   (e: "update:modelValue", v: boolean): void;
 }>();
@@ -50,9 +50,16 @@ const onFiles = (event: Event) => {
 };
 
 const reset = () => {
-  Object.assign(form, { description: "", priority: "", assignedTo: "" });
+  Object.assign(form, { description: "", priority: "", assignedTo: props.assignedTo ?? "" });
   files.value = [];
 };
+
+watch(
+  () => props.modelValue,
+  (open) => {
+    if (open) form.assignedTo = props.assignedTo ?? "";
+  },
+);
 const canSubmit = computed(() => form.description.trim().length > 0 && form.assignedTo.trim().length > 0 && !!form.priority && !hasOversizedFiles.value);
 
 const create = async () => {

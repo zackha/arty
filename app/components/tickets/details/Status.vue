@@ -13,7 +13,7 @@ defineProps<{
 
     <p
       v-if="ticket?.priority === 'urgent'"
-      class="flex items-center justify-center gap-1.5 rounded-full bg-red-200 px-2.5 py-1.5 font-semibold text-red-700 ring ring-red-600 ring-inset">
+      class="flex items-center justify-center gap-1.5 rounded-full bg-red-100 px-2.5 py-1.5 font-semibold text-red-600 ring ring-red-600 ring-inset">
       <UIcon :name="PRIORITY_META[ticket.priority as TicketPriority]?.icon" class="size-4" />
       <span class="pr-0.5">{{ PRIORITY_META[ticket.priority as TicketPriority]?.label }}</span>
     </p>

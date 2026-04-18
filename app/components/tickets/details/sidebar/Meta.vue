@@ -124,8 +124,6 @@ const priority = computed({
 </script>
 
 <template>
-  <h2 class="font-semibold">Talep Ayarları</h2>
-
   <div class="flex">
     <USelectMenu v-model="status" value-key="value" :content="{ align: 'start' }" :items="statusItems" :search-input="false">
       <template #leading>

@@ -3,7 +3,7 @@ const props = defineProps<{ user: SidebarUser; isMe?: boolean }>();
 const emit = defineEmits<{ (e: "open-ticket", userId: string): void }>();
 
 const { threads, pending, activeId, pendingId, clearPending } = useMessages();
-const rightPane = useState("right-pane");
+const pane = useState("pane");
 const openDmRequest = useState("chat:open-dm", () => "");
 
 function openDm() {
@@ -11,7 +11,8 @@ function openDm() {
   const existingId = threads.value.find((t) => !t.title?.trim() && t.participant_user_ids?.length === 1 && t.participant_user_ids[0] === id)?.id;
 
   clearPending();
-  rightPane.value = "messages";
+  pane.value = "messages";
+  navigateTo("/messages");
 
   if (existingId) {
     activeId.value = existingId;

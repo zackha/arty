@@ -46,6 +46,17 @@ export default defineNuxtConfig({
     pageTransition: { name: "page", mode: "out-in" },
   },
 
+  hooks: {
+    "pages:extend"(pages) {
+      const index = pages.find((p) => p.name === "index");
+      if (index) {
+        pages.push({ ...index, name: "ticket", path: "/ticket/:number" });
+        pages.push({ ...index, name: "messages", path: "/messages" });
+        pages.push({ ...index, name: "notes", path: "/notes" });
+      }
+    },
+  },
+
   routeRules: {
     "/faq": { cache: { maxAge: 60 * 15, swr: true } },
     "/terms": { cache: { maxAge: 60 * 15, swr: true } },

@@ -1,15 +1,10 @@
 <script setup lang="ts">
-const rightPane = useState("right-pane", () => "tickets");
 const { unreadCount } = useMessages();
+const pane = useState("pane");
 
-const isTickets = computed(() => rightPane.value === "tickets");
-const showTickets = () => (rightPane.value = "tickets");
-
-const isMessages = computed(() => rightPane.value === "messages");
-const showMessages = () => (rightPane.value = "messages");
-
-const isNotes = computed(() => rightPane.value === "notes");
-const showNotes = () => (rightPane.value = "notes");
+const isTickets = computed(() => pane.value === "tickets");
+const isMessages = computed(() => pane.value === "messages");
+const isNotes = computed(() => pane.value === "notes");
 </script>
 
 <template>
@@ -19,7 +14,7 @@ const showNotes = () => (rightPane.value = "notes");
         type="button"
         class="flex w-full cursor-pointer items-center justify-center rounded-xl p-2 transition hover:bg-zinc-800/10"
         :class="isTickets ? 'bg-zinc-800/10 text-black' : 'text-black/60'"
-        @click="showTickets">
+        @click="((pane = 'tickets'), navigateTo('/'))">
         <UiSystemIcon :name="isTickets ? 'archivebox.fill' : 'archivebox'" weight="medium" class="size-6" />
       </button>
     </UTooltip>
@@ -29,7 +24,7 @@ const showNotes = () => (rightPane.value = "notes");
         type="button"
         class="relative flex w-full cursor-pointer items-center justify-center rounded-xl p-2 transition hover:bg-zinc-800/10"
         :class="isMessages ? 'bg-zinc-800/10 text-black' : 'text-black/60'"
-        @click="showMessages">
+        @click="((pane = 'messages'), navigateTo('/messages'))">
         <UiSystemIcon :name="isMessages ? 'ellipsis.bubble.fill' : 'ellipsis.bubble'" weight="medium" class="size-6" />
         <span
           v-if="unreadCount"
@@ -44,7 +39,7 @@ const showNotes = () => (rightPane.value = "notes");
         type="button"
         class="flex w-full cursor-pointer items-center justify-center rounded-xl p-2 transition hover:bg-zinc-800/10"
         :class="isNotes ? 'bg-zinc-800/10 text-black' : 'text-black/60'"
-        @click="showNotes">
+        @click="((pane = 'notes'), navigateTo('/notes'))">
         <UiSystemIcon :name="isNotes ? 'bookmark.fill' : 'bookmark'" weight="medium" class="size-6" />
       </button>
     </UTooltip>

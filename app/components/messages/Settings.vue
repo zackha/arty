@@ -146,7 +146,7 @@ onBeforeUnmount(() => {
 <template>
   <UModal
     :open="modelValue"
-    :title="title(activeThread)"
+    :title="'Grup Ayarları'"
     description="Grup bilgilerini ve üyeleri yönetin"
     @update:open="emit('update:modelValue', $event)"
     :ui="{
@@ -155,7 +155,7 @@ onBeforeUnmount(() => {
     <template #content>
       <section v-if="activeThread" class="space-y-4 p-5">
         <header class="flex items-center justify-between">
-          <p class="font-semibold">{{ title(activeThread) }}</p>
+          <p class="font-semibold">Grup Ayarları</p>
           <UButton icon="i-lucide-x" color="neutral" class="cursor-pointer" variant="ghost" aria-label="Grup ayarları modalını kapat" @click="emit('update:modelValue', false)" />
         </header>
         <div class="flex flex-col items-center">

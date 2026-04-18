@@ -8,6 +8,9 @@ const PRIORITY_LABEL_TR: Record<TicketPriority, string> = { low: "Düşük", med
 const BASE_FONT = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
 const BODY_STYLE = `${BASE_FONT}font-size:12px;line-height:1.5;color:#111;-webkit-text-size-adjust:100%;`;
 const HEADER_STYLE = `${BASE_FONT}font-size:12px;line-height:1.5;color:#111;`;
+const LINK_STYLE = `color:#111;font-weight:600;`;
+
+const ticketLink = (number: number) => `<a href="${process.env.APP_URL}/ticket/${number}" style="${LINK_STYLE}">ticket#${number}</a>`;
 const markdown = new MarkdownIt({ breaks: true, linkify: true });
 let resend: Resend | null = null;
 
@@ -42,14 +45,14 @@ const headerHtml = (avatarUrl: string | null, fullName: string, action: string, 
           <td valign="middle" style="${HEADER_STYLE}">
             <strong style="font-weight:600;">${fullName}</strong>
             ${action}
-            (ticket#${number})
+            ${ticketLink(number)}
           </td>
         </tr>
       </table>`
     : `<div style="${HEADER_STYLE}">
         <strong style="font-weight:600;">${fullName}</strong>
         ${action}
-        (ticket#${number})
+        ${ticketLink(number)}
       </div>`;
 
 export const sendTicketAssignedEmail = (event: H3Event, payload: TicketMailPayload) => {
@@ -98,7 +101,7 @@ export const sendTicketStatusUpdatedEmail = (payload: TicketStatusUpdatedMailPay
     bcc: payload.bcc,
     subject: `Re: ${payload.ticket.title} #${payload.ticket.number}`,
     html: `<div style="${BODY_STYLE}">
-      (ticket#${payload.ticket.number}) Talep durumu <strong>${STATUS_LABEL_TR[payload.statusTo] ?? payload.statusTo}</strong> olarak güncellendi.
+      ${ticketLink(payload.ticket.number)} Talep durumu <strong>${STATUS_LABEL_TR[payload.statusTo] ?? payload.statusTo}</strong> olarak güncellendi.
       ${footerHtml()}
     </div>`,
   });
@@ -112,7 +115,7 @@ export const sendTicketPriorityUpdatedEmail = (payload: TicketPriorityUpdatedMai
     bcc: payload.bcc,
     subject: `Re: ${payload.ticket.title} #${payload.ticket.number}`,
     html: `<div style="${BODY_STYLE}">
-      (ticket#${payload.ticket.number}) Talep önceliği <strong>${PRIORITY_LABEL_TR[payload.priorityTo] ?? payload.priorityTo}</strong> olarak güncellendi.
+      ${ticketLink(payload.ticket.number)} Talep önceliği <strong>${PRIORITY_LABEL_TR[payload.priorityTo] ?? payload.priorityTo}</strong> olarak güncellendi.
       ${footerHtml()}
     </div>`,
   });
@@ -129,7 +132,7 @@ export const sendTicketAssigneeUpdatedEmail = (payload: TicketAssigneeUpdatedMai
     bcc: payload.bcc,
     subject: `Re: ${payload.ticket.title} #${payload.ticket.number}`,
     html: `<div style="${BODY_STYLE}">
-      (ticket#${payload.ticket.number}) Talep sorumlusu ${assigneeFrom} kullanıcısından ${assigneeTo} kullanıcısına güncellendi.
+      ${ticketLink(payload.ticket.number)} Talep sorumlusu ${assigneeFrom} kullanıcısından ${assigneeTo} kullanıcısına güncellendi.
       ${footerHtml()}
     </div>`,
   });

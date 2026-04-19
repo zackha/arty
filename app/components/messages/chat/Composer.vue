@@ -53,14 +53,13 @@ defineExpose({ focus });
     :class="expanded ? 'rounded-3xl' : 'rounded-full'"
     @submit.prevent="emit('submit')"
     @keydown.capture="onKeydown">
-
     <div v-if="files.length" class="px-1 pt-1">
       <UiAttachmentList :items="files" @remove="files = files.filter((_, i) => i !== $event.index)" />
     </div>
 
     <div class="flex items-end gap-2">
       <!-- File attach -->
-      <label class="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition hover:bg-desert-storm-50">
+      <label class="hover:bg-desert-storm-50 inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition">
         <UiSystemIcon name="plus" weight="medium" class="size-5 text-black/80" />
         <input type="file" multiple class="hidden" :disabled="disabled" @change="onFiles" />
       </label>
@@ -88,6 +87,5 @@ defineExpose({ focus });
         </button>
       </Transition>
     </div>
-
   </form>
 </template>

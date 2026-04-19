@@ -17,11 +17,7 @@ const dayLabel = (iso: string): string => {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso.slice(0, 10);
   const today = new Date();
-  const diffDays = Math.round(
-    (Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) -
-      Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())) /
-      86400000,
-  );
+  const diffDays = Math.round((Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()) - Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())) / 86400000);
   if (diffDays <= 0) return "Bugün";
   if (diffDays === 1) return "Dün";
   if (diffDays <= 6) return `${diffDays} gün önce`;
@@ -32,8 +28,7 @@ const timeline = computed(() =>
   activeMessages.value.flatMap((message, index, items) => {
     const day = message.created_at.slice(0, 10);
     const entries: ({ kind: "day"; key: string; label: string } | { kind: "message"; key: string; message: ChatMessage })[] = [];
-    if (items[index - 1]?.created_at.slice(0, 10) !== day)
-      entries.push({ kind: "day", key: `day:${day}`, label: dayLabel(message.created_at) });
+    if (items[index - 1]?.created_at.slice(0, 10) !== day) entries.push({ kind: "day", key: `day:${day}`, label: dayLabel(message.created_at) });
     entries.push({ kind: "message", key: message.id, message });
     return entries;
   }),
@@ -54,18 +49,13 @@ defineExpose({ scrollToBottom });
   <div ref="listEl" class="min-h-0 flex-1 overflow-auto px-16 py-8">
     <div class="space-y-3">
       <template v-for="item in timeline" :key="item.key">
-
         <!-- Day separator -->
         <div v-if="item.kind === 'day'" class="flex justify-center py-2">
           <div class="rounded-lg bg-white px-2 py-1 text-xs font-semibold text-black/60 shadow">{{ item.label }}</div>
         </div>
 
         <!-- Message -->
-        <div
-          v-else
-          class="flex items-end gap-2"
-          :class="isMine(item.message) ? 'justify-end' : 'justify-start'">
-
+        <div v-else class="flex items-end gap-2" :class="isMine(item.message) ? 'justify-end' : 'justify-start'">
           <!-- Sender avatar (groups only, others' messages) -->
           <div v-if="inGroup && !isMine(item.message)" class="shrink-0 self-start">
             <UiAvatar :path="sender(item.message)?.avatar_path" bucket="user-avatars" :name="userName(sender(item.message))" size="xs" />
@@ -73,10 +63,7 @@ defineExpose({ scrollToBottom });
 
           <!-- Bubble -->
           <div class="max-w-[60%]">
-            <div
-              class="group relative rounded-2xl px-3 py-2 shadow"
-              :class="isMine(item.message) ? 'bg-snowy-mint-100 rounded-tr-md' : 'rounded-tl-md bg-white'">
-
+            <div class="group relative rounded-2xl px-3 py-2 shadow" :class="isMine(item.message) ? 'bg-snowy-mint-100 rounded-tr-md' : 'rounded-tl-md bg-white'">
               <!-- Sender name (groups, others) -->
               <div v-if="inGroup && !isMine(item.message)" class="font-semibold text-black/30">
                 {{ userName(sender(item.message)) }}
@@ -119,7 +106,6 @@ defineExpose({ scrollToBottom });
             </div>
           </div>
         </div>
-
       </template>
     </div>
   </div>

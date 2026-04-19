@@ -19,7 +19,7 @@ const hasUnread = (thread: ChatThread) => (thread.unread_count ?? 0) > 0;
       <div class="text-[22px]">Mesajlar</div>
       <button
         type="button"
-        class="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition hover:bg-desert-storm-50"
+        class="hover:bg-desert-storm-50 inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition"
         @click="emit('create')">
         <UiSystemIcon name="plus.circle" weight="medium" class="size-6 text-black" />
       </button>
@@ -32,17 +32,11 @@ const hasUnread = (thread: ChatThread) => (thread.unread_count ?? 0) > 0;
         v-for="thread in sortedThreads"
         :key="thread.id"
         type="button"
-        class="relative w-full cursor-pointer rounded-2xl p-3 text-left transition hover:bg-desert-storm-50"
+        class="hover:bg-desert-storm-50 relative w-full cursor-pointer rounded-2xl p-3 text-left transition"
         :class="thread.id === activeId ? 'bg-desert-storm-50' : 'bg-transparent'"
         @click="emit('open', thread.id)">
         <div class="flex items-center gap-3">
-          <UiAvatar
-            :src="threadIconSrc(thread)"
-            :path="threadAvatar(thread)"
-            :bucket="threadAvatarBucket(thread)"
-            :name="threadTitle(thread)"
-            size="3xl"
-            class="shrink-0" />
+          <UiAvatar :src="threadIconSrc(thread)" :path="threadAvatar(thread)" :bucket="threadAvatarBucket(thread)" :name="threadTitle(thread)" size="3xl" class="shrink-0" />
 
           <div class="min-w-0 flex-1">
             <div class="flex items-center justify-between gap-2">

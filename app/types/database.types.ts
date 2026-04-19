@@ -645,6 +645,10 @@ export type Database = {
       [_ in never]: never;
     };
     Functions: {
+      add_chat_participant: {
+        Args: { p_thread_id: string; p_user_id: string };
+        Returns: undefined;
+      };
       add_ticket_attachments: {
         Args: { p_attachments: Json; p_ticket_id: string };
         Returns: {
@@ -668,6 +672,17 @@ export type Database = {
         }[];
       };
       can_access_ticket: { Args: { p_ticket_id: string }; Returns: boolean };
+      create_chat_thread: {
+        Args: {
+          p_icon_path?: string;
+          p_participant_ids: string[];
+          p_title?: string;
+        };
+        Returns: {
+          reused: boolean;
+          thread_id: string;
+        }[];
+      };
       create_note: {
         Args: { p_body: string; p_color?: string };
         Returns: {
@@ -766,9 +781,32 @@ export type Database = {
         Args: { p_ticket_id: string; p_user_id: string };
         Returns: undefined;
       };
+      remove_chat_participant: {
+        Args: { p_thread_id: string; p_user_id: string };
+        Returns: {
+          attachment_paths: string[];
+          icon_path: string;
+          thread_deleted: boolean;
+        }[];
+      };
       reset_ticket_seen: {
         Args: { p_actor_id: string; p_ticket_id: string };
         Returns: undefined;
+      };
+      send_chat_message: {
+        Args: {
+          p_attachments?: Json;
+          p_body?: string;
+          p_id?: string;
+          p_thread_id: string;
+        };
+        Returns: {
+          author_id: string;
+          body: string;
+          created_at: string;
+          id: string;
+          read_by: Json;
+        }[];
       };
       update_note: {
         Args: { p_body?: string; p_color?: string; p_id: string };

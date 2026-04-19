@@ -7,9 +7,7 @@ const pane = useState("pane");
 const openDmRequest = useState<string>("chat:open-dm", () => "");
 
 const openDm = () => {
-  const existing = threads.value.find(
-    (t) => !t.title?.trim() && t.participant_user_ids?.length === 1 && t.participant_user_ids[0] === props.user.id,
-  )?.id;
+  const existing = threads.value.find((t) => !t.title?.trim() && t.participant_user_ids?.length === 1 && t.participant_user_ids[0] === props.user.id)?.id;
 
   clearPending();
   pane.value = "messages";
@@ -50,7 +48,7 @@ const openDm = () => {
             <UiAvatar :name="user.name" :path="user.avatar_path" loading="lazy" size="xl" class="size-14 ring-1 ring-black/8" />
             <span v-if="user.online" class="absolute right-0.5 bottom-0.5 size-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
           </div>
-          <p class="text-sm font-semibold leading-tight">{{ user.name }}</p>
+          <p class="text-sm leading-tight font-semibold">{{ user.name }}</p>
           <p v-if="user.description" class="mt-0.5 text-[11px] text-black/40">{{ user.description }}</p>
           <p v-else-if="!user.online && user.last_seen_at" class="mt-0.5 text-[11px] text-black/30">
             <NuxtTime locale="tr-TR" :datetime="user.last_seen_at" relative />

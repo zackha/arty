@@ -6,7 +6,6 @@ export const useWorkspace = () => {
   const organization = useState<WorkspaceOrganization | null>("workspace:organization", () => null);
   const users = useState<WorkspaceUser[]>("workspace:users", () => []);
   const teams = useState<WorkspaceTeam[]>("workspace:teams", () => []);
-  const loaded = useState("workspace:loaded", () => false);
 
   // ── Helpers ───────────────────────────────────────────────────────────────
   const patchUser = (userId: string, patch: Partial<WorkspaceUser>) => {
@@ -26,9 +25,8 @@ export const useWorkspace = () => {
   };
 
   // ── Load ──────────────────────────────────────────────────────────────────
-  const load = async () => {
-    if (loaded.value) return;
-
+  // callOnce: runs once on SSR, skips on client hydration, state transferred via Nuxt payload
+  void callOnce("workspace:load", async () => {
     const [meData, orgData, teamData] = await Promise.all([
       $fetch<WorkspaceMe>("/api/me"),
       $fetch<{ organization: WorkspaceOrganization | null; users: WorkspaceUser[] }>("/api/org"),
@@ -39,17 +37,13 @@ export const useWorkspace = () => {
     organization.value = orgData.organization ?? meData.organization ?? null;
     users.value = orgData.users ?? [];
     teams.value = teamData ?? [];
-    loaded.value = true;
-  };
-
-  if (!loaded.value) void load();
+  });
 
   const reset = () => {
     me.value = null;
     organization.value = null;
     users.value = [];
     teams.value = [];
-    loaded.value = false;
   };
 
   // ── Me ────────────────────────────────────────────────────────────────────

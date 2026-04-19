@@ -33,7 +33,9 @@ const onIconRemove = () => {
 };
 
 // ── Focus title when group is formed ──────────────────────────────────
-watch(isMulti, (v) => { if (v) nextTick(() => titleInput.value?.focus()); });
+watch(isMulti, (v) => {
+  if (v) nextTick(() => titleInput.value?.focus());
+});
 
 // ── Reset on close ─────────────────────────────────────────────────────
 watch(
@@ -48,7 +50,9 @@ watch(
   },
 );
 
-onBeforeUnmount(() => { if (iconPreview.value) URL.revokeObjectURL(iconPreview.value); });
+onBeforeUnmount(() => {
+  if (iconPreview.value) URL.revokeObjectURL(iconPreview.value);
+});
 
 // ── Start ──────────────────────────────────────────────────────────────
 const start = () => {
@@ -57,9 +61,7 @@ const start = () => {
 
   // Reuse existing DM thread if any
   const existing =
-    !isMulti.value && ids[0]
-      ? (threads.value.find((t) => !t.title?.trim() && t.participant_user_ids?.length === 1 && t.participant_user_ids[0] === ids[0])?.id ?? "")
-      : "";
+    !isMulti.value && ids[0] ? (threads.value.find((t) => !t.title?.trim() && t.participant_user_ids?.length === 1 && t.participant_user_ids[0] === ids[0])?.id ?? "") : "";
 
   emit("update:modelValue", false);
   if (existing) return void emit("open", existing);
@@ -96,13 +98,7 @@ const start = () => {
         </header>
 
         <div v-if="isMulti" class="flex flex-col items-center gap-4">
-          <UiImageUploadField
-            :preview-url="iconSrc"
-            preview-alt="Grup ikonu"
-            select-label="İkon seç"
-            remove-label="İkonu kaldır"
-            @select="onIconSelect"
-            @remove="onIconRemove">
+          <UiImageUploadField :preview-url="iconSrc" preview-alt="Grup ikonu" select-label="İkon seç" remove-label="İkonu kaldır" @select="onIconSelect" @remove="onIconRemove">
             <template #preview>
               <UiAvatar :src="iconSrc" name="Grup" size="3xl" class="size-20 shadow-xl" />
             </template>
@@ -111,7 +107,7 @@ const start = () => {
           <input
             ref="titleInput"
             v-model="title"
-            class="h-11 w-full rounded-full border border-black/10 bg-white px-3 outline-none transition focus:border-black/20 focus:shadow"
+            class="h-11 w-full rounded-full border border-black/10 bg-white px-3 transition outline-none focus:border-black/20 focus:shadow"
             placeholder="Grup adı" />
         </div>
 

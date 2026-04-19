@@ -118,13 +118,15 @@ const updateParticipants = async (next: string[], request: () => Promise<void>) 
 
 const addUser = (userId: string) => {
   if (idSet.value.has(userId)) return;
-  const url = `/api/chat/threads/${activeId.value}/participants` as string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const url: any = `/api/chat/threads/${activeId.value}/participants`;
   void updateParticipants([...ids.value, userId], () => $fetch(url, { method: "POST", body: { userId } }));
 };
 
 const removeUser = (userId: string) => {
   if (!canManage.value || userId === meId.value) return;
-  const url = `/api/chat/threads/${activeId.value}/participants/${userId}` as string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const url: any = `/api/chat/threads/${activeId.value}/participants/${userId}`;
   void updateParticipants(
     ids.value.filter((id) => id !== userId),
     () => $fetch(url, { method: "DELETE" }),
@@ -156,13 +158,7 @@ onBeforeUnmount(() => {
         </header>
 
         <div class="flex flex-col items-center">
-          <UiImageUploadField
-            :preview-url="iconSrc"
-            preview-alt="Grup ikonu"
-            select-label="İkon seç"
-            remove-label="İkonu kaldır"
-            @select="onIconSelect"
-            @remove="onIconRemove">
+          <UiImageUploadField :preview-url="iconSrc" preview-alt="Grup ikonu" select-label="İkon seç" remove-label="İkonu kaldır" @select="onIconSelect" @remove="onIconRemove">
             <template #preview>
               <UiAvatar :src="iconSrc" :name="threadTitle(activeThread)" size="xl" class="size-20 shadow-xl" />
             </template>
@@ -171,7 +167,7 @@ onBeforeUnmount(() => {
 
         <input
           v-model="title"
-          class="h-11 w-full rounded-full border border-black/10 bg-white px-3 outline-none transition focus:border-black/20 focus:shadow"
+          class="h-11 w-full rounded-full border border-black/10 bg-white px-3 transition outline-none focus:border-black/20 focus:shadow"
           placeholder="Grup adı"
           @input="queueSaveTitle"
           @blur="saveTitle"
@@ -209,14 +205,10 @@ onBeforeUnmount(() => {
                 <div class="truncate text-xs text-black/40">{{ user.auth_user_id === meId ? "Sen" : user.description || "Üye" }}</div>
               </div>
             </div>
-            <div
-              v-if="canManage && user.auth_user_id !== meId"
-              class="flex size-5 shrink-0 items-center justify-center rounded-full border border-black/15 bg-red-500 text-white">
+            <div v-if="canManage && user.auth_user_id !== meId" class="flex size-5 shrink-0 items-center justify-center rounded-full border border-black/15 bg-red-500 text-white">
               <UIcon name="i-lucide-minus" class="size-3" />
             </div>
-            <span v-else-if="user.auth_user_id === meId && isGroup(activeThread)" class="text-xs text-black/45">
-              Gruptan ayrıl
-            </span>
+            <span v-else-if="user.auth_user_id === meId && isGroup(activeThread)" class="text-xs text-black/45"> Gruptan ayrıl </span>
           </div>
         </div>
       </section>

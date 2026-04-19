@@ -14,12 +14,10 @@ const emit = defineEmits<{
 const { activeThread, isPending } = useMessages();
 
 const listEl = ref<{ scrollToBottom: () => void } | null>(null);
-const composerEl = ref<{ focus: () => void } | null>(null);
 
 const scrollToBottom = () => listEl.value?.scrollToBottom();
-const focusInput = () => composerEl.value?.focus();
 
-defineExpose({ scrollToBottom, focusInput });
+defineExpose({ scrollToBottom });
 </script>
 
 <template>

@@ -4,7 +4,6 @@ import type { EditorToolbarItem } from "@nuxt/ui";
 defineProps<{
   placeholder?: string;
   ui?: Record<string, any>;
-  autofocus?: boolean;
 }>();
 
 const model = defineModel<string>({ default: "" });
@@ -22,7 +21,7 @@ const shouldShowToolbar = ({ view, state, from, to }: any) => view.hasFocus() &&
 </script>
 
 <template>
-  <UEditor v-slot="{ editor }" v-model="model" content-type="markdown" :placeholder="placeholder" :ui="ui" :autofocus="autofocus">
+  <UEditor v-slot="{ editor }" v-model="model" content-type="markdown" :placeholder="placeholder" :ui="ui">
     <UEditorToolbar :editor="editor" :items="items" layout="bubble" :should-show="shouldShowToolbar" />
   </UEditor>
 </template>

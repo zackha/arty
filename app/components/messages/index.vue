@@ -38,7 +38,7 @@ const settingsOpen = ref(false);
 const input = ref("");
 const files = ref<File[]>([]);
 const typingByThread = ref<Record<string, string>>({});
-const detailEl = ref<{ scrollToBottom: () => void; focusInput: () => void } | null>(null);
+const detailEl = ref<{ scrollToBottom: () => void } | null>(null);
 
 const orgId = computed(() => me.value?.org_id ?? "");
 
@@ -114,20 +114,16 @@ const markRead = (threadId = activeId.value) => {
 };
 
 // ── Open thread ───────────────────────────────────────────────────────────
-const openThread = async (id: string, focus = false) => {
+const openThread = async (id: string) => {
   if (!id) return;
   stopTyping();
   activeId.value = id;
-  if (isPending(id)) {
-    if (focus) detailEl.value?.focusInput();
-    return;
-  }
+  if (isPending(id)) return;
   await loadMessages(id);
   if (activeId.value !== id) return;
   syncPreview(id, { unread_count: 0 });
   detailEl.value?.scrollToBottom();
   markRead(id);
-  if (focus) detailEl.value?.focusInput();
 };
 
 // ── Initial load ──────────────────────────────────────────────────────────
@@ -148,8 +144,7 @@ const openDmRequest = useState<string>("chat:open-dm", () => "");
 watch(openDmRequest, async (id) => {
   if (!id) return;
   openDmRequest.value = "";
-  await nextTick();
-  await openThread(id, true);
+  await openThread(id);
 });
 
 // ── Send message ──────────────────────────────────────────────────────────
@@ -426,7 +421,7 @@ watch(
 
 <template>
   <div class="flex h-full w-full">
-    <MessagesThreads :typing-text="typingText" @create="createOpen = true" @open="openThread($event, true)" />
+    <MessagesThreads :typing-text="typingText" @create="createOpen = true" @open="openThread($event)" />
 
     <MessagesChat
       ref="detailEl"
@@ -438,7 +433,7 @@ watch(
       @remove-message="deleteMessage"
       @submit="sendMessage" />
 
-    <MessagesCreate v-model="createOpen" @open="openThread($event, true)" />
+    <MessagesCreate v-model="createOpen" @open="openThread($event)" />
 
     <MessagesSettings v-model="settingsOpen" />
   </div>

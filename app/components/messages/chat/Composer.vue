@@ -9,8 +9,6 @@ defineProps<{
 
 const emit = defineEmits<{ submit: [] }>();
 
-const formEl = ref<HTMLFormElement | null>(null);
-
 // ── File picker ────────────────────────────────────────────────────────
 const onFiles = (event: Event) => {
   const el = event.target as HTMLInputElement;
@@ -36,19 +34,10 @@ const onKeydown = (event: KeyboardEvent) => {
 
 // ── Expanded mode (multiline or attachments) ───────────────────────────
 const expanded = computed(() => files.value.length > 0 || input.value.includes("\n"));
-
-// ── Focus editor ───────────────────────────────────────────────────────
-const focus = async () => {
-  await nextTick();
-  (formEl.value?.querySelector('[contenteditable="true"]') as HTMLElement | null)?.focus();
-};
-
-defineExpose({ focus });
 </script>
 
 <template>
   <form
-    ref="formEl"
     class="m-3 mt-0 flex flex-col gap-2 bg-white p-1.5 shadow-md"
     :class="expanded ? 'rounded-3xl' : 'rounded-full'"
     @submit.prevent="emit('submit')"
@@ -68,7 +57,6 @@ defineExpose({ focus });
       <div class="min-w-0 flex-1">
         <LazyUiMarkdownEditor
           v-model="input"
-          :autofocus="pending"
           :placeholder="pending ? 'İlk mesajı yaz…' : 'Mesaj yaz…'"
           :ui="{
             content: 'min-h-10',

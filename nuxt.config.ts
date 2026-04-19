@@ -83,16 +83,4 @@ export default defineNuxtConfig({
     redirect: false,
     types: "../shared/types/database.types.ts",
   },
-
-  vite: {
-    build: {
-      rollupOptions: {
-        output: {
-          manualChunks(id) {
-            if (id.includes("@supabase/supabase-js")) return "supabase";
-          },
-        },
-      },
-    },
-  },
 });

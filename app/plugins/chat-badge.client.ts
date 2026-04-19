@@ -38,11 +38,23 @@ export default defineNuxtPlugin(() => {
         });
       };
 
-      const refresh = () => { if (pane.value !== "messages") void loadThreads(true); };
+      const refresh = () => {
+        if (pane.value !== "messages") void loadThreads(true);
+      };
 
+      const { messageMap } = useMessages();
       const onDeleted = ({ old: m }: { old: Record<string, unknown> }) => {
         const id = String(m.id ?? "");
-        const threadId = String(m.thread_id ?? "");
+        // thread_id may be absent with REPLICA IDENTITY DEFAULT — scan messageMap as fallback
+        let threadId = String(m.thread_id ?? "");
+        if (!threadId && id) {
+          for (const [tid, msgs] of Object.entries(messageMap.value)) {
+            if (msgs.some((x) => x.id === id)) {
+              threadId = tid;
+              break;
+            }
+          }
+        }
         if (id && threadId) dropMessage(threadId, id);
         refresh();
       };

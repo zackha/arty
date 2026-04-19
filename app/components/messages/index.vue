@@ -391,7 +391,16 @@ watch(
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_messages", filter: `org_id=eq.${org}` }, ({ old: m }) => {
         const msgId = String(m.id ?? "");
         if (msgId && localDeletes.delete(msgId)) return;
-        const threadId = String(m.thread_id ?? "");
+        // thread_id may be absent when table uses REPLICA IDENTITY DEFAULT (only PK in payload)
+        let threadId = String(m.thread_id ?? "");
+        if (!threadId && msgId) {
+          for (const [tid, msgs] of Object.entries(messageMap.value)) {
+            if (msgs.some((x) => x.id === msgId)) {
+              threadId = tid;
+              break;
+            }
+          }
+        }
         if (msgId && threadId) dropMessage(threadId, msgId);
         if (threadId) syncPreview(threadId, threadId === activeId.value ? { unread_count: 0 } : {});
         scheduleRefresh();

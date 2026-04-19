@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import MarkdownIt from "markdown-it";
+import { marked } from "marked";
 
 useSeoMeta({ title: "Skarp - Changelog" });
 
-const markdown = new MarkdownIt({ breaks: true, linkify: true });
+const renderMarkdown = (text: string) => marked.parse(text, { breaks: true, gfm: true }) as string;
 const { data: releases, pending } = useFetch<GitHubRelease[]>("/api/releases");
 </script>
 
@@ -26,7 +26,7 @@ const { data: releases, pending } = useFetch<GitHubRelease[]>("/api/releases");
       <article v-for="release in releases" :key="release.tag_name" data-reveal>
         <NuxtTime v-if="release.published_at" :datetime="release.published_at" locale="tr-TR" year="numeric" month="long" day="2-digit" class="font-semibold" />
         <p class="text-black/50">{{ release.name || release.tag_name }}</p>
-        <div class="release-body mt-3 text-black/65" v-html="markdown.render(release.body || '')"></div>
+        <div class="release-body mt-3 text-black/65" v-html="renderMarkdown(release.body || '')"></div>
       </article>
     </div>
   </main>

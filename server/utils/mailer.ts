@@ -1,6 +1,6 @@
 import { Resend } from "resend";
 import { H3Event } from "h3";
-import MarkdownIt from "markdown-it";
+import { marked } from "marked";
 import { serverSupabaseServiceRole } from "#supabase/server";
 
 const STATUS_LABEL_TR: Record<TicketStatus, string> = { open: "Açık", in_progress: "İşleniyor", resolved: "Tamamlandı", closed: "Kapandı" };
@@ -11,7 +11,6 @@ const HEADER_STYLE = `${BASE_FONT}font-size:12px;line-height:1.5;color:#111;`;
 const LINK_STYLE = `color:#111;font-weight:600;`;
 
 const ticketLink = (number: number) => `<a href="${process.env.APP_URL}/ticket/${number}" style="${LINK_STYLE}">ticket#${number}</a>`;
-const markdown = new MarkdownIt({ breaks: true, linkify: true });
 let resend: Resend | null = null;
 
 const getMailFrom = () => {
@@ -27,7 +26,7 @@ const getResend = () => {
   return resend;
 };
 
-const renderMarkdown = (value?: string | null) => markdown.render((value ?? "").replace(/^\s+/, ""));
+const renderMarkdown = (value?: string | null) => marked.parse((value ?? "").replace(/^\s+/, ""), { breaks: true, gfm: true }) as string;
 
 const footerHtml = () => `<div style="margin-top:12px;font-size:12px;line-height:1.5;color:#666;">
         —<br>

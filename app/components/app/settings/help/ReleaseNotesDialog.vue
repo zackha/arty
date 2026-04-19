@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import MarkdownIt from "markdown-it";
+import { marked } from "marked";
 
 const props = defineProps<{
   modelValue: boolean;
@@ -9,7 +9,6 @@ const emit = defineEmits<{
   (e: "update:modelValue", value: boolean): void;
 }>();
 
-const markdown = new MarkdownIt({ breaks: true, linkify: true });
 const { data: releases, pending, refresh } = useFetch<GitHubRelease[]>("/api/releases");
 
 watch(
@@ -19,7 +18,7 @@ watch(
   },
 );
 
-const renderBody = (body?: string | null) => markdown.render(body || "");
+const renderBody = (body?: string | null) => marked.parse(body || "", { breaks: true, gfm: true }) as string;
 </script>
 
 <template>

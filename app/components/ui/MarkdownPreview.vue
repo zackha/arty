@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import MarkdownIt from "markdown-it";
+import { marked } from "marked";
 
 const {
   value = "",
@@ -11,14 +11,9 @@ const {
   ui?: "default" | "compact" | "flush";
 }>();
 
-const md = new MarkdownIt({
-  breaks: true,
-  linkify: true,
-});
-
 const rendered = computed(() => {
   const source = value.trim();
-  return source ? md.render(source) : "";
+  return source ? (marked.parse(source, { breaks: true, gfm: true }) as string) : "";
 });
 </script>
 

@@ -52,7 +52,7 @@ const hasUnread = (thread: ChatThread) => (thread.unread_count ?? 0) > 0;
 
             <div class="flex items-center justify-between gap-2">
               <div class="truncate text-black/60">
-                {{ props.typingText(thread, true) || thread.last_message_body || "Mesaj yok" }}
+                {{ props.typingText(thread, true) || thread.last_message_body?.replace(/\*/g, "") || "Mesaj yok" }}
               </div>
               <Transition name="scale">
                 <div v-if="hasUnread(thread)" class="flex size-5 shrink-0 items-center justify-center rounded-full bg-green-600 text-xs font-bold text-white">

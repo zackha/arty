@@ -1,24 +1,21 @@
-import { bad } from "~~/server/lib/app";
-import { requireChatThread } from "~~/server/lib/chat";
+import { serverSupabaseClient, serverSupabaseServiceRole } from "#supabase/server";
+import { bad, mustUid } from "~~/server/lib/app";
 import { removeStoragePaths } from "~~/server/lib/storage";
 
 export default defineEventHandler(async (event) => {
   const threadId = event.context.params?.id;
   if (!threadId) throw bad(400, "Missing thread id");
 
-  const { admin, thread } = await requireChatThread(event, threadId);
-  const { data: attachments, error: attachmentErr } = await admin.from("chat_message_attachments").select("path").eq("org_id", thread.org_id).eq("thread_id", threadId);
-  if (attachmentErr) throw bad(400, attachmentErr.message);
-
-  const { error } = await admin.from("chat_threads").delete().eq("org_id", thread.org_id).eq("id", threadId);
+  await mustUid(event);
+  const supa = await serverSupabaseClient(event);
+  const { data, error } = await (supa as typeof supa & ChatThreadsRpc).rpc("delete_chat_thread", { p_thread_id: threadId });
   if (error) throw bad(400, error.message);
+
+  const result = data![0]!;
+  const admin = serverSupabaseServiceRole(event);
   await Promise.all([
-    removeStoragePaths(admin.storage, "chat-thread-icons", [thread.icon_path]),
-    removeStoragePaths(
-      admin.storage,
-      "chat-attachments",
-      (attachments ?? []).map((attachment) => attachment.path),
-    ),
+    result.icon_path ? removeStoragePaths(admin.storage, "chat-thread-icons", [result.icon_path]) : Promise.resolve(),
+    result.attachment_paths?.length ? removeStoragePaths(admin.storage, "chat-attachments", result.attachment_paths) : Promise.resolve(),
   ]);
 
   return { ok: true };

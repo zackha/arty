@@ -242,6 +242,14 @@ export type ChatThreadsRpc = {
     fn: "remove_chat_participant",
     args: { p_thread_id: string; p_user_id: string },
   ): Promise<{ data: { thread_deleted: boolean; icon_path: string | null; attachment_paths: string[] | null }[] | null; error: { message: string } | null }>;
+  rpc(
+    fn: "delete_chat_thread",
+    args: { p_thread_id: string },
+  ): Promise<{ data: { icon_path: string | null; attachment_paths: string[] | null }[] | null; error: { message: string } | null }>;
+  rpc(
+    fn: "delete_chat_message",
+    args: { p_thread_id: string; p_message_id: string },
+  ): Promise<{ data: { attachment_paths: string[] | null }[] | null; error: { message: string } | null }>;
 };
 
 type CreateTicketArgs = {

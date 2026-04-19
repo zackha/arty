@@ -713,6 +713,19 @@ export type Database = {
         Args: { p_body: string; p_ticket_id: string };
         Returns: string;
       };
+      delete_chat_message: {
+        Args: { p_message_id: string; p_thread_id: string };
+        Returns: {
+          attachment_paths: string[];
+        }[];
+      };
+      delete_chat_thread: {
+        Args: { p_thread_id: string };
+        Returns: {
+          attachment_paths: string[];
+          icon_path: string;
+        }[];
+      };
       delete_note: { Args: { p_id: string }; Returns: undefined };
       delete_ticket: {
         Args: { p_ticket_id: string };

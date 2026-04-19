@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
 
   const title = await makeTicketTitle(b.description);
 
-  const { data: ticketResult, error: tErr } = await (supa as typeof supa & CreateTicketRpc).rpc("create_ticket", {
+  const { data: ticketResult, error: tErr } = await supa.rpc("create_ticket", {
     p_assigned_to: b.assignedTo,
     p_title: title,
     p_description: b.description,
@@ -39,7 +39,7 @@ export default defineEventHandler(async (event) => {
   if (b.attachments?.length) {
     assertTicketAttachmentPaths(me.org_id, ticket.id, b.attachments);
 
-    const { error: attErr } = await (supa as typeof supa & AddTicketAttachmentsRpc).rpc("add_ticket_attachments", {
+    const { error: attErr } = await supa.rpc("add_ticket_attachments", {
       p_ticket_id: ticket.id,
       p_attachments: b.attachments.map((f) => ({ path: f.path, name: f.name, size: f.size, mime: f.mime ?? null })),
     });

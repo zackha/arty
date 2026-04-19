@@ -108,7 +108,7 @@ export async function getTicketMailRecipients(supa: any, orgId: string, assigned
 
 export async function assertTicketAccess(event: H3Event, ticketId: string) {
   const supa = await serverSupabaseClient(event);
-  const { data, error } = await (supa as typeof supa & CanAccessTicketRpc).rpc("can_access_ticket", { p_ticket_id: ticketId });
+  const { data, error } = await supa.rpc("can_access_ticket", { p_ticket_id: ticketId });
 
   if (error) throw bad(400, error.message);
   if (!data) throw bad(403, "Forbidden");

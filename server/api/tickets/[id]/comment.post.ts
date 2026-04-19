@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
 
   const [ticketResult, commentResult] = await Promise.all([
     a.from("tickets").select("id, number, title, description, priority, status, created_by, assigned_to").eq("org_id", me.org_id).eq("id", id).maybeSingle(),
-    (supa as typeof supa & CreateTicketCommentRpc).rpc("create_ticket_comment", {
+    supa.rpc("create_ticket_comment", {
       p_ticket_id: id,
       p_body: b.body,
     }),
@@ -40,7 +40,7 @@ export default defineEventHandler(async (event) => {
   if (b.attachments?.length) {
     assertTicketAttachmentPaths(me.org_id, id, b.attachments, commentId);
 
-    const { error: attachmentErr } = await (supa as typeof supa & AddTicketCommentAttachmentsRpc).rpc("add_ticket_comment_attachments", {
+    const { error: attachmentErr } = await supa.rpc("add_ticket_comment_attachments", {
       p_ticket_id: id,
       p_comment_id: commentId,
       p_attachments: b.attachments.map((f) => ({ path: f.path, name: f.name, size: f.size, mime: f.mime ?? null })),

@@ -756,6 +756,29 @@ export type Database = {
         }[];
       };
       get_current_org_id: { Args: never; Returns: string };
+      get_ticket: {
+        Args: { p_ticket_id: string };
+        Returns: {
+          assigned_to: string;
+          attachment_count: number;
+          attachments: Json;
+          comment_attachments: Json;
+          comment_count: number;
+          comments: Json;
+          created_at: string;
+          created_by: string;
+          description: string;
+          events: Json;
+          id: string;
+          is_unread: boolean;
+          number: number;
+          priority: string;
+          seen_by: Json;
+          status: string;
+          title: string;
+          updated_at: string;
+        }[];
+      };
       is_current_user_manager: { Args: never; Returns: boolean };
       is_thread_participant: {
         Args: { p_thread_id: string; p_user_id?: string };
@@ -795,6 +818,26 @@ export type Database = {
           participant_user_ids: string[];
           title: string;
           unread_count: number;
+        }[];
+      };
+      list_tickets: {
+        Args: never;
+        Returns: {
+          assigned_to: string;
+          assigned_to_user: Json;
+          attachment_count: number;
+          comment_count: number;
+          created_at: string;
+          created_by: string;
+          created_by_user: Json;
+          description: string;
+          id: string;
+          is_unread: boolean;
+          number: number;
+          priority: string;
+          status: string;
+          title: string;
+          updated_at: string;
         }[];
       };
       mark_chat_thread_read: {

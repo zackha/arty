@@ -21,13 +21,13 @@ export default defineEventHandler(async (event) => {
 
   const [me, uid, b, supa] = await Promise.all([meLite(event), mustUid(event), body(event, UpdateTicketSchema), serverSupabaseClient(event)]);
 
-  const { data, error } = await (supa as typeof supa & UpdateTicketRpc).rpc("update_ticket", {
+  const { data, error } = await supa.rpc("update_ticket", {
     p_ticket_id: id,
-    p_title: b.title ?? null,
-    p_description: b.description ?? null,
-    p_priority: b.priority ?? null,
-    p_status: b.status ?? null,
-    p_assigned_to: b.assignedTo ?? null,
+    p_title: b.title ?? undefined,
+    p_description: b.description ?? undefined,
+    p_priority: b.priority ?? undefined,
+    p_status: b.status ?? undefined,
+    p_assigned_to: b.assignedTo ?? undefined,
   });
 
   if (error) {

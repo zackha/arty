@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
 
   const id = event.context.params?.id as string;
 
-  const { data, error } = await (supa as typeof supa & DeleteTicketRpc).rpc("delete_ticket", { p_ticket_id: id });
+  const { data, error } = await supa.rpc("delete_ticket", { p_ticket_id: id });
 
   if (error) {
     if (error.message === "Unauthorized") throw bad(401, error.message);

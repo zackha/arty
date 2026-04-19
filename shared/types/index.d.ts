@@ -192,15 +192,12 @@ export type ChatMessageRead = {
   read_at: string;
 };
 
-export type ChatMessageRow = {
+export type ChatMessage = {
   id: string;
   author_id: string;
   body: string;
   created_at: string;
   read_by: ChatMessageRead[];
-};
-
-export type ChatMessage = ChatMessageRow & {
   attachments: ChatAttachment[];
 };
 
@@ -208,145 +205,6 @@ type ChatAttachment = AttachmentUpload & {
   id?: string;
   mime?: string | null;
   url?: string | null;
-};
-
-type ChatThreadRow = {
-  id: string;
-  org_id: string;
-  created_by: string;
-  title: string | null;
-  icon_path: string | null;
-  last_message_at: string | null;
-  created_at: string;
-};
-
-type ChatThreadListRow = ChatThreadRow & {
-  display_title: string;
-  unread_count: number;
-  last_message_body: string;
-  participant_user_ids: string[];
-};
-
-type CreateTicketArgs = {
-  p_assigned_to: string;
-  p_title: string;
-  p_description: string;
-  p_priority: string;
-};
-
-type CreateTicketRow = {
-  id: string;
-  number: number;
-  title: string;
-  priority: string;
-  status: string;
-  assigned_to: string;
-  description: string;
-};
-
-export type CreateTicketRpc = {
-  rpc(
-    fn: "create_ticket",
-    args: CreateTicketArgs,
-  ): Promise<{
-    data: CreateTicketRow[] | null;
-    error: { message: string } | null;
-  }>;
-};
-
-export type CanAccessTicketRpc = {
-  rpc(fn: "can_access_ticket", args: { p_ticket_id: string }): Promise<{ data: boolean | null; error: { message: string } | null }>;
-};
-
-export type UpdateTicketCommentRpc = {
-  rpc(fn: "update_ticket_comment", args: { p_ticket_id: string; p_comment_id: string; p_body: string }): Promise<{ data: null; error: { message: string } | null }>;
-};
-
-type UpdateTicketArgs = {
-  p_ticket_id: string;
-  p_title?: string | null;
-  p_description?: string | null;
-  p_priority?: string | null;
-  p_status?: string | null;
-  p_assigned_to?: string | null;
-};
-
-type UpdateTicketRow = {
-  ticket_number: number;
-  old_title: string;
-  old_description: string;
-  old_priority: string;
-  old_status: string;
-  old_assigned_to: string;
-  created_by: string;
-  event_types: string[];
-};
-
-export type UpdateTicketRpc = {
-  rpc(fn: "update_ticket", args: UpdateTicketArgs): Promise<{ data: UpdateTicketRow[] | null; error: { message: string } | null }>;
-};
-
-export type CreateTicketCommentRpc = {
-  rpc(fn: "create_ticket_comment", args: { p_ticket_id: string; p_body: string }): Promise<{ data: string | null; error: { message: string } | null }>;
-};
-
-export type DeleteTicketCommentRpc = {
-  rpc(fn: "delete_ticket_comment", args: { p_ticket_id: string; p_comment_id: string }): Promise<{ data: { storage_path: string }[] | null; error: { message: string } | null }>;
-};
-
-export type DeleteTicketRpc = {
-  rpc(fn: "delete_ticket", args: { p_ticket_id: string }): Promise<{ data: { storage_path: string }[] | null; error: { message: string } | null }>;
-};
-
-type AddTicketAttachmentsArgs = {
-  p_ticket_id: string;
-  p_attachments: Array<{ path: string; name: string; size: number; mime?: string | null }>;
-};
-
-type AddTicketAttachmentRow = {
-  id: string;
-  path: string;
-  name: string;
-  size: number;
-  mime: string | null;
-  created_at: string;
-  uploader_id: string;
-};
-
-export type AddTicketAttachmentsRpc = {
-  rpc(fn: "add_ticket_attachments", args: AddTicketAttachmentsArgs): Promise<{ data: AddTicketAttachmentRow[] | null; error: { message: string } | null }>;
-};
-
-export type DeleteTicketAttachmentRpc = {
-  rpc(
-    fn: "delete_ticket_attachment",
-    args: { p_ticket_id: string; p_attachment_id: string },
-  ): Promise<{ data: { storage_path: string }[] | null; error: { message: string } | null }>;
-};
-
-type AddTicketCommentAttachmentsArgs = {
-  p_ticket_id: string;
-  p_comment_id: string;
-  p_attachments: Array<{ path: string; name: string; size: number; mime?: string | null }>;
-};
-
-type AddTicketCommentAttachmentRow = {
-  id: string;
-  path: string;
-  name: string;
-  size: number;
-  mime: string | null;
-};
-
-export type AddTicketCommentAttachmentsRpc = {
-  rpc(fn: "add_ticket_comment_attachments", args: AddTicketCommentAttachmentsArgs): Promise<{ data: AddTicketCommentAttachmentRow[] | null; error: { message: string } | null }>;
-};
-
-export type DeleteTicketCommentAttachmentRpc = {
-  rpc(
-    fn: "delete_ticket_comment_attachment",
-    args: { p_ticket_id: string; p_comment_id: string; p_attachment_id: string },
-  ): Promise<{ data: { storage_path: string }[] | null; error: { message: string } | null }>;
 };
 
 export type TicketMailPayload = {

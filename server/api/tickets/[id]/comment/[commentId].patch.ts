@@ -9,7 +9,7 @@ export default defineEventHandler(async (event) => {
   const ticketId = event.context.params?.id as string;
   const commentId = event.context.params?.commentId as string;
 
-  const { error } = await (supa as typeof supa & UpdateTicketCommentRpc).rpc("update_ticket_comment", {
+  const { error } = await supa.rpc("update_ticket_comment", {
     p_ticket_id: ticketId,
     p_comment_id: commentId,
     p_body: b.body,

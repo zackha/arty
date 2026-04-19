@@ -12,7 +12,6 @@ const redirectAfterAuth = async (u?: any) => {
 
 export const useAuth = () => {
   const supabase = useSupabaseClient();
-  const workspace = useWorkspace();
 
   const signInWithPassword = async (email: string, password: string): Promise<AuthResult> => {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -57,8 +56,6 @@ export const useAuth = () => {
 
   const signOut = async () => {
     await supabase.auth.signOut();
-    useSupabaseUser().value = null;
-    workspace.reset();
     clearNuxtData();
     clearNuxtState();
     await navigateTo("/");

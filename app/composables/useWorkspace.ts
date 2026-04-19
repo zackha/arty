@@ -25,22 +25,17 @@ export const useWorkspace = () => {
   };
 
   // ── Load ──────────────────────────────────────────────────────────────────
-  // callOnce: runs once on SSR, skips on client hydration, state transferred via Nuxt payload
-  const user = useSupabaseUser();
-  if (user.value) {
-    void callOnce("workspace:load", async () => {
-      const [meData, orgData, teamData] = await Promise.all([
-        $fetch<WorkspaceMe>("/api/me"),
-        $fetch<{ organization: WorkspaceOrganization | null; users: WorkspaceUser[] }>("/api/org"),
-        $fetch<WorkspaceTeam[]>("/api/org/teams"),
-      ]);
-
-      me.value = meData;
-      organization.value = orgData.organization ?? meData.organization ?? null;
-      users.value = orgData.users ?? [];
-      teams.value = teamData ?? [];
-    });
-  }
+  const load = async () => {
+    const [meData, orgData, teamData] = await Promise.all([
+      $fetch<WorkspaceMe>("/api/me"),
+      $fetch<{ organization: WorkspaceOrganization | null; users: WorkspaceUser[] }>("/api/org"),
+      $fetch<WorkspaceTeam[]>("/api/org/teams"),
+    ]);
+    me.value = meData;
+    organization.value = orgData.organization ?? meData.organization ?? null;
+    users.value = orgData.users ?? [];
+    teams.value = teamData ?? [];
+  };
 
   const reset = () => {
     me.value = null;
@@ -169,6 +164,7 @@ export const useWorkspace = () => {
     organization,
     users,
     teams,
+    load,
     reset,
     updateMe,
     updateOrganization,

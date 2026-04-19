@@ -7,7 +7,7 @@ export default defineEventHandler(async (event) => {
 
   await mustUid(event);
   const supa = await serverSupabaseClient(event);
-  const { error } = await (supa as any).rpc("mark_chat_thread_read", { p_thread_id: threadId });
+  const { error } = await supa.rpc("mark_chat_thread_read", { p_thread_id: threadId });
   if (error) throw bad(400, error.message);
 
   return { ok: true };

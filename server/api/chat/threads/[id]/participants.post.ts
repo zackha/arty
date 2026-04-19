@@ -10,7 +10,7 @@ export default defineEventHandler(async (event) => {
   if (!userId) throw bad(400, "Missing userId");
 
   const supa = await serverSupabaseClient(event);
-  const { error } = await (supa as typeof supa & ChatThreadsRpc).rpc("add_chat_participant", {
+  const { error } = await supa.rpc("add_chat_participant", {
     p_thread_id: threadId,
     p_user_id: userId,
   });

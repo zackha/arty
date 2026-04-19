@@ -8,7 +8,7 @@ export default defineEventHandler(async (event) => {
 
   await mustUid(event);
   const supa = await serverSupabaseClient(event);
-  const { data, error } = await (supa as typeof supa & ChatThreadsRpc).rpc("delete_chat_thread", { p_thread_id: threadId });
+  const { data, error } = await supa.rpc("delete_chat_thread", { p_thread_id: threadId });
   if (error) throw bad(400, error.message);
 
   const result = data![0]!;

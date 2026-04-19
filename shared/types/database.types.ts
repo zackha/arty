@@ -761,6 +761,17 @@ export type Database = {
         Args: { p_thread_id: string; p_user_id?: string };
         Returns: boolean;
       };
+      list_chat_messages: {
+        Args: { p_thread_id: string };
+        Returns: {
+          attachments: Json;
+          author_id: string;
+          body: string;
+          created_at: string;
+          id: string;
+          read_by: Json;
+        }[];
+      };
       list_notes: {
         Args: never;
         Returns: {

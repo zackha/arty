@@ -163,7 +163,7 @@ After applying the migration to your Supabase project, regenerate the database t
 ```bash
 supabase gen types typescript \
  --project-id {Project ID} \
- --schema public > app/types/database.types.ts
+ --schema public > shared/types/database.types.ts
 ```
 
 ## Environment Variables

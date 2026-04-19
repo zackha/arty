@@ -7,10 +7,10 @@ export default defineEventHandler(async (event) => {
   if (!participantIds?.length) throw bad(400, "En az 1 kullanıcı seç");
 
   const supa = await serverSupabaseClient(event);
-  const { data, error } = await (supa as typeof supa & ChatThreadsRpc).rpc("create_chat_thread", {
+  const { data, error } = await supa.rpc("create_chat_thread", {
     p_participant_ids: participantIds,
-    p_title: title ?? null,
-    p_icon_path: iconPath ?? null,
+    p_title: title ?? undefined,
+    p_icon_path: iconPath ?? undefined,
   });
   if (error) throw bad(400, error.message);
 

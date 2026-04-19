@@ -15,7 +15,7 @@ export default defineEventHandler(async (event) => {
   if (!text && !attachments.length) throw bad(400, "Empty message");
 
   const supa = await serverSupabaseClient(event);
-  const { data, error } = await (supa as typeof supa & ChatThreadsRpc).rpc("send_chat_message", {
+  const { data, error } = await supa.rpc("send_chat_message", {
     p_thread_id: threadId,
     p_id: messageId,
     p_body: text,

@@ -1,10 +1,9 @@
-export default defineNuxtRouteMiddleware(async (to) => {
-  const supabase = useSupabaseClient();
-  const { data } = await supabase.auth.getUser();
+export default defineNuxtRouteMiddleware((to) => {
+  const user = useSupabaseUser();
   const isRecovery = String(to.query.mode || "").toLowerCase() === "recovery";
-  const onboardingDone = Boolean(data.user?.user_metadata?.onboarding_done);
+  const onboardingDone = Boolean(user.value?.user_metadata?.onboarding_done);
 
-  if (!data.user) {
+  if (!user.value) {
     if (to.path === "/onboarding") return navigateTo("/login");
     return;
   }

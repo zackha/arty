@@ -283,34 +283,10 @@ export type TicketAssigneeUpdatedMailPayload = TicketMailPayload & {
   assigneeToName?: string | null;
 };
 
-export type TeamRow = {
-  id: string;
-  name: string;
-  created_at: string;
-};
+export type TeamRow = Pick<Tables<"teams">, "id" | "name" | "created_at">;
 
-export type TeamAssignmentRow = {
-  team_id: string;
-  user_id: string;
-  relation: TeamRole;
-  created_at: string;
-};
+export type TeamAssignmentRow = Pick<Tables<"team_assignments">, "team_id" | "user_id" | "relation" | "created_at">;
 
-export type TeamUserRow = {
-  auth_user_id: string;
-  first_name: string;
-  last_name: string;
-  email: string;
-  role: AppRole;
-  created_at: string;
-  avatar_path: string | null;
-  description: string | null;
-};
+export type TeamUserRow = Pick<Tables<"users">, "auth_user_id" | "first_name" | "last_name" | "email" | "role" | "created_at" | "avatar_path" | "description">;
 
-export type StickyNote = {
-  id: string;
-  key?: string;
-  body: string;
-  color: string;
-  updated_at: string;
-};
+export type StickyNote = Pick<Tables<"notes">, "id" | "body" | "color" | "updated_at"> & { key?: string };

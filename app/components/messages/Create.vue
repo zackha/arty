@@ -1,80 +1,83 @@
 <script setup lang="ts">
-const props = defineProps<{
-  modelValue: boolean;
-}>();
-
+const props = defineProps<{ modelValue: boolean }>();
 const emit = defineEmits<{
-  (e: "update:modelValue", value: boolean): void;
-  (e: "open", id: string): void;
+  "update:modelValue": [value: boolean];
+  open: [id: string];
 }>();
 
-const { pendingId, pending, threads, activeId, users, name, defaultGroupIconSrc, clearPending } = useMessages();
+const { PENDING_ID, DEFAULT_GROUP_ICON, pending, threads, activeId, otherUsers, userName, clearPending } = useMessages();
 
+// ── State ──────────────────────────────────────────────────────────────
 const selectedIds = ref<string[]>([]);
-const groupTitle = ref("");
-const groupIcon = ref<File | null>(null);
-const groupIconPreviewUrl = ref("");
-const groupTitleInput = ref<HTMLInputElement | null>(null);
+const title = ref("");
+const iconFile = ref<File | null>(null);
+const iconPreview = ref("");
+const titleInput = ref<HTMLInputElement | null>(null);
 
-const groupIconDisplaySrc = computed(() => groupIconPreviewUrl.value || defaultGroupIconSrc);
+// ── Computed ───────────────────────────────────────────────────────────
+const iconSrc = computed(() => iconPreview.value || DEFAULT_GROUP_ICON);
+const isMulti = computed(() => selectedIds.value.length > 1);
+const canStart = computed(() => selectedIds.value.length === 1 || (isMulti.value && !!title.value.trim()));
 
-const onGroupIconChange = (file: File) => {
-  if (groupIconPreviewUrl.value) URL.revokeObjectURL(groupIconPreviewUrl.value);
-  groupIcon.value = file;
-  groupIconPreviewUrl.value = URL.createObjectURL(file);
+// ── Icon ───────────────────────────────────────────────────────────────
+const onIconSelect = (file: File) => {
+  if (iconPreview.value) URL.revokeObjectURL(iconPreview.value);
+  iconFile.value = file;
+  iconPreview.value = URL.createObjectURL(file);
 };
 
-const markGroupIconForRemoval = () => {
-  if (groupIconPreviewUrl.value) URL.revokeObjectURL(groupIconPreviewUrl.value);
-  groupIconPreviewUrl.value = "";
-  groupIcon.value = null;
+const onIconRemove = () => {
+  if (iconPreview.value) URL.revokeObjectURL(iconPreview.value);
+  iconPreview.value = "";
+  iconFile.value = null;
 };
 
-onBeforeUnmount(() => {
-  if (groupIconPreviewUrl.value) URL.revokeObjectURL(groupIconPreviewUrl.value);
-});
+// ── Focus title when group is formed ──────────────────────────────────
+watch(isMulti, (v) => { if (v) nextTick(() => titleInput.value?.focus()); });
 
-const canStart = computed(() => selectedIds.value.length === 1 || (selectedIds.value.length > 1 && !!groupTitle.value.trim()));
-
+// ── Reset on close ─────────────────────────────────────────────────────
 watch(
   () => props.modelValue,
-  (value) => {
-    if (value) return;
+  (open) => {
+    if (open) return;
     selectedIds.value = [];
-    groupTitle.value = "";
-    groupIcon.value = null;
-    if (groupIconPreviewUrl.value) URL.revokeObjectURL(groupIconPreviewUrl.value);
-    groupIconPreviewUrl.value = "";
+    title.value = "";
+    if (iconPreview.value) URL.revokeObjectURL(iconPreview.value);
+    iconPreview.value = "";
+    iconFile.value = null;
   },
 );
 
-const start = async () => {
+onBeforeUnmount(() => { if (iconPreview.value) URL.revokeObjectURL(iconPreview.value); });
+
+// ── Start ──────────────────────────────────────────────────────────────
+const start = () => {
   if (!canStart.value) return;
   const ids = [...selectedIds.value];
-  const isGroup = ids.length > 1;
+
+  // Reuse existing DM thread if any
   const existing =
-    !isGroup && ids[0]
-      ? threads.value.find((thread: ChatThread) => !thread.title?.trim() && (thread.participant_user_ids?.length ?? 0) === 1 && thread.participant_user_ids?.[0] === ids[0])?.id ||
-        ""
+    !isMulti.value && ids[0]
+      ? (threads.value.find((t) => !t.title?.trim() && t.participant_user_ids?.length === 1 && t.participant_user_ids[0] === ids[0])?.id ?? "")
       : "";
 
   emit("update:modelValue", false);
   if (existing) return void emit("open", existing);
 
-  const picked = users.value.filter((item: WorkspaceUser) => ids.includes(item.auth_user_id));
-  const title = isGroup ? groupTitle.value.trim() : "";
+  const picked = otherUsers.value.filter((u) => ids.includes(u.auth_user_id));
+  const groupTitle = isMulti.value ? title.value.trim() : "";
   clearPending();
   pending.value = {
-    title: title || null,
-    display_title: title || picked.map(name).join(", ") || "Sohbet",
+    title: groupTitle || null,
+    display_title: groupTitle || picked.map(userName).join(", ") || "Sohbet",
     participant_user_ids: ids,
-    iconFile: groupIcon.value,
-    icon_src: isGroup ? (groupIcon.value ? URL.createObjectURL(groupIcon.value) : defaultGroupIconSrc) : null,
+    iconFile: iconFile.value,
+    icon_src: isMulti.value ? (iconFile.value ? URL.createObjectURL(iconFile.value) : DEFAULT_GROUP_ICON) : null,
     messages: [],
     created_at: new Date().toISOString(),
   };
-  activeId.value = pendingId;
-  emit("open", pendingId);
+  activeId.value = PENDING_ID;
+  emit("open", PENDING_ID);
 };
 </script>
 
@@ -83,53 +86,47 @@ const start = async () => {
     :open="modelValue"
     title="Yeni mesaj"
     description="Yeni bir sohbet başlatın veya grup oluşturun"
-    @update:open="emit('update:modelValue', $event)"
-    :ui="{
-      content: 'max-w-xs',
-    }">
+    :ui="{ content: 'max-w-xs' }"
+    @update:open="emit('update:modelValue', $event)">
     <template #content>
       <section class="space-y-4 p-5">
         <header class="flex items-center justify-between">
           <p class="font-semibold">Yeni mesaj</p>
-          <UButton icon="i-lucide-x" color="neutral" class="cursor-pointer" variant="ghost" aria-label="Yeni mesaj modalını kapat" @click="emit('update:modelValue', false)" />
+          <UButton icon="i-lucide-x" color="neutral" variant="ghost" aria-label="Kapat" @click="emit('update:modelValue', false)" />
         </header>
 
-        <div v-if="selectedIds.length > 1" class="flex flex-col items-center space-y-6">
+        <div v-if="isMulti" class="flex flex-col items-center gap-4">
           <UiImageUploadField
-            :preview-url="groupIconDisplaySrc"
+            :preview-url="iconSrc"
             preview-alt="Grup ikonu"
             select-label="İkon seç"
             remove-label="İkonu kaldır"
-            @select="onGroupIconChange"
-            @remove="markGroupIconForRemoval">
+            @select="onIconSelect"
+            @remove="onIconRemove">
             <template #preview>
-              <UiAvatar :src="groupIconDisplaySrc" name="Grup" size="3xl" class="size-20 shadow-xl" />
+              <UiAvatar :src="iconSrc" name="Grup" size="3xl" class="size-20 shadow-xl" />
             </template>
           </UiImageUploadField>
 
           <input
-            ref="groupTitleInput"
-            v-model="groupTitle"
-            class="h-11 w-full rounded-full border border-black/10 bg-white px-3 transition outline-none focus:border-black/20 focus:shadow"
+            ref="titleInput"
+            v-model="title"
+            class="h-11 w-full rounded-full border border-black/10 bg-white px-3 outline-none transition focus:border-black/20 focus:shadow"
             placeholder="Grup adı" />
         </div>
 
         <div class="flex flex-col gap-2 rounded-2xl bg-black/5 p-2">
           <label
-            v-for="user in users"
+            v-for="user in otherUsers"
             :key="user.auth_user_id"
             class="flex cursor-pointer items-center justify-between gap-3 rounded-xl p-3 transition select-none"
             :class="selectedIds.includes(user.auth_user_id) ? 'bg-white shadow-sm ring-1 ring-black/8' : 'hover:bg-white/70'">
-            <input v-model="selectedIds" type="checkbox" :value="user.auth_user_id" class="sr-only" @change="selectedIds.length > 1 && nextTick(() => groupTitleInput?.focus())" />
+            <input v-model="selectedIds" type="checkbox" :value="user.auth_user_id" class="sr-only" />
             <div class="flex min-w-0 items-center gap-3">
-              <UiAvatar :path="user.avatar_path" :name="name(user)" size="sm" class="shrink-0" />
-              <div class="flex min-w-0 flex-1 flex-col">
-                <div class="truncate font-medium">
-                  {{ name(user) }}
-                </div>
-                <div v-if="user.description" class="truncate text-xs text-black/45">
-                  {{ user.description }}
-                </div>
+              <UiAvatar :path="user.avatar_path" :name="userName(user)" size="sm" class="shrink-0" />
+              <div class="min-w-0 flex-1">
+                <div class="truncate font-medium">{{ userName(user) }}</div>
+                <div v-if="user.description" class="truncate text-xs text-black/45">{{ user.description }}</div>
               </div>
             </div>
             <div
@@ -142,7 +139,7 @@ const start = async () => {
 
         <button
           type="button"
-          class="w-full cursor-pointer justify-center rounded-full bg-black px-4 py-3 font-semibold text-white transition disabled:opacity-50"
+          class="w-full cursor-pointer rounded-full bg-black px-4 py-3 font-semibold text-white transition disabled:opacity-50"
           :disabled="!canStart"
           @click="start">
           Sohbeti Başlat

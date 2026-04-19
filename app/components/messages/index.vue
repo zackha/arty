@@ -2,77 +2,61 @@
 useAppTitle("Mesajlar");
 
 const { me } = useWorkspace();
-const {
-  pendingId,
-  pending,
-  threads,
-  threadMessages,
-  activeId,
-  meId,
-  userNames,
-  activeThread,
-  messages,
-  sortedThreads,
-  loadThreads,
-  refreshThreads,
-  name,
-  title,
-  author,
-  isPending,
-  isGroupThread,
-  groupIconSrc,
-  avatarPath,
-  avatarBucket,
-  findThreadIdByMessage,
-  dropMessageState,
-  pushMessage,
-  syncThreadPreview,
-  setMessages,
-  itemsOf,
-  patchThread,
-  removeThreadState,
-  clearPending,
-  previewOf,
-} = useMessages();
 const { removeFromBucket, uploadChatThreadIcon, prepareChatAttachmentUploads, uploadPreparedChatAttachments } = useFileStorage();
 const supabase = useSupabaseClient();
+const {
+  PENDING_ID,
+  threads,
+  messageMap,
+  activeId,
+  pending,
+  meId,
+  usersById,
+  activeThread,
+  activeMessages,
+  sortedThreads,
+  isPending,
+  isGroup,
+  userName,
+  messagePreview,
+  pendingAsThread,
+  messagesOf,
+  setMessages,
+  pushMessage,
+  dropMessage,
+  patchThread,
+  syncPreview,
+  hasThread,
+  removeThread,
+  clearPending,
+  loadThreads,
+  loadMessages,
+} = useMessages();
+
 const createOpen = ref(false);
 const settingsOpen = ref(false);
 const input = ref("");
 const files = ref<File[]>([]);
 const typingByThread = ref<Record<string, string>>({});
-const detailEl = ref<{ scrollToBottom: () => Promise<void>; focus: () => Promise<void> } | null>(null);
+const detailEl = ref<{ scrollToBottom: () => void; focusInput: () => void } | null>(null);
+
 const orgId = computed(() => me.value?.org_id ?? "");
-const revokeAttachments = (attachments: Array<{ url?: string | null }> = []) => attachments.forEach((attachment) => attachment.url && URL.revokeObjectURL(attachment.url));
 
-const typingText = (thread?: ChatThread | null, inList = false) => {
-  const userId = thread && (!inList || thread.id !== activeId.value) ? typingByThread.value[thread.id] : "";
-  return !userId ? "" : isGroupThread(thread) ? `${userNames.value.get(userId) ?? "İsimsiz"} yazıyor...` : "yazıyor...";
-};
-
+// ── Typing ────────────────────────────────────────────────────────────────
 let channel: ReturnType<typeof supabase.channel> | null = null;
 let typingTimer: ReturnType<typeof setTimeout> | null = null;
-let readTimer: ReturnType<typeof setTimeout> | null = null;
-let pendingThreadPromise: Promise<{ id: string; iconPath: string | null }> | null = null;
-const messageLoads = new Map<string, Promise<ChatMessage[]>>();
-const typingSeenTimers = new Map<string, ReturnType<typeof setTimeout>>();
-const localDeletes = new Set<string>();
-let lastReadKey = "";
 let typingSent = false;
-const hasThread = (id: string) => threads.value.some((thread) => thread.id === id);
-const clearTyping = (threadId?: string) => {
-  if (!threadId) {
-    for (const timer of typingSeenTimers.values()) clearTimeout(timer);
-    typingSeenTimers.clear();
-    typingByThread.value = {};
-    return;
-  }
+
+const typingText = (thread?: ChatThread | null, inList = false): string => {
+  const userId = thread && (!inList || thread.id !== activeId.value) ? typingByThread.value[thread.id] : "";
+  if (!userId) return "";
+  return isGroup(thread) ? `${userName(usersById.value.get(userId))} yazıyor...` : "yazıyor...";
+};
+
+const clearTypingFor = (threadId: string) => {
   const next = { ...typingByThread.value };
   delete next[threadId];
   typingByThread.value = next;
-  const timer = typingSeenTimers.get(threadId);
-  if (timer) clearTimeout(timer);
-  typingSeenTimers.delete(threadId);
 };
 
 const sendTyping = (value: boolean, threadId = activeId.value) => {
@@ -82,35 +66,105 @@ const sendTyping = (value: boolean, threadId = activeId.value) => {
 };
 
 const stopTyping = (threadId = activeId.value) => {
-  if (typingTimer) clearTimeout(typingTimer);
+  if (typingTimer) {
+    clearTimeout(typingTimer);
+    typingTimer = null;
+  }
   if (!typingSent) return;
   sendTyping(false, threadId);
 };
 
-const scroll = async () => await detailEl.value?.scrollToBottom();
-const focusInput = async () => await detailEl.value?.focus();
+watch(input, (value) => {
+  if (!activeId.value) return;
+  if (!value.trim()) return stopTyping();
+  if (!typingSent) sendTyping(true);
+  if (typingTimer) clearTimeout(typingTimer);
+  typingTimer = setTimeout(() => {
+    typingTimer = null;
+    stopTyping();
+  }, 1200);
+});
 
-const openDmRequest = useState("chat:open-dm", () => "");
+watch(activeId, (_val, prev) => {
+  stopTyping(prev);
+  input.value = "";
+  files.value = [];
+});
+
+// ── Read receipt ──────────────────────────────────────────────────────────
+let readTimer: ReturnType<typeof setTimeout> | null = null;
+let lastReadKey = "";
+
+const markRead = (threadId = activeId.value) => {
+  if (!threadId || isPending(threadId)) return;
+  const last = activeMessages.value.at(-1);
+  if (!last || last.author_id === meId.value) return;
+  const key = `${threadId}:${last.id}`;
+  if (lastReadKey === key) return;
+  if (readTimer) clearTimeout(readTimer);
+  readTimer = setTimeout(async () => {
+    readTimer = null;
+    const curr = activeMessages.value.at(-1);
+    if (activeId.value !== threadId || !curr || curr.author_id === meId.value || `${threadId}:${curr.id}` !== key) return;
+    lastReadKey = key;
+    await $fetch(`/api/chat/threads/${threadId}/read`, { method: "POST" }).catch(() => {
+      if (lastReadKey === key) lastReadKey = "";
+    });
+  }, 400);
+};
+
+// ── Open thread ───────────────────────────────────────────────────────────
+const openThread = async (id: string, focus = false) => {
+  if (!id) return;
+  stopTyping();
+  activeId.value = id;
+  if (isPending(id)) {
+    if (focus) detailEl.value?.focusInput();
+    return;
+  }
+  await loadMessages(id);
+  if (activeId.value !== id) return;
+  syncPreview(id, { unread_count: 0 });
+  detailEl.value?.scrollToBottom();
+  markRead(id);
+  if (focus) detailEl.value?.focusInput();
+};
+
+// ── Initial load ──────────────────────────────────────────────────────────
 watch(
-  openDmRequest,
-  async (id) => {
-    if (!id) return;
-    openDmRequest.value = "";
-    await nextTick();
-    await open(id, true);
+  meId,
+  async (uid) => {
+    if (!uid) return;
+    await loadThreads();
+    if (activeId.value && !isPending() && !threads.value.some((t) => t.id === activeId.value)) activeId.value = pending.value ? PENDING_ID : (sortedThreads.value[0]?.id ?? "");
+    const id = activeId.value;
+    if (id && !isPending(id)) await openThread(id);
   },
   { immediate: true },
 );
-const threadUnread = (id: string) => Number(threads.value.find((thread) => thread.id === id)?.unread_count ?? 0);
+
+// ── Open DM cross-pane ────────────────────────────────────────────────────
+const openDmRequest = useState<string>("chat:open-dm", () => "");
+watch(openDmRequest, async (id) => {
+  if (!id) return;
+  openDmRequest.value = "";
+  await nextTick();
+  await openThread(id, true);
+});
+
+// ── Send message ──────────────────────────────────────────────────────────
+let pendingThreadPromise: Promise<{ id: string; iconPath: string | null }> | null = null;
 
 const ensurePendingThread = async (draft: PendingMessageThread) => {
   pendingThreadPromise ??= (async () => {
-    const thread = await $fetch<{ id: string }>("/api/chat/threads", { method: "POST", body: { participantIds: draft.participant_user_ids, title: draft.title } });
-    const iconPath = isGroupThread(activeThread.value) && draft.iconFile && orgId.value ? await uploadChatThreadIcon(orgId.value, draft.iconFile, thread.id) : null;
-    if (iconPath) await $fetch<void>(`/api/chat/threads/${thread.id}`, { method: "PATCH", body: { iconPath } });
-    return { id: thread.id, iconPath };
+    const res = await $fetch<{ id: string }>("/api/chat/threads", {
+      method: "POST",
+      body: { participantIds: draft.participant_user_ids, title: draft.title },
+    });
+    const iconPath = isGroup(activeThread.value) && draft.iconFile && orgId.value ? await uploadChatThreadIcon(orgId.value, draft.iconFile, res.id) : null;
+    if (iconPath) await $fetch(`/api/chat/threads/${res.id}`, { method: "PATCH", body: { iconPath } });
+    return { id: res.id, iconPath };
   })();
-
   try {
     return await pendingThreadPromise;
   } finally {
@@ -118,293 +172,243 @@ const ensurePendingThread = async (draft: PendingMessageThread) => {
   }
 };
 
-const dropThread = async (id: string) => {
-  const nextId = removeThreadState(id);
-  if (nextId) await open(nextId);
-};
-
-const loadMessages = async (threadId: string, force = false) => {
-  if (!threadId || isPending(threadId)) return itemsOf(threadId);
-  if (!force && threadMessages.value[threadId]) return threadMessages.value[threadId];
-  const current = messageLoads.get(threadId);
-  if (current) return await current;
-
-  const request = $fetch<ChatMessage[]>(`/api/chat/threads/${threadId}/messages`).catch(() => itemsOf(threadId));
-  messageLoads.set(threadId, request);
-
-  try {
-    const items = await request;
-    setMessages(threadId, items);
-    return items;
-  } finally {
-    messageLoads.delete(threadId);
-  }
-};
-
-const remove = async () => {
-  const id = activeId.value;
-  if (!id || !confirm("Bu sohbet silinsin mi?")) return;
-  if (isPending(id)) {
-    clearPending();
-    activeId.value = sortedThreads.value[0]?.id || "";
-    if (activeId.value && !threadMessages.value[activeId.value]) await open(activeId.value);
-    return;
-  }
-  await $fetch(`/api/chat/threads/${id}`, { method: "DELETE" });
-  await dropThread(id);
-};
-
-const open = async (id: string, focus = false) => {
-  if (!id) return;
-  stopTyping();
-  activeId.value = id;
-  if (isPending(id)) return void (focus && (await focusInput()));
-  if (threadMessages.value[id] && !threadUnread(id)) {
-    syncThreadPreview(id, { unread_count: 0 });
-    await scroll();
-    read(id);
-    if (focus) await focusInput();
-    return;
-  }
-  await loadMessages(id, true);
-  if (activeId.value !== id) return;
-  syncThreadPreview(id, { unread_count: 0 });
-  await scroll();
-  read(id);
-  if (focus) await focusInput();
-};
-
-const load = async (force = false) => {
-  if (!meId.value) return;
-  await loadThreads(force);
-  if (activeId.value && !isPending() && !threads.value.some((thread) => thread.id === activeId.value))
-    activeId.value = pending.value ? pendingId : sortedThreads.value[0]?.id || "";
-  const id = activeId.value;
-  if (!id || isPending(id)) return;
-  if (!threadMessages.value[id] || threadUnread(id)) return void (await open(id));
-  syncThreadPreview(id, { unread_count: 0 });
-  read(id);
-};
-
-const send = async () => {
+const sendMessage = async () => {
   const id = activeId.value;
   const body = input.value.trim();
-  const pickedFiles = [...files.value];
-  if (!id || (!body && !pickedFiles.length)) return;
-  const messageId = crypto.randomUUID();
-  const localAttachments = pickedFiles.map((file) => ({
+  const picked = [...files.value];
+  if (!id || (!body && !picked.length)) return;
+
+  const msgId = crypto.randomUUID();
+  const localAttachments = picked.map((f) => ({
     id: `local-${crypto.randomUUID()}`,
     path: "",
-    name: file.name,
-    size: file.size,
-    mime: file.type || undefined,
-    url: file.type.startsWith("image/") ? URL.createObjectURL(file) : "",
+    name: f.name,
+    size: f.size,
+    mime: f.type || undefined,
+    url: f.type.startsWith("image/") ? URL.createObjectURL(f) : "",
   }));
-  const optimistic = { id: messageId, author_id: meId.value, body, attachments: localAttachments, created_at: new Date().toISOString(), read_by: [] as ChatMessageRead[] };
+  const optimistic: ChatMessage = {
+    id: `optimistic:${msgId}`,
+    author_id: meId.value,
+    body,
+    attachments: localAttachments,
+    created_at: new Date().toISOString(),
+    read_by: [],
+  };
+  const revokeLocal = () => localAttachments.forEach((a) => a.url && URL.revokeObjectURL(a.url));
+
   input.value = "";
   files.value = [];
   stopTyping();
-  setMessages(id, [...itemsOf(id), optimistic]);
-  if (!isPending(id)) syncThreadPreview(id, { unread_count: 0 });
-  await scroll();
+  setMessages(id, [...messagesOf(id), optimistic]);
+  if (!isPending(id)) syncPreview(id, { unread_count: 0 });
+  detailEl.value?.scrollToBottom();
+
   let uploaded: ChatAttachmentUpload[] = [];
   try {
     const draft = isPending(id) ? pending.value : null;
-    const pendingThread = draft ? await ensurePendingThread(draft) : null;
-    if (pickedFiles.length) {
-      if (!orgId.value) throw new Error("Missing org");
-      uploaded = await uploadPreparedChatAttachments(prepareChatAttachmentUploads(orgId.value, pendingThread?.id ?? id, messageId, pickedFiles));
+    const resolved = draft ? await ensurePendingThread(draft) : null;
+    const threadId = resolved?.id ?? id;
+
+    if (picked.length) {
+      if (!orgId.value) throw new Error("org missing");
+      uploaded = await uploadPreparedChatAttachments(prepareChatAttachmentUploads(orgId.value, threadId, msgId, picked));
     }
 
-    if (draft && pendingThread) {
-      const thread = pendingThread;
-      const message = await $fetch<ChatMessage>(`/api/chat/threads/${thread.id}/messages`, { method: "POST", body: { id: messageId, body, attachments: uploaded } });
-      if (!hasThread(thread.id)) {
+    const msg = await $fetch<ChatMessage>(`/api/chat/threads/${threadId}/messages`, {
+      method: "POST",
+      body: { id: msgId, body, attachments: uploaded },
+    });
+
+    if (draft && resolved) {
+      if (!hasThread(threadId))
         threads.value = [
-          { ...draft, id: thread.id, icon_path: thread.iconPath, last_message_at: message.created_at, last_message_body: previewOf(message), unread_count: 0 },
+          { ...pendingAsThread(draft), id: threadId, icon_path: resolved.iconPath, last_message_at: msg.created_at, last_message_body: messagePreview(msg), unread_count: 0 },
           ...threads.value,
         ];
-      }
-      setMessages(thread.id, [...(threadMessages.value[thread.id] ?? []), ...draft.messages]);
-      dropMessageState(thread.id, optimistic.id);
-      pushMessage(thread.id, message);
-      syncThreadPreview(thread.id, { unread_count: 0 });
+      setMessages(threadId, [msg]);
+      syncPreview(threadId, { unread_count: 0 });
       if (pending.value === draft) {
         clearPending();
-        activeId.value = thread.id;
+        activeId.value = threadId;
       }
-      revokeAttachments(localAttachments);
-      await scroll();
+      revokeLocal();
+      detailEl.value?.scrollToBottom();
       return;
     }
 
-    const message = await $fetch<ChatMessage>(`/api/chat/threads/${id}/messages`, { method: "POST", body: { id: messageId, body, attachments: uploaded } });
-    pushMessage(id, message);
-    syncThreadPreview(id, { unread_count: 0 });
-    revokeAttachments(localAttachments);
+    pushMessage(id, msg);
+    syncPreview(id, { unread_count: 0 });
+    revokeLocal();
   } catch {
     if (uploaded.length)
       await removeFromBucket(
         "chat-attachments",
-        uploaded.map((attachment) => attachment.path),
+        uploaded.map((a) => a.path),
       ).catch(() => {});
     input.value = body;
-    files.value = pickedFiles;
-    revokeAttachments(localAttachments);
-    dropMessageState(id, optimistic.id);
-    if (!isPending(id)) syncThreadPreview(id, { unread_count: 0 });
+    files.value = picked;
+    revokeLocal();
+    dropMessage(id, optimistic.id);
+    if (!isPending(id)) syncPreview(id, { unread_count: 0 });
   }
 };
 
-const removeMessage = async (messageId: string) => {
+// ── Delete thread ─────────────────────────────────────────────────────────
+const deleteThread = async () => {
+  const id = activeId.value;
+  if (!id || !confirm("Bu sohbet silinsin mi?")) return;
+  if (isPending(id)) {
+    clearPending();
+    const next = sortedThreads.value[0]?.id ?? "";
+    if (next) await openThread(next);
+    return;
+  }
+  try {
+    await $fetch(`/api/chat/threads/${id}`, { method: "DELETE" });
+    removeThread(id);
+    if (activeId.value) await openThread(activeId.value);
+  } catch {
+    /* server rejected — thread remains */
+  }
+};
+
+// ── Delete message ────────────────────────────────────────────────────────
+const localDeletes = new Set<string>();
+
+const deleteMessage = async (messageId: string) => {
   const threadId = activeId.value;
   if (!threadId || !confirm("Bu mesaj silinsin mi?")) return;
-  if (isPending(threadId)) return void dropMessageState(threadId, messageId);
-  dropMessageState(threadId, messageId);
-  syncThreadPreview(threadId, { unread_count: 0 });
-  await scroll();
+  if (isPending(threadId)) return void dropMessage(threadId, messageId);
+  const saved = messagesOf(threadId).find((m) => m.id === messageId);
+  dropMessage(threadId, messageId);
+  syncPreview(threadId, { unread_count: 0 });
   localDeletes.add(messageId);
   try {
     await $fetch(`/api/chat/threads/${threadId}/messages/${messageId}`, { method: "DELETE" });
-  } catch (error) {
+  } catch {
     localDeletes.delete(messageId);
-    throw error;
+    if (saved) {
+      setMessages(
+        threadId,
+        [...messagesOf(threadId), saved].sort((a, b) => a.created_at.localeCompare(b.created_at)),
+      );
+      syncPreview(threadId, { unread_count: 0 });
+    }
   }
   setTimeout(() => localDeletes.delete(messageId), 5000);
 };
 
-const read = (threadId = activeId.value) => {
-  if (isPending(threadId)) return;
-  const last = messages.value.at(-1);
-  if (!threadId || !last || last.author_id === meId.value) return;
-  const key = `${threadId}:${last.id}`;
-  if (lastReadKey === key) return;
-  clearTimeout(readTimer || undefined);
-  readTimer = setTimeout(async () => {
-    const currentLast = messages.value.at(-1);
-    if (activeId.value !== threadId || !currentLast || currentLast.author_id === meId.value || `${threadId}:${currentLast.id}` !== key) return;
-    lastReadKey = key;
-    await $fetch(`/api/chat/threads/${threadId}/read`, { method: "POST" }).catch(() => lastReadKey === key && (lastReadKey = ""));
-  }, 400);
+// ── Realtime ──────────────────────────────────────────────────────────────
+let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+const scheduleRefresh = () => {
+  if (refreshTimer) return;
+  refreshTimer = setTimeout(() => {
+    refreshTimer = null;
+    void loadThreads(true);
+  }, 16);
 };
 
-watch(meId, () => void load(), { immediate: true });
-
-watch(input, (value) => {
-  if (!activeId.value) return;
-  if (!value.trim()) return stopTyping();
-  if (!typingSent) sendTyping(true);
-  if (typingTimer) clearTimeout(typingTimer);
-  typingTimer = setTimeout(stopTyping, 1200);
-});
-
-watch(activeId, (_value, prev) => {
-  stopTyping(prev);
-  files.value = [];
-});
-
 watch(
-  [() => me.value?.org_id ?? "", meId],
-  ([value, uid], _prev, onCleanup) => {
-    if (!value || !uid) return;
+  [orgId, meId],
+  ([org, uid], _prev, onCleanup) => {
+    if (!org || !uid) return;
 
-    const current = supabase
-      .channel(`chat:${value}`)
+    const typingTimers = new Map<string, ReturnType<typeof setTimeout>>();
+    const clearTypingTimer = (threadId: string) => {
+      clearTimeout(typingTimers.get(threadId));
+      typingTimers.delete(threadId);
+      clearTypingFor(threadId);
+    };
+
+    const ch = supabase
+      .channel(`chat:${org}`)
       .on("broadcast", { event: "typing" }, ({ payload }) => {
         if (payload.userId === uid || !payload.threadId) return;
-        if (!payload.value) return clearTyping(payload.threadId);
+        if (!payload.value) return clearTypingTimer(payload.threadId);
         typingByThread.value = { ...typingByThread.value, [payload.threadId]: payload.userId };
-        const timer = typingSeenTimers.get(payload.threadId);
-        if (timer) clearTimeout(timer);
-        typingSeenTimers.set(
+        clearTimeout(typingTimers.get(payload.threadId));
+        typingTimers.set(
           payload.threadId,
-          setTimeout(() => clearTyping(payload.threadId), 1200),
+          setTimeout(() => clearTypingTimer(payload.threadId), 1200),
         );
       })
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_threads" }, ({ old }) => {
-        const id = String(old.id || "");
+        const id = String(old.id ?? "");
+        if (id && hasThread(id)) removeThread(id);
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chat_threads", filter: `org_id=eq.${org}` }, ({ new: t }) => {
+        const id = String(t.id ?? "");
         if (!id || !hasThread(id)) return;
-        void dropThread(id);
+        const title = `${t.title ?? ""}`.trim();
+        patchThread(id, { title: title || null, icon_path: typeof t.icon_path === "string" ? t.icon_path || null : null, ...(title ? { display_title: title } : {}) });
       })
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chat_threads", filter: `org_id=eq.${value}` }, ({ new: thread }) => {
-        const id = String(thread.id || "");
-        if (!id || !hasThread(id)) return;
-        const title = `${thread.title ?? ""}`.trim();
-        patchThread(id, {
-          title: title || null,
-          icon_path: typeof thread.icon_path === "string" ? thread.icon_path || null : null,
-          last_message_at: typeof thread.last_message_at === "string" ? thread.last_message_at : null,
-          ...(title ? { display_title: title } : {}),
-        });
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chat_messages", filter: `org_id=eq.${org}` }, ({ new: m }) => {
+        const threadId = String(m.thread_id ?? "");
+        const msgId = String(m.id ?? "");
+        if (!threadId || !msgId || !messageMap.value[threadId]) return;
+        const idx = messageMap.value[threadId].findIndex((x) => x.id === msgId);
+        if (idx > -1) messageMap.value[threadId][idx] = { ...messageMap.value[threadId][idx]!, read_by: m.read_by ?? [] };
       })
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chat_messages", filter: `org_id=eq.${value}` }, ({ new: message }) => {
-        const threadId = String(message.thread_id || "");
-        const messageId = String(message.id || "");
-        if (!threadId || !messageId || !threadMessages.value[threadId]) return;
-        const idx = threadMessages.value[threadId].findIndex((m) => m.id === messageId);
-        if (idx === -1) return;
-        threadMessages.value[threadId][idx] = { ...threadMessages.value[threadId][idx]!, read_by: message.read_by ?? [] };
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_participants", filter: `org_id=eq.${org}` }, ({ new: p }) => {
+        const threadId = String(p.thread_id ?? "");
+        if (threadId && (String(p.user_id ?? "") !== uid || hasThread(threadId))) scheduleRefresh();
       })
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_participants", filter: `org_id=eq.${value}` }, ({ new: part }) => {
-        const threadId = String(part.thread_id || "");
-        if (!threadId) return;
-        if (String(part.user_id || "") !== uid && hasThread(threadId)) refreshThreads();
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_participants", filter: `org_id=eq.${org}` }, ({ old: p }) => {
+        const threadId = String(p.thread_id ?? "");
+        if (threadId && (String(p.user_id ?? "") === uid || hasThread(threadId))) scheduleRefresh();
       })
-      .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_participants", filter: `org_id=eq.${value}` }, ({ old }) => {
-        const threadId = String(old.thread_id || "");
-        if (!threadId) return;
-        if (String(old.user_id || "") === uid || hasThread(threadId)) refreshThreads();
-      })
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: `org_id=eq.${value}` }, async ({ new: message }) => {
-        const next = message as (ChatMessage & { thread_id?: string }) | null;
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages", filter: `org_id=eq.${org}` }, async ({ new: m }) => {
+        const next = m as (ChatMessage & { thread_id?: string }) | null;
         if (!next?.id || !next.thread_id) return;
-        if (next.author_id !== uid) clearTyping(next.thread_id);
-        const existingMessage = threadMessages.value[next.thread_id]?.some((item) => item.id === next.id);
-        const isActiveInsert = activeId.value === next.thread_id && !existingMessage;
+        if (next.author_id !== uid) clearTypingFor(next.thread_id);
+        const exists = messageMap.value[next.thread_id]?.some((x) => x.id === next.id);
+        const isActive = activeId.value === next.thread_id && !exists;
         const known = hasThread(next.thread_id);
-        if (threadMessages.value[next.thread_id] && !existingMessage) pushMessage(next.thread_id, { ...next, attachments: [] });
-        if (isActiveInsert) {
-          if (next.author_id !== uid) read(next.thread_id);
-          syncThreadPreview(next.thread_id, { unread_count: 0 });
-          await scroll();
+        if (messageMap.value[next.thread_id] && !exists) pushMessage(next.thread_id, { ...next, attachments: [] });
+        if (isActive) {
+          if (next.author_id !== uid) markRead(next.thread_id);
+          syncPreview(next.thread_id, { unread_count: 0 });
+          detailEl.value?.scrollToBottom();
         }
         if (known) {
-          const unread = next.author_id === uid ? 0 : (threads.value.find((thread) => thread.id === next.thread_id)?.unread_count ?? 0) + 1;
-          if (threadMessages.value[next.thread_id]) syncThreadPreview(next.thread_id, { unread_count: activeId.value === next.thread_id ? 0 : unread });
-          else patchThread(next.thread_id, { last_message_body: previewOf(next), last_message_at: next.created_at, unread_count: activeId.value === next.thread_id ? 0 : unread });
-          return;
-        }
-        refreshThreads();
-      })
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_message_attachments", filter: `org_id=eq.${value}` }, async ({ new: attachment }) => {
-        const threadId = String(attachment.thread_id || "");
-        if (!threadId) return;
-        if (String(attachment.uploader_id || "") === uid) return;
-        if (threadMessages.value[threadId] || activeId.value === threadId) {
-          await loadMessages(threadId, true);
-          syncThreadPreview(threadId, activeId.value === threadId ? { unread_count: 0 } : {});
-          if (activeId.value === threadId) await scroll();
+          const unread = next.author_id === uid ? 0 : (threads.value.find((t) => t.id === next.thread_id)?.unread_count ?? 0) + 1;
+          if (messageMap.value[next.thread_id]) syncPreview(next.thread_id, { unread_count: isActive ? 0 : unread });
+          else patchThread(next.thread_id, { last_message_body: next.body?.trim() ?? "", last_message_at: next.created_at, unread_count: isActive ? 0 : unread });
+        } else {
+          scheduleRefresh();
         }
       })
-      .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_messages", filter: `org_id=eq.${value}` }, ({ old }) => {
-        const id = String(old.id || "");
-        if (id && localDeletes.delete(id)) return;
-        const threadId = String(old.thread_id || "");
-        const resolved = id ? findThreadIdByMessage(id, threadId) : threadId;
-        if (id && resolved) dropMessageState(resolved, id);
-        if (resolved) syncThreadPreview(resolved, resolved === activeId.value ? { unread_count: 0 } : {});
-        refreshThreads();
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_message_attachments", filter: `org_id=eq.${org}` }, async ({ new: a }) => {
+        const threadId = String(a.thread_id ?? "");
+        if (!threadId || String(a.uploader_id ?? "") === uid) return;
+        if (messageMap.value[threadId] || activeId.value === threadId) {
+          await loadMessages(threadId);
+          syncPreview(threadId, activeId.value === threadId ? { unread_count: 0 } : {});
+          if (activeId.value === threadId) detailEl.value?.scrollToBottom();
+        }
+      })
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_messages", filter: `org_id=eq.${org}` }, ({ old: m }) => {
+        const msgId = String(m.id ?? "");
+        if (msgId && localDeletes.delete(msgId)) return;
+        const threadId = String(m.thread_id ?? "");
+        if (msgId && threadId) dropMessage(threadId, msgId);
+        if (threadId) syncPreview(threadId, threadId === activeId.value ? { unread_count: 0 } : {});
+        scheduleRefresh();
       })
       .subscribe();
 
-    channel = current;
+    channel = ch;
 
     onCleanup(() => {
       if (readTimer) clearTimeout(readTimer);
+      if (refreshTimer) clearTimeout(refreshTimer);
       stopTyping();
-      clearTyping();
+      typingByThread.value = {};
+      for (const t of typingTimers.values()) clearTimeout(t);
+      typingTimers.clear();
       channel = null;
-      void supabase.removeChannel(current);
+      void supabase.removeChannel(ch);
     });
   },
   { immediate: true },
@@ -413,40 +417,19 @@ watch(
 
 <template>
   <div class="flex h-full w-full">
-    <MessagesThreads
-      :threads="sortedThreads"
-      :active-id="activeId"
-      :group-icon-src="groupIconSrc"
-      :title="title"
-      :is-group-thread="isGroupThread"
-      :avatar-path="avatarPath"
-      :avatar-bucket="avatarBucket"
-      :typing-text="typingText"
-      @create="createOpen = true"
-      @open="open($event, true)" />
+    <MessagesThreads :typing-text="typingText" @create="createOpen = true" @open="openThread($event, true)" />
 
     <MessagesChat
       ref="detailEl"
       v-model="input"
       v-model:files="files"
-      :thread="activeThread"
-      :pending="isPending()"
-      :thread-title="title(activeThread)"
       :typing-text="typingText(activeThread)"
-      :avatar-src="groupIconSrc(activeThread)"
-      :avatar-path="avatarPath(activeThread)"
-      :avatar-bucket="avatarBucket(activeThread)"
-      :messages="messages"
-      :me-id="meId"
-      :is-group-thread="isGroupThread"
-      :author="author"
-      :name="name"
       @settings="settingsOpen = true"
-      @remove="remove"
-      @remove-message="removeMessage"
-      @submit="send" />
+      @remove="deleteThread"
+      @remove-message="deleteMessage"
+      @submit="sendMessage" />
 
-    <MessagesCreate v-model="createOpen" @open="open($event, true)" />
+    <MessagesCreate v-model="createOpen" @open="openThread($event, true)" />
 
     <MessagesSettings v-model="settingsOpen" />
   </div>

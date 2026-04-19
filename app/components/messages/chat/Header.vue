@@ -1,37 +1,41 @@
 <script setup lang="ts">
-defineProps<{
-  pending: boolean;
-  groupThread: boolean;
-  threadTitle: string;
-  typingText: string;
-  avatarSrc: string | null;
-  avatarPath: string | null;
-  avatarBucket: string;
+const emit = defineEmits<{
+  settings: [];
+  remove: [];
 }>();
 
-const emit = defineEmits<{
-  (e: "settings"): void;
-  (e: "remove"): void;
-}>();
+const { activeThread, threadTitle, isGroup, threadAvatar, threadIconSrc, threadAvatarBucket, isPending } = useMessages();
+
+const inGroup = computed(() => isGroup(activeThread.value));
 </script>
 
 <template>
-  <header class="flex items-center justify-between bg-white px-4 py-2.5 shadow">
-    <div class="flex w-full items-center justify-between gap-3">
-      <div class="flex min-w-0 items-center gap-3">
-        <UiAvatar :src="groupThread ? avatarSrc : null" :path="avatarPath" :bucket="avatarBucket" :name="threadTitle" size="xl" class="shrink-0" />
-        <div class="min-w-0">
-          <div class="truncate text-base">{{ threadTitle }}</div>
-        </div>
-      </div>
+  <header class="flex items-center justify-between gap-3 bg-white px-4 py-2.5 shadow">
+    <div class="flex min-w-0 items-center gap-3">
+      <UiAvatar
+        :src="inGroup ? threadIconSrc(activeThread) : null"
+        :path="threadAvatar(activeThread)"
+        :bucket="threadAvatarBucket(activeThread)"
+        :name="threadTitle(activeThread)"
+        size="xl"
+        class="shrink-0" />
+      <div class="truncate text-base">{{ threadTitle(activeThread) }}</div>
+    </div>
 
-      <div class="flex items-center gap-2">
-        <button v-if="groupThread && !pending" type="button" class="cursor-pointer px-2 py-1 text-xs text-black/45 hover:bg-black/5 hover:text-black" @click="emit('settings')">
-          Ayarlar
-        </button>
-
-        <button type="button" class="cursor-pointer px-2 py-1 text-xs text-black/45 hover:bg-black/5 hover:text-black" @click="emit('remove')">Sil</button>
-      </div>
+    <div class="flex shrink-0 items-center gap-1">
+      <button
+        v-if="inGroup && !isPending()"
+        type="button"
+        class="cursor-pointer rounded-lg px-2 py-1 text-xs text-black/45 transition hover:bg-black/5 hover:text-black"
+        @click="emit('settings')">
+        Ayarlar
+      </button>
+      <button
+        type="button"
+        class="cursor-pointer rounded-lg px-2 py-1 text-xs text-black/45 transition hover:bg-black/5 hover:text-black"
+        @click="emit('remove')">
+        Sil
+      </button>
     </div>
   </header>
 </template>

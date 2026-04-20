@@ -69,7 +69,7 @@ defineExpose({ scrollToBottom });
                 {{ userName(sender(item.message)) }}
               </div>
 
-              <UiMarkdownPreview v-if="item.message.body" :value="item.message.body" ui="flush" class="font-medium" />
+              <UiMarkdown v-if="item.message.body" :value="item.message.body" class="font-medium" />
               <UiAttachmentList v-if="item.message.attachments?.length" :items="item.message.attachments" :removable="false" variant="message" />
 
               <!-- Time + read receipts -->

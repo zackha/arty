@@ -98,7 +98,7 @@ const menuItems = computed(() => [
             <UPopover v-if="updated?.from" mode="hover" :ui="{ content: 'max-w-sm rounded-xl ' }">
               <template #content>
                 <div class="space-y-1 p-3">
-                  <UiMarkdownPreview :value="updated?.from" ui="compact" />
+                  <UiMarkdown :value="updated?.from" class="mark-sm" />
                   <NuxtTime v-if="updated?.updatedAt" locale="tr-TR" class="flex justify-end text-[10px] font-medium text-black/60" :datetime="updated.updatedAt" relative />
                 </div>
               </template>
@@ -115,7 +115,7 @@ const menuItems = computed(() => [
 
       <div class="flex w-full shrink-0 flex-col overflow-hidden rounded-t-xl border-t border-black/10 bg-white">
         <template v-if="editing">
-          <LazyUiMarkdownEditor v-model="body" placeholder="Açıklama yazın..." :ui="{ base: 'p-4 sm:p-4' }" />
+          <LazyUiEditor v-model="body" placeholder="Açıklama yazın..." :ui="{ base: 'p-4 sm:p-4' }" />
 
           <div class="flex justify-end gap-2 p-3 pt-0">
             <button class="button bg-black/40 px-3.5" @click="cancelEdit">İptal</button>
@@ -124,7 +124,7 @@ const menuItems = computed(() => [
         </template>
 
         <template v-else>
-          <UiMarkdownPreview :value="ticket?.description" />
+          <UiMarkdown :value="ticket?.description" class="p-4" />
         </template>
       </div>
     </div>

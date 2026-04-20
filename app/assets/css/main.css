@@ -83,150 +83,6 @@ body {
   }
 }
 
-.markdown-body {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-
-  & > * {
-    @apply my-2;
-  }
-
-  & > :first-child {
-    @apply mt-0;
-  }
-
-  & > :last-child {
-    @apply mb-0;
-  }
-
-  & p {
-    @apply leading-5.5;
-  }
-
-  & :is(p, li, blockquote, a, code) {
-    overflow-wrap: anywhere;
-    word-break: break-word;
-  }
-
-  & a {
-    @apply text-primary border-b border-transparent font-medium transition-colors;
-  }
-
-  & a:hover {
-    @apply border-primary;
-  }
-
-  & h1,
-  & h2,
-  & h3,
-  & h4,
-  & h5,
-  & h6 {
-    @apply font-bold text-zinc-950;
-  }
-
-  & h1 {
-    @apply text-3xl;
-  }
-
-  & h2 {
-    @apply text-2xl;
-  }
-
-  & h3 {
-    @apply text-xl;
-  }
-
-  & h4 {
-    @apply text-lg;
-  }
-
-  & h5,
-  & h6 {
-    @apply text-base;
-  }
-
-  & blockquote {
-    @apply border-s-4 border-black/10 ps-4 italic;
-  }
-
-  & hr {
-    @apply my-8 border-t border-black/10;
-  }
-
-  & pre {
-    @apply overflow-x-auto rounded-md border border-black/10 bg-black/3 px-4 py-3 text-sm leading-6 wrap-break-word whitespace-pre-wrap;
-  }
-
-  & pre code {
-    @apply inline rounded-none border-0 bg-transparent p-0;
-    font: inherit;
-    color: inherit;
-  }
-
-  & code {
-    @apply inline-block rounded-md border border-black/10 bg-black/3 px-1.5 py-0.5 text-sm font-medium text-zinc-900;
-    max-width: 100%;
-  }
-
-  & ul,
-  & ol {
-    @apply my-5 ps-6;
-  }
-
-  & ul {
-    @apply list-disc;
-  }
-
-  & ol {
-    @apply list-decimal;
-  }
-
-  & li {
-    @apply my-1.5 ps-1.5 leading-5.5;
-  }
-
-  & li > ul,
-  & li > ol {
-    @apply my-0;
-  }
-
-  & ul li::marker {
-    color: var(--ui-border-accented);
-  }
-
-  & img {
-    @apply block max-w-full rounded-lg;
-  }
-}
-
-.markdown-body-compact {
-  & p,
-  & li {
-    @apply leading-4;
-  }
-
-  & ul,
-  & ol {
-    @apply my-2 ps-4;
-  }
-
-  & pre {
-    @apply px-2 py-1.5 text-[10px] leading-4;
-  }
-
-  & code {
-    @apply px-1 py-0.5 text-[10px];
-  }
-}
-
-.ProseMirror {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-}
-
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 140ms ease;
@@ -341,6 +197,105 @@ body {
 
 .shrink-leave-active {
   position: absolute;
+}
+
+.mark {
+  & > * {
+    @apply my-2.5;
+  }
+
+  & > :first-child {
+    @apply mt-0;
+  }
+
+  & > :last-child {
+    @apply mb-0;
+  }
+
+  & p,
+  & li {
+    @apply leading-5.5;
+  }
+
+  & :is(p, h1, h2, h3, h4, h5, h6).is-empty::before {
+    @apply font-normal text-black/50;
+  }
+
+  & h1 {
+    @apply text-lg font-bold;
+  }
+  & h2 {
+    @apply text-lg font-semibold;
+  }
+  & h3 {
+    @apply text-base font-bold;
+  }
+  & h4 {
+    @apply text-base font-semibold;
+  }
+  & h5 {
+    @apply text-base font-medium;
+  }
+  & h6 {
+    @apply font-bold;
+  }
+
+  & ul,
+  & ol {
+    @apply ps-6;
+  }
+
+  & ul {
+    @apply list-disc;
+
+    &::marker,
+    & li::marker {
+      color: var(--ui-border-accented);
+    }
+  }
+
+  & ol {
+    @apply list-decimal;
+
+    &::marker,
+    & li::marker {
+      @apply text-muted;
+    }
+  }
+
+  & li {
+    @apply my-1.5 ps-1.5;
+  }
+
+  & img {
+    @apply block w-full rounded-lg;
+  }
+}
+
+.mark-sm {
+  font-size: 11px;
+  & p,
+  & li {
+    @apply leading-4;
+  }
+  & h1 {
+    @apply text-base font-bold;
+  }
+  & h2 {
+    @apply text-base font-semibold;
+  }
+  & h3 {
+    @apply text-sm font-bold;
+  }
+  & h4 {
+    @apply text-sm font-semibold;
+  }
+  & h5 {
+    @apply text-sm font-medium;
+  }
+  & h6 {
+    @apply text-xs font-bold;
+  }
 }
 
 .shadow-card {

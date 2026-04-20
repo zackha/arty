@@ -52,7 +52,7 @@ export default defineAppConfig({
     },
     editor: {
       slots: {
-        base: "markdown-body",
+        base: "mark",
       },
     },
   },

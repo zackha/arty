@@ -11,7 +11,7 @@ const emit = defineEmits<{
   submit: [];
 }>();
 
-const { activeThread, isPending } = useMessages();
+const { activeThread } = useMessages();
 
 const listEl = ref<{ scrollToBottom: () => void } | null>(null);
 
@@ -48,7 +48,7 @@ defineExpose({ scrollToBottom });
         </span>
       </Transition>
 
-      <MessagesChatComposer ref="composerEl" v-model="input" v-model:files="files" :disabled="!activeThread" :pending="isPending()" @submit="emit('submit')" />
+      <MessagesChatComposer ref="composerEl" v-model="input" v-model:files="files" :disabled="!activeThread" @submit="emit('submit')" />
     </div>
   </main>
 </template>

@@ -4,7 +4,6 @@ const files = defineModel<File[]>("files", { default: () => [] });
 
 defineProps<{
   disabled?: boolean;
-  pending?: boolean;
 }>();
 
 const emit = defineEmits<{ submit: [] }>();
@@ -55,12 +54,11 @@ const expanded = computed(() => files.value.length > 0 || input.value.includes("
 
       <!-- Editor -->
       <div class="min-w-0 flex-1">
-        <LazyUiMarkdownEditor
+        <LazyUiEditor
           v-model="input"
-          :placeholder="pending ? 'İlk mesajı yaz…' : 'Mesaj yaz…'"
+          placeholder="Mesaj yaz…"
           :ui="{
-            content: 'min-h-10',
-            base: 'min-h-10 top-px max-h-56 overflow-y-auto p-0 font-medium sm:px-0 sm:py-2 [&_:is(p,h1,h2,h3,h4,h5,h6).is-empty]:before:text-black/60 [&_:is(p,h1,h2,h3,h4,h5,h6).is-empty]:before:font-normal',
+            base: 'min-h-10 top-px max-h-56 overflow-y-auto p-0 font-medium sm:px-0 sm:py-2',
           }" />
       </div>
 

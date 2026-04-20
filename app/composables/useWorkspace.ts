@@ -58,6 +58,17 @@ export const useWorkspace = () => {
     if (myId) patchUser(myId, patch);
   };
 
+  const updateNotifications = async (body: UpdateNotificationsInput) => {
+    await $fetch("/api/me/notifications", { method: "PATCH", body });
+    const myId = me.value?.auth_user_id;
+    const patch = {
+      assigned_ticket_notifications: body.assignedTicketNotifications,
+      supervised_team_notifications: body.supervisedTeamNotifications,
+    };
+    if (me.value) me.value = { ...me.value, ...patch };
+    if (myId) patchUser(myId, patch);
+  };
+
   // ── Organization ──────────────────────────────────────────────────────────
   const updateOrganization = async (body: UpdateOrganizationInput) => {
     await $fetch("/api/org", { method: "PATCH", body });
@@ -167,6 +178,7 @@ export const useWorkspace = () => {
     load,
     reset,
     updateMe,
+    updateNotifications,
     updateOrganization,
     deleteOrganization,
     createUser,

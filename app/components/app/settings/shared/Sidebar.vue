@@ -1,17 +1,18 @@
 <script setup lang="ts">
 defineProps<{
-  section: "organization" | "profile" | "users" | "teams" | "security" | "help";
+  section: "organization" | "profile" | "notifications" | "users" | "teams" | "security" | "help";
 }>();
 
 defineEmits<{
   (e: "close"): void;
-  (e: "update:section", value: "organization" | "profile" | "users" | "teams" | "security" | "help"): void;
+  (e: "update:section", value: "organization" | "profile" | "notifications" | "users" | "teams" | "security" | "help"): void;
 }>();
 
 const { signOut } = useAuth();
 
 const sections = [
   { key: "profile", label: "Profil", icon: "akar-icons-person" },
+  { key: "notifications", label: "Bildirimler", icon: "akar-icons-bell" },
   { key: "organization", label: "Hesap Ayarları", icon: "akar-icons-gear" },
   { key: "users", label: "Kullanıcılar", icon: "akar-icons-people-group" },
   { key: "teams", label: "Takımlar", icon: "akar-icons-people-multiple" },

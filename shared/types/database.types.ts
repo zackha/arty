@@ -595,6 +595,7 @@ export type Database = {
       };
       users: {
         Row: {
+          assigned_ticket_notifications: boolean;
           auth_user_id: string;
           avatar_path: string | null;
           created_at: string;
@@ -605,8 +606,10 @@ export type Database = {
           last_seen_at: string | null;
           org_id: string;
           role: string;
+          supervised_team_notifications: Json;
         };
         Insert: {
+          assigned_ticket_notifications?: boolean;
           auth_user_id: string;
           avatar_path?: string | null;
           created_at?: string;
@@ -617,8 +620,10 @@ export type Database = {
           last_seen_at?: string | null;
           org_id: string;
           role?: string;
+          supervised_team_notifications?: Json;
         };
         Update: {
+          assigned_ticket_notifications?: boolean;
           auth_user_id?: string;
           avatar_path?: string | null;
           created_at?: string;
@@ -629,6 +634,7 @@ export type Database = {
           last_seen_at?: string | null;
           org_id?: string;
           role?: string;
+          supervised_team_notifications?: Json;
         };
         Relationships: [
           {

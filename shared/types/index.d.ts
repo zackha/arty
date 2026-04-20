@@ -28,6 +28,8 @@ export type WorkspaceUser = {
   description?: string | null;
   last_seen_at?: string | null;
   created_at?: string;
+  assigned_ticket_notifications?: boolean;
+  supervised_team_notifications?: Record<string, boolean>;
 };
 
 export type WorkspaceTeam = {
@@ -60,6 +62,11 @@ export type UpdateMeInput = {
   lastName: string;
   avatarPath?: string;
   description?: string;
+};
+
+export type UpdateNotificationsInput = {
+  assignedTicketNotifications: boolean;
+  supervisedTeamNotifications: Record<string, boolean>;
 };
 
 export type UpdateOrganizationInput = {

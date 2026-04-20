@@ -58,48 +58,57 @@ export async function getUserAndSupervisorMailRecipients(supa: any, orgId: strin
 
   const teamIds = [...new Set(((teamRows ?? []) as Array<{ team_id: string | null }>).map((row) => row.team_id).filter(Boolean))] as string[];
 
-  let supervisorIds: string[] = [];
+  let supervisorTeams: Array<{ user_id: string; team_id: string }> = [];
 
   if (teamIds.length) {
     const { data: supervisorRows, error: supervisorErr } = await supa
       .from("team_assignments")
-      .select("user_id")
+      .select("user_id, team_id")
       .eq("org_id", orgId)
       .eq("relation", "supervisor")
       .in("team_id", teamIds);
 
     if (supervisorErr) throw bad(400, supervisorErr.message);
-
-    supervisorIds = [...new Set(((supervisorRows ?? []) as Array<{ user_id: string | null }>).map((row) => row.user_id).filter(Boolean))] as string[];
+    supervisorTeams = (supervisorRows ?? []) as Array<{ user_id: string; team_id: string }>;
   }
 
+  const supervisorIds = [...new Set(supervisorTeams.map((r) => r.user_id).filter(Boolean))] as string[];
   const recipientIds = [...new Set([userId, ...supervisorIds])];
   if (!recipientIds.length) return { to: [], cc: [], bcc: [] };
 
-  const { data: users, error: usersErr } = await supa.from("users").select("auth_user_id, email").eq("org_id", orgId).in("auth_user_id", recipientIds);
+  const { data: users, error: usersErr } = await supa
+    .from("users")
+    .select("auth_user_id, email, assigned_ticket_notifications, supervised_team_notifications")
+    .eq("org_id", orgId)
+    .in("auth_user_id", recipientIds);
   if (usersErr) throw bad(400, usersErr.message);
 
-  const recipients = ((users ?? []) as Array<{ auth_user_id: string; email: string | null }>).filter((user) => user.email && user.auth_user_id !== excludeUserId);
-  if (!recipients.length) return { to: [], cc: [], bcc: [] };
+  type UserRow = { auth_user_id: string; email: string | null; assigned_ticket_notifications: boolean; supervised_team_notifications: Record<string, boolean> | null };
+  const userMap = new Map(((users ?? []) as UserRow[]).map((u) => [u.auth_user_id, u]));
 
-  const primaryUser = recipients.find((user) => user.auth_user_id === userId);
-  const others = recipients.filter((user) => user.auth_user_id !== userId);
+  // Primary user: filtered by assigned_ticket_notifications
+  const primaryUser = userMap.get(userId);
+  const primaryIncluded = primaryUser?.email && primaryUser.auth_user_id !== excludeUserId && primaryUser.assigned_ticket_notifications !== false;
 
-  if (primaryUser?.email) {
-    return {
-      to: [primaryUser.email],
-      cc: others.map((user) => user.email!).filter(Boolean),
-      bcc: [],
-    };
+  // Supervisors: included if at least one connecting team has notifications enabled
+  const supervisorEmails: string[] = [];
+  for (const supervisorId of supervisorIds) {
+    if (supervisorId === excludeUserId) continue;
+    const supervisor = userMap.get(supervisorId);
+    if (!supervisor?.email) continue;
+
+    const connectingTeamIds = supervisorTeams.filter((r) => r.user_id === supervisorId).map((r) => r.team_id);
+    const prefs = supervisor.supervised_team_notifications ?? {};
+    const hasEnabledTeam = connectingTeamIds.some((teamId) => prefs[teamId] !== false);
+    if (hasEnabledTeam) supervisorEmails.push(supervisor.email);
   }
 
-  const [first, ...rest] = others;
+  if (primaryIncluded && primaryUser?.email) {
+    return { to: [primaryUser.email], cc: supervisorEmails, bcc: [] };
+  }
 
-  return {
-    to: first?.email ? [first.email] : [],
-    cc: rest.map((user) => user.email!).filter(Boolean),
-    bcc: [],
-  };
+  const [first, ...rest] = supervisorEmails;
+  return { to: first ? [first] : [], cc: rest, bcc: [] };
 }
 
 export async function getTicketMailRecipients(supa: any, orgId: string, assignedTo: string, excludeUserId?: string): Promise<TicketMailRecipients> {

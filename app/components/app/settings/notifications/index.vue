@@ -23,17 +23,13 @@ watch(() => [me.value?.auth_user_id, supervisedTeams.value.length] as const, syn
 const save = async () => {
   if (saving.value) return;
   saving.value = true;
-  try {
-    await updateNotifications({
-      assignedTicketNotifications: assignedEnabled.value,
-      supervisedTeamNotifications: { ...teamPrefs.value },
-    });
-    push.success("Bildirim ayarları kaydedildi.");
-  } catch (error: any) {
-    push.error(error?.data?.statusMessage || error?.data?.message || error?.message || "Bir hata oluştu.");
-  } finally {
-    saving.value = false;
-  }
+  await updateNotifications({
+    assignedTicketNotifications: assignedEnabled.value,
+    supervisedTeamNotifications: { ...teamPrefs.value },
+  })
+    .then(() => push.success("Bildirim ayarları kaydedildi."))
+    .catch((e: any) => push.error(e?.data?.statusMessage || e?.data?.message || e?.message || "Bir hata oluştu."))
+    .finally(() => (saving.value = false));
 };
 </script>
 

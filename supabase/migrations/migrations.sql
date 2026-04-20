@@ -28,6 +28,8 @@ create table public.users (
   avatar_path text,
   description text,
   last_seen_at timestamptz,
+  assigned_ticket_notifications boolean not null default true,
+  supervised_team_notifications jsonb not null default '{}',
   created_at timestamptz not null default now(),
   constraint users_first_name_not_blank check (btrim(first_name) <> ''),
   constraint users_last_name_not_blank check (btrim(last_name) <> ''),

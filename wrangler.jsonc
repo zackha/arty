@@ -3,6 +3,12 @@
   "compatibility_date": "2025-07-15",
   "workers_dev": true,
   "preview_urls": true,
+  "routes": [
+    {
+      "pattern": "arty.so",
+      "custom_domain": true,
+    },
+  ],
   "kv_namespaces": [
     {
       "binding": "CACHE",

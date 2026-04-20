@@ -95,7 +95,7 @@ onBeforeUnmount(() => {
         v-for="(item, index) in imageItems"
         :key="item.id || `img-${index}`"
         type="button"
-        class="relative overflow-hidden rounded-xl bg-black/5 focus:outline-none"
+        class="relative cursor-pointer overflow-hidden rounded-xl bg-black/5 transition hover:opacity-85 active:scale-[0.98]"
         :class="imageItems.length === 1 ? 'max-h-64' : 'aspect-square'"
         @click="openItem(item)">
         <img
@@ -113,7 +113,7 @@ onBeforeUnmount(() => {
         v-for="(item, index) in fileItems"
         :key="item.id || `file-${index}`"
         type="button"
-        class="flex w-full items-center gap-3 rounded-xl border border-black/8 bg-white/70 px-3 py-2.5 text-left transition hover:bg-black/5 active:scale-[0.99]"
+        class="flex w-full cursor-pointer items-center gap-3 rounded-xl border border-black/8 bg-white/70 px-3 py-2.5 text-left transition hover:bg-black/5 active:scale-[0.98]"
         @click="openItem(item)">
         <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-black/6">
           <UiSystemIcon name="text.document" weight="medium" class="size-4.5 text-black/50" />

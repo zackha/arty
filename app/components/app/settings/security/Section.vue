@@ -8,18 +8,12 @@ const canSubmit = computed(() => newPassword.value.length >= 8);
 
 const save = async () => {
   if (!canSubmit.value || saving.value) return;
-
   saving.value = true;
-
-  try {
-    await updatePassword(newPassword.value);
+  const result = await updatePassword(newPassword.value).finally(() => (saving.value = false));
+  if (result.ok) {
     newPassword.value = "";
     push.success("Şifre güncellendi.");
-  } catch (error: any) {
-    push.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");
-  } finally {
-    saving.value = false;
-  }
+  } else push.error(result.message || "Bir hata oluştu.");
 };
 </script>
 

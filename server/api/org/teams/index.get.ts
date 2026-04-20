@@ -1,10 +1,12 @@
-import { admin, meLite } from "~~/server/lib/app";
-import { listTeamsWithMembers } from "~~/server/lib/teams";
+import { serverSupabaseClient } from "#supabase/server";
+import { bad, meLite } from "~~/server/lib/app";
 
 export default defineCachedEventHandler(
   async (event) => {
-    const me = await meLite(event);
-    return await listTeamsWithMembers(admin(event), me.org_id);
+    const supa = await serverSupabaseClient(event);
+    const { data, error } = await supa.rpc("list_teams");
+    if (error) throw bad(400, error.message);
+    return data ?? [];
   },
   { maxAge: 15, swr: true, getKey: async (event) => (await meLite(event)).org_id, name: "org-teams" },
 );

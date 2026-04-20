@@ -698,6 +698,14 @@ export type Database = {
           updated_at: string;
         }[];
       };
+      create_team: {
+        Args: {
+          p_member_ids?: string[];
+          p_name: string;
+          p_supervisor_ids?: string[];
+        };
+        Returns: string;
+      };
       create_ticket: {
         Args: {
           p_assigned_to: string;
@@ -733,6 +741,7 @@ export type Database = {
         }[];
       };
       delete_note: { Args: { p_id: string }; Returns: undefined };
+      delete_team: { Args: { p_team_id: string }; Returns: undefined };
       delete_ticket: {
         Args: { p_ticket_id: string };
         Returns: {
@@ -762,6 +771,23 @@ export type Database = {
         }[];
       };
       get_current_org_id: { Args: never; Returns: string };
+      get_me: {
+        Args: never;
+        Returns: {
+          assigned_ticket_notifications: boolean;
+          auth_user_id: string;
+          avatar_path: string;
+          description: string;
+          email: string;
+          first_name: string;
+          last_name: string;
+          last_seen_at: string;
+          org_id: string;
+          organization: Json;
+          role: string;
+          supervised_team_notifications: Json;
+        }[];
+      };
       get_ticket: {
         Args: { p_ticket_id: string };
         Returns: {
@@ -783,6 +809,13 @@ export type Database = {
           status: string;
           title: string;
           updated_at: string;
+        }[];
+      };
+      get_workspace: {
+        Args: never;
+        Returns: {
+          organization: Json;
+          users: Json;
         }[];
       };
       is_current_user_manager: { Args: never; Returns: boolean };
@@ -808,6 +841,16 @@ export type Database = {
           color: string;
           id: string;
           updated_at: string;
+        }[];
+      };
+      list_teams: {
+        Args: never;
+        Returns: {
+          created_at: string;
+          id: string;
+          members: Json;
+          name: string;
+          supervisors: Json;
         }[];
       };
       list_threads: {
@@ -862,6 +905,10 @@ export type Database = {
           thread_deleted: boolean;
         }[];
       };
+      remove_team_assignment: {
+        Args: { p_relation: string; p_team_id: string; p_user_id: string };
+        Returns: undefined;
+      };
       reset_ticket_seen: {
         Args: { p_actor_id: string; p_ticket_id: string };
         Returns: undefined;
@@ -890,6 +937,10 @@ export type Database = {
           updated_at: string;
         }[];
       };
+      update_team: {
+        Args: { p_name: string; p_team_id: string };
+        Returns: undefined;
+      };
       update_ticket: {
         Args: {
           p_assigned_to?: string;
@@ -912,6 +963,10 @@ export type Database = {
       };
       update_ticket_comment: {
         Args: { p_body: string; p_comment_id: string; p_ticket_id: string };
+        Returns: undefined;
+      };
+      upsert_team_assignment: {
+        Args: { p_relation: string; p_team_id: string; p_user_id: string };
         Returns: undefined;
       };
     };

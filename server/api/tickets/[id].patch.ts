@@ -48,9 +48,7 @@ export default defineEventHandler(async (event) => {
     await a.rpc("reset_ticket_seen", { p_ticket_id: id, p_actor_id: uid });
   }
 
-  void (async () => {
-    if (!statusChanged && !priorityChanged && !assigneeChanged) return;
-
+  if (statusChanged || priorityChanged || assigneeChanged) {
     const ticketPayload = {
       firstName: me.first_name,
       lastName: me.last_name,
@@ -98,7 +96,7 @@ export default defineEventHandler(async (event) => {
     } catch (e) {
       console.error("sendTicketUpdateEmail failed:", e);
     }
-  })();
+  }
 
   return { ok: true };
 });

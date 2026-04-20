@@ -53,9 +53,8 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  void (async () => {
-    const ticket = ticketResult.data;
-    if (!ticket) return;
+  const ticket = ticketResult.data;
+  if (ticket) {
     try {
       const [creatorRecipients, assigneeRecipients] = await Promise.all([
         getUserAndSupervisorMailRecipients(a, me.org_id, ticket.created_by, uid),
@@ -82,7 +81,7 @@ export default defineEventHandler(async (event) => {
     } catch (e) {
       console.error("sendTicketCommentEmail failed:", e);
     }
-  })();
+  }
 
   return { ok: true, commentId };
 });

@@ -51,34 +51,31 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  void (async () => {
-    try {
-      const [assigneeRecipients, creatorSupervisorRecipients] = await Promise.all([
-        getTicketMailRecipients(a, me.org_id, b.assignedTo, uid),
-        getUserAndSupervisorMailRecipients(a, me.org_id, uid, uid),
-      ]);
-      const recipients = mergeTicketMailRecipients(assigneeRecipients, creatorSupervisorRecipients);
-
-      if (hasTicketMailRecipients(recipients)) {
-        await sendTicketAssignedEmail(event, {
-          ...recipients,
-          firstName: me.first_name,
-          lastName: me.last_name,
-          avatarPath: me.avatar_path,
-          ticket: {
-            id: ticket.id,
-            number: ticket.number,
-            title: ticket.title,
-            priority: ticket.priority as TicketPriority,
-            status: ticket.status as TicketStatus,
-            description: ticket.description,
-          },
-        });
-      }
-    } catch (e) {
-      console.error("sendTicketAssignedEmail failed:", e);
+  try {
+    const [assigneeRecipients, creatorSupervisorRecipients] = await Promise.all([
+      getTicketMailRecipients(a, me.org_id, b.assignedTo, uid),
+      getUserAndSupervisorMailRecipients(a, me.org_id, uid, uid),
+    ]);
+    const recipients = mergeTicketMailRecipients(assigneeRecipients, creatorSupervisorRecipients);
+    if (hasTicketMailRecipients(recipients)) {
+      await sendTicketAssignedEmail(event, {
+        ...recipients,
+        firstName: me.first_name,
+        lastName: me.last_name,
+        avatarPath: me.avatar_path,
+        ticket: {
+          id: ticket.id,
+          number: ticket.number,
+          title: ticket.title,
+          priority: ticket.priority as TicketPriority,
+          status: ticket.status as TicketStatus,
+          description: ticket.description,
+        },
+      });
     }
-  })();
+  } catch (e) {
+    console.error("sendTicketAssignedEmail failed:", e);
+  }
 
   return { ok: true, id: ticket.id, title: ticket.title, number: ticket.number };
 });

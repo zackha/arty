@@ -13,7 +13,7 @@ const proFeatures = [
   <article class="bg-desert-storm-50 rounded-xl border border-black/10 p-4">
     <header class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
       <div class="space-y-1">
-        <p class="font-medium">Skarp PRO planına geç</p>
+        <p class="font-medium">Arty PRO planına geç</p>
         <p class="text-black/45">$12 kullanıcı/ay</p>
       </div>
 

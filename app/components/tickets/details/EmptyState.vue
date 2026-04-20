@@ -1,7 +1,7 @@
 <script setup lang="ts">
 const userAgent = process.server ? (useRequestHeaders(["user-agent"])["user-agent"] ?? "") : navigator.userAgent;
 
-const runtimeLabel = !/\bElectron\/\d+/i.test(userAgent) ? "Skarp Web" : /\bMacintosh\b|\bMac OS X\b/i.test(userAgent) ? "Skarp for Mac" : "Skarp for Desktop";
+const runtimeLabel = !/\bElectron\/\d+/i.test(userAgent) ? "Arty Web" : /\bMacintosh\b|\bMac OS X\b/i.test(userAgent) ? "Arty for Mac" : "Arty for Desktop";
 </script>
 
 <template>
@@ -9,7 +9,7 @@ const runtimeLabel = !/\bElectron\/\d+/i.test(userAgent) ? "Skarp Web" : /\bMaci
     <div />
 
     <div class="flex flex-col items-center">
-      <img src="/logo.svg" alt="Skarp" class="size-40" />
+      <img src="/logo.svg" alt="Arty" class="size-40" />
 
       <p class="mt-4 text-4xl font-light">{{ runtimeLabel }}</p>
       <p class="mt-4 text-black/70">Talepleri yönetin, öncelikleri belirleyin, ekip akışını düzenleyin.</p>

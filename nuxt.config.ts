@@ -33,7 +33,7 @@ export default defineNuxtConfig({
 
   app: {
     head: {
-      title: "Skarp",
+      title: "Arty",
       meta: [{ name: "theme-color", content: "#ffffff" }],
       link: [
         { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png" },

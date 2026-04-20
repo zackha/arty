@@ -15,7 +15,7 @@ let resend: Resend | null = null;
 
 const getMailFrom = () => {
   if (!process.env.MAIL_FROM) throw new Error("MAIL_FROM is missing");
-  return `Skarp <${process.env.MAIL_FROM}>`;
+  return `Arty <${process.env.MAIL_FROM}>`;
 };
 
 const getResend = () => {

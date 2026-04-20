@@ -1,10 +1,10 @@
 <script setup lang="ts">
-useSeoMeta({ title: "Skarp - Gizlilik Politikası" });
+useSeoMeta({ title: "Arty - Gizlilik Politikası" });
 
 const sections = [
   [
     "1. Genel Yaklaşım",
-    "Skarp, hizmetin güvenli ve işlevsel biçimde sunulabilmesi için gerekli olan verileri işler. Yaklaşımımız veri minimizasyonu, erişim kontrolü ve makul güvenlik önlemleri ilkelerine dayanır.",
+    "Arty, hizmetin güvenli ve işlevsel biçimde sunulabilmesi için gerekli olan verileri işler. Yaklaşımımız veri minimizasyonu, erişim kontrolü ve makul güvenlik önlemleri ilkelerine dayanır.",
   ],
   [
     "2. İşlenen Veriler",
@@ -16,7 +16,7 @@ const sections = [
   ],
   [
     "4. Üçüncü Taraf Hizmetler",
-    "Skarp; altyapı, veri tabanı, kimlik doğrulama, e-posta, yapay zeka ve dağıtım süreçlerinde üçüncü taraf servislerden yararlanabilir. Gerekli veriler yalnızca ilgili hizmetin sunulması için gereken ölçüde işlenir.",
+    "Arty; altyapı, veri tabanı, kimlik doğrulama, e-posta, yapay zeka ve dağıtım süreçlerinde üçüncü taraf servislerden yararlanabilir. Gerekli veriler yalnızca ilgili hizmetin sunulması için gereken ölçüde işlenir.",
   ],
   [
     "5. Çerezler ve Teknik Kayıtlar",
@@ -32,7 +32,7 @@ const sections = [
   ],
   [
     "8. Organizasyon Erişimi",
-    "Skarp organizasyon temelli bir üründür. Bu nedenle ilgili organizasyonun yetkili kullanıcıları kendi çalışma alanları içindeki verilere erişebilir. Kullanıcı yetkilendirmesi ve kurum içi erişim politikaları organizasyon sorumluluğundadır.",
+    "Arty organizasyon temelli bir üründür. Bu nedenle ilgili organizasyonun yetkili kullanıcıları kendi çalışma alanları içindeki verilere erişebilir. Kullanıcı yetkilendirmesi ve kurum içi erişim politikaları organizasyon sorumluluğundadır.",
   ],
   [
     "9. Talepler ve Haklar",

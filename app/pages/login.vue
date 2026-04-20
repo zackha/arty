@@ -4,7 +4,7 @@ definePageMeta({ middleware: "auth" });
 const route = useRoute();
 const auth = useAuth();
 
-useSeoMeta({ title: "Skarp" });
+useSeoMeta({ title: "Arty" });
 
 const isRecovery = computed(() => String(route.query.mode || "").toLowerCase() === "recovery");
 const email = ref("");
@@ -54,7 +54,7 @@ const submit = (type: "login" | "magic" | "reset" | "update") => {
       <div class="absolute top-1/2 left-1/2 flex w-full max-w-xl -translate-x-1/2 -translate-y-1/2 justify-center px-6">
         <div class="flex w-full max-w-lg flex-col items-center p-12" data-reveal>
           <div class="mb-5 flex size-20 text-zinc-900">
-            <img src="/logo.svg" alt="Skarp" class="size-full" />
+            <img src="/logo.svg" alt="Arty" class="size-full" />
           </div>
 
           <p class="text-center text-3xl leading-tight font-semibold tracking-tight text-zinc-500">
@@ -133,7 +133,7 @@ const submit = (type: "login" | "magic" | "reset" | "update") => {
     </section>
 
     <small v-if="!isRecovery" class="absolute bottom-6 left-1/2 w-full max-w-xs -translate-x-1/2 px-6 text-center text-[11px] leading-relaxed text-zinc-400">
-      Giriş yaparak Skarp'ın
+      Giriş yaparak Arty'nin
       <NuxtLink class="transition-colors hover:text-zinc-900 hover:underline" to="/terms">Kullanım Koşulları</NuxtLink>
       ve
       <NuxtLink class="transition-colors hover:text-zinc-900 hover:underline" to="/privacy">Gizlilik Politikası</NuxtLink>

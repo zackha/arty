@@ -1,9 +1,9 @@
-const isMacSigningEnabled = process.env.SKARP_ENABLE_MAC_SIGNING === "1";
+const isMacSigningEnabled = process.env.ARTY_ENABLE_MAC_SIGNING === "1";
 
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
-  appId: "com.skarp.desktop",
-  productName: "Skarp",
+  appId: "com.arty.desktop",
+  productName: "Arty",
   asar: true,
   directories: {
     buildResources: "build",
@@ -23,8 +23,8 @@ module.exports = {
   ],
   protocols: [
     {
-      name: "Skarp",
-      schemes: ["skarp"],
+      name: "Arty",
+      schemes: ["arty"],
     },
   ],
   mac: {

@@ -1,9 +1,9 @@
 const { pathToFileURL } = require("node:url");
 
-const serverEntry = process.env.SKARP_SERVER_ENTRY;
+const serverEntry = process.env.ARTY_SERVER_ENTRY;
 
 if (!serverEntry) {
-  console.error("Missing SKARP_SERVER_ENTRY");
+  console.error("Missing ARTY_SERVER_ENTRY");
   process.exit(1);
 }
 

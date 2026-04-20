@@ -1,6 +1,6 @@
-# Skarp
+# Arty
 
-Skarp is a business application that brings internal team operations together in one place. It combines ticket management, internal messaging, personal notes, organization and team management, email notifications, and desktop distribution in a single product.
+Arty is a business application that brings internal team operations together in one place. It combines ticket management, internal messaging, personal notes, organization and team management, email notifications, and desktop distribution in a single product.
 
 The application runs on Nuxt 4 and uses Supabase for authentication, database access, and file storage. It can run as a web app and can also be packaged as a desktop application with Electron.
 
@@ -20,7 +20,7 @@ The application runs on Nuxt 4 and uses Supabase for authentication, database ac
 
 ### 1. Ticket Management
 
-This is the main module of Skarp. Users can create tickets, assign them to users, set priorities, add descriptions, and track progress through comments and timeline events.
+This is the main module of Arty. Users can create tickets, assign them to users, set priorities, add descriptions, and track progress through comments and timeline events.
 
 Related capabilities:
 
@@ -267,13 +267,13 @@ This flow starts the Nuxt application and then opens the Electron window.
 In the desktop app:
 
 - A bundled Nuxt/Nitro server is started locally inside the app
-- Auth deep-link support is provided through the `skarp://confirm` protocol
+- Auth deep-link support is provided through the `arty://confirm` protocol
 - Chat notifications can be forwarded to the operating system notification center
 
 In Supabase Auth settings, the following redirect URL must be configured:
 
 ```text
-skarp://confirm
+arty://confirm
 ```
 
 ## Build and Distribution

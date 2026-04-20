@@ -1,5 +1,5 @@
 <script setup lang="ts">
-useSeoMeta({ title: "Skarp" });
+useSeoMeta({ title: "Arty" });
 definePageMeta({ middleware: "auth" });
 
 const supabase = useSupabaseClient();
@@ -228,7 +228,7 @@ const submit = async () => {
     <section class="container my-auto flex h-full min-h-0 w-full px-6 py-10 sm:px-10">
       <form class="relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-3xl bg-white shadow-xl" data-reveal @submit.prevent="submit">
         <div class="absolute top-10 left-6 z-10 sm:top-12 sm:left-12">
-          <img src="/logo.svg" alt="Skarp" class="size-18" />
+          <img src="/logo.svg" alt="Arty" class="size-18" />
         </div>
 
         <div class="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-10 sm:px-12 sm:py-12">

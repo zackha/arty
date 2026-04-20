@@ -3,7 +3,7 @@ export const useAppTitle = (title: MaybeRefOrGetter<string | null | undefined>) 
 
   useSeoMeta({
     title: () => {
-      const value = toValue(title) || "Skarp";
+      const value = toValue(title) || "Arty";
       return unreadCount.value ? `(${unreadCount.value}) ${value}` : value;
     },
   });

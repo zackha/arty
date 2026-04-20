@@ -4,7 +4,7 @@ const route = useRoute();
 
 const isRecovery = computed(() => String(route.query.mode || "").toLowerCase() === "recovery");
 
-useSeoMeta({ title: "Skarp" });
+useSeoMeta({ title: "Arty" });
 
 const MAX_WAIT_MS = 2000;
 let decided = false;

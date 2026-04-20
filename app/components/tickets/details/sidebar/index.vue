@@ -31,7 +31,7 @@ const deleteAttachment = async (attachmentId: string) => {
   await removeAttachmentFromTicket(String(props.ticket.id), attachmentId);
 };
 
-const sendFeedback = () => window.open("mailto:zckhtln@icloud.com?subject=Skarp%20Geri%20Bildirim&body=Geri%20bildiriminizi%20buraya%20yazabilirsiniz.", "_blank");
+const sendFeedback = () => window.open("mailto:zckhtln@icloud.com?subject=Arty%20Geri%20Bildirim&body=Geri%20bildiriminizi%20buraya%20yazabilirsiniz.", "_blank");
 
 const deleteTicket = async () => {
   if (!props.ticket?.id || !confirm("Talebi kalıcı olarak silmek istiyor musun?")) return;

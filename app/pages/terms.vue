@@ -1,14 +1,14 @@
 <script setup lang="ts">
-useSeoMeta({ title: "Skarp - Kullanım Koşulları" });
+useSeoMeta({ title: "Arty - Kullanım Koşulları" });
 
 const sections = [
   [
     "1. Kapsam",
-    "Bu koşullar, Skarp web uygulaması, masaüstü uygulaması ve ilgili hizmetlerin kullanımına ilişkin temel şartları düzenler. Skarp'a erişen veya Skarp'ı kullanan herkes bu metni kabul etmiş sayılır.",
+    "Bu koşullar, Arty web uygulaması, masaüstü uygulaması ve ilgili hizmetlerin kullanımına ilişkin temel şartları düzenler. Arty'ye erişen veya Arty'yi kullanan herkes bu metni kabul etmiş sayılır.",
   ],
   [
     "2. Hizmet",
-    "Skarp; talep yönetimi, ekip içi mesajlaşma, notlar, organizasyon yapısı, dosya ekleri, bildirimler ve operasyonel süreçlerin tek merkezden yönetilmesini sağlayan bir iş uygulamasıdır.",
+    "Arty; talep yönetimi, ekip içi mesajlaşma, notlar, organizasyon yapısı, dosya ekleri, bildirimler ve operasyonel süreçlerin tek merkezden yönetilmesini sağlayan bir iş uygulamasıdır.",
   ],
   [
     "3. Hesaplar",
@@ -16,27 +16,27 @@ const sections = [
   ],
   [
     "4. Kabul Edilebilir Kullanım",
-    "Skarp hukuka aykırı, yanıltıcı, saldırgan, zararlı veya hizmetin güvenliğini zedeleyecek şekilde kullanılamaz. Yetkisiz erişim denemeleri, sistem bütünlüğünü bozma girişimleri ve altyapıyı kötüye kullanma davranışları yasaktır.",
+    "Arty hukuka aykırı, yanıltıcı, saldırgan, zararlı veya hizmetin güvenliğini zedeleyecek şekilde kullanılamaz. Yetkisiz erişim denemeleri, sistem bütünlüğünü bozma girişimleri ve altyapıyı kötüye kullanma davranışları yasaktır.",
   ],
   [
     "5. Kurumsal Veri",
-    "Skarp üzerinde oluşturulan kayıtlar, mesajlar, notlar, ekler ve benzeri içerikler ilgili kullanıcıların ve bağlı oldukları organizasyonların iş verileri olarak değerlendirilir. Organizasyonlar, kendi kullanıcı erişim politikalarını ve iç kullanım sorumluluklarını yönetir.",
+    "Arty üzerinde oluşturulan kayıtlar, mesajlar, notlar, ekler ve benzeri içerikler ilgili kullanıcıların ve bağlı oldukları organizasyonların iş verileri olarak değerlendirilir. Organizasyonlar, kendi kullanıcı erişim politikalarını ve iç kullanım sorumluluklarını yönetir.",
   ],
   [
     "6. Üçüncü Taraf Hizmetler",
-    "Skarp; kimlik doğrulama, veri depolama, e-posta, yapay zeka ve dağıtım süreçlerinde üçüncü taraf altyapılardan yararlanabilir. Bu hizmetlerin operasyonel sürekliliği ve kendi kullanım şartları ilgili sağlayıcıların sorumluluğundadır.",
+    "Arty; kimlik doğrulama, veri depolama, e-posta, yapay zeka ve dağıtım süreçlerinde üçüncü taraf altyapılardan yararlanabilir. Bu hizmetlerin operasyonel sürekliliği ve kendi kullanım şartları ilgili sağlayıcıların sorumluluğundadır.",
   ],
   [
     "7. Hizmet Sürekliliği",
-    "Skarp kesintisiz veya hatasız çalışma garantisi vermez. Bakım, güncelleme, güvenlik önlemleri, üçüncü taraf kesintileri ve teknik nedenlerle hizmette yavaşlama veya geçici erişim sorunları oluşabilir.",
+    "Arty kesintisiz veya hatasız çalışma garantisi vermez. Bakım, güncelleme, güvenlik önlemleri, üçüncü taraf kesintileri ve teknik nedenlerle hizmette yavaşlama veya geçici erişim sorunları oluşabilir.",
   ],
   [
     "8. Fikri Mülkiyet",
-    "Skarp markası, yazılımı, arayüzleri, tasarım dili ve özgün bileşenleri aksi açıkça belirtilmedikçe Skarp'a aittir. Kullanıcılara yalnızca hizmetten yararlanmak için sınırlı ve devredilemez bir kullanım hakkı tanınır.",
+    "Arty markası, yazılımı, arayüzleri, tasarım dili ve özgün bileşenleri aksi açıkça belirtilmedikçe Arty'ye aittir. Kullanıcılara yalnızca hizmetten yararlanmak için sınırlı ve devredilemez bir kullanım hakkı tanınır.",
   ],
   [
     "9. Sorumluluk Sınırı",
-    "Yürürlükteki hukukun izin verdiği ölçüde Skarp; veri kaybı, iş kesintisi, gelir kaybı, dolaylı zararlar veya üçüncü taraf servislerden doğan sonuçlardan sınırsız sorumluluk üstlenmez. Kullanım sonucu doğan operasyonel risklerin makul kısmı kullanıcı ve kurum tarafından taşınır.",
+    "Yürürlükteki hukukun izin verdiği ölçüde Arty; veri kaybı, iş kesintisi, gelir kaybı, dolaylı zararlar veya üçüncü taraf servislerden doğan sonuçlardan sınırsız sorumluluk üstlenmez. Kullanım sonucu doğan operasyonel risklerin makul kısmı kullanıcı ve kurum tarafından taşınır.",
   ],
   [
     "10. Askıya Alma ve Sonlandırma",

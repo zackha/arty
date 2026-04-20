@@ -1,5 +1,5 @@
 <script setup lang="ts">
-useSeoMeta({ title: "Skarp - Our Story" });
+useSeoMeta({ title: "Arty - Our Story" });
 
 const people = [
   {
@@ -23,7 +23,7 @@ const people = [
 const sections = [
   {
     title: "Başlangıç",
-    body: "Skarp'ın hikayesi, kurucuların birbirine söylediği basit ama güçlü bir cümleyle başladı: 'Gel, beraber bir şeyler yapalım.' Bu cümle bizim için yalnızca yeni bir girişimin başlangıcı değildi; birlikte üretme isteğinin, ortak bir vizyon kurma arzusunun ve bir yerden başlama kararının ilk adımıydı.",
+    body: "Arty'nin hikayesi, kurucuların birbirine söylediği basit ama güçlü bir cümleyle başladı: 'Gel, beraber bir şeyler yapalım.' Bu cümle bizim için yalnızca yeni bir girişimin başlangıcı değildi; birlikte üretme isteğinin, ortak bir vizyon kurma arzusunun ve bir yerden başlama kararının ilk adımıydı.",
   },
   {
     title: "İlk Soru",
@@ -31,15 +31,15 @@ const sections = [
   },
   {
     title: "İhtiyaçtan Ürüne",
-    body: "Biz de başlangıç noktamızı kendi ihtiyacımızda bulduk. Uzun zamandır 'Böyle bir ürün olsa gerçekten çok iyi olur' dediğimiz bir fikir vardı. İş takibini, ekip içi iletişimi, notları ve süreç görünürlüğünü tek merkezde toplamak istiyorduk. Sürekli farklı araçlara bölünen işleyişin daha sade, daha temiz ve daha yönetilebilir bir hale gelmesini arıyorduk. Skarp, tam olarak bu ihtiyacın içinden doğdu.",
+    body: "Biz de başlangıç noktamızı kendi ihtiyacımızda bulduk. Uzun zamandır 'Böyle bir ürün olsa gerçekten çok iyi olur' dediğimiz bir fikir vardı. İş takibini, ekip içi iletişimi, notları ve süreç görünürlüğünü tek merkezde toplamak istiyorduk. Sürekli farklı araçlara bölünen işleyişin daha sade, daha temiz ve daha yönetilebilir bir hale gelmesini arıyorduk. Arty, tam olarak bu ihtiyacın içinden doğdu.",
   },
   {
     title: "Yaklaşımımız",
-    body: "Skarp'ı geliştirirken önceliğimiz çok büyük görünmek değil, doğru yerden başlamak oldu. Önce bizim gerçekten kullanmak isteyeceğimiz, ihtiyaç duyduğumuz ve eksikliğini hissettiğimiz ürünü kurmaya karar verdik. Bu nedenle çalışanların ve ekiplerin rahatlıkla kullanabileceği; süreçlerin ve iş akışlarının görülebilir, izlenebilir ve raporlanabilir olduğu; işlerin ise olabildiğince hızlı şekilde sonuçlandırılabildiği bir sistem üzerine ar-ge çalışmalarına başladık. Yaklaşımımız hep aynı kaldı: İşi karmaşıklaştırmak değil, sadeleştirmek.",
+    body: "Arty'yi geliştirirken önceliğimiz çok büyük görünmek değil, doğru yerden başlamak oldu. Önce bizim gerçekten kullanmak isteyeceğimiz, ihtiyaç duyduğumuz ve eksikliğini hissettiğimiz ürünü kurmaya karar verdik. Bu nedenle çalışanların ve ekiplerin rahatlıkla kullanabileceği; süreçlerin ve iş akışlarının görülebilir, izlenebilir ve raporlanabilir olduğu; işlerin ise olabildiğince hızlı şekilde sonuçlandırılabildiği bir sistem üzerine ar-ge çalışmalarına başladık. Yaklaşımımız hep aynı kaldı: İşi karmaşıklaştırmak değil, sadeleştirmek.",
   },
   {
     title: "Bugün ve Sonrası",
-    body: "Bugün Skarp, bizim için yalnızca bir proje değil; doğru yerden başlamanın somut karşılığıdır. Önce kendi ihtiyacımızı çözen bir ürün inşa etmeye karar verdik, şimdi ise bunu benzer sorunları yaşayan ekipler için daha güçlü hale getiriyoruz. Önümüzde hâlâ çok iş var ve yapmayı istediğimiz çok şey bulunuyor. Raporlama, analiz, yapay zeka destekli içgörüler, takvim görünümü ve süreçlerin zaman boyutunu daha görünür kılan yeni katmanlar bu yolculuğun devamı. Ama çıkış noktamız değişmiyor: Gerçek bir ihtiyacı çözen, sade, güçlü ve gerçekten kullanılan bir ürün inşa etmek.",
+    body: "Bugün Arty, bizim için yalnızca bir proje değil; doğru yerden başlamanın somut karşılığıdır. Önce kendi ihtiyacımızı çözen bir ürün inşa etmeye karar verdik, şimdi ise bunu benzer sorunları yaşayan ekipler için daha güçlü hale getiriyoruz. Önümüzde hâlâ çok iş var ve yapmayı istediğimiz çok şey bulunuyor. Raporlama, analiz, yapay zeka destekli içgörüler, takvim görünümü ve süreçlerin zaman boyutunu daha görünür kılan yeni katmanlar bu yolculuğun devamı. Ama çıkış noktamız değişmiyor: Gerçek bir ihtiyacı çözen, sade, güçlü ve gerçekten kullanılan bir ürün inşa etmek.",
   },
 ];
 </script>
@@ -49,7 +49,7 @@ const sections = [
     <header class="mb-10" data-reveal>
       <NuxtLink to="/" class="text-black/50 hover:text-black">Ana sayfa</NuxtLink>
       <h1 class="mt-3 text-2xl font-bold">Our Story</h1>
-      <p class="mt-1 text-black/45">Skarp'ın neden başladığını ve nasıl şekillendiğini anlatan kısa hikayemiz</p>
+      <p class="mt-1 text-black/45">Arty'nin neden başladığını ve nasıl şekillendiğini anlatan kısa hikayemiz</p>
     </header>
 
     <section class="space-y-10">

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { marked } from "marked";
 
-useSeoMeta({ title: "Skarp - Changelog" });
+useSeoMeta({ title: "Arty - Changelog" });
 
 const renderMarkdown = (text: string) => marked.parse(text, { breaks: true, gfm: true }) as string;
 const { data: releases, pending } = useFetch<GitHubRelease[]>("/api/releases");

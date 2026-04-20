@@ -6,7 +6,7 @@ export default defineCachedEventHandler(
       headers: {
         ...(githubToken ? { Authorization: `Bearer ${githubToken}` } : {}),
         Accept: "application/vnd.github+json",
-        "User-Agent": "skarp-app",
+        "User-Agent": "arty-app",
         "X-GitHub-Api-Version": "2022-11-28",
       },
       query: { per_page: 20 },

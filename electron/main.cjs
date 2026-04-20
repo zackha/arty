@@ -3,8 +3,8 @@ const net = require("node:net");
 const path = require("node:path");
 
 const HOST = "127.0.0.1";
-const PRODUCT_NAME = "Skarp";
-const PROTOCOL_SCHEME = "skarp";
+const PRODUCT_NAME = "Arty";
+const PROTOCOL_SCHEME = "arty";
 const DEV_URL = process.env.ELECTRON_START_URL || null;
 const WINDOW_ICON_PATH = app.isPackaged ? path.join(process.resourcesPath, "icon.png") : path.join(app.getAppPath(), "build", "icon.png");
 
@@ -146,7 +146,7 @@ async function startServer() {
       NITRO_HOST: HOST,
       PORT: String(port),
       NITRO_PORT: String(port),
-      SKARP_SERVER_ENTRY: getServerEntry(),
+      ARTY_SERVER_ENTRY: getServerEntry(),
     },
     stdio: "pipe",
   });

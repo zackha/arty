@@ -928,6 +928,16 @@ export type Database = {
           read_by: Json;
         }[];
       };
+      touch_last_seen: { Args: never; Returns: undefined };
+      update_me: {
+        Args: {
+          p_avatar_path?: string;
+          p_description?: string;
+          p_first_name: string;
+          p_last_name: string;
+        };
+        Returns: undefined;
+      };
       update_note: {
         Args: { p_body?: string; p_color?: string; p_id: string };
         Returns: {
@@ -936,6 +946,17 @@ export type Database = {
           id: string;
           updated_at: string;
         }[];
+      };
+      update_notifications: {
+        Args: {
+          p_assigned_ticket_notifications: boolean;
+          p_supervised_team_notifications: Json;
+        };
+        Returns: undefined;
+      };
+      update_organization: {
+        Args: { p_logo_path?: string; p_name: string };
+        Returns: undefined;
       };
       update_team: {
         Args: { p_name: string; p_team_id: string };

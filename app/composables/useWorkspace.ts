@@ -104,18 +104,20 @@ export const useWorkspace = () => {
 
   // ── Teams ─────────────────────────────────────────────────────────────────
   const createTeam = async (body: CreateTeamInput) => {
-    await $fetch("/api/org/teams", { method: "POST", body });
-    await refreshTeams();
+    const result = await $fetch<{ id: string }>("/api/org/teams", { method: "POST", body });
+    const memberUsers = users.value.filter((u) => body.memberIds.includes(u.auth_user_id));
+    const supervisorUsers = users.value.filter((u) => body.supervisorIds.includes(u.auth_user_id));
+    teams.value = [...teams.value, { id: result.id, name: body.name, created_at: new Date().toISOString(), members: memberUsers, supervisors: supervisorUsers }];
   };
 
   const updateTeam = async (teamId: string, body: UpdateTeamInput) => {
     await $fetch(`/api/org/teams/${teamId}`, { method: "PATCH", body });
-    await refreshTeams();
+    teams.value = teams.value.map((t) => (t.id !== teamId ? t : { ...t, name: body.name }));
   };
 
   const deleteTeam = async (teamId: string) => {
     await $fetch(`/api/org/teams/${teamId}`, { method: "DELETE" });
-    await refreshTeams();
+    teams.value = teams.value.filter((t) => t.id !== teamId);
   };
 
   const addTeamMember = async (teamId: string, body: AddTeamMemberInput) => {

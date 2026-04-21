@@ -1,10 +1,18 @@
 <script setup lang="ts">
 const supabase = useSupabaseClient();
+const user = useSupabaseUser();
 const route = useRoute();
 
 useSeoMeta({ title: "Arty" });
 
 type EmailOtpType = "signup" | "invite" | "magiclink" | "recovery" | "email_change" | "email";
+
+const waitForUser = () =>
+  new Promise<void>((resolve) => {
+    if (user.value) return resolve();
+    const stop = watchEffect(() => user.value && (stop(), resolve()));
+    setTimeout(() => (stop(), resolve()), 3000);
+  });
 
 onMounted(async () => {
   const tokenHash = route.query.token_hash;
@@ -19,13 +27,13 @@ onMounted(async () => {
     await supabase.auth.setSession({ access_token: hash.get("access_token") ?? "", refresh_token: hash.get("refresh_token") ?? "" });
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const isRecovery = tokenType === "recovery" || route.query.mode === "recovery";
+  if (isRecovery) return navigateTo("/login?mode=recovery");
 
-  if (tokenType === "recovery") return navigateTo("/login?mode=recovery");
-  if (!user) return navigateTo("/login");
-  return navigateTo(user.user_metadata?.onboarding_done ? "/" : "/onboarding");
+  await waitForUser();
+
+  if (!user.value) return navigateTo("/login");
+  return navigateTo(user.value.user_metadata?.onboarding_done ? "/" : "/onboarding");
 });
 </script>
 

@@ -74,10 +74,11 @@ const submit = (type: "login" | "magic" | "reset" | "update") => {
 
             <button
               type="button"
-              class="w-full cursor-pointer rounded-xl bg-neutral-800 px-10 py-4 text-base font-semibold text-neutral-100 transition hover:bg-neutral-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+              class="relative w-full cursor-pointer rounded-xl bg-neutral-800 px-10 py-4 text-base font-semibold text-neutral-100 transition hover:bg-neutral-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
               :disabled="activeAction === 'update'"
               @click="submit('update')">
-              Şifreyi güncelle
+              <span class="button-label" :class="{ loading: activeAction === 'update' }">Şifreyi güncelle</span>
+              <UiSpinner class="button-loader size-5" :class="{ loading: activeAction === 'update' }" />
             </button>
 
             <NuxtLink to="/login" class="pt-1 text-center text-sm text-zinc-500 transition hover:text-zinc-900">Normal girişe dön</NuxtLink>

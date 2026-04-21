@@ -5,7 +5,6 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-  (e: "deleted"): void;
   (e: "update:modelValue", value: boolean): void;
 }>();
 
@@ -22,8 +21,7 @@ const deleteAccount = async () => {
   try {
     await deleteOrganization();
     await signOut();
-    emit("update:modelValue", false);
-    emit("deleted");
+    push.success("Hesabın başarıyla silindi.");
     await navigateTo("/login");
   } catch (error: any) {
     push.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");

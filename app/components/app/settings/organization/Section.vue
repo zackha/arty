@@ -1,8 +1,4 @@
 <script setup lang="ts">
-const emit = defineEmits<{
-  (e: "close-settings"): void;
-}>();
-
 const { getPublicUrl, uploadOrgLogo, removeFromBucket } = useFileStorage();
 const { organization, users, updateOrganization } = useWorkspace();
 
@@ -137,10 +133,6 @@ onBeforeUnmount(() => {
     <AppSettingsOrganizationUpgradeCard />
     <AppSettingsOrganizationDangerZone @delete="deleteOpen = true" />
 
-    <AppSettingsOrganizationDeleteDialog
-      :model-value="deleteOpen"
-      :organization-name="form.name || organization?.name || ''"
-      @deleted="emit('close-settings')"
-      @update:model-value="deleteOpen = $event" />
+    <AppSettingsOrganizationDeleteDialog :model-value="deleteOpen" :organization-name="form.name || organization?.name || ''" @update:model-value="deleteOpen = $event" />
   </section>
 </template>

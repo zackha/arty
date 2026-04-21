@@ -34,7 +34,7 @@ watch(
         <AppSettingsSharedSidebar :section="activeSection" @close="emit('update:modelValue', false)" @update:section="activeSection = $event" />
 
         <main class="flex-1 overflow-y-auto p-6">
-          <AppSettingsOrganizationSection v-if="activeSection === 'organization'" @close-settings="emit('update:modelValue', false)" />
+          <AppSettingsOrganizationSection v-if="activeSection === 'organization'" />
 
           <AppSettingsProfileForm v-else-if="activeSection === 'profile'" mode="self" />
 

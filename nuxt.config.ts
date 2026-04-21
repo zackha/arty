@@ -83,4 +83,10 @@ export default defineNuxtConfig({
     redirect: false,
     types: "../shared/types/database.types.ts",
   },
+
+  vite: {
+    optimizeDeps: {
+      include: ["marked"],
+    },
+  },
 });

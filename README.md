@@ -170,9 +170,9 @@ supabase gen types typescript \
 
 ### Required
 
-- `SUPABASE_URL`: Supabase project URL
-- `SUPABASE_KEY`: publishable key used by the client
-- `SUPABASE_SECRET_KEY`: service role key for server-side operations
+- `NUXT_PUBLIC_SUPABASE_URL`: Supabase project URL
+- `NUXT_PUBLIC_SUPABASE_KEY`: publishable key used by the client
+- `NUXT_SUPABASE_SECRET_KEY`: service role key for server-side operations
 
 ### Optional by feature
 

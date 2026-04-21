@@ -2,77 +2,27 @@
 const supabase = useSupabaseClient();
 const route = useRoute();
 
-const isRecovery = computed(() => String(route.query.mode || "").toLowerCase() === "recovery");
-
 useSeoMeta({ title: "Arty" });
 
-const MAX_WAIT_MS = 2000;
-let decided = false;
-let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
-let stopAuthListener: (() => void) | undefined;
+onMounted(async () => {
+  let user = null;
 
-const go = (to: string) => navigateTo(to);
-
-const finalize = async (u: any) => {
-  if (decided) return;
-  decided = true;
-
-  if (isRecovery.value) return go("/login?mode=recovery");
-  if (!u) return go("/login");
-  return go("/");
-};
-
-const tryResolveSessionFromUrl = async () => {
-  if (!process.client) return;
-
-  const hashRaw = window.location.hash.startsWith("#") ? window.location.hash.slice(1) : "";
-  const hash = new URLSearchParams(hashRaw);
+  const hash = new URLSearchParams(window.location.hash.slice(1));
   const accessToken = hash.get("access_token");
   const refreshToken = hash.get("refresh_token");
 
   if (accessToken && refreshToken) {
-    const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
-    if (error) return;
-    return;
+    const { data } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+    user = data.user ?? null;
+  } else if (typeof route.query.code === "string" && route.query.code) {
+    const { data } = await supabase.auth.exchangeCodeForSession(route.query.code);
+    user = data.user ?? null;
   }
 
-  const code = route.query.code;
-  if (typeof code === "string" && code) {
-    await supabase.auth.exchangeCodeForSession(code);
-  }
-};
-
-const readCurrentUser = async () => {
-  const { data } = await supabase.auth.getUser();
-  if (data.user) return data.user;
-
-  const { data: sessionData } = await supabase.auth.getSession();
-  return sessionData.session?.user ?? null;
-};
-
-onMounted(() => {
-  const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-    if (decided) return;
-    if (session?.user) void finalize(session.user);
-  });
-
-  stopAuthListener = () => data.subscription.unsubscribe();
-
-  fallbackTimer = setTimeout(() => {
-    if (decided) return;
-    void finalize(null);
-  }, MAX_WAIT_MS);
-
-  (async () => {
-    await tryResolveSessionFromUrl();
-    const currentUser = await readCurrentUser();
-    await finalize(currentUser);
-  })();
-});
-
-onBeforeUnmount(() => {
-  stopAuthListener?.();
-  if (fallbackTimer) clearTimeout(fallbackTimer);
+  const isRecovery = String(route.query.mode || "").toLowerCase() === "recovery";
+  if (isRecovery) return navigateTo("/login?mode=recovery");
+  if (!user) return navigateTo("/login");
+  return navigateTo(user.user_metadata?.onboarding_done ? "/" : "/onboarding");
 });
 </script>
 

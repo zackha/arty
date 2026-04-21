@@ -12,7 +12,7 @@ const runtimeLabel = !/\bElectron\/\d+/i.test(userAgent) ? "Arty Web" : /\bMacin
       <img src="/logo.svg" alt="Arty" class="size-40" />
 
       <p class="mt-4 text-4xl font-light">{{ runtimeLabel }}</p>
-      <p class="mt-4 text-black/70">Talepleri yönetin, öncelikleri belirleyin, ekip akışını düzenleyin.</p>
+      <p class="mt-4 text-black/70">Talepleri yönetin, öncelikleri belirleyin, ilerlemeyi tek yerden takip edin.</p>
     </div>
 
     <div class="flex items-center gap-2 text-black/50">

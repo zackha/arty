@@ -7,12 +7,12 @@ defineEmits<{
 
 const helpLinks = [
   {
-    href: "mailto:zckhtln@icloud.com?subject=Arty%20İletişim",
+    href: "mailto:destek@arty.so?subject=Arty%20İletişim",
     title: "İletişim",
     description: "Destek ve genel sorular için bize yaz.",
   },
   {
-    href: "mailto:zckhtln@icloud.com?subject=Arty%20Geri%20Bildirim&body=Geri%20bildiriminizi%20buraya%20yazabilirsiniz.",
+    href: "mailto:destek@arty.so?subject=Arty%20Geri%20Bildirim&body=Geri%20bildiriminizi%20buraya%20yazabilirsiniz.",
     title: "Geri bildirim",
     description: "Öneri ve düşüncelerinizi bizimle paylaş.",
   },

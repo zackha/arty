@@ -1,5 +1,6 @@
 {
   "name": "arty",
   "compatibility_date": "2025-07-15",
+  "workers_dev": false,
   "keep_vars": true,
 }

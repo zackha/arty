@@ -19,7 +19,7 @@ const finalize = async (u: any) => {
 
   if (isRecovery.value) return go("/login?mode=recovery");
   if (!u) return go("/login");
-  return go(u.user_metadata?.onboarding_done ? "/" : "/onboarding");
+  return go("/");
 };
 
 const tryResolveSessionFromUrl = async () => {

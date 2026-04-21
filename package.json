@@ -31,21 +31,21 @@
     "notivue": "^2.4.5",
     "nuxt": "^4.4.2",
     "resend": "^6.12.2",
-    "tailwindcss": "^4.2.3",
+    "tailwindcss": "^4.2.4",
     "vue": "^3.5.32",
     "vue-router": "^5.0.4",
     "zod": "^4.3.6"
   },
   "devDependencies": {
     "@iconify-json/akar-icons": "^1.2.7",
-    "electron": "^41.2.1",
+    "electron": "^41.2.2",
     "electron-builder": "^26.8.1",
     "prettier": "^3.8.3",
     "prettier-plugin-sql": "^0.20.0",
     "prettier-plugin-tailwindcss": "^0.7.2",
     "sf-symbols-svg": "^7.2.0",
     "typescript": "^6.0.3",
-    "wrangler": "^4.84.0"
+    "wrangler": "^4.84.1"
   },
   "packageManager": "pnpm@10.33.0+sha512.10568bb4a6afb58c9eb3630da90cc9516417abebd3fabbe6739f0ae795728da1491e9db5a544c76ad8eb7570f5c4bb3d6c637b2cb41bfdcdb47fa823c8649319"
 }

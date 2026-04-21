@@ -9,7 +9,7 @@ importers:
     dependencies:
       "@nuxt/ui":
         specifier: ^4.6.1
-        version: 4.6.1(@tiptap/extensions@3.22.4(@tiptap/core@3.22.4(@tiptap/pm@3.22.4))(@tiptap/pm@3.22.4))(@tiptap/y-tiptap@3.0.1(prosemirror-model@1.25.4)(prosemirror-state@1.4.4)(prosemirror-view@1.41.8)(y-protocols@1.0.7(yjs@13.6.29))(yjs@13.6.29))(db0@0.3.4(@electric-sql/pglite@0.3.14)(drizzle-orm@0.45.1(@cloudflare/workers-types@4.20260421.1)(@electric-sql/pglite@0.3.14)(postgres@3.4.7)))(embla-carousel@8.6.0)(ioredis@5.10.1)(magicast@0.5.2)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.3)(typescript@6.0.3)(vite@7.3.2(@types/node@25.6.0)(jiti@2.6.1)(lightningcss@1.32.0)(terser@5.46.1)(yaml@2.8.3))(vue-router@5.0.4(@vue/compiler-sfc@3.5.32)(vue@3.5.32(typescript@6.0.3)))(vue@3.5.32(typescript@6.0.3))(yjs@13.6.29)(zod@4.3.6)
+        version: 4.6.1(@tiptap/extensions@3.22.4(@tiptap/core@3.22.4(@tiptap/pm@3.22.4))(@tiptap/pm@3.22.4))(@tiptap/y-tiptap@3.0.1(prosemirror-model@1.25.4)(prosemirror-state@1.4.4)(prosemirror-view@1.41.8)(y-protocols@1.0.7(yjs@13.6.29))(yjs@13.6.29))(db0@0.3.4(@electric-sql/pglite@0.3.14)(drizzle-orm@0.45.1(@cloudflare/workers-types@4.20260421.1)(@electric-sql/pglite@0.3.14)(postgres@3.4.7)))(embla-carousel@8.6.0)(ioredis@5.10.1)(magicast@0.5.2)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.4)(typescript@6.0.3)(vite@7.3.2(@types/node@25.6.0)(jiti@2.6.1)(lightningcss@1.32.0)(terser@5.46.1)(yaml@2.8.3))(vue-router@5.0.4(@vue/compiler-sfc@3.5.32)(vue@3.5.32(typescript@6.0.3)))(vue@3.5.32(typescript@6.0.3))(yjs@13.6.29)(zod@4.3.6)
       "@nuxthub/core":
         specifier: 0.10.7
         version: 0.10.7(@emnapi/core@1.9.2)(@emnapi/runtime@1.10.0)(db0@0.3.4(@electric-sql/pglite@0.3.14)(drizzle-orm@0.45.1(@cloudflare/workers-types@4.20260421.1)(@electric-sql/pglite@0.3.14)(postgres@3.4.7)))(ioredis@5.10.1)(magicast@0.5.2)(typescript@6.0.3)(vue-tsc@3.2.6(typescript@6.0.3))
@@ -29,8 +29,8 @@ importers:
         specifier: ^6.12.2
         version: 6.12.2(@react-email/render@2.0.6(react-dom@19.2.4(react@19.2.4))(react@19.2.4))
       tailwindcss:
-        specifier: ^4.2.3
-        version: 4.2.3
+        specifier: ^4.2.4
+        version: 4.2.4
       vue:
         specifier: ^3.5.32
         version: 3.5.32(typescript@6.0.3)
@@ -45,8 +45,8 @@ importers:
         specifier: ^1.2.7
         version: 1.2.7
       electron:
-        specifier: ^41.2.1
-        version: 41.2.1
+        specifier: ^41.2.2
+        version: 41.2.2
       electron-builder:
         specifier: ^26.8.1
         version: 26.8.1(electron-builder-squirrel-windows@26.8.1)
@@ -66,8 +66,8 @@ importers:
         specifier: ^6.0.3
         version: 6.0.3
       wrangler:
-        specifier: ^4.84.0
-        version: 4.84.0(@cloudflare/workers-types@4.20260421.1)
+        specifier: ^4.84.1
+        version: 4.84.1(@cloudflare/workers-types@4.20260421.1)
 
 packages:
   7zip-bin@5.2.0:
@@ -235,32 +235,32 @@ packages:
       workerd:
         optional: true
 
-  "@cloudflare/workerd-darwin-64@1.20260420.1":
-    resolution: { integrity: sha512-Y6HtAY+pS5INiD9HyO1JvvujZO24mD3eqRwPZlLXBkcT+wW8bTOve/8mVKErEzEtZ5LkuT3tJqG9py8TxQEBgw== }
+  "@cloudflare/workerd-darwin-64@1.20260421.1":
+    resolution: { integrity: sha512-DLU5ZTZ1VHeZZnj0PuVJEMHKGisfLe2XShyImP5P/PPj/m/t7CLEJmPiI7FMxvT7ynArkckJl7m+Z5x7u4Kkdw== }
     engines: { node: ">=16" }
     cpu: [x64]
     os: [darwin]
 
-  "@cloudflare/workerd-darwin-arm64@1.20260420.1":
-    resolution: { integrity: sha512-7aiRtZTc5S4aKcL6uIx+B3tCzb/bULjQmE67/03k0HtaDNzP20GnYmYpFCqleFqsdmIb4Tx8PkKPmsXI3AJLvQ== }
+  "@cloudflare/workerd-darwin-arm64@1.20260421.1":
+    resolution: { integrity: sha512-Trotq3xRAkIcpC505WoxM8+kIH4JIvOJCNuRatyHcz9uF5S+ukgiVUFUlM+GIjw1uCM/Bda2St+vSniX1RZdpw== }
     engines: { node: ">=16" }
     cpu: [arm64]
     os: [darwin]
 
-  "@cloudflare/workerd-linux-64@1.20260420.1":
-    resolution: { integrity: sha512-J/DW149FPmug1wSM32zBF7My14xg+inIYwzS4bSAxyXR6tBiTxbhgFWQQz99nt08ZMstdKHRD6f6C/KQaleQcA== }
+  "@cloudflare/workerd-linux-64@1.20260421.1":
+    resolution: { integrity: sha512-938QjUv0z+QqK6BAvgwX/lCIZ2b224ZXoXtGTbhyNVMhB+mt4Dj24cj9qca4ekNXjVM7uTKp1yOHZO97fVSacw== }
     engines: { node: ">=16" }
     cpu: [x64]
     os: [linux]
 
-  "@cloudflare/workerd-linux-arm64@1.20260420.1":
-    resolution: { integrity: sha512-a5I147McRM/L4YHu9EwOsoAyIExZndPRQoLx/33dbw/yUEnO825gvn5QZkCGXBVL2JwsPAyowB0Xliqrj+71Sw== }
+  "@cloudflare/workerd-linux-arm64@1.20260421.1":
+    resolution: { integrity: sha512-YI4+mLfwnJcKJ+iPyxzx+tp2Jy4o29BxBPSQGZxl/AZyvZ9eTKsmNZmtjEiT4i3O/M0tdO/B/d9ESDHbRCs2rQ== }
     engines: { node: ">=16" }
     cpu: [arm64]
     os: [linux]
 
-  "@cloudflare/workerd-windows-64@1.20260420.1":
-    resolution: { integrity: sha512-ZrHqlHbJNU8P24EAOBaZ6B44G9P+po2z0DBwbAr8965aWR+vohy3cfmgE9uzNPAQfKNmvq7fmc4VwsRpERkg0w== }
+  "@cloudflare/workerd-windows-64@1.20260421.1":
+    resolution: { integrity: sha512-q1SFgwlNH9lFmw74vh7EJbJtduo92Nx51mNOfd3/u6pux6AldcwRviYzKEEv3FEbtv6OBB7J8D5f8vtZj7Z6Sg== }
     engines: { node: ">=16" }
     cpu: [x64]
     os: [win32]
@@ -2033,69 +2033,69 @@ packages:
     resolution: { integrity: sha512-4BAffykYOgO+5nzBWYwE3W90sBgLJoUPRWWcL8wlyiM8IB8ipJz3UMJ9KXQd1RKQXpKp8Tutn80HZtWsu2u76w== }
     engines: { node: ">=10" }
 
-  "@tailwindcss/node@4.2.3":
-    resolution: { integrity: sha512-dhXFXkW2dGvX4r/fi24gyXM0t1mFMrpykQjqrdA4SuavaMagm4SY1u5G2SCJwu1/0x/5RlZJ2VPjP3mKYQfCkA== }
+  "@tailwindcss/node@4.2.4":
+    resolution: { integrity: sha512-Ai7+yQPxz3ddrDQzFfBKdHEVBg0w3Zl83jnjuwxnZOsnH9pGn93QHQtpU0p/8rYWxvbFZHneni6p1BSLK4DkGA== }
 
-  "@tailwindcss/oxide-android-arm64@4.2.3":
-    resolution: { integrity: sha512-0Jmt1U/zPqeKp1+fvgI3qMqrV5b/EcFIbE5Dl5KdPl5Ri6e+95nlYNjfB3w8hJBeASI4IQSnIMz0tdVP1AVO4g== }
+  "@tailwindcss/oxide-android-arm64@4.2.4":
+    resolution: { integrity: sha512-e7MOr1SAn9U8KlZzPi1ZXGZHeC5anY36qjNwmZv9pOJ8E4Q6jmD1vyEHkQFmNOIN7twGPEMXRHmitN4zCMN03g== }
     engines: { node: ">= 20" }
     cpu: [arm64]
     os: [android]
 
-  "@tailwindcss/oxide-darwin-arm64@4.2.3":
-    resolution: { integrity: sha512-c+/Etn/nghKBhd9fh2diG+3SEV1VTTPLlqH209yleofi28H87Cy6g1vsd3W3kf6r/dR5g4G4TEwHxo2Ydn6yFw== }
+  "@tailwindcss/oxide-darwin-arm64@4.2.4":
+    resolution: { integrity: sha512-tSC/Kbqpz/5/o/C2sG7QvOxAKqyd10bq+ypZNf+9Fi2TvbVbv1zNpcEptcsU7DPROaSbVgUXmrzKhurFvo5eDg== }
     engines: { node: ">= 20" }
     cpu: [arm64]
     os: [darwin]
 
-  "@tailwindcss/oxide-darwin-x64@4.2.3":
-    resolution: { integrity: sha512-1DrKKsdJTLuLWVdpaLZ0j/g9YbCZyP9xnwSqEvl3gY4ZHdXmX7TwVAHkoWUljOq7JK5zvzIGhrYmfE/2DJ5qaA== }
+  "@tailwindcss/oxide-darwin-x64@4.2.4":
+    resolution: { integrity: sha512-yPyUXn3yO/ufR6+Kzv0t4fCg2qNr90jxXc5QqBpjlPNd0NqyDXcmQb/6weunH/MEDXW5dhyEi+agTDiqa3WsGg== }
     engines: { node: ">= 20" }
     cpu: [x64]
     os: [darwin]
 
-  "@tailwindcss/oxide-freebsd-x64@4.2.3":
-    resolution: { integrity: sha512-HE6HHZYF8k7m80eVQ0RBvRGBdvvLvCpHiT38IRH9JSnBlt1T7gDzWoslWjmpXQFuqlRpzkCpbdKJa3NxWMfgVA== }
+  "@tailwindcss/oxide-freebsd-x64@4.2.4":
+    resolution: { integrity: sha512-BoMIB4vMQtZsXdGLVc2z+P9DbETkiopogfWZKbWwM8b/1Vinbs4YcUwo+kM/KeLkX3Ygrf4/PsRndKaYhS8Eiw== }
     engines: { node: ">= 20" }
     cpu: [x64]
     os: [freebsd]
 
-  "@tailwindcss/oxide-linux-arm-gnueabihf@4.2.3":
-    resolution: { integrity: sha512-Li2wVd2kkKlKkTdpo7ujHSv6kxD1UYMvulAraikyvVf6AKNZ/VHbm8XoSNimZ+dF7SOFaDD2VAT64SK7WKcbjQ== }
+  "@tailwindcss/oxide-linux-arm-gnueabihf@4.2.4":
+    resolution: { integrity: sha512-7pIHBLTHYRAlS7V22JNuTh33yLH4VElwKtB3bwchK/UaKUPpQ0lPQiOWcbm4V3WP2I6fNIJ23vABIvoy2izdwA== }
     engines: { node: ">= 20" }
     cpu: [arm]
     os: [linux]
 
-  "@tailwindcss/oxide-linux-arm64-gnu@4.2.3":
-    resolution: { integrity: sha512-otIiImZaHj9MiDK02ItoWxIVcMTZVAX2F1c32bg9y7ecV0AnN5JHDZqIO8LxWsTuig1d+Bjg0cBWn4A9sGJO9Q== }
+  "@tailwindcss/oxide-linux-arm64-gnu@4.2.4":
+    resolution: { integrity: sha512-+E4wxJ0ZGOzSH325reXTWB48l42i93kQqMvDyz5gqfRzRZ7faNhnmvlV4EPGJU3QJM/3Ab5jhJ5pCRUsKn6OQw== }
     engines: { node: ">= 20" }
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  "@tailwindcss/oxide-linux-arm64-musl@4.2.3":
-    resolution: { integrity: sha512-MmIA32rNEOrjh6wnevlR3OjjlCuwgZ4JMJo7Vrhk4Fk56Vxi7EeF7cekSKwvlrnfcn/ERC1LdcG3sFneU8WdoA== }
+  "@tailwindcss/oxide-linux-arm64-musl@4.2.4":
+    resolution: { integrity: sha512-bBADEGAbo4ASnppIziaQJelekCxdMaxisrk+fB7Thit72IBnALp9K6ffA2G4ruj90G9XRS2VQ6q2bCKbfFV82g== }
     engines: { node: ">= 20" }
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  "@tailwindcss/oxide-linux-x64-gnu@4.2.3":
-    resolution: { integrity: sha512-BiCy1YV0IKO+xbD7gyZnENU4jdwDygeGQjncJoeIE5Kp4UqWHFsKUSJ3pp7vYURrqVzwJX2xD5gQeGnoXp4xPQ== }
+  "@tailwindcss/oxide-linux-x64-gnu@4.2.4":
+    resolution: { integrity: sha512-7Mx25E4WTfnht0TVRTyC00j3i0M+EeFe7wguMDTlX4mRxafznw0CA8WJkFjWYH5BlgELd1kSjuU2JiPnNZbJDA== }
     engines: { node: ">= 20" }
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  "@tailwindcss/oxide-linux-x64-musl@4.2.3":
-    resolution: { integrity: sha512-venvyAu0AMKdr0c1Oz23IJJdZ72zSwKyHrLvqQV1cn49vPAJk3AuVtDkJ1ayk1sYI4M4j8Jv6ZGflpaP0QVSXQ== }
+  "@tailwindcss/oxide-linux-x64-musl@4.2.4":
+    resolution: { integrity: sha512-2wwJRF7nyhOR0hhHoChc04xngV3iS+akccHTGtz965FwF0up4b2lOdo6kI1EbDaEXKgvcrFBYcYQQ/rrnWFVfA== }
     engines: { node: ">= 20" }
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  "@tailwindcss/oxide-wasm32-wasi@4.2.3":
-    resolution: { integrity: sha512-e3kColrZZCdtbwIOc07cNQ2zNf1sTPXTYLjjPlsgsaf+ttzAg/hOlDyEgHoOlBGxM88nPxeVaOGe9ThqVzPncg== }
+  "@tailwindcss/oxide-wasm32-wasi@4.2.4":
+    resolution: { integrity: sha512-FQsqApeor8Fo6gUEklzmaa9994orJZZDBAlQpK2Mq+DslRKFJeD6AjHpBQ0kZFQohVr8o85PPh8eOy86VlSCmw== }
     engines: { node: ">=14.0.0" }
     cpu: [wasm32]
     bundledDependencies:
@@ -2106,27 +2106,27 @@ packages:
       - "@emnapi/wasi-threads"
       - tslib
 
-  "@tailwindcss/oxide-win32-arm64-msvc@4.2.3":
-    resolution: { integrity: sha512-qpwoUPzfu71cppxOtcz4LXMR1brljS13yOcAAnVHKIL++NJvSQKZBKlP39pVowd+G6Mq34YAbf4CUUYdLWL9gQ== }
+  "@tailwindcss/oxide-win32-arm64-msvc@4.2.4":
+    resolution: { integrity: sha512-L9BXqxC4ToVgwMFqj3pmZRqyHEztulpUJzCxUtLjobMCzTPsGt1Fa9enKbOpY2iIyVtaHNeNvAK8ERP/64sqGQ== }
     engines: { node: ">= 20" }
     cpu: [arm64]
     os: [win32]
 
-  "@tailwindcss/oxide-win32-x64-msvc@4.2.3":
-    resolution: { integrity: sha512-dTRIlLRC5lCRHqO5DLb+A18HCvS394axmzqfnRNLptKVw7WuckpUwo1Z87Yw74mesbeIhnQTA2SZbRcIfVlwxg== }
+  "@tailwindcss/oxide-win32-x64-msvc@4.2.4":
+    resolution: { integrity: sha512-ESlKG0EpVJQwRjXDDa9rLvhEAh0mhP1sF7sap9dNZT0yyl9SAG6T7gdP09EH0vIv0UNTlo6jPWyujD6559fZvw== }
     engines: { node: ">= 20" }
     cpu: [x64]
     os: [win32]
 
-  "@tailwindcss/oxide@4.2.3":
-    resolution: { integrity: sha512-YyhwSBcxHLS3CU2Mk3dXDuVm8/Ia0+XvfpT8s9YQoICppkUeoobB3hgyGMYbyQ4vn6VgWH9bdv5UnzhTz2NPTQ== }
+  "@tailwindcss/oxide@4.2.4":
+    resolution: { integrity: sha512-9El/iI069DKDSXwTvB9J4BwdO5JhRrOweGaK25taBAvBXyXqJAX+Jqdvs8r8gKpsI/1m0LeJLyQYTf/WLrBT1Q== }
     engines: { node: ">= 20" }
 
-  "@tailwindcss/postcss@4.2.3":
-    resolution: { integrity: sha512-MehdHOQRVFf300r8F430s4cf2QL+nSjFUNIndX5ZMqDLyMwTnyL4RDZsoDsDU+ThzT5eCj1+erSDKBWdn462Nw== }
+  "@tailwindcss/postcss@4.2.4":
+    resolution: { integrity: sha512-wgAVj6nUWAolAu8YFvzT2cTBIElWHkjZwFYovF+xsqKsW2ADxM/X2opxj5NsF/qVccAOjRNe8X2IdPzMsWyHTg== }
 
-  "@tailwindcss/vite@4.2.3":
-    resolution: { integrity: sha512-pEvbC/NoOqxvqjy6IgelSakbzwin865CmOxJxmz3CSEbHJ2aF1B2183ALVasN0o6dOGhYfnVJOKKxVoyag+XeA== }
+  "@tailwindcss/vite@4.2.4":
+    resolution: { integrity: sha512-pCvohwOCspk3ZFn6eJzrrX3g4n2JY73H6MmYC87XfGPyTty4YsCjYTMArRZm/zOI8dIt3+EcrLHAFPe5A4bgtw== }
     peerDependencies:
       vite: ^5.2.0 || ^6 || ^7 || ^8
 
@@ -2772,8 +2772,8 @@ packages:
       bare-events:
         optional: true
 
-  bare-url@2.4.1:
-    resolution: { integrity: sha512-fZapLWNB25gS+etK27NV9KgBNXgo2yeYHuj+OyPblQd6GYAE3JVy6aKxszMV5jhGGFwraXQKA5fldvf3lMyEqw== }
+  bare-url@2.4.2:
+    resolution: { integrity: sha512-/9a2j4ac6ckpmAHvod/ob7x439OAHst/drc2Clnq+reRYd/ovddwcF4LfoxHyNk5AuGBnPg+HqFjmE/Zpq6v0A== }
 
   base64-js@1.5.1:
     resolution: { integrity: sha512-AKpaYlHn8t4SVbOHCy+b5+KKgvR4vrsD8vbvrbiQJps7fKDTkjkDry6ji0rUJjC0kzbNePLwzxq8iypo41qeWA== }
@@ -3389,15 +3389,15 @@ packages:
   electron-publish@26.8.1:
     resolution: { integrity: sha512-q+jrSTIh/Cv4eGZa7oVR+grEJo/FoLMYBAnSL5GCtqwUpr1T+VgKB/dn1pnzxIxqD8S/jP1yilT9VrwCqINR4w== }
 
-  electron-to-chromium@1.5.340:
-    resolution: { integrity: sha512-908qahOGocRMinT2nM3ajCEM99H4iPdv84eagPP3FfZy/1ZGeOy2CZYzjhms81ckOPCXPlW7LkY4XpxD8r1DrA== }
+  electron-to-chromium@1.5.341:
+    resolution: { integrity: sha512-1sZTssferjgDgaqRTc0ieP+ozzpOy7LQTPTtEW3yQFn4+ORdIAZWV5BthXPyHF7YqLvFJCUPhNhdAJQYlYUgiw== }
 
   electron-winstaller@5.4.0:
     resolution: { integrity: sha512-bO3y10YikuUwUuDUQRM4KfwNkKhnpVO7IPdbsrejwN9/AABJzzTQ4GeHwyzNSrVO+tEH3/Np255a3sVZpZDjvg== }
     engines: { node: ">=8.0.0" }
 
-  electron@41.2.1:
-    resolution: { integrity: sha512-teeRThiYGTPKf/2yOW7zZA1bhb91KEQ4yLBPOg7GxpmnkLFLugKgQaAKOrCgdzwsXh/5mFIfmkm+4+wACJKwaA== }
+  electron@41.2.2:
+    resolution: { integrity: sha512-3rzz/hVIpF726W9g7nleQzyF2IOEZbzZnUTUYGhMaEfsoab8fDyOYAWbdBdo4+DczS1Ifz11rdYo8IAAGcRx/g== }
     engines: { node: ">= 12.20.55" }
     hasBin: true
 
@@ -4367,8 +4367,8 @@ packages:
     resolution: { integrity: sha512-z0yWI+4FDrrweS8Zmt4Ej5HdJmky15+L2e6Wgn3+iK5fWzb6T3fhNFq2+MeTRb064c6Wr4N/wv0DzQTjNzHNGQ== }
     engines: { node: ">=10" }
 
-  miniflare@4.20260420.0:
-    resolution: { integrity: sha512-w8s3eh2W7EEsFh2uGdddZLkbTwiPI8MCSMXKtuLSA9btW8xmQsVVSkrFuLXFyTKcX0QkstS5dhcWjQPQRJ2WKg== }
+  miniflare@4.20260421.0:
+    resolution: { integrity: sha512-7ZkNQ7brgQ2hh5ha9iQCDUjxBkLvuiG2VdDns9esRL8O8lXg+MoP6E0dO1rtp+ZY2I+vV1tPWr6td5IojkewLw== }
     engines: { node: ">=18.0.0" }
     hasBin: true
 
@@ -5564,11 +5564,11 @@ packages:
       tailwind-merge:
         optional: true
 
-  tailwindcss@4.2.3:
-    resolution: { integrity: sha512-fA/NX5gMf0ooCLISgB0wScaWgaj6rjTN2SVAwleURjiya7ITNkV+VMmoHtKkldP6CIZoYCZyxb8zP/e2TWoEtQ== }
+  tailwindcss@4.2.4:
+    resolution: { integrity: sha512-HhKppgO81FQof5m6TEnuBWCZGgfRAWbaeOaGT00KOy/Pf/j6oUihdvBpA7ltCeAvZpFhW3j0PTclkxsd4IXYDA== }
 
-  tapable@2.3.2:
-    resolution: { integrity: sha512-1MOpMXuhGzGL5TTCZFItxCc0AARf1EZFQkGqMm7ERKj8+Hgr5oLvJOVFcC+lRmR8hCe2S3jC4T5D7Vg/d7/fhA== }
+  tapable@2.3.3:
+    resolution: { integrity: sha512-uxc/zpqFg6x7C8vOE7lh6Lbda8eEL9zmVm/PLeTPBRhh1xCgdWaQ+J1CUieGpIfm2HdtsUpRv+HshiasBMcc6A== }
     engines: { node: ">=6" }
 
   tar-stream@3.1.8:
@@ -6102,17 +6102,17 @@ packages:
     engines: { node: ^20.17.0 || >=22.9.0 }
     hasBin: true
 
-  workerd@1.20260420.1:
-    resolution: { integrity: sha512-1AOJgng169u4fiFrEd5WjrAGpdwd3A4ZJtP8PMvf+RF9NUKy+mdwrKdz4qPZ6Tt/Bya99vsLn6UX33fjAEVoaA== }
+  workerd@1.20260421.1:
+    resolution: { integrity: sha512-zTYD+xFR4d7TUCxsyl7FTPth9a8CDgk8pM7xUWbJxo0SGUx+2e5C7Q5LrramBZwmuAErtzXmOjlQ15PtkPAhZA== }
     engines: { node: ">=16" }
     hasBin: true
 
-  wrangler@4.84.0:
-    resolution: { integrity: sha512-lYScYXeHZ385rDzbTF7QfP4FWu2vQuD7uDQRUjDZuutyq5fZVCR6ZxLLsySbqFiFjvKsF5RoxVPeJtI78blz4w== }
+  wrangler@4.84.1:
+    resolution: { integrity: sha512-Xe1S/Bik7pNdtdJ+asHsEZC2dX9k3WxYn2BbxFtOrrLVxN/LKi750zsrjX41jSAk00M/O1l7jzyQV4sQqw8ftg== }
     engines: { node: ">=20.3.0" }
     hasBin: true
     peerDependencies:
-      "@cloudflare/workers-types": ^4.20260420.1
+      "@cloudflare/workers-types": ^4.20260421.1
     peerDependenciesMeta:
       "@cloudflare/workers-types":
         optional: true
@@ -6440,25 +6440,25 @@ snapshots:
 
   "@cloudflare/kv-asset-handler@0.4.2": {}
 
-  "@cloudflare/unenv-preset@2.16.0(unenv@2.0.0-rc.24)(workerd@1.20260420.1)":
+  "@cloudflare/unenv-preset@2.16.0(unenv@2.0.0-rc.24)(workerd@1.20260421.1)":
     dependencies:
       unenv: 2.0.0-rc.24
     optionalDependencies:
-      workerd: 1.20260420.1
+      workerd: 1.20260421.1
 
-  "@cloudflare/workerd-darwin-64@1.20260420.1":
+  "@cloudflare/workerd-darwin-64@1.20260421.1":
     optional: true
 
-  "@cloudflare/workerd-darwin-arm64@1.20260420.1":
+  "@cloudflare/workerd-darwin-arm64@1.20260421.1":
     optional: true
 
-  "@cloudflare/workerd-linux-64@1.20260420.1":
+  "@cloudflare/workerd-linux-64@1.20260421.1":
     optional: true
 
-  "@cloudflare/workerd-linux-arm64@1.20260420.1":
+  "@cloudflare/workerd-linux-arm64@1.20260421.1":
     optional: true
 
-  "@cloudflare/workerd-windows-64@1.20260420.1":
+  "@cloudflare/workerd-windows-64@1.20260421.1":
     optional: true
 
   "@cloudflare/workers-types@4.20260421.1": {}
@@ -7329,7 +7329,7 @@ snapshots:
       rc9: 3.0.1
       std-env: 4.1.0
 
-  "@nuxt/ui@4.6.1(@tiptap/extensions@3.22.4(@tiptap/core@3.22.4(@tiptap/pm@3.22.4))(@tiptap/pm@3.22.4))(@tiptap/y-tiptap@3.0.1(prosemirror-model@1.25.4)(prosemirror-state@1.4.4)(prosemirror-view@1.41.8)(y-protocols@1.0.7(yjs@13.6.29))(yjs@13.6.29))(db0@0.3.4(@electric-sql/pglite@0.3.14)(drizzle-orm@0.45.1(@cloudflare/workers-types@4.20260421.1)(@electric-sql/pglite@0.3.14)(postgres@3.4.7)))(embla-carousel@8.6.0)(ioredis@5.10.1)(magicast@0.5.2)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.3)(typescript@6.0.3)(vite@7.3.2(@types/node@25.6.0)(jiti@2.6.1)(lightningcss@1.32.0)(terser@5.46.1)(yaml@2.8.3))(vue-router@5.0.4(@vue/compiler-sfc@3.5.32)(vue@3.5.32(typescript@6.0.3)))(vue@3.5.32(typescript@6.0.3))(yjs@13.6.29)(zod@4.3.6)":
+  "@nuxt/ui@4.6.1(@tiptap/extensions@3.22.4(@tiptap/core@3.22.4(@tiptap/pm@3.22.4))(@tiptap/pm@3.22.4))(@tiptap/y-tiptap@3.0.1(prosemirror-model@1.25.4)(prosemirror-state@1.4.4)(prosemirror-view@1.41.8)(y-protocols@1.0.7(yjs@13.6.29))(yjs@13.6.29))(db0@0.3.4(@electric-sql/pglite@0.3.14)(drizzle-orm@0.45.1(@cloudflare/workers-types@4.20260421.1)(@electric-sql/pglite@0.3.14)(postgres@3.4.7)))(embla-carousel@8.6.0)(ioredis@5.10.1)(magicast@0.5.2)(react-dom@19.2.4(react@19.2.4))(react@19.2.4)(tailwindcss@4.2.4)(typescript@6.0.3)(vite@7.3.2(@types/node@25.6.0)(jiti@2.6.1)(lightningcss@1.32.0)(terser@5.46.1)(yaml@2.8.3))(vue-router@5.0.4(@vue/compiler-sfc@3.5.32)(vue@3.5.32(typescript@6.0.3)))(vue@3.5.32(typescript@6.0.3))(yjs@13.6.29)(zod@4.3.6)":
     dependencies:
       "@floating-ui/dom": 1.7.6
       "@iconify/vue": 5.0.0(vue@3.5.32(typescript@6.0.3))
@@ -7341,8 +7341,8 @@ snapshots:
       "@nuxt/schema": 4.4.2
       "@nuxtjs/color-mode": 3.5.2(magicast@0.5.2)
       "@standard-schema/spec": 1.1.0
-      "@tailwindcss/postcss": 4.2.3
-      "@tailwindcss/vite": 4.2.3(vite@7.3.2(@types/node@25.6.0)(jiti@2.6.1)(lightningcss@1.32.0)(terser@5.46.1)(yaml@2.8.3))
+      "@tailwindcss/postcss": 4.2.4
+      "@tailwindcss/vite": 4.2.4(vite@7.3.2(@types/node@25.6.0)(jiti@2.6.1)(lightningcss@1.32.0)(terser@5.46.1)(yaml@2.8.3))
       "@tanstack/vue-table": 8.21.3(vue@3.5.32(typescript@6.0.3))
       "@tanstack/vue-virtual": 3.13.24(vue@3.5.32(typescript@6.0.3))
       "@tiptap/core": 3.22.4(@tiptap/pm@3.22.4)
@@ -7387,8 +7387,8 @@ snapshots:
       reka-ui: 2.9.3(vue@3.5.32(typescript@6.0.3))
       scule: 1.3.0
       tailwind-merge: 3.5.0
-      tailwind-variants: 3.2.2(tailwind-merge@3.5.0)(tailwindcss@4.2.3)
-      tailwindcss: 4.2.3
+      tailwind-variants: 3.2.2(tailwind-merge@3.5.0)(tailwindcss@4.2.4)
+      tailwindcss: 4.2.4
       tinyglobby: 0.2.16
       typescript: 6.0.3
       ufo: 1.6.3
@@ -8201,7 +8201,7 @@ snapshots:
     dependencies:
       defer-to-connect: 2.0.1
 
-  "@tailwindcss/node@4.2.3":
+  "@tailwindcss/node@4.2.4":
     dependencies:
       "@jridgewell/remapping": 2.3.5
       enhanced-resolve: 5.20.1
@@ -8209,72 +8209,72 @@ snapshots:
       lightningcss: 1.32.0
       magic-string: 0.30.21
       source-map-js: 1.2.1
-      tailwindcss: 4.2.3
+      tailwindcss: 4.2.4
 
-  "@tailwindcss/oxide-android-arm64@4.2.3":
+  "@tailwindcss/oxide-android-arm64@4.2.4":
     optional: true
 
-  "@tailwindcss/oxide-darwin-arm64@4.2.3":
+  "@tailwindcss/oxide-darwin-arm64@4.2.4":
     optional: true
 
-  "@tailwindcss/oxide-darwin-x64@4.2.3":
+  "@tailwindcss/oxide-darwin-x64@4.2.4":
     optional: true
 
-  "@tailwindcss/oxide-freebsd-x64@4.2.3":
+  "@tailwindcss/oxide-freebsd-x64@4.2.4":
     optional: true
 
-  "@tailwindcss/oxide-linux-arm-gnueabihf@4.2.3":
+  "@tailwindcss/oxide-linux-arm-gnueabihf@4.2.4":
     optional: true
 
-  "@tailwindcss/oxide-linux-arm64-gnu@4.2.3":
+  "@tailwindcss/oxide-linux-arm64-gnu@4.2.4":
     optional: true
 
-  "@tailwindcss/oxide-linux-arm64-musl@4.2.3":
+  "@tailwindcss/oxide-linux-arm64-musl@4.2.4":
     optional: true
 
-  "@tailwindcss/oxide-linux-x64-gnu@4.2.3":
+  "@tailwindcss/oxide-linux-x64-gnu@4.2.4":
     optional: true
 
-  "@tailwindcss/oxide-linux-x64-musl@4.2.3":
+  "@tailwindcss/oxide-linux-x64-musl@4.2.4":
     optional: true
 
-  "@tailwindcss/oxide-wasm32-wasi@4.2.3":
+  "@tailwindcss/oxide-wasm32-wasi@4.2.4":
     optional: true
 
-  "@tailwindcss/oxide-win32-arm64-msvc@4.2.3":
+  "@tailwindcss/oxide-win32-arm64-msvc@4.2.4":
     optional: true
 
-  "@tailwindcss/oxide-win32-x64-msvc@4.2.3":
+  "@tailwindcss/oxide-win32-x64-msvc@4.2.4":
     optional: true
 
-  "@tailwindcss/oxide@4.2.3":
+  "@tailwindcss/oxide@4.2.4":
     optionalDependencies:
-      "@tailwindcss/oxide-android-arm64": 4.2.3
-      "@tailwindcss/oxide-darwin-arm64": 4.2.3
-      "@tailwindcss/oxide-darwin-x64": 4.2.3
-      "@tailwindcss/oxide-freebsd-x64": 4.2.3
-      "@tailwindcss/oxide-linux-arm-gnueabihf": 4.2.3
-      "@tailwindcss/oxide-linux-arm64-gnu": 4.2.3
-      "@tailwindcss/oxide-linux-arm64-musl": 4.2.3
-      "@tailwindcss/oxide-linux-x64-gnu": 4.2.3
-      "@tailwindcss/oxide-linux-x64-musl": 4.2.3
-      "@tailwindcss/oxide-wasm32-wasi": 4.2.3
-      "@tailwindcss/oxide-win32-arm64-msvc": 4.2.3
-      "@tailwindcss/oxide-win32-x64-msvc": 4.2.3
+      "@tailwindcss/oxide-android-arm64": 4.2.4
+      "@tailwindcss/oxide-darwin-arm64": 4.2.4
+      "@tailwindcss/oxide-darwin-x64": 4.2.4
+      "@tailwindcss/oxide-freebsd-x64": 4.2.4
+      "@tailwindcss/oxide-linux-arm-gnueabihf": 4.2.4
+      "@tailwindcss/oxide-linux-arm64-gnu": 4.2.4
+      "@tailwindcss/oxide-linux-arm64-musl": 4.2.4
+      "@tailwindcss/oxide-linux-x64-gnu": 4.2.4
+      "@tailwindcss/oxide-linux-x64-musl": 4.2.4
+      "@tailwindcss/oxide-wasm32-wasi": 4.2.4
+      "@tailwindcss/oxide-win32-arm64-msvc": 4.2.4
+      "@tailwindcss/oxide-win32-x64-msvc": 4.2.4
 
-  "@tailwindcss/postcss@4.2.3":
+  "@tailwindcss/postcss@4.2.4":
     dependencies:
       "@alloc/quick-lru": 5.2.0
-      "@tailwindcss/node": 4.2.3
-      "@tailwindcss/oxide": 4.2.3
+      "@tailwindcss/node": 4.2.4
+      "@tailwindcss/oxide": 4.2.4
       postcss: 8.5.10
-      tailwindcss: 4.2.3
+      tailwindcss: 4.2.4
 
-  "@tailwindcss/vite@4.2.3(vite@7.3.2(@types/node@25.6.0)(jiti@2.6.1)(lightningcss@1.32.0)(terser@5.46.1)(yaml@2.8.3))":
+  "@tailwindcss/vite@4.2.4(vite@7.3.2(@types/node@25.6.0)(jiti@2.6.1)(lightningcss@1.32.0)(terser@5.46.1)(yaml@2.8.3))":
     dependencies:
-      "@tailwindcss/node": 4.2.3
-      "@tailwindcss/oxide": 4.2.3
-      tailwindcss: 4.2.3
+      "@tailwindcss/node": 4.2.4
+      "@tailwindcss/oxide": 4.2.4
+      tailwindcss: 4.2.4
       vite: 7.3.2(@types/node@25.6.0)(jiti@2.6.1)(lightningcss@1.32.0)(terser@5.46.1)(yaml@2.8.3)
 
   "@tanstack/table-core@8.21.3": {}
@@ -8976,7 +8976,7 @@ snapshots:
       bare-events: 2.8.2
       bare-path: 3.0.0
       bare-stream: 2.13.0(bare-events@2.8.2)
-      bare-url: 2.4.1
+      bare-url: 2.4.2
       fast-fifo: 1.3.2
     transitivePeerDependencies:
       - bare-abort-controller
@@ -8997,7 +8997,7 @@ snapshots:
     transitivePeerDependencies:
       - react-native-b4a
 
-  bare-url@2.4.1:
+  bare-url@2.4.2:
     dependencies:
       bare-path: 3.0.0
 
@@ -9049,7 +9049,7 @@ snapshots:
     dependencies:
       baseline-browser-mapping: 2.10.20
       caniuse-lite: 1.0.30001788
-      electron-to-chromium: 1.5.340
+      electron-to-chromium: 1.5.341
       node-releases: 2.0.37
       update-browserslist-db: 1.2.3(browserslist@4.28.2)
 
@@ -9573,7 +9573,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  electron-to-chromium@1.5.340: {}
+  electron-to-chromium@1.5.341: {}
 
   electron-winstaller@5.4.0:
     dependencies:
@@ -9587,7 +9587,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  electron@41.2.1:
+  electron@41.2.2:
     dependencies:
       "@electron/get": 2.0.3
       "@types/node": 24.12.2
@@ -9654,7 +9654,7 @@ snapshots:
   enhanced-resolve@5.20.1:
     dependencies:
       graceful-fs: 4.2.11
-      tapable: 2.3.2
+      tapable: 2.3.3
 
   entities@4.5.0: {}
 
@@ -10610,12 +10610,12 @@ snapshots:
 
   mimic-response@3.1.0: {}
 
-  miniflare@4.20260420.0:
+  miniflare@4.20260421.0:
     dependencies:
       "@cspotcode/source-map-support": 0.8.1
       sharp: 0.34.5
       undici: 7.24.8
-      workerd: 1.20260420.1
+      workerd: 1.20260421.1
       ws: 8.18.0
       youch: 4.1.0-beta.10
     transitivePeerDependencies:
@@ -12134,15 +12134,15 @@ snapshots:
 
   tailwind-merge@3.5.0: {}
 
-  tailwind-variants@3.2.2(tailwind-merge@3.5.0)(tailwindcss@4.2.3):
+  tailwind-variants@3.2.2(tailwind-merge@3.5.0)(tailwindcss@4.2.4):
     dependencies:
-      tailwindcss: 4.2.3
+      tailwindcss: 4.2.4
     optionalDependencies:
       tailwind-merge: 3.5.0
 
-  tailwindcss@4.2.3: {}
+  tailwindcss@4.2.4: {}
 
-  tapable@2.3.2: {}
+  tapable@2.3.3: {}
 
   tar-stream@3.1.8:
     dependencies:
@@ -12657,24 +12657,24 @@ snapshots:
     dependencies:
       isexe: 4.0.0
 
-  workerd@1.20260420.1:
+  workerd@1.20260421.1:
     optionalDependencies:
-      "@cloudflare/workerd-darwin-64": 1.20260420.1
-      "@cloudflare/workerd-darwin-arm64": 1.20260420.1
-      "@cloudflare/workerd-linux-64": 1.20260420.1
-      "@cloudflare/workerd-linux-arm64": 1.20260420.1
-      "@cloudflare/workerd-windows-64": 1.20260420.1
+      "@cloudflare/workerd-darwin-64": 1.20260421.1
+      "@cloudflare/workerd-darwin-arm64": 1.20260421.1
+      "@cloudflare/workerd-linux-64": 1.20260421.1
+      "@cloudflare/workerd-linux-arm64": 1.20260421.1
+      "@cloudflare/workerd-windows-64": 1.20260421.1
 
-  wrangler@4.84.0(@cloudflare/workers-types@4.20260421.1):
+  wrangler@4.84.1(@cloudflare/workers-types@4.20260421.1):
     dependencies:
       "@cloudflare/kv-asset-handler": 0.4.2
-      "@cloudflare/unenv-preset": 2.16.0(unenv@2.0.0-rc.24)(workerd@1.20260420.1)
+      "@cloudflare/unenv-preset": 2.16.0(unenv@2.0.0-rc.24)(workerd@1.20260421.1)
       blake3-wasm: 2.1.5
       esbuild: 0.27.3
-      miniflare: 4.20260420.0
+      miniflare: 4.20260421.0
       path-to-regexp: 6.3.0
       unenv: 2.0.0-rc.24
-      workerd: 1.20260420.1
+      workerd: 1.20260421.1
     optionalDependencies:
       "@cloudflare/workers-types": 4.20260421.1
       fsevents: 2.3.3

@@ -52,7 +52,7 @@ const openDm = () => {
           </div>
           <p class="text-sm leading-tight font-semibold">{{ user.name }}</p>
           <p v-if="user.description" class="mt-0.5 text-[11px] text-black/40">{{ user.description }}</p>
-          <p v-else-if="!user.online && user.last_seen_at" class="mt-0.5 text-[11px] text-black/30">
+          <p v-if="!user.online && user.last_seen_at" class="mt-0.5 text-[11px] text-black/30">
             <NuxtTime locale="tr-TR" :datetime="user.last_seen_at" relative />
           </p>
           <div v-if="user.teams?.length" class="mt-2.5 flex flex-wrap justify-center gap-1">

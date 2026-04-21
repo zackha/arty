@@ -10,19 +10,21 @@ const BODY_STYLE = `${BASE_FONT}font-size:12px;line-height:1.5;color:#111;-webki
 const HEADER_STYLE = `${BASE_FONT}font-size:12px;line-height:1.5;color:#111;`;
 const LINK_STYLE = `color:#111;font-weight:600;`;
 
-const ticketLink = (number: number) => `<a href="${process.env.APP_URL}/ticket/${number}" style="${LINK_STYLE}">ticket#${number}</a>`;
+const ticketLink = (number: number) => {
+  const { appUrl } = useRuntimeConfig();
+  return `<a href="${appUrl}/ticket/${number}" style="${LINK_STYLE}">ticket#${number}</a>`;
+};
 let resend: Resend | null = null;
 
 const getMailFrom = () => {
-  if (!process.env.MAIL_FROM) throw new Error("MAIL_FROM is missing");
-  return `Arty <${process.env.MAIL_FROM}>`;
+  const { mailFrom } = useRuntimeConfig();
+  return `Arty <${mailFrom}>`;
 };
 
 const getResend = () => {
   if (resend) return resend;
-  if (!process.env.RESEND_API_KEY) throw new Error("RESEND_API_KEY is missing");
-
-  resend = new Resend(process.env.RESEND_API_KEY);
+  const { resendApiKey } = useRuntimeConfig();
+  resend = new Resend(resendApiKey);
   return resend;
 };
 

@@ -2,10 +2,4 @@
   "name": "arty",
   "compatibility_date": "2025-07-15",
   "keep_vars": true,
-  "kv_namespaces": [
-    {
-      "binding": "CACHE",
-      "id": "73cecc37e8f4484b9835205fca84b269",
-    },
-  ],
 }

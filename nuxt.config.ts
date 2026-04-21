@@ -14,8 +14,7 @@ export default defineNuxtConfig({
 
   hub: {
     cache: {
-      driver: "cloudflare-kv-binding",
-      binding: "CACHE",
+      namespaceId: "73cecc37e8f4484b9835205fca84b269",
     },
   },
 

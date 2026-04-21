@@ -7,33 +7,47 @@ useSeoMeta({ title: "Arty" });
 
 type EmailOtpType = "signup" | "invite" | "magiclink" | "recovery" | "email_change" | "email";
 
-const waitForUser = () =>
-  new Promise<void>((resolve) => {
-    if (user.value) return resolve();
-    const stop = watchEffect(() => user.value && (stop(), resolve()));
-    setTimeout(() => (stop(), resolve()), 3000);
-  });
-
-onMounted(async () => {
+async function verifySession() {
   const tokenHash = route.query.token_hash;
   const tokenType = route.query.type as EmailOtpType | undefined;
 
-  if (typeof tokenHash === "string" && tokenHash && tokenType) {
+  if (typeof tokenHash === "string" && tokenType) {
     await supabase.auth.verifyOtp({ token_hash: tokenHash, type: tokenType });
-  } else if (typeof route.query.code === "string" && route.query.code) {
-    await supabase.auth.exchangeCodeForSession(route.query.code);
-  } else {
-    const hash = new URLSearchParams(window.location.hash.slice(1));
-    await supabase.auth.setSession({ access_token: hash.get("access_token") ?? "", refresh_token: hash.get("refresh_token") ?? "" });
+    return tokenType;
   }
 
-  const isRecovery = tokenType === "recovery" || route.query.mode === "recovery";
-  if (isRecovery) return navigateTo("/login?mode=recovery");
+  if (typeof route.query.code === "string") {
+    await supabase.auth.exchangeCodeForSession(route.query.code);
+    return;
+  }
 
-  await waitForUser();
+  const hash = new URLSearchParams(window.location.hash.slice(1));
+  await supabase.auth.setSession({
+    access_token: hash.get("access_token") ?? "",
+    refresh_token: hash.get("refresh_token") ?? "",
+  });
+}
 
-  if (!user.value) return navigateTo("/login");
-  return navigateTo(user.value.user_metadata?.onboarding_done ? "/" : "/onboarding");
+onMounted(async () => {
+  const tokenType = await verifySession();
+
+  if (tokenType === "recovery" || route.query.mode === "recovery") return navigateTo("/login?mode=recovery");
+
+  await new Promise<void>((resolve) => {
+    if (user.value) return resolve();
+    const stop = watchEffect(() => {
+      if (user.value) {
+        stop();
+        resolve();
+      }
+    });
+    setTimeout(() => {
+      stop();
+      resolve();
+    }, 3000);
+  });
+
+  return navigateTo(!user.value ? "/login" : user.value.user_metadata?.onboarding_done ? "/" : "/onboarding");
 });
 </script>
 

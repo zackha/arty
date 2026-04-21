@@ -88,14 +88,14 @@ onBeforeUnmount(() => {
   </div>
 
   <!-- MESSAGE variant: professional thumbnail grid + file cards -->
-  <div v-else-if="variant === 'message' && items.length" class="mt-2 flex flex-col gap-2" :class="muted ? 'opacity-60' : ''">
+  <div v-else-if="variant === 'message' && items.length" class="my-2 flex flex-col gap-2" :class="muted ? 'opacity-60' : ''">
     <!-- Image grid -->
     <div v-if="imageItems.length" :class="['grid gap-1', imageGridCols]">
       <button
         v-for="(item, index) in imageItems"
         :key="item.id || `img-${index}`"
         type="button"
-        class="relative cursor-pointer overflow-hidden rounded-xl bg-black/5 transition hover:opacity-85 active:scale-[0.98]"
+        class="relative cursor-pointer overflow-hidden rounded-xl border border-black/10 bg-black/5 transition hover:opacity-85 active:scale-[0.98]"
         :class="imageItems.length === 1 ? 'max-h-64' : 'aspect-square'"
         @click="openItem(item)">
         <img

@@ -20,9 +20,8 @@ const deleteAccount = async () => {
 
   try {
     await deleteOrganization();
+    push.success("Organizasyon başarıyla silindi.");
     await signOut();
-    push.success("Hesabın başarıyla silindi.");
-    await navigateTo("/login");
   } catch (error: any) {
     push.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");
   } finally {

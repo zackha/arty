@@ -9,16 +9,24 @@ defineEmits<{
 }>();
 
 const { signOut } = useAuth();
+const { me } = useWorkspace();
+const isStaff = computed(() => me.value?.role === "staff");
 
-const sections = [
-  { key: "profile", label: "Profil", icon: "akar-icons-person" },
-  { key: "notifications", label: "Bildirimler", icon: "akar-icons-bell" },
-  { key: "organization", label: "Hesap Ayarları", icon: "akar-icons-gear" },
-  { key: "users", label: "Kullanıcılar", icon: "akar-icons-people-group" },
-  { key: "teams", label: "Takımlar", icon: "akar-icons-people-multiple" },
-  { key: "security", label: "Güvenlik", icon: "akar-icons-lock-on" },
-  { key: "help", label: "Yardım", icon: "akar-icons-question" },
-] as const;
+type SectionKey = "organization" | "profile" | "notifications" | "users" | "teams" | "security" | "help";
+
+const sections = computed(() => [
+  { key: "profile" as SectionKey, label: "Profil", icon: "akar-icons-person" },
+  { key: "notifications" as SectionKey, label: "Bildirimler", icon: "akar-icons-bell" },
+  ...(!isStaff.value
+    ? [
+        { key: "organization" as SectionKey, label: "Hesap Ayarları", icon: "akar-icons-gear" },
+        { key: "users" as SectionKey, label: "Kullanıcılar", icon: "akar-icons-people-group" },
+        { key: "teams" as SectionKey, label: "Takımlar", icon: "akar-icons-people-multiple" },
+      ]
+    : []),
+  { key: "security" as SectionKey, label: "Güvenlik", icon: "akar-icons-lock-on" },
+  { key: "help" as SectionKey, label: "Yardım", icon: "akar-icons-question" },
+]);
 </script>
 
 <template>

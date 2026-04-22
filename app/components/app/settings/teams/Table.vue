@@ -8,14 +8,12 @@ defineEmits<{
 
 <template>
   <div class="rounded-2xl border border-black/5 bg-black/5">
-    <div class="grid grid-cols-[1.2fr_2fr_1.2fr] px-6 pt-2 font-medium text-black/50">
+    <div class="grid grid-cols-[2.2fr_1.4fr] px-6 pt-2 font-medium text-black/50">
       <div>Takım</div>
-      <div>Üyeler</div>
-      <div class="text-right">Sorumlular</div>
+      <div class="text-right">Üyeler</div>
     </div>
-
-    <div class="m-2 overflow-hidden rounded-xl bg-white shadow">
-      <AppSettingsTeamsRow v-for="team in teams" :key="team.id" :show-border="teams.indexOf(team) !== 0" :team="team" @select="$emit('select', $event)" />
+    <div class="m-2 divide-y divide-black/5 overflow-hidden rounded-xl bg-white shadow">
+      <AppSettingsTeamsRow v-for="team in teams" :key="team.id" :team="team" @select="$emit('select', $event)" />
     </div>
   </div>
 </template>

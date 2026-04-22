@@ -1,43 +1,49 @@
 <script setup lang="ts">
-defineProps<{
-  showBorder: boolean;
+const props = defineProps<{
   team: WorkspaceTeam;
 }>();
 
 defineEmits<{
   (e: "select", team: WorkspaceTeam): void;
 }>();
+
+const visibleMembers = computed(() => props.team.members.slice(0, 7));
+const extraCount = computed(() => Math.max(0, props.team.members.length - 5));
 </script>
 
 <template>
-  <button
-    type="button"
-    class="grid w-full cursor-pointer grid-cols-[1.2fr_2fr_1.2fr] items-start px-4 py-3.5 text-left transition hover:bg-black/3"
-    :class="{ 'border-t border-black/5': showBorder }"
-    @click="$emit('select', team)">
-    <div class="min-w-0 pr-4">
-      <div class="truncate font-medium">{{ team.name }}</div>
-      <div class="text-muted truncate text-xs">{{ team.members.length }} üye</div>
+  <button type="button" class="grid w-full cursor-pointer grid-cols-[2.2fr_1.4fr] items-center px-4 py-3.5 text-left transition hover:bg-black/3" @click="$emit('select', team)">
+    <!-- Left: initial + name + supervisors -->
+    <div class="flex min-w-0 items-center gap-3">
+      <div class="flex size-8 shrink-0 items-center justify-center rounded-md border border-black/5 bg-black/10 text-xs font-semibold text-black/60">
+        {{ team.name[0]?.toUpperCase() }}
+      </div>
+
+      <div class="min-w-0">
+        <div class="flex min-w-0 items-center gap-1.5">
+          <span class="min-w-0 truncate font-medium">{{ team.name }}</span>
+          <span class="rounded-full bg-black/10 px-1 text-[9px] text-black/60">{{ team.members.length }}</span>
+        </div>
+        <div class="text-muted truncate text-xs">
+          <template v-if="team.supervisors.length">{{ team.supervisors.map((s) => `${s.first_name} ${s.last_name}`).join(", ") }}</template>
+          <span v-else class="text-black/25">Sorumlu yok</span>
+        </div>
+      </div>
     </div>
 
-    <div class="flex min-w-0 flex-wrap gap-1.5">
-      <span
-        v-for="member in team.members"
-        :key="`member-${member.auth_user_id}`"
-        class="truncate rounded-full border border-black/6 bg-black/3 px-2 py-0.5 text-[11px] text-black/55">
-        {{ member.first_name }} {{ member.last_name }}
-      </span>
-      <span v-if="!team.members.length" class="text-muted text-xs">—</span>
-    </div>
-
-    <div class="flex min-w-0 flex-wrap justify-end gap-1.5 text-right">
-      <span
-        v-for="supervisor in team.supervisors"
-        :key="`supervisor-${supervisor.auth_user_id}`"
-        class="truncate rounded-full border border-black/6 bg-black/6 px-2 py-0.5 text-[11px] font-medium text-black/60">
-        {{ supervisor.first_name }} {{ supervisor.last_name }}
-      </span>
-      <span v-if="!team.supervisors.length" class="text-muted text-xs">—</span>
+    <!-- Right: avatar stack -->
+    <div class="flex min-w-0 justify-end">
+      <div v-if="team.members.length" class="flex items-center">
+        <UiAvatar
+          v-for="(member, i) in visibleMembers"
+          :key="member.auth_user_id"
+          :path="member.avatar_path"
+          :name="[member.first_name, member.last_name].filter(Boolean).join(' ')"
+          size="sm"
+          class="ring-2 ring-white"
+          :style="{ marginLeft: i === 0 ? '0' : '-6px', zIndex: visibleMembers.length - i }" />
+        <span v-if="extraCount" class="ml-2 text-xs text-black/35">+{{ extraCount }}</span>
+      </div>
     </div>
   </button>
 </template>

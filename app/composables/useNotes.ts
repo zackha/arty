@@ -2,19 +2,26 @@ export const NOTE_COLORS = ["#d6d6d8", "#fed5d7", "#fdd4e3", "#ffe3cd", "#c3f0de
 
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
-const fetchHandler = async () => {
-  const loaded = useState("notes:loaded", () => false);
-  if (loaded.value) return;
-  const notes = useState<StickyNote[]>("notes", () => []);
-  notes.value = await $fetch<StickyNote[]>("/api/notes");
-  loaded.value = true;
-};
-
 export const useNotes = () => {
   const notes = useState<StickyNote[]>("notes", () => []);
+  const loaded = useState("notes:loaded", () => false);
 
   // ── Fetch ─────────────────────────────────────────────────────────────────
-  const useList = () => useAsyncData("notes:fetch", fetchHandler);
+  const useList = () => {
+    const pending = ref(false);
+    const load = async () => {
+      if (pending.value || loaded.value) return;
+      pending.value = true;
+      try {
+        notes.value = await $fetch<StickyNote[]>("/api/notes");
+        loaded.value = true;
+      } finally {
+        pending.value = false;
+      }
+    };
+    void load();
+    return { pending };
+  };
 
   // ── Helpers ───────────────────────────────────────────────────────────────
   const persist = (note: StickyNote) => {

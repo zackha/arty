@@ -13,7 +13,7 @@ export default defineCachedEventHandler(
     });
   },
   {
-    maxAge: 600,
+    maxAge: 60 * 15,
     name: "github-releases",
     swr: true,
   },

@@ -300,6 +300,83 @@ body {
     @apply my-1.5 ps-1.5;
   }
 
+  & ul:has(> li > input[type="checkbox"]),
+  & ul[data-type="taskList"] {
+    @apply list-none space-y-0.5 rounded-lg border border-black/7 bg-black/2.5 px-4;
+
+    & > li,
+    & > li[data-checked] {
+      @apply flex items-start py-1.5 ps-0;
+
+      &::marker,
+      &::before {
+        @apply hidden;
+        content: none;
+      }
+    }
+
+    /* Checkbox ortak stili */
+    & input[type="checkbox"] {
+      @apply relative mt-0.75 mr-2.5 size-4 shrink-0 cursor-default appearance-none rounded bg-white;
+      border: 1.5px solid rgba(0, 0, 0, 0.2);
+      transition:
+        background 0.15s ease,
+        border-color 0.15s ease;
+
+      &::after {
+        content: "";
+        @apply absolute hidden;
+        left: 4px;
+        top: 1.5px;
+        width: 5px;
+        height: 8px;
+        border: 2px solid white;
+        border-top: none;
+        border-left: none;
+        transform: rotate(45deg);
+      }
+    }
+
+    /* Markdown: checked attribute */
+    & input[type="checkbox"][checked],
+    /* Editör: :checked pseudo */
+    & input[type="checkbox"]:checked {
+      @apply border-snowy-mint-600 bg-snowy-mint-600;
+
+      &::after {
+        @apply block;
+      }
+    }
+
+    /* Markdown: tamamlanan satır */
+    & > li:has(> input[type="checkbox"][checked]) {
+      @apply text-black/35 line-through decoration-black/50;
+    }
+
+    /* Editör: label wrapper */
+    & > li > label {
+      @apply flex shrink-0 items-start;
+
+      & > span {
+        @apply hidden;
+      }
+    }
+
+    /* Editör: içerik div */
+    & > li > div {
+      @apply flex-1;
+
+      & > p {
+        @apply my-0;
+      }
+    }
+
+    /* Editör: tamamlanan satır */
+    & > li[data-checked="true"] > div > p {
+      @apply text-black/35 line-through decoration-black/50;
+    }
+  }
+
   & img {
     @apply block w-full rounded-lg;
   }

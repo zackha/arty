@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { EditorToolbarItem } from "@nuxt/ui";
+import { TaskList } from "@tiptap/extension-task-list";
+import { TaskItem } from "@tiptap/extension-task-item";
 
 defineProps<{
   placeholder?: string;
@@ -35,6 +37,7 @@ const items: EditorToolbarItem[][] = [
   [
     { kind: "bulletList", icon: "i-lucide-list", tooltip: { text: "Madde İşaretli Liste" } },
     { kind: "orderedList", icon: "i-lucide-list-ordered", tooltip: { text: "Numaralı Liste" } },
+    { kind: "taskList", icon: "i-lucide-list-checks", tooltip: { text: "Görev Listesi" } },
   ],
   [{ kind: "clearFormatting", icon: "i-lucide-remove-formatting", tooltip: { text: "Biçimlendirmeyi Temizle" } }],
 ];
@@ -43,7 +46,7 @@ const shouldShowToolbar = ({ view, state, from, to }: any) => view.hasFocus() &&
 </script>
 
 <template>
-  <UEditor v-slot="{ editor }" v-model="model" content-type="markdown" :placeholder="placeholder" :ui="ui">
+  <UEditor v-slot="{ editor }" v-model="model" content-type="markdown" :placeholder="placeholder" :ui="ui" :extensions="[TaskList, TaskItem.configure({ nested: true })]">
     <UEditorToolbar :editor="editor" :items="items" layout="bubble" :should-show="shouldShowToolbar" />
   </UEditor>
 </template>

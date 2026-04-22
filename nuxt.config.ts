@@ -88,7 +88,16 @@ export default defineNuxtConfig({
 
   vite: {
     optimizeDeps: {
-      include: ["marked"],
+      include: [
+        "marked",
+        "@tiptap/extension-task-list",
+        "@tiptap/extension-task-item",
+        "@nuxt/ui > prosemirror-state",
+        "@nuxt/ui > prosemirror-transform",
+        "@nuxt/ui > prosemirror-model",
+        "@nuxt/ui > prosemirror-view",
+        "@nuxt/ui > prosemirror-gapcursor",
+      ],
     },
   },
 });

@@ -1,6 +1,8 @@
-import { marked } from "marked";
+import { Marked } from "marked";
 
-const Markdown = ({ value = "" }: { value?: string }) => h("div", { class: "mark", innerHTML: value.trim() ? marked.parse(value.trim(), { breaks: true, gfm: true }) : "" });
+const markedInstance = new Marked({ breaks: true, gfm: true });
+
+const Markdown = ({ value = "" }: { value?: string }) => h("div", { class: "mark", innerHTML: value.trim() ? markedInstance.parse(value.trim()) : "" });
 
 Markdown.props = { value: String };
 

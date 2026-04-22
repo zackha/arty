@@ -42,6 +42,6 @@ const helpLinks = [
       </button>
     </nav>
 
-    <p class="mx-3 text-black/50">© {{ new Date().getFullYear() }} Arty LLC</p>
+    <p class="mx-3 text-black/50">© {{ new Date().getFullYear() }} Arty.so</p>
   </section>
 </template>

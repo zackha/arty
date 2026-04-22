@@ -72,7 +72,7 @@ body {
     inset -0.5px -0.5px 1px 0 rgba(0, 0, 0, 0.1),
     0 3px 10px -5px rgba(0, 0, 0, 0.2);
 
-  @apply flex cursor-pointer items-center justify-center rounded-full border border-black/10 py-1.5 font-semibold text-white transition-all duration-200 select-none;
+  @apply relative flex cursor-pointer items-center justify-center overflow-hidden rounded-full border border-black/10 py-1.5 font-semibold text-white transition-all duration-200 select-none;
 
   &:active {
     @apply scale-95;
@@ -109,6 +109,7 @@ body {
   transition:
     transform 0.2s ease,
     opacity 0.2s ease;
+  will-change: opacity, transform;
 }
 
 .btn-loader.loading {

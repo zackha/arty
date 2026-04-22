@@ -18,18 +18,18 @@ const statusItems = Object.entries(STATUS_META)
   .filter(([key]) => key !== "all")
   .map(([value, meta]) => ({ label: meta.label, value, icon: meta.icon, iconClass: meta.menuIconClass })) satisfies SelectMenuItem[];
 
-const users = computed(() => (workspaceUsers.value || []).filter((user: any) => user.auth_user_id !== props.ticket?.created_by));
+const users = computed(() => workspaceUsers.value || []);
 const userName = (user?: any) => `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim();
 const assigneeUser = computed(() => users.value.find((user: any) => user.auth_user_id === assignee.value) ?? props.ticket?.assigned_to_user);
 const userById = (id: unknown) => users.value.find((user: any) => user.auth_user_id === id);
 const assigneeItems = computed(() =>
-  users.value.map(
-    (u: any) =>
-      ({
-        label: userName(u),
-        value: u.auth_user_id,
-      }) satisfies SelectMenuItem,
-  ),
+  users.value.map((u: any) => {
+    const isSelf = u.auth_user_id === me.value?.auth_user_id;
+    return {
+      label: isSelf ? `${userName(u)} (Ben)` : userName(u),
+      value: u.auth_user_id,
+    } satisfies SelectMenuItem;
+  }),
 );
 
 const assignee = computed({

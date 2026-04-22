@@ -10,7 +10,7 @@ const inGroup = computed(() => isGroup(activeThread.value));
 </script>
 
 <template>
-  <header class="flex items-center justify-between gap-3 bg-white px-4 py-2.5 shadow">
+  <header class="z-10 flex items-center justify-between gap-3 bg-white px-4 py-2.5 shadow">
     <div class="flex min-w-0 items-center gap-3">
       <UiAvatar
         :src="inGroup ? threadIconSrc(activeThread) : null"

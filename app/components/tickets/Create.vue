@@ -9,7 +9,7 @@ const supabase = useSupabaseClient();
 const { list: tickets, create: createTicket, uploadAttachments, mergeFiles, dropFile } = useTickets();
 const { me, users: workspaceUsers } = useWorkspace();
 const { ticketAttachmentMaxSize } = useFileStorage();
-const users = computed(() => workspaceUsers.value.filter((u: any) => u.auth_user_id !== me.value?.auth_user_id));
+const users = computed(() => workspaceUsers.value);
 
 const form = reactive({
   description: "",
@@ -27,18 +27,19 @@ const priorityItems = Object.entries(PRIORITY_META).map(([value, meta]) => ({
 })) satisfies SelectMenuItem[];
 
 const assigneeItems = computed(() =>
-  (users.value ?? []).map(
-    (u: any) =>
-      ({
-        label: `${u.first_name} ${u.last_name}`.trim(),
-        value: u.auth_user_id,
-        avatar: {
-          src: u.avatar_path ? supabase.storage.from("user-avatars").getPublicUrl(u.avatar_path).data.publicUrl : "",
-          alt: `${u.first_name} ${u.last_name}`.trim(),
-          loading: "lazy" as const,
-        },
-      }) satisfies SelectMenuItem,
-  ),
+  (users.value ?? []).map((u: any) => {
+    const isSelf = u.auth_user_id === me.value?.auth_user_id;
+    const fullName = `${u.first_name} ${u.last_name}`.trim();
+    return {
+      label: isSelf ? `${fullName} (Ben)` : fullName,
+      value: u.auth_user_id,
+      avatar: {
+        src: u.avatar_path ? supabase.storage.from("user-avatars").getPublicUrl(u.avatar_path).data.publicUrl : "",
+        alt: fullName,
+        loading: "lazy" as const,
+      },
+    } satisfies SelectMenuItem;
+  }),
 );
 
 const hasOversizedFiles = computed(() => files.value.some((file) => file.size > ticketAttachmentMaxSize));

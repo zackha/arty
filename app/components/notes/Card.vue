@@ -1,24 +1,23 @@
 <script setup lang="ts">
-defineProps<{
+const props = defineProps<{
   note: StickyNote;
 }>();
 
-const { update, flush, setColor, remove } = useNotes();
+const { update, persist, setColor, remove } = useNotes();
 
 const paletteOpen = ref(false);
+
+onBeforeUnmount(() => persist(props.note));
 </script>
 
 <template>
   <div class="note-card rounded-lg border border-black/10 p-4 shadow" :style="{ backgroundColor: note.color }">
-    <UTextarea
+    <UiEditor
       :model-value="note.body"
-      autoresize
-      variant="none"
-      :rows="1"
+      content-type="markdown"
       placeholder="Not yaz..."
-      :ui="{ root: 'w-full resize-none', base: 'p-0 placeholder:text-black/50 font-medium rounded-none' }"
-      @update:model-value="update(note, String($event ?? ''))"
-      @blur="flush(note)" />
+      :ui="{ base: 'min-h-65 max-h-130 overflow-y-auto  font-medium p-0 sm:p-0' }"
+      @update:model-value="update(note, String($event ?? ''))" />
 
     <div class="note-actions mt-2 flex items-center justify-between select-none" :class="{ 'is-active': paletteOpen }">
       <NuxtTime

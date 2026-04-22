@@ -19,17 +19,11 @@ export const useNotes = () => {
   // ── Helpers ───────────────────────────────────────────────────────────────
   const persist = (note: StickyNote) => {
     if (note.id.startsWith("temp:")) return;
+    if (!notes.value.find((n) => n.id === note.id)) return;
     $fetch(`/api/notes/${note.id}`, {
       method: "PATCH",
       body: { body: note.body, color: note.color },
     }).catch(() => push.error("Not kaydedilemedi."));
-  };
-
-  const commit = (note: StickyNote) => {
-    if (!timers.has(note.id)) return;
-    clearTimeout(timers.get(note.id));
-    timers.delete(note.id);
-    persist(note);
   };
 
   const queue = (note: StickyNote) => {
@@ -67,8 +61,6 @@ export const useNotes = () => {
     queue(note);
   };
 
-  const flush = (note: StickyNote) => commit(note);
-
   const setColor = (note: StickyNote, color: string) => {
     if (note.color === color) return;
     note.color = color;
@@ -91,5 +83,5 @@ export const useNotes = () => {
     });
   };
 
-  return { notes, useList, create, update, flush, setColor, remove };
+  return { notes, useList, create, update, persist, setColor, remove };
 };

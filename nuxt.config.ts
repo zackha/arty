@@ -5,16 +5,19 @@ export default defineNuxtConfig({
 
   devtools: { enabled: false },
 
-  modules: ["@nuxt/ui", "@nuxtjs/supabase", "@nuxthub/core", "notivue/nuxt"],
+  modules: ["@nuxt/ui", "@nuxtjs/supabase", "notivue/nuxt"],
 
   notivue: {
     limit: 3,
     notifications: { global: { duration: 3000 } },
   },
 
-  hub: {
-    cache: {
-      namespaceId: "73cecc37e8f4484b9835205fca84b269",
+  nitro: {
+    storage: {
+      cache: {
+        driver: "cloudflare-kv-binding",
+        binding: "CACHE",
+      },
     },
   },
 

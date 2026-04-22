@@ -1,57 +1,59 @@
-const origin = () => (process.client ? window.location.origin : useRequestURL().origin);
-const authRedirect = (mode?: string) => {
-  const url = new URL("/confirm", origin());
+const getOrigin = () => (import.meta.client ? window.location.origin : useRequestURL().origin);
+
+const buildRedirectUrl = (mode?: string) => {
+  const url = new URL("/confirm", getOrigin());
   if (mode) url.searchParams.set("mode", mode);
   return url.toString();
 };
 
-const redirectAfterAuth = async (u?: any) => {
-  if (!u) return;
-  await navigateTo("/");
-};
+const ok = (message?: string): AuthResult => ({ ok: true, message });
+const fail = (message: string): AuthResult => ({ ok: false, message });
 
 export const useAuth = () => {
   const supabase = useSupabaseClient();
 
   const signInWithPassword = async (email: string, password: string): Promise<AuthResult> => {
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+
     if (!error) {
-      await redirectAfterAuth(data.user);
-      return { ok: true };
+      await navigateTo("/");
+      return ok();
     }
 
-    const { data: signUp, error: signUpErr } = await supabase.auth.signUp({
+    const { data: signUp, error: signUpError } = await supabase.auth.signUp({
       email,
       password,
-      options: { emailRedirectTo: authRedirect() },
+      options: { emailRedirectTo: buildRedirectUrl() },
     });
-    if (signUpErr) return { ok: false, message: signUpErr.message };
 
-    if (!(signUp.user?.identities ?? []).length) return { ok: false, message: "Şifre hatalı. Lütfen tekrar deneyin." };
-    if (!signUp.session) return { ok: true, message: "Kayıt oluşturuldu. Email doğrulama linkini kontrol et." };
+    if (signUpError) return fail(signUpError.message);
+    if (!(signUp.user?.identities ?? []).length) return fail("Şifre hatalı. Lütfen tekrar deneyin.");
+    if (!signUp.session) return ok("Kayıt oluşturuldu. Email doğrulama linkini kontrol et.");
 
-    await redirectAfterAuth(signUp.user);
-    return { ok: true };
+    await navigateTo("/");
+    return ok();
   };
 
   const sendMagicLink = async (email: string): Promise<AuthResult> => {
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: { shouldCreateUser: true, emailRedirectTo: authRedirect() },
-    });
-    return error ? { ok: false, message: error.message } : { ok: true, message: "Magic link gönderildi. Email kutunu kontrol et." };
+    const redirectTo = buildRedirectUrl();
+
+    const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: redirectTo } });
+    if (!error) return ok("Giriş linki gönderildi. Email kutunu kontrol et.");
+
+    const { error: signUpError } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: redirectTo } });
+    return signUpError ? fail(signUpError.message) : ok("Kayıt maili gönderildi. Email kutunu kontrol et.");
   };
 
   const sendResetLink = async (email: string): Promise<AuthResult> => {
-    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: authRedirect("recovery") });
-    return error ? { ok: false, message: error.message } : { ok: true, message: "Şifre sıfırlama linki gönderildi. Email kutunu kontrol et." };
+    const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: buildRedirectUrl("recovery") });
+    return error ? fail(error.message) : ok("Şifre sıfırlama linki gönderildi. Email kutunu kontrol et.");
   };
 
   const updatePassword = async (password: string): Promise<AuthResult> => {
-    const { data, error } = await supabase.auth.updateUser({ password });
-    if (error) return { ok: false, message: error.message };
-    await redirectAfterAuth(data.user);
-    return { ok: true, message: "Şifren güncellendi." };
+    const { error } = await supabase.auth.updateUser({ password });
+    if (error) return fail(error.message);
+    await navigateTo("/");
+    return ok("Şifren güncellendi.");
   };
 
   const signOut = async () => {

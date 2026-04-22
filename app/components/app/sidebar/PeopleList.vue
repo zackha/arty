@@ -27,7 +27,7 @@ const users = computed<SidebarUser[]>(() =>
         id: user.auth_user_id,
         name,
         teams: teamNames,
-        description: user.description?.trim() || user.role || "Ekip üyesi",
+        description: user.description?.trim(),
         online: onlineUserIds.value.includes(user.auth_user_id),
         avatar_path: user.avatar_path,
         last_seen_at: user.last_seen_at,

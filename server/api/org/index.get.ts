@@ -8,5 +8,5 @@ export default defineCachedEventHandler(
     if (error) throw bad(400, error.message);
     return { organization: data?.organization ?? null, users: data?.users ?? [] };
   },
-  { maxAge: 15, swr: true, getKey: async (event) => (await meLite(event)).org_id, name: "org" },
+  { maxAge: 15, swr: false, getKey: async (event) => (await meLite(event)).org_id, name: "org" },
 );

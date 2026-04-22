@@ -9,5 +9,5 @@ export default defineCachedEventHandler(
     if (!data) throw bad(404, "User not found");
     return data;
   },
-  { maxAge: 5, swr: false, getKey: mustUid, name: "me" },
+  { maxAge: 15, swr: false, getKey: mustUid, name: "me" },
 );

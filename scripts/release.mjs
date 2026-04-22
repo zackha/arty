@@ -49,9 +49,9 @@ const collectAssets = () =>
     : [];
 
 const waitForRemoteTag = async (repo, tag) => {
-  for (let attempt = 0; attempt < 10; attempt += 1) {
+  for (let attempt = 0; attempt < 30; attempt += 1) {
     if (run("gh", ["api", `repos/${repo}/git/ref/tags/${tag}`], { allowFailure: true, capture: true })) return;
-    await sleep(1000);
+    await sleep(3000);
   }
 
   throw new Error(`${tag} GitHub'da gorunmuyor.`);

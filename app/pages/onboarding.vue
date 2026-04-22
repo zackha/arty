@@ -410,8 +410,9 @@ const submit = async () => {
           </button>
 
           <button type="submit" class="flex h-12 cursor-pointer items-center justify-center gap-2 px-5 font-semibold transition disabled:opacity-50" :disabled="!canSubmit">
-            <span>{{ state.step === 1 ? "Devam" : state.pending ? "Kaydediliyor" : "Kurulumu tamamla" }}</span>
-            <UiSystemIcon name="chevron.right" weight="bold" class="size-3" />
+            <span>{{ state.step === 1 ? "Devam" : state.pending ? "Oluşturuluyor" : "Kurulumu tamamla" }}</span>
+            <UiSpinner v-if="state.pending" class="size-3" />
+            <UiSystemIcon v-else name="chevron.right" weight="bold" class="size-3" />
           </button>
         </div>
       </form>

@@ -31,11 +31,8 @@ const closeForm = () => {
           <div class="rounded-md border border-black/5 bg-black/5 px-1.5 font-medium">{{ teams.length }}</div>
         </div>
 
-        <button
-          type="button"
-          class="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-black px-3 py-2 text-xs font-semibold text-white transition hover:bg-black/70"
-          @click="openCreate">
-          <UiSystemIcon name="plus" weight="medium" class="size-3 text-white/60" />
+        <button type="button" class="button gap-2.5 bg-blue-500 px-3.5" @click="openCreate">
+          <UiSystemIcon name="plus" weight="medium" class="size-3.5 text-white" />
           Takım oluştur
         </button>
       </header>

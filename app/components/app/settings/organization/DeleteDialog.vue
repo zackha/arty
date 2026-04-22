@@ -38,27 +38,18 @@ const deleteAccount = async () => {
     @update:open="emit('update:modelValue', $event)">
     <template #content>
       <section class="space-y-5 p-5">
-        <header class="space-y-2 border-b border-black/10 pb-4">
+        <header class="space-y-2">
           <p class="font-semibold text-red-700">Organizasyonu sil</p>
-          <p class="text-black/55">
-            <strong>{{ organizationName || "Bu organizasyon" }}</strong>
-            kalıcı olarak silinecek.
-          </p>
-          <p class="text-black/45">Bu işlem kullanıcıları, takımları, talepleri, mesajları ve ilişkili dosyaları geri alınamaz şekilde kaldırır.</p>
+          <strong>{{ organizationName || "Bu organizasyon" }}</strong>
+          kalıcı olarak silinecek.
+          <p class="mt-2 mb-4">Bu işlem kullanıcıları, takımları, talepleri, mesajları ve ilişkili dosyaları geri alınamaz şekilde kaldırır.</p>
+          <div class="rounded-lg border border-red-400 bg-red-50 px-4 py-3 font-semibold text-red-700">Bu işlem geri alınamaz.</div>
         </header>
-
-        <div class="rounded-2xl border border-red-200 bg-red-50/60 px-4 py-3 text-red-700">Bu işlem geri alınamaz.</div>
-
         <div class="flex justify-end gap-3">
-          <button
-            type="button"
-            class="rounded-lg border border-black/10 px-3 py-2 text-black/70 disabled:opacity-50"
-            :disabled="deleting"
-            @click="emit('update:modelValue', false)">
-            Vazgeç
-          </button>
-          <button type="button" class="rounded-lg bg-red-600 px-3 py-2 text-white disabled:opacity-50" :disabled="deleting" @click="deleteAccount">
-            {{ deleting ? "Siliniyor" : "Kalıcı olarak sil" }}
+          <button type="button" class="button bg-black/40 px-3.5" :disabled="deleting" @click="emit('update:modelValue', false)">Vazgeç</button>
+          <button type="button" class="button bg-red-600 px-3.5" :disabled="deleting" @click="deleteAccount">
+            <span class="btn-label" :class="{ loading: deleting }">Kalıcı olarak sil</span>
+            <UiSpinner class="btn-loader size-4" :class="{ loading: deleting }" />
           </button>
         </div>
       </section>

@@ -77,8 +77,8 @@ const submit = (type: "login" | "magic" | "reset" | "update") => {
               class="relative w-full cursor-pointer rounded-xl bg-neutral-800 px-10 py-4 text-base font-semibold text-neutral-100 transition hover:bg-neutral-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
               :disabled="activeAction === 'update'"
               @click="submit('update')">
-              <span class="button-label" :class="{ loading: activeAction === 'update' }">Şifreyi güncelle</span>
-              <UiSpinner class="button-loader size-5" :class="{ loading: activeAction === 'update' }" />
+              <span class="btn-label" :class="{ loading: activeAction === 'update' }">Şifreyi güncelle</span>
+              <UiSpinner class="btn-loader size-5" :class="{ loading: activeAction === 'update' }" />
             </button>
 
             <NuxtLink to="/login" class="pt-1 text-center text-sm text-zinc-500 transition hover:text-zinc-900">Normal girişe dön</NuxtLink>
@@ -107,8 +107,8 @@ const submit = (type: "login" | "magic" | "reset" | "update") => {
               class="relative w-full cursor-pointer rounded-xl bg-neutral-800 px-10 py-4 text-base font-semibold text-neutral-100 transition hover:bg-neutral-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
               :disabled="activeAction === (showPasswordLogin ? 'login' : 'magic')"
               data-testid="login">
-              <span class="button-label" :class="{ loading: activeAction === (showPasswordLogin ? 'login' : 'magic') }"> Giriş yap </span>
-              <UiSpinner class="button-loader size-5" :class="{ loading: activeAction === (showPasswordLogin ? 'login' : 'magic') }" />
+              <span class="btn-label" :class="{ loading: activeAction === (showPasswordLogin ? 'login' : 'magic') }"> Giriş yap </span>
+              <UiSpinner class="btn-loader size-5" :class="{ loading: activeAction === (showPasswordLogin ? 'login' : 'magic') }" />
             </button>
 
             <button
@@ -125,8 +125,8 @@ const submit = (type: "login" | "magic" | "reset" | "update") => {
               class="relative min-h-5 cursor-pointer text-sm text-zinc-500 transition hover:text-zinc-900 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
               :disabled="activeAction === 'reset'"
               @click="submit('reset')">
-              <span class="button-label" :class="{ loading: activeAction === 'reset' }">Şifremi unuttum</span>
-              <UiSpinner class="button-loader size-4 text-zinc-500" :class="{ loading: activeAction === 'reset' }" />
+              <span class="btn-label" :class="{ loading: activeAction === 'reset' }">Şifremi unuttum</span>
+              <UiSpinner class="btn-loader size-4 text-zinc-500" :class="{ loading: activeAction === 'reset' }" />
             </button>
           </form>
         </div>
@@ -142,40 +142,3 @@ const submit = (type: "login" | "magic" | "reset" | "update") => {
     </small>
   </UiAuthLayout>
 </template>
-
-<style scoped>
-.button-label {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  min-height: 1.25rem;
-  align-items: center;
-  justify-content: center;
-  transition:
-    transform 0.2s ease,
-    opacity 0.2s ease;
-}
-
-.button-label.loading {
-  opacity: 0;
-  transform: translateY(12px) scale(0.75);
-}
-
-.button-loader {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 20px;
-  height: 20px;
-  opacity: 0;
-  transform: translate(-50%, calc(-50% - 12px)) scale(0.75);
-  transition:
-    transform 0.2s ease,
-    opacity 0.2s ease;
-}
-
-.button-loader.loading {
-  opacity: 1;
-  transform: translate(-50%, -50%);
-}
-</style>

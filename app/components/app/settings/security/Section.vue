@@ -29,7 +29,10 @@ const save = async () => {
     </div>
 
     <div class="flex justify-end">
-      <UButton :loading="saving" :disabled="saving || !canSubmit" class="cursor-pointer font-bold transition" @click="save">Kaydet</UButton>
+      <button class="button bg-blue-500 px-3.5" :disabled="saving || !canSubmit" @click="save">
+        <span class="btn-label" :class="{ loading: saving }">Kaydet</span>
+        <UiSpinner class="btn-loader size-4" :class="{ loading: saving }" />
+      </button>
     </div>
   </section>
 </template>

@@ -133,13 +133,7 @@ const start = () => {
           </label>
         </div>
 
-        <button
-          type="button"
-          class="w-full cursor-pointer rounded-full bg-black px-4 py-3 font-semibold text-white transition disabled:opacity-50"
-          :disabled="!canStart"
-          @click="start">
-          Sohbeti Başlat
-        </button>
+        <button type="button" class="button w-full bg-blue-600 disabled:opacity-50" :disabled="!canStart" @click="start">Sohbeti Başlat</button>
       </section>
     </template>
   </UModal>

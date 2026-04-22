@@ -181,7 +181,9 @@ const create = async () => {
             </USelectMenu>
           </div>
 
-          <button :disabled="!canSubmit || isSubmitting" @click="create" :class="['button px-3', canSubmit && !isSubmitting ? 'bg-blue-500' : 'bg-blue-300']">Talep oluştur</button>
+          <button :disabled="!canSubmit || isSubmitting" @click="create" :class="['button px-3.5', canSubmit && !isSubmitting ? 'bg-blue-500' : 'bg-blue-300']">
+            Talep oluştur
+          </button>
         </div>
       </div>
     </template>

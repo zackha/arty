@@ -11,8 +11,6 @@ defineEmits<{
       <p class="text-black/45">Organizasyonu, kullanıcıları, talepleri, mesajları ve ilişkili dosyaları kalıcı olarak siler.</p>
     </div>
 
-    <button type="button" class="mt-3 cursor-pointer rounded-full border border-black/15 bg-red-600 px-4 py-1 text-white hover:bg-red-700" @click="$emit('delete')">
-      Hesabımı Sil
-    </button>
+    <button type="button" class="button mt-3 bg-red-600 px-3.5" @click="$emit('delete')">Hesabı Sil</button>
   </article>
 </template>

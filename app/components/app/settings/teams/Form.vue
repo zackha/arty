@@ -10,6 +10,7 @@ const emit = defineEmits<{
 const { users, createTeam, updateTeam, deleteTeam, addTeamMember, addTeamSupervisor, removeTeamMember, removeTeamSupervisor } = useWorkspace();
 
 const saving = ref(false);
+const deleting = ref(false);
 let nameDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
 const teamId = ref("");
@@ -82,9 +83,11 @@ const queueSave = () => {
 
 const confirmDelete = () => {
   if (!teamId.value || !confirm("Takımı silmek istiyor musun?")) return;
+  deleting.value = true;
   deleteTeam(teamId.value)
     .then(() => emit("back"))
-    .catch(showError);
+    .catch(showError)
+    .finally(() => (deleting.value = false));
 };
 
 const addUser = () => {
@@ -192,13 +195,15 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="flex items-center justify-between">
-        <button v-if="teamId" type="button" class="cursor-pointer rounded-full bg-red-700 px-3 py-1 font-medium text-white transition hover:opacity-80" @click="confirmDelete">
-          Takımı sil
+        <button v-if="teamId" type="button" class="button bg-red-600 px-3.5" :disabled="deleting" @click="confirmDelete">
+          <span class="btn-label" :class="{ loading: deleting }">Takımı sil</span>
+          <UiSpinner class="btn-loader size-4" :class="{ loading: deleting }" />
         </button>
 
         <div v-if="!teamId" class="ml-auto">
-          <button type="button" class="rounded-lg bg-black px-3 py-2 text-white disabled:opacity-50" :disabled="saving || !state.name.trim()" @click="save">
-            {{ saving ? "Kaydediliyor..." : "Kaydet" }}
+          <button type="button" class="button bg-blue-500 px-3.5" :disabled="saving || !state.name.trim()" @click="save">
+            <span class="btn-label" :class="{ loading: saving }">Kaydet</span>
+            <UiSpinner class="btn-loader size-4" :class="{ loading: saving }" />
           </button>
         </div>
       </div>

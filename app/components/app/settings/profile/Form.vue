@@ -101,10 +101,7 @@ watch(() => [props.mode, props.userId, selectedUser.value?.auth_user_id, me.valu
 
 const canSubmit = computed(() => Boolean((props.mode !== "edit" || props.userId) && form.firstName.trim() && form.lastName.trim() && form.email.trim()));
 
-const submitLabel = computed(() => {
-  if (saving.value) return "Kaydediliyor...";
-  return props.mode === "create" ? "Kullanıcı ekle" : "Kaydet";
-});
+const submitLabel = computed(() => (props.mode === "create" ? "Kullanıcı ekle" : "Kaydet"));
 
 const hasTeamUser = (team: WorkspaceTeam, userId?: string | null) =>
   Boolean(userId) && (team.members.some((member) => member.auth_user_id === userId) || team.supervisors.some((supervisor) => supervisor.auth_user_id === userId));
@@ -382,9 +379,10 @@ const save = async () => {
         ticket ve mesajlarda görünür.
       </p>
 
-      <UButton :loading="saving" :disabled="saving || !canSubmit" class="cursor-pointer font-bold transition" @click="save">
-        {{ submitLabel }}
-      </UButton>
+      <button class="button bg-blue-500 px-3.5" :disabled="saving || !canSubmit" @click="save">
+        <span class="btn-label" :class="{ loading: saving }">{{ submitLabel }}</span>
+        <UiSpinner class="btn-loader size-4" :class="{ loading: saving }" />
+      </button>
     </div>
   </section>
 </template>

@@ -19,6 +19,11 @@ export default defineNuxtConfig({
         binding: "CACHE",
       },
     },
+    devStorage: {
+      cache: {
+        driver: "memory",
+      },
+    },
   },
 
   css: ["~/assets/css/main.css"],

@@ -57,6 +57,7 @@ export const useAuth = () => {
   };
 
   const signOut = async () => {
+    await $fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
     await supabase.auth.signOut();
     clearNuxtData();
     clearNuxtState();

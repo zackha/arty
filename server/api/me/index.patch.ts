@@ -3,7 +3,7 @@ import { bad, body, mustUid } from "~~/server/lib/app";
 import { UpdateMeSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {
-  const uid = await mustUid(event);
+  await mustUid(event);
   const b = await body(event, UpdateMeSchema);
   const supa = await serverSupabaseClient(event);
   const { error } = await supa.rpc("update_me", {
@@ -13,6 +13,5 @@ export default defineEventHandler(async (event) => {
     p_description: b.description,
   });
   if (error) throw bad(400, error.message);
-  await useStorage().removeItem(`/cache:nitro/handlers:me:${uid.replace(/\W/g, "")}.json`);
   return { ok: true };
 });

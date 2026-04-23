@@ -21,7 +21,7 @@ const submit = async () => {
 <template>
   <div class="mb-4 inline-block w-full break-inside-avoid align-top">
     <div class="note-card rounded-lg border border-black/10 p-4 shadow" :style="{ backgroundColor: color }">
-      <UiEditor v-model="draft" content-type="markdown" placeholder="Not yaz..." :ui="{ base: 'min-h-65 max-h-130 overflow-y-auto  font-medium p-0 sm:p-0' }" />
+      <LazyUiEditor v-model="draft" content-type="markdown" placeholder="Not yaz..." :ui="{ base: 'min-h-65 max-h-130 overflow-y-auto  font-medium p-0 sm:p-0' }" />
 
       <div class="note-actions mt-2 flex items-center justify-between" :class="{ 'is-active': !!draft.trim() || paletteOpen }">
         <UPopover v-model:open="paletteOpen" :ui="{ content: 'rounded-full ring-0 ' }" :content="{ align: 'start' }">

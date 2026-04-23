@@ -12,7 +12,7 @@ onBeforeUnmount(() => persist(props.note));
 
 <template>
   <div class="note-card rounded-lg border border-black/10 p-4 shadow" :style="{ backgroundColor: note.color }">
-    <UiEditor
+    <LazyUiEditor
       :model-value="note.body"
       content-type="markdown"
       placeholder="Not yaz..."

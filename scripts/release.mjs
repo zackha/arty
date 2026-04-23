@@ -3,91 +3,68 @@ import { existsSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const rootDir = fileURLToPath(new URL("../", import.meta.url));
-const envFile = join(rootDir, ".env");
-const packageJsonFile = join(rootDir, "package.json");
-const distDir = join(rootDir, "dist-electron");
-const desktopBuilderArgs = ["exec", "electron-builder", "--config", "electron-builder.config.cjs", "--publish", "never"];
-const releaseTargets = [
-  ["--mac", "dmg", "--arm64"],
-  ["--win", "nsis", "--x64"],
-];
+const root = fileURLToPath(new URL("..", import.meta.url));
 
-if (existsSync(envFile)) process.loadEnvFile(envFile);
+if (existsSync(join(root, ".env"))) process.loadEnvFile(join(root, ".env"));
 process.env.GH_TOKEN ||= process.env.GITHUB_TOKEN;
 
-const run = (command, args, { allowFailure = false, capture = false } = {}) => {
-  const result = spawnSync(command, args, {
-    cwd: rootDir,
+const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+const tag = `v${pkg.version}`;
+const prerelease = pkg.version.includes("-");
+
+const run = (cmd, args, { capture = false, ok = false } = {}) => {
+  const { status, stdout } = spawnSync(cmd, args, {
+    cwd: root,
     encoding: "utf8",
     stdio: capture ? "pipe" : "inherit",
   });
-
-  if (!allowFailure && result.status !== 0) process.exit(result.status ?? 1);
-  return result.status === 0 && typeof result.stdout === "string" ? result.stdout.trim() : "";
+  if (!ok && status !== 0) process.exit(status ?? 1);
+  return capture && status === 0 ? stdout.trim() : "";
 };
 
-const ensure = (value, message) => {
-  if (!value) throw new Error(message);
-  return value;
-};
+const repo = process.env.GITHUB_REPO ?? run("git", ["remote", "get-url", "origin"], { capture: true, ok: true }).match(/github\.com[:/](.+?)(?:\.git)?$/i)?.[1];
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+if (!repo) throw new Error("Could not resolve GitHub repository.");
+if (!process.env.GH_TOKEN) throw new Error("GH_TOKEN or GITHUB_TOKEN is required.");
 
-const resolveRepo = () => {
-  if (process.env.GITHUB_REPO) return process.env.GITHUB_REPO;
-  const remoteUrl = run("git", ["remote", "get-url", "origin"], { allowFailure: true, capture: true });
-  return remoteUrl.match(/github\.com[:/](.+?)(?:\.git)?$/i)?.[1] ?? "";
-};
+const previousTag = run("git", ["describe", "--tags", "--abbrev=0"], { capture: true, ok: true });
 
-const collectAssets = () =>
-  existsSync(distDir)
-    ? readdirSync(distDir)
-        .filter((name) => [/\.dmg$/i, /\.exe$/i].some((pattern) => pattern.test(name)))
-        .sort()
-        .map((name) => join(distDir, name))
-    : [];
-
-const waitForRemoteTag = async (repo, tag) => {
-  for (let attempt = 0; attempt < 30; attempt += 1) {
-    if (run("gh", ["api", `repos/${repo}/git/ref/tags/${tag}`], { allowFailure: true, capture: true })) return;
-    await sleep(3000);
-  }
-
-  throw new Error(`${tag} GitHub'da gorunmuyor.`);
-};
-
-const repo = ensure(resolveRepo(), "GitHub repo bulunamadi.");
-const version = JSON.parse(readFileSync(packageJsonFile, "utf8")).version;
-const tag = `v${version}`;
-const previousTag = run("git", ["describe", "--tags", "--abbrev=0"], { allowFailure: true, capture: true });
-const prerelease = version.includes("-");
-
-ensure(process.env.GH_TOKEN, "GITHUB_TOKEN gerekli.");
+// Build
+const distDir = join(root, "dist-electron");
+const builderArgs = ["exec", "electron-builder", "--config", "electron-builder.config.cjs", "--publish", "never"];
 
 rmSync(distDir, { recursive: true, force: true });
-
 run("pnpm", ["build"]);
-for (const targetArgs of releaseTargets) {
-  run("pnpm", [...desktopBuilderArgs, ...targetArgs]);
-}
+run("pnpm", [...builderArgs, "--mac", "dmg", "--arm64"]);
+run("pnpm", [...builderArgs, "--win", "nsis", "--x64"]);
 
-const files = collectAssets();
-ensure(files.length, "Release asset bulunamadi.");
+const assets = readdirSync(distDir)
+  .filter((f) => /\.(dmg|exe)$/i.test(f))
+  .sort()
+  .map((f) => join(distDir, f));
 
+if (!assets.length) throw new Error("No release assets found.");
+
+// Publish
 run("git", ["add", "-A"]);
 run("git", ["commit", "-m", `release: ${tag}`]);
 run("git", ["tag", "-a", tag, "-m", tag]);
 run("git", ["push", "origin", "HEAD"]);
 run("git", ["push", "origin", tag]);
 
-await waitForRemoteTag(repo, tag);
+// Wait for tag to propagate to GitHub API
+for (let i = 0; i < 30; i++) {
+  if (run("gh", ["api", `repos/${repo}/git/ref/tags/${tag}`], { capture: true, ok: true })) break;
+  await new Promise((r) => setTimeout(r, 3_000));
+  if (i === 29) throw new Error(`Tag ${tag} not found on GitHub after waiting.`);
+}
 
-const changelogArgs = ["dlx", "changelogithub", "--token", process.env.GH_TOKEN, "--github", repo, "--release-github", repo, "--to", tag, "--name", tag];
+// Create release with changelog and upload assets
+const changelogArgs = ["dlx", "changelogithub", "--token", process.env.GH_TOKEN, "--github", repo, "--to", tag, "--name", tag];
 
 if (previousTag) changelogArgs.push("--from", previousTag);
 if (prerelease) changelogArgs.push("--prerelease");
+changelogArgs.push("--assets", ...assets);
 
 run("pnpm", changelogArgs);
-run("gh", ["release", "upload", tag, "--repo", repo, "--clobber", ...files]);
 run("git", ["fetch", "--tags", "origin"]);

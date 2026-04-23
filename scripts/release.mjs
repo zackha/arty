@@ -6,7 +6,6 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 if (existsSync(join(root, ".env"))) process.loadEnvFile(join(root, ".env"));
-process.env.GH_TOKEN ||= process.env.GITHUB_TOKEN;
 
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 const tag = `v${pkg.version}`;
@@ -22,10 +21,11 @@ const run = (cmd, args, { capture = false, ok = false } = {}) => {
   return capture && status === 0 ? stdout.trim() : "";
 };
 
-const repo = process.env.GITHUB_REPO ?? run("git", ["remote", "get-url", "origin"], { capture: true, ok: true }).match(/github\.com[:/](.+?)(?:\.git)?$/i)?.[1];
+const repo = process.env.NUXT_GITHUB_REPO;
+const token = process.env.NUXT_GITHUB_TOKEN;
 
-if (!repo) throw new Error("Could not resolve GitHub repository.");
-if (!process.env.GH_TOKEN) throw new Error("GH_TOKEN or GITHUB_TOKEN is required.");
+if (!repo) throw new Error("NUXT_GITHUB_REPO is required.");
+if (!token) throw new Error("NUXT_GITHUB_TOKEN is required.");
 
 const previousTag = run("git", ["describe", "--tags", "--abbrev=0"], { capture: true, ok: true });
 
@@ -52,15 +52,8 @@ run("git", ["tag", "-a", tag, "-m", tag]);
 run("git", ["push", "origin", "HEAD"]);
 run("git", ["push", "origin", tag]);
 
-// Wait for tag to propagate to GitHub API
-for (let i = 0; i < 30; i++) {
-  if (run("gh", ["api", `repos/${repo}/git/ref/tags/${tag}`], { capture: true, ok: true })) break;
-  await new Promise((r) => setTimeout(r, 3_000));
-  if (i === 29) throw new Error(`Tag ${tag} not found on GitHub after waiting.`);
-}
-
 // Create release with changelog and upload assets
-const changelogArgs = ["dlx", "changelogithub", "--token", process.env.GH_TOKEN, "--github", repo, "--to", tag, "--name", tag];
+const changelogArgs = ["dlx", "changelogithub", "--token", token, "--github", repo, "--to", tag, "--name", tag];
 
 if (previousTag) changelogArgs.push("--from", previousTag);
 if (prerelease) changelogArgs.push("--prerelease");

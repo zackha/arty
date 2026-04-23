@@ -107,5 +107,22 @@ export default defineNuxtConfig({
         "@nuxt/ui > prosemirror-gapcursor",
       ],
     },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks(id) {
+            if (id.includes("prosemirror") || id.includes("@tiptap")) {
+              return "vendor-editor";
+            }
+            if (id.includes("@supabase")) {
+              return "vendor-supabase";
+            }
+            if (id.includes("marked")) {
+              return "vendor-marked";
+            }
+          },
+        },
+      },
+    },
   },
 });

@@ -204,6 +204,7 @@ export type ChatMessage = {
   author_id: string;
   body: string;
   created_at: string;
+  edited_at?: string | null;
   read_by: ChatMessageRead[];
   attachments: ChatAttachment[];
 };

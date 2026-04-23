@@ -86,6 +86,16 @@ export const useMessages = () => {
       messagesOf(threadId).filter((m) => m.id !== messageId),
     );
 
+  const patchMessage = (threadId: string, messageId: string, patch: Partial<ChatMessage>) => {
+    const msgs = messagesOf(threadId);
+    const i = msgs.findIndex((m) => m.id === messageId);
+    if (i > -1) {
+      const updated = [...msgs];
+      updated[i] = { ...updated[i]!, ...patch };
+      setMessages(threadId, updated);
+    }
+  };
+
   const patchThread = (id: string, patch: Partial<ChatThread>) => {
     const i = threads.value.findIndex((t) => t.id === id);
     if (i > -1) threads.value[i] = { ...threads.value[i]!, ...patch };
@@ -125,6 +135,15 @@ export const useMessages = () => {
     return items;
   };
 
+  const updateMessage = async (threadId: string, messageId: string, newBody: string) => {
+    const updated = await $fetch<ChatMessage>(`/api/chat/threads/${threadId}/messages/${messageId}`, {
+      method: "PATCH",
+      body: { body: newBody },
+    });
+    patchMessage(threadId, messageId, { body: updated.body, edited_at: updated.edited_at });
+    return updated;
+  };
+
   return {
     PENDING_ID,
     ICON_BUCKET,
@@ -153,6 +172,7 @@ export const useMessages = () => {
     setMessages,
     pushMessage,
     dropMessage,
+    patchMessage,
     patchThread,
     syncPreview,
     hasThread,
@@ -160,5 +180,6 @@ export const useMessages = () => {
     clearPending,
     loadThreads,
     loadMessages,
+    updateMessage,
   };
 };

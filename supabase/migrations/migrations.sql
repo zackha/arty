@@ -247,6 +247,7 @@ create table public.chat_messages (
   author_id uuid not null,
   body text not null default '',
   created_at timestamptz not null default now(),
+  edited_at timestamptz,
   read_by jsonb not null default '[]'::jsonb,
   constraint chat_messages_org_thread_fkey foreign key (org_id, thread_id) references public.chat_threads (org_id, id) on delete cascade,
   constraint chat_messages_org_author_fkey foreign key (org_id, author_id) references public.users (org_id, auth_user_id) on delete restrict,
@@ -1363,6 +1364,54 @@ begin
 end;
 $$;
 
+create or replace function public.update_chat_message (p_thread_id uuid, p_message_id uuid, p_body text) returns table (
+  id uuid,
+  author_id uuid,
+  body text,
+  created_at timestamptz,
+  edited_at timestamptz,
+  read_by jsonb
+) language plpgsql security definer
+set
+  search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_org uuid := public.get_current_org_id();
+begin
+  if v_uid is null then
+    raise exception 'Unauthorized' using errcode = '28000';
+  end if;
+
+  if v_org is null then
+    raise exception 'Invalid organization' using errcode = '42501';
+  end if;
+
+  if not public.is_thread_participant(p_thread_id) then
+    raise exception 'Not a participant' using errcode = '42501';
+  end if;
+
+  if not exists (
+    select 1
+    from public.chat_messages m
+    where m.org_id = v_org
+      and m.thread_id = p_thread_id
+      and m.id = p_message_id
+      and m.author_id = v_uid
+  ) then
+    raise exception 'Forbidden' using errcode = '42501';
+  end if;
+
+  return query
+  update public.chat_messages m
+  set body = p_body,
+      edited_at = now()
+  where m.org_id = v_org
+    and m.thread_id = p_thread_id
+    and m.id = p_message_id
+  returning m.id, m.author_id, m.body, m.created_at, m.edited_at, m.read_by;
+end;
+$$;
+
 create or replace function public.mark_chat_thread_read (p_thread_id uuid) returns void language plpgsql security definer
 set
   search_path = public as $$
@@ -1487,6 +1536,7 @@ create or replace function public.list_chat_messages (p_thread_id uuid) returns 
   author_id uuid,
   body text,
   created_at timestamptz,
+  edited_at timestamptz,
   read_by jsonb,
   attachments jsonb
 ) language plpgsql security definer
@@ -1513,6 +1563,7 @@ begin
     m.author_id,
     m.body,
     m.created_at,
+    m.edited_at,
     m.read_by::jsonb,
     coalesce(
       (
@@ -2611,6 +2662,10 @@ revoke all on function public.delete_chat_message (uuid, uuid)
 from
   public;
 
+revoke all on function public.update_chat_message (uuid, uuid, text)
+from
+  public;
+
 revoke all on function public.mark_chat_thread_read (uuid)
 from
   public;
@@ -2761,6 +2816,9 @@ execute on function public.delete_chat_thread (uuid) to authenticated;
 
 grant
 execute on function public.delete_chat_message (uuid, uuid) to authenticated;
+
+grant
+execute on function public.update_chat_message (uuid, uuid, text) to authenticated;
 
 grant
 execute on function public.mark_chat_thread_read (uuid) to authenticated;

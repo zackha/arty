@@ -100,6 +100,10 @@ export const CreateChatMessageSchema = z.object({
   body: z.string().optional(),
   attachments: z.array(AttachmentSchema).optional(),
 });
+
+export const UpdateChatMessageSchema = z.object({
+  body: z.string().trim().min(1).max(10000),
+});
 export const CreateNoteSchema = z.object({
   body: z.string().max(5000).optional(),
   color: z

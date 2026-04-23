@@ -74,6 +74,7 @@ export type Database = {
           author_id: string;
           body: string;
           created_at: string;
+          edited_at: string | null;
           id: string;
           org_id: string;
           read_by: Json;
@@ -83,6 +84,7 @@ export type Database = {
           author_id: string;
           body?: string;
           created_at?: string;
+          edited_at?: string | null;
           id?: string;
           org_id: string;
           read_by?: Json;
@@ -92,6 +94,7 @@ export type Database = {
           author_id?: string;
           body?: string;
           created_at?: string;
+          edited_at?: string | null;
           id?: string;
           org_id?: string;
           read_by?: Json;
@@ -830,6 +833,7 @@ export type Database = {
           author_id: string;
           body: string;
           created_at: string;
+          edited_at: string;
           id: string;
           read_by: Json;
         }[];
@@ -929,6 +933,17 @@ export type Database = {
         }[];
       };
       touch_last_seen: { Args: never; Returns: undefined };
+      update_chat_message: {
+        Args: { p_body: string; p_message_id: string; p_thread_id: string };
+        Returns: {
+          author_id: string;
+          body: string;
+          created_at: string;
+          edited_at: string;
+          id: string;
+          read_by: Json;
+        }[];
+      };
       update_me: {
         Args: {
           p_avatar_path?: string;

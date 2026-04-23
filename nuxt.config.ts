@@ -19,11 +19,6 @@ export default defineNuxtConfig({
         binding: "CACHE",
       },
     },
-    devStorage: {
-      cache: {
-        driver: "memory",
-      },
-    },
   },
 
   css: ["~/assets/css/main.css"],
@@ -96,33 +91,7 @@ export default defineNuxtConfig({
 
   vite: {
     optimizeDeps: {
-      include: [
-        "marked",
-        "@tiptap/extension-task-list",
-        "@tiptap/extension-task-item",
-        "@nuxt/ui > prosemirror-state",
-        "@nuxt/ui > prosemirror-transform",
-        "@nuxt/ui > prosemirror-model",
-        "@nuxt/ui > prosemirror-view",
-        "@nuxt/ui > prosemirror-gapcursor",
-      ],
-    },
-    build: {
-      rollupOptions: {
-        output: {
-          manualChunks(id) {
-            if (id.includes("prosemirror") || id.includes("@tiptap")) {
-              return "vendor-editor";
-            }
-            if (id.includes("@supabase")) {
-              return "vendor-supabase";
-            }
-            if (id.includes("marked")) {
-              return "vendor-marked";
-            }
-          },
-        },
-      },
+      include: ["marked", "@tiptap/extension-task-list", "@tiptap/extension-task-item"],
     },
   },
 });

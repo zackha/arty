@@ -1,5 +1,6 @@
 import { serverSupabaseClient } from "#supabase/server";
-import { bad, mustUid } from "~~/server/lib/app";
+import { bad } from "~~/server/lib/app";
+import { uidCacheKey } from "~~/server/utils/cache";
 
 export default defineCachedEventHandler(
   async (event) => {
@@ -9,5 +10,5 @@ export default defineCachedEventHandler(
     if (!data) throw bad(404, "User not found");
     return data;
   },
-  { maxAge: 60 * 15, swr: true, getKey: mustUid, name: "me" },
+  { maxAge: 60 * 15, swr: true, getKey: uidCacheKey, name: "me" },
 );

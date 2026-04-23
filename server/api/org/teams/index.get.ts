@@ -8,5 +8,5 @@ export default defineCachedEventHandler(
     if (error) throw bad(400, error.message);
     return data ?? [];
   },
-  { maxAge: 60 * 15, swr: true, getKey: async (event) => (await meLite(event)).org_id, name: "org-teams" },
+  { maxAge: 60 * 15, swr: true, getKey: async (event) => (await meLite(event)).org_id.replace(/-/g, ""), name: "org-teams" },
 );

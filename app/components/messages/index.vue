@@ -343,7 +343,12 @@ watch(
         const msgId = String(m.id ?? "");
         if (!threadId || !msgId || !messageMap.value[threadId]) return;
         const idx = messageMap.value[threadId].findIndex((x) => x.id === msgId);
-        if (idx > -1) messageMap.value[threadId][idx] = { ...messageMap.value[threadId][idx]!, read_by: m.read_by ?? [] };
+        if (idx === -1) return;
+        const patch: Partial<ChatMessage> = { read_by: m.read_by ?? [] };
+        if (m.body !== undefined) patch.body = m.body;
+        if (m.edited_at !== undefined) patch.edited_at = m.edited_at ?? undefined;
+        messageMap.value[threadId][idx] = { ...messageMap.value[threadId][idx]!, ...patch };
+        if (m.body !== undefined) syncPreview(threadId);
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_participants", filter: `org_id=eq.${org}` }, ({ new: p }) => {
         const threadId = String(p.thread_id ?? "");

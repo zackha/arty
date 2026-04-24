@@ -43,7 +43,7 @@
     "electron-builder": "^26.8.1",
     "prettier": "^3.8.3",
     "prettier-plugin-sql": "^0.20.0",
-    "prettier-plugin-tailwindcss": "^0.7.2",
+    "prettier-plugin-tailwindcss": "^0.7.3",
     "sf-symbols-svg": "^7.2.0",
     "typescript": "^6.0.3",
     "wrangler": "^4.84.1"

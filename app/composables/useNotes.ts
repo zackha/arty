@@ -33,11 +33,12 @@ export const useNotes = () => {
   const persist = (note: StickyNote) => {
     if (note.id.startsWith("temp:")) return;
     if (!notes.value.find((n) => n.id === note.id)) return;
-    markStale();
     $fetch(`/api/notes/${note.id}`, {
       method: "PATCH",
       body: { body: note.body, color: note.color },
-    }).catch(() => push.error("Not kaydedilemedi."));
+    })
+      .then(() => markStale())
+      .catch(() => push.error("Not kaydedilemedi."));
   };
 
   const queue = (note: StickyNote) => {
@@ -92,11 +93,13 @@ export const useNotes = () => {
     if (index < 0) return;
     const [removed] = notes.value.splice(index, 1);
     if (noteId.startsWith("temp:")) return;
-    markStale();
-    $fetch(`/api/notes/${noteId}`, { method: "DELETE" }).catch(() => {
-      notes.value.splice(index, 0, removed!);
-      push.error("Not silinemedi.");
-    });
+    $fetch(`/api/notes/${noteId}`, { method: "DELETE" })
+      .then(() => markStale())
+      .catch(() => {
+        sessionStorage.removeItem("notes_stale");
+        notes.value.splice(index, 0, removed!);
+        push.error("Not silinemedi.");
+      });
   };
 
   return { notes, useList, create, update, persist, setColor, remove };

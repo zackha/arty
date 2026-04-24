@@ -9,5 +9,5 @@ export default defineCachedEventHandler(
     if (error) throw bad(400, error.message);
     return data ?? [];
   },
-  { maxAge: 60, swr: true, getKey: uidCacheKey, name: "notes", shouldInvalidateCache, varies: ["X-Invalidate-Cache"] },
+  { maxAge: 60, swr: true, getKey: uidCacheKey, name: "notes", shouldInvalidateCache },
 );

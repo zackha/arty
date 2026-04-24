@@ -1,6 +1,6 @@
 import { serverSupabaseClient } from "#supabase/server";
 import { bad } from "~~/server/lib/app";
-import { uidCacheKey } from "~~/server/utils/cache";
+import { shouldInvalidateCache, uidCacheKey } from "~~/server/utils/cache";
 
 export default defineCachedEventHandler(
   async (event) => {
@@ -9,5 +9,5 @@ export default defineCachedEventHandler(
     if (error) throw bad(400, error.message);
     return data ?? [];
   },
-  { maxAge: 60, swr: true, getKey: uidCacheKey, name: "notes" },
+  { maxAge: 60, swr: true, getKey: uidCacheKey, name: "notes", shouldInvalidateCache, varies: ["X-Invalidate-Cache"] },
 );

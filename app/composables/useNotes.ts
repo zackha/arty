@@ -2,10 +2,6 @@ export const NOTE_COLORS = ["#d6d6d8", "#fed5d7", "#fdd4e3", "#ffe3cd", "#c3f0de
 
 const timers = new Map<string, ReturnType<typeof setTimeout>>();
 
-const markStale = () => {
-  if (import.meta.client) sessionStorage.setItem("notes_stale", "1");
-};
-
 export const useNotes = () => {
   const notes = useState<StickyNote[]>("notes", () => []);
   const loaded = useState("notes:loaded", () => false);
@@ -17,9 +13,7 @@ export const useNotes = () => {
       if (pending.value || loaded.value) return;
       pending.value = true;
       try {
-        const stale = import.meta.client && sessionStorage.getItem("notes_stale") === "1";
-        if (stale) sessionStorage.removeItem("notes_stale");
-        notes.value = await $fetch<StickyNote[]>("/api/notes", stale ? { headers: { "X-Invalidate-Cache": "1" } } : {});
+        notes.value = await $fetch<StickyNote[]>("/api/notes");
         loaded.value = true;
       } finally {
         pending.value = false;
@@ -36,9 +30,7 @@ export const useNotes = () => {
     $fetch(`/api/notes/${note.id}`, {
       method: "PATCH",
       body: { body: note.body, color: note.color },
-    })
-      .then(() => markStale())
-      .catch(() => push.error("Not kaydedilemedi."));
+    }).catch(() => push.error("Not kaydedilemedi."));
   };
 
   const queue = (note: StickyNote) => {
@@ -62,7 +54,6 @@ export const useNotes = () => {
 
     try {
       const note = await $fetch<StickyNote>("/api/notes", { method: "POST", body: { body: text, color } });
-      markStale();
       const current = notes.value.find((n) => n.id === tempId);
       if (current) Object.assign(current, note, { key: tempId });
     } catch {
@@ -93,13 +84,10 @@ export const useNotes = () => {
     if (index < 0) return;
     const [removed] = notes.value.splice(index, 1);
     if (noteId.startsWith("temp:")) return;
-    $fetch(`/api/notes/${noteId}`, { method: "DELETE" })
-      .then(() => markStale())
-      .catch(() => {
-        sessionStorage.removeItem("notes_stale");
-        notes.value.splice(index, 0, removed!);
-        push.error("Not silinemedi.");
-      });
+    $fetch(`/api/notes/${noteId}`, { method: "DELETE" }).catch(() => {
+      notes.value.splice(index, 0, removed!);
+      push.error("Not silinemedi.");
+    });
   };
 
   return { notes, useList, create, update, persist, setColor, remove };

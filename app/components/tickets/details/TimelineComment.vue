@@ -13,6 +13,7 @@ const { patchActive, removeCommentAttachment } = useTickets();
 
 const editing = ref(false);
 const body = ref("");
+const historyOpen = ref(false);
 
 const commentId = computed(() => String(props.item?.data?.commentId ?? props.item?.id ?? ""));
 const isAuthor = computed(() => Boolean(props.item?.actor_id && [me.value?.auth_user_id, me.value?.id].includes(props.item.actor_id)));
@@ -151,21 +152,29 @@ const menuItems = computed(() => [
 
             <span v-if="updated?.from"> • </span>
 
-            <UPopover v-if="updated?.from" mode="hover" :ui="{ content: 'max-w-sm rounded-xl ' }">
-              <template #content>
-                <div class="space-y-1 p-3">
-                  <UiMarkdown :value="updated?.from" class="mark-sm" />
-                  <NuxtTime
-                    v-if="updated?.updatedAt"
-                    locale="tr-TR"
-                    class="flex justify-end text-[10px] font-medium text-black/60"
-                    :datetime="updated.updatedAt || item?.created_at"
-                    relative />
-                </div>
-              </template>
+            <button v-if="updated?.from" class="cursor-pointer underline" @click="historyOpen = true">düzenlendi</button>
 
-              <span class="cursor-pointer underline">düzenlendi</span>
-            </UPopover>
+            <UModal v-model:open="historyOpen" title="Önceki yorum" :ui="{ content: 'max-w-lg' }">
+              <template #content>
+                <section class="space-y-4 p-5">
+                  <header class="flex items-center justify-between gap-3">
+                    <div>
+                      <p class="font-semibold">Önceki yorum</p>
+                      <NuxtTime
+                        v-if="updated?.updatedAt"
+                        locale="tr-TR"
+                        class="text-xs text-black/40"
+                        :datetime="updated.updatedAt || item?.created_at"
+                        relative />
+                    </div>
+
+                    <UButton icon="i-lucide-x" color="neutral" variant="ghost" aria-label="Kapat" @click="historyOpen = false" />
+                  </header>
+
+                  <UiMarkdown :value="updated?.from" class="max-h-[60vh] overflow-auto rounded-xl border border-black/10 p-4" />
+                </section>
+              </template>
+            </UModal>
           </span>
         </p>
 

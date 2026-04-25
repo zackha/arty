@@ -8,6 +8,7 @@ const { patchActive, update } = useTickets();
 
 const body = ref("");
 const editing = ref(false);
+const historyOpen = ref(false);
 const canEdit = computed(() => Boolean(props.ticket?.created_by && [me.value?.auth_user_id, me.value?.id].includes(props.ticket.created_by)));
 
 watchEffect(() => {
@@ -16,13 +17,13 @@ watchEffect(() => {
 });
 
 const updated = computed(() => {
-  let last: { from?: string | null; updatedAt?: string } | null = null;
+  let last: { from: string; updatedAt: string } | null = null;
 
   for (const item of props.ticket?.events || []) {
     if (item.type !== "updated" || !item.data?.description) continue;
 
     last = {
-      from: item.data.description.from ?? null,
+      from: item.data.description.from ?? "",
       updatedAt: item.created_at ?? "",
     };
   }
@@ -71,6 +72,17 @@ const save = async () => {
   await update({ description: to }, props.ticket.id);
 };
 
+const toggleTask = async (index: number, checked: boolean) => {
+  if (!props.ticket || !canEdit.value) return;
+
+  let seen = -1;
+  body.value = (props.ticket.description ?? "").replace(/^(\s*[-*+]\s+\[)[ xX](\])/gm, (match: string, start: string, end: string) => {
+    seen++;
+    return seen === index ? `${start}${checked ? "x" : " "}${end}` : match;
+  });
+  await save();
+};
+
 const menuItems = computed(() => [
   [
     {
@@ -97,16 +109,24 @@ const menuItems = computed(() => [
 
             <span v-if="updated?.from"> • </span>
 
-            <UPopover v-if="updated?.from" mode="hover" :ui="{ content: 'max-w-sm rounded-xl ' }">
-              <template #content>
-                <div class="space-y-1 p-3">
-                  <UiMarkdown :value="updated?.from" class="mark-sm" />
-                  <NuxtTime v-if="updated?.updatedAt" locale="tr-TR" class="flex justify-end text-[10px] font-medium text-black/60" :datetime="updated.updatedAt" relative />
-                </div>
-              </template>
+            <button v-if="updated?.from" class="cursor-pointer underline" @click="historyOpen = true">düzenlendi</button>
 
-              <span class="cursor-pointer underline">düzenlendi</span>
-            </UPopover>
+            <UModal v-model:open="historyOpen" title="Önceki açıklama" :ui="{ content: 'max-w-lg' }">
+              <template #content>
+                <section class="space-y-4 p-5">
+                  <header class="flex items-center justify-between gap-3">
+                    <div>
+                      <p class="font-semibold">Önceki açıklama</p>
+                      <NuxtTime v-if="updated?.updatedAt" locale="tr-TR" class="text-xs text-black/40" :datetime="updated.updatedAt" relative />
+                    </div>
+
+                    <UButton icon="i-lucide-x" color="neutral" variant="ghost" aria-label="Kapat" @click="historyOpen = false" />
+                  </header>
+
+                  <UiMarkdown :value="updated?.from" class="max-h-[60vh] overflow-auto rounded-xl border border-black/10 p-4" />
+                </section>
+              </template>
+            </UModal>
           </span>
         </p>
 
@@ -126,7 +146,7 @@ const menuItems = computed(() => [
         </template>
 
         <template v-else>
-          <UiMarkdown :value="ticket?.description" class="p-4" />
+          <UiMarkdown :value="ticket?.description" class="p-4" :interactive-checklist="canEdit" @checklist-change="toggleTask" />
         </template>
       </div>
     </div>

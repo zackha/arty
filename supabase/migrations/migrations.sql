@@ -2083,6 +2083,39 @@ begin
 end;
 $$;
 
+create or replace function public.update_ticket_status_by_ai (
+  p_org_id uuid,
+  p_ticket_id uuid,
+  p_actor_id uuid,
+  p_status text
+) returns void language plpgsql security definer
+set
+  search_path = public as $$
+declare
+  v_old_status text;
+begin
+  select status into v_old_status
+  from public.tickets
+  where org_id = p_org_id and id = p_ticket_id;
+
+  if not found then
+    raise exception 'Ticket not found' using errcode = 'P0002';
+  end if;
+
+  if v_old_status = p_status then
+    return;
+  end if;
+
+  update public.tickets
+  set status = p_status, updated_at = now()
+  where org_id = p_org_id and id = p_ticket_id;
+
+  insert into public.ticket_events (org_id, ticket_id, actor_id, type, payload, created_at)
+  values (p_org_id, p_ticket_id, p_actor_id, 'status_changed',
+    jsonb_build_object('from', v_old_status, 'to', p_status, 'ai', true), now());
+end;
+$$;
+
 create or replace function public.create_ticket_comment (p_ticket_id uuid, p_body text) returns uuid language plpgsql security definer
 set
   search_path = public as $$
@@ -2743,6 +2776,10 @@ revoke all on function public.update_ticket (uuid, text, text, text, text, uuid)
 from
   public;
 
+revoke all on function public.update_ticket_status_by_ai (uuid, uuid, uuid, text)
+from
+  public;
+
 revoke all on function public.create_ticket_comment (uuid, text)
 from
   public;
@@ -2882,6 +2919,9 @@ execute on function public.reset_ticket_seen (uuid, uuid) to service_role;
 
 grant
 execute on function public.update_ticket (uuid, text, text, text, text, uuid) to authenticated;
+
+grant
+execute on function public.update_ticket_status_by_ai (uuid, uuid, uuid, text) to service_role;
 
 grant
 execute on function public.create_ticket_comment (uuid, text) to authenticated;
@@ -3569,45 +3609,5 @@ create policy storage_ticket_attachments_delete_org on storage.objects for delet
     )
   )
 );
-
-create or replace function public.update_ticket_status_by_ai (
-  p_org_id uuid,
-  p_ticket_id uuid,
-  p_actor_id uuid,
-  p_status text
-) returns void language plpgsql security definer
-set
-  search_path = public as $$
-declare
-  v_old_status text;
-begin
-  select status into v_old_status
-  from public.tickets
-  where org_id = p_org_id and id = p_ticket_id;
-
-  if not found then
-    raise exception 'Ticket not found' using errcode = 'P0002';
-  end if;
-
-  if v_old_status = p_status then
-    return;
-  end if;
-
-  update public.tickets
-  set status = p_status, updated_at = now()
-  where org_id = p_org_id and id = p_ticket_id;
-
-  insert into public.ticket_events (org_id, ticket_id, actor_id, type, payload, created_at)
-  values (p_org_id, p_ticket_id, p_actor_id, 'status_changed',
-    jsonb_build_object('from', v_old_status, 'to', p_status, 'ai', true), now());
-end;
-$$;
-
-revoke all on function public.update_ticket_status_by_ai (uuid, uuid, uuid, text)
-from
-  public;
-
-grant
-execute on function public.update_ticket_status_by_ai (uuid, uuid, uuid, text) to service_role;
 
 commit;

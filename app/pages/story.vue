@@ -22,46 +22,98 @@ const people = [
 
 const sections = [
   {
-    title: "Başlangıç",
-    body: "Arty'nin hikayesi, kurucuların birbirine söylediği basit ama güçlü bir cümleyle başladı: 'Gel, beraber bir şeyler yapalım.' Bu cümle bizim için yalnızca yeni bir girişimin başlangıcı değildi; birlikte üretme isteğinin, ortak bir vizyon kurma arzusunun ve bir yerden başlama kararının ilk adımıydı.",
+    title: "Markanın Doğuşu",
+    body: [
+      "Arty, büyüyen ekiplerin daha net, daha düzenli ve daha yönetilebilir çalışması gerektiğine duyulan güçlü bir inançla ortaya çıktı.",
+      "Bugün birçok şirkette işin kendisi kadar, işin nasıl takip edildiği de belirleyici hale geliyor. Bilgi farklı kanallara dağıldığında, kararlar yavaşlıyor; sorumluluklar görünmez olduğunda, ekiplerin ilerleme gücü azalıyor.",
+      "Arty bu ihtiyaca cevap vermek için doğdu.",
+    ],
   },
   {
-    title: "İlk Soru",
-    body: "Bu ilk adımın ardından kendimize doğal olarak şu soruyu sorduk: 'Neler yapabiliriz?' Aslında yapabileceğimiz, bugün de yarın da yapmayı istediğimiz çok fazla şey vardı. Fikir çoktu, ihtiyaç çoktu, heyecan çoktu. Ama bütün bu isteklerin içinde en önemli gerçek şuydu: Bir yerden başlamak gerekiyordu.",
+    title: "Deneyimden Gelen Bir Vizyon",
+    body: [
+      "Arty'nin arkasındaki bakış açısı, yalnızca yazılım geliştirme tecrübesinden değil, gerçek şirket yönetimi deneyiminden besleniyor.",
+      "100'den fazla insanın aynı hedef doğrultusunda çalıştığı bir yapıda; iletişimin, takip disiplininin ve süreç görünürlüğünün ne kadar kritik olduğunu yakından biliyoruz.",
+      "Bu nedenle Arty, masa başında varsayımlarla tasarlanmış bir ürün değil. Gerçek operasyonların içinden gelen, sahadaki ihtiyacı merkeze alan bir marka yolculuğudur.",
+    ],
   },
   {
-    title: "İhtiyaçtan Ürüne",
-    body: "Biz de başlangıç noktamızı kendi ihtiyacımızda bulduk. Uzun zamandır 'Böyle bir ürün olsa gerçekten çok iyi olur' dediğimiz bir fikir vardı. İş takibini, ekip içi iletişimi, notları ve süreç görünürlüğünü tek merkezde toplamak istiyorduk. Sürekli farklı araçlara bölünen işleyişin daha sade, daha temiz ve daha yönetilebilir bir hale gelmesini arıyorduk. Arty, tam olarak bu ihtiyacın içinden doğdu.",
+    title: "Tek Merkez Yaklaşımı",
+    body: [
+      "Arty'nin temel amacı, şirket içi işleyişi sadeleştirmektir.",
+      "İş takibi, ekip içi iletişim, notlar, dosyalar, sorumluluklar ve süreç bilgisi tek bir çalışma alanında birleştiğinde ekipler daha hızlı karar alır, yöneticiler daha net görür ve kurumlar daha kontrollü ilerler.",
+      "Bizim için teknoloji, karmaşıklığı artıran bir katman değil; karmaşıklığı azaltan bir sistem olmalıdır.",
+    ],
   },
   {
-    title: "Yaklaşımımız",
-    body: "Arty'yi geliştirirken önceliğimiz çok büyük görünmek değil, doğru yerden başlamak oldu. Önce bizim gerçekten kullanmak isteyeceğimiz, ihtiyaç duyduğumuz ve eksikliğini hissettiğimiz ürünü kurmaya karar verdik. Bu nedenle çalışanların ve ekiplerin rahatlıkla kullanabileceği; süreçlerin ve iş akışlarının görülebilir, izlenebilir ve raporlanabilir olduğu; işlerin ise olabildiğince hızlı şekilde sonuçlandırılabildiği bir sistem üzerine ar-ge çalışmalarına başladık. Yaklaşımımız hep aynı kaldı: İşi karmaşıklaştırmak değil, sadeleştirmek.",
+    title: "Fikirden Kurumsal Bir Platforma",
+    body: [
+      "Arty, bir fikir olarak başladı; ancak hedefi en başından beri daha büyüktü.",
+      "Amacımız yalnızca günlük işleri kaydetmek değil, şirketlerin iş akışlarını daha görünür, daha ölçülebilir ve daha sürdürülebilir hale getiren profesyonel bir platform oluşturmaktır.",
+      "Bu vizyon, Arty'yi bir araçtan öteye taşır. Arty, büyüyen şirketlerin düzen, hız ve yönetim kabiliyeti kazanması için geliştirilen kurumsal bir iş platformudur.",
+    ],
   },
   {
     title: "Bugün ve Sonrası",
-    body: "Bugün Arty, bizim için yalnızca bir proje değil; doğru yerden başlamanın somut karşılığıdır. Önce kendi ihtiyacımızı çözen bir ürün inşa etmeye karar verdik, şimdi ise bunu benzer sorunları yaşayan ekipler için daha güçlü hale getiriyoruz. Önümüzde hâlâ çok iş var ve yapmayı istediğimiz çok şey bulunuyor. Raporlama, analiz, yapay zeka destekli içgörüler, takvim görünümü ve süreçlerin zaman boyutunu daha görünür kılan yeni katmanlar bu yolculuğun devamı. Ama çıkış noktamız değişmiyor: Gerçek bir ihtiyacı çözen, sade, güçlü ve gerçekten kullanılan bir ürün inşa etmek.",
+    body: [
+      "Bugün Arty, gerçek ihtiyaçlardan beslenen ve profesyonel ekiplerin güvenle kullanması için geliştirilen bir markadır.",
+      "Önümüzde raporlama, analiz, yapay zeka destekli içgörüler, takvim görünümü ve daha gelişmiş süreç yönetimi katmanları bulunuyor.",
+      "Yolculuğumuzun özü ise değişmiyor: şirketlerin daha iyi organize olmasına, ekiplerin daha net çalışmasına ve yöneticilerin daha sağlıklı kararlar almasına katkı sağlayan sade, güçlü ve uzun ömürlü bir ürün inşa etmek.",
+    ],
   },
 ];
+
+const founders = {
+  eyebrow: "Kuruculardan",
+  title: "Daha sade çalışan şirketler için",
+  lead: "Arty'yi, ekiplerin daha net çalışabildiği ve yöneticilerin işleyişi daha sağlıklı görebildiği bir düzen kurmak için geliştiriyoruz.",
+  body: [
+    "Bir şirket büyürken asıl mesele yalnızca daha fazla insana, daha fazla işe ya da daha fazla hedefe sahip olmak değildir. Asıl mesele; bütün bu büyümeyi düzenli, görünür ve sürdürülebilir şekilde yönetebilmektir.",
+    "Biz bu gerçeği, 100'den fazla insanla aynı hedefe yürüyen bir organizasyonun içinde yaşayarak öğrendik. Her ekibin daha net bilgiye, her yöneticinin daha güçlü görünürlüğe, her şirketin ise daha sade bir çalışma sistemine ihtiyacı olduğunu gördük.",
+    "Arty bu bakış açısıyla doğdu. Profesyonel ekiplerin günlük operasyonlarını güçlendiren, sade kalırken ölçeklenebilen ve farklı çalışma kültürlerine uyum sağlayabilen bir iş platformu inşa etmek istiyoruz.",
+    "Bugün attığımız her adımda hedefimiz aynı: şirketlerin karmaşayı azaltmasına, ekiplerin daha hızlı ilerlemesine ve yöneticilerin daha doğru kararlar almasına yardımcı olan güçlü bir teknoloji markası oluşturmak.",
+  ],
+  closing:
+    "Bu yolculukta bizim için en değerli şey, Arty'nin gerçek şirketlerin gerçek ihtiyaçlarına dokunan bir ürün olarak büyümesi. Bizimle birlikte olduğunuz için teşekkür ederiz.",
+  signature: "Recep Ay & Sefa Bulak",
+  signatureRole: "Arty Kurucuları",
+};
 </script>
 
 <template>
   <main class="mx-auto max-w-3xl px-6 py-16">
-    <header class="mb-10" data-reveal>
-      <NuxtLink to="/" class="text-black/50 hover:text-black">Ana sayfa</NuxtLink>
-      <h1 class="mt-3 text-2xl font-bold">Our Story</h1>
-      <p class="mt-1 text-black/45">Arty'nin neden başladığını ve nasıl şekillendiğini anlatan kısa hikayemiz</p>
+    <header class="mb-12" data-reveal>
+      <NuxtLink to="/" class="text-black/45 transition-colors hover:text-black">Ana sayfa</NuxtLink>
+      <p class="mt-8 text-sm font-medium text-black/40">Our Story</p>
+      <h1 class="mt-3 max-w-2xl text-3xl leading-tight font-semibold tracking-normal text-black">Arty'nin doğuşunu, vizyonunu ve kurumsal yolculuğunu anlatan hikayemiz</h1>
     </header>
 
-    <section class="space-y-10">
-      <article v-for="section in sections" :key="section.title" data-reveal>
-        <h2 class="font-semibold">{{ section.title }}</h2>
-        <p class="mt-3 text-black/65">{{ section.body }}</p>
+    <section class="divide-y divide-black/8 border-y border-black/8">
+      <article v-for="section in sections" :key="section.title" class="py-9" data-reveal>
+        <h2 class="text-base font-semibold text-black/90">{{ section.title }}</h2>
+        <div class="mt-3 space-y-3 leading-7 text-black/62">
+          <p v-for="paragraph in section.body" :key="paragraph">{{ paragraph }}</p>
+        </div>
       </article>
     </section>
 
     <section class="mt-16" data-reveal>
-      <h2 class="font-semibold">Biz Kimiz</h2>
-      <div class="mt-4 flex flex-wrap gap-5">
+      <p class="text-sm font-medium text-black/40">{{ founders.eyebrow }}</p>
+      <h2 class="mt-2 text-xl font-semibold text-black/90">{{ founders.title }}</h2>
+      <p class="mt-4 text-lg leading-7 font-medium text-black/80">{{ founders.lead }}</p>
+      <div class="mt-5 space-y-3 leading-7 text-black/62">
+        <p v-for="paragraph in founders.body" :key="paragraph">{{ paragraph }}</p>
+      </div>
+
+      <div class="mt-8 border-l border-black/12 pl-5">
+        <p class="leading-7 text-black/72 italic">"{{ founders.closing }}"</p>
+        <div class="mt-5">
+          <p class="font-semibold text-black">{{ founders.signature }}</p>
+          <p class="mt-1 text-sm text-black/45">{{ founders.signatureRole }}</p>
+        </div>
+      </div>
+
+      <div class="mt-8 flex flex-wrap gap-5">
         <article v-for="person in people" :key="person.role + person.name" class="shadow-card relative h-64 w-64 overflow-hidden rounded-3xl select-none">
           <img :src="person.image" :alt="person.name" class="pointer-events-none h-full w-full object-cover" />
           <div class="story-card__content">

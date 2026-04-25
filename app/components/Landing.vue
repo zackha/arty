@@ -127,9 +127,7 @@ const download =
 
         <div class="mt-6 text-black/60">
           <div class="flex items-center justify-center gap-2">
-            <NuxtLink class="hover:underline" href="#" target="_blank" rel="noreferrer">Instagram</NuxtLink>
-            •
-            <NuxtLink class="hover:underline" href="#" target="_blank" rel="noreferrer">LinkedIn</NuxtLink>
+            <NuxtLink class="hover:underline" href="https://www.linkedin.com/company/arty-so" target="_blank" rel="noreferrer">LinkedIn</NuxtLink>
           </div>
 
           <div class="mt-2 mb-2 flex items-center justify-center gap-2">

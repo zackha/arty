@@ -10,6 +10,8 @@ defineProps<{
 
 const model = defineModel<string>({ default: "" });
 
+const extensions = [TaskList, TaskItem.configure({ nested: true })];
+
 const items: EditorToolbarItem[][] = [
   [
     {
@@ -17,10 +19,13 @@ const items: EditorToolbarItem[][] = [
       tooltip: { text: "Başlıklar" },
       content: { align: "start" },
       items: [
+        { kind: "paragraph", icon: "i-lucide-pilcrow", label: "Paragraf" },
         { kind: "heading", level: 1, icon: "i-lucide-heading-1", label: "Başlık 1" },
         { kind: "heading", level: 2, icon: "i-lucide-heading-2", label: "Başlık 2" },
         { kind: "heading", level: 3, icon: "i-lucide-heading-3", label: "Başlık 3" },
         { kind: "heading", level: 4, icon: "i-lucide-heading-4", label: "Başlık 4" },
+        { kind: "heading", level: 5, icon: "i-lucide-heading-5", label: "Başlık 5" },
+        { kind: "heading", level: 6, icon: "i-lucide-heading-6", label: "Başlık 6" },
       ],
     },
   ],
@@ -35,18 +40,28 @@ const items: EditorToolbarItem[][] = [
     { kind: "blockquote", icon: "i-lucide-quote", tooltip: { text: "Alıntı" } },
   ],
   [
-    { kind: "bulletList", icon: "i-lucide-list", tooltip: { text: "Madde İşaretli Liste" } },
-    { kind: "orderedList", icon: "i-lucide-list-ordered", tooltip: { text: "Numaralı Liste" } },
-    { kind: "taskList", icon: "i-lucide-list-checks", tooltip: { text: "Görev Listesi" } },
+    {
+      icon: "i-lucide-list",
+      tooltip: { text: "Listeler" },
+      content: { align: "start" },
+      items: [
+        { kind: "bulletList", icon: "i-lucide-list", label: "Madde İşaretli Liste" },
+        { kind: "orderedList", icon: "i-lucide-list-ordered", label: "Numaralı Liste" },
+        { kind: "taskList", icon: "i-lucide-list-checks", label: "Görev Listesi" },
+      ],
+    },
   ],
-  [{ kind: "clearFormatting", icon: "i-lucide-remove-formatting", tooltip: { text: "Biçimlendirmeyi Temizle" } }],
+  [
+    { kind: "horizontalRule", icon: "i-lucide-minus", tooltip: { text: "Ayırıcı" } },
+    { kind: "clearFormatting", icon: "i-lucide-remove-formatting", tooltip: { text: "Biçimlendirmeyi Temizle" } },
+  ],
 ];
 
 const shouldShowToolbar = ({ view, state, from, to }: any) => view.hasFocus() && from !== to && !state.selection.empty && !!state.doc.textBetween(from, to, " ", " ").trim();
 </script>
 
 <template>
-  <UEditor v-slot="{ editor }" v-model="model" content-type="markdown" :placeholder="placeholder" :ui="ui" :extensions="[TaskList, TaskItem.configure({ nested: true })]">
+  <UEditor v-slot="{ editor }" v-model="model" content-type="markdown" :placeholder="placeholder" :ui="ui" :extensions="extensions">
     <UEditorToolbar :editor="editor" :items="items" layout="bubble" :should-show="shouldShowToolbar" />
   </UEditor>
 </template>

@@ -2,8 +2,26 @@ import { Marked } from "marked";
 
 const markedInstance = new Marked({ breaks: true, gfm: true });
 
-const Markdown = ({ value = "" }: { value?: string }) => h("div", { class: "mark", innerHTML: value.trim() ? markedInstance.parse(value.trim()) : "" });
-
-Markdown.props = { value: String };
-
-export default Markdown;
+export default defineComponent({
+  props: {
+    value: { type: String, default: "" },
+    interactiveChecklist: Boolean,
+  },
+  emits: ["checklist-change"],
+  setup(props, { attrs, emit }) {
+    return () => {
+      const html = props.value.trim() ? String(markedInstance.parse(props.value.trim())) : "";
+      return h("div", {
+        ...attrs,
+        class: ["mark", attrs.class],
+        innerHTML: props.interactiveChecklist ? html.replace(/<input((?=[^>]*type="checkbox")[^>]*)\sdisabled(?:="")?([^>]*)>/g, "<input$1$2>") : html,
+        onClick: (event: MouseEvent) => {
+          const input = event.target as HTMLInputElement;
+          if (!props.interactiveChecklist || input?.type !== "checkbox") return;
+          const root = input.closest(".mark");
+          if (root) emit("checklist-change", [...root.querySelectorAll('input[type="checkbox"]')].indexOf(input), input.checked);
+        },
+      });
+    };
+  },
+});

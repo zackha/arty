@@ -2132,6 +2132,7 @@ declare
   v_auth_uid uuid := auth.uid();
   v_org_id uuid := public.get_current_org_id();
   v_now timestamptz := now();
+  v_author_id uuid;
 begin
   if v_auth_uid is null then
     raise exception 'Unauthorized' using errcode = '28000';
@@ -2154,14 +2155,19 @@ begin
     raise exception 'Forbidden' using errcode = '42501';
   end if;
 
-  if not exists (
-    select 1
-    from public.ticket_comments c
-    where c.org_id = v_org_id
-      and c.ticket_id = p_ticket_id
-      and c.id = p_comment_id
-  ) then
+  select c.author_id
+  into v_author_id
+  from public.ticket_comments c
+  where c.org_id = v_org_id
+    and c.ticket_id = p_ticket_id
+    and c.id = p_comment_id;
+
+  if not found then
     raise exception 'Comment not found' using errcode = 'P0002';
+  end if;
+
+  if v_author_id is distinct from v_auth_uid then
+    raise exception 'Forbidden' using errcode = '42501';
   end if;
 
   return query

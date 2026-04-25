@@ -15,6 +15,7 @@ const editing = ref(false);
 const body = ref("");
 
 const commentId = computed(() => String(props.item?.data?.commentId ?? props.item?.id ?? ""));
+const isAuthor = computed(() => Boolean(props.item?.actor_id && [me.value?.auth_user_id, me.value?.id].includes(props.item.actor_id)));
 
 watchEffect(() => {
   if (editing.value) return;
@@ -22,6 +23,7 @@ watchEffect(() => {
 });
 
 const startEdit = () => {
+  if (!isAuthor.value) return;
   body.value = props.item?.data?.message ?? "";
   editing.value = true;
 };
@@ -32,7 +34,7 @@ const cancelEdit = () => {
 };
 
 const save = async () => {
-  if (!props.ticket || !commentId.value) return;
+  if (!props.ticket || !commentId.value || !isAuthor.value) return;
 
   const from = props.item?.data?.message ?? "";
   const to = body.value;
@@ -84,8 +86,19 @@ const save = async () => {
   });
 };
 
+const toggleTask = async (index: number, checked: boolean) => {
+  if (!props.ticket || !commentId.value || !isAuthor.value) return;
+
+  let seen = -1;
+  body.value = (props.item?.data?.message ?? "").replace(/^(\s*[-*+]\s+\[)[ xX](\])/gm, (match: string, start: string, end: string) => {
+    seen++;
+    return seen === index ? `${start}${checked ? "x" : " "}${end}` : match;
+  });
+  await save();
+};
+
 const removeComment = async () => {
-  if (!props.ticket || !commentId.value || !confirm("Yorumu silmek istiyor musun?")) return;
+  if (!props.ticket || !commentId.value || !isAuthor.value || !confirm("Yorumu silmek istiyor musun?")) return;
 
   patchActive({
     comments: (props.ticket.comments || []).filter((entry: any) => String(entry.data?.commentId ?? entry.id ?? "") !== commentId.value),
@@ -100,7 +113,7 @@ const removeComment = async () => {
 };
 
 const removeAttachment = async (attachment: any) => {
-  if (!props.ticket || !commentId.value || !confirm("Dosyayı silmek istiyor musun?")) return;
+  if (!props.ticket || !commentId.value || !isAuthor.value || !confirm("Dosyayı silmek istiyor musun?")) return;
   await removeCommentAttachment(String(props.ticket.id), commentId.value, attachment);
 };
 
@@ -156,7 +169,7 @@ const menuItems = computed(() => [
           </span>
         </p>
 
-        <UDropdownMenu :items="menuItems" :content="{ align: 'end', side: 'bottom', sideOffset: 6 }">
+        <UDropdownMenu v-if="isAuthor" :items="menuItems" :content="{ align: 'end', side: 'bottom', sideOffset: 6 }">
           <UButton icon="i-akar-icons-more-horizontal" size="xs" class="cursor-pointer" variant="ghost" color="neutral" />
         </UDropdownMenu>
       </header>
@@ -172,9 +185,9 @@ const menuItems = computed(() => [
         </template>
 
         <template v-else>
-          <UiMarkdown :value="item?.data?.message" class="p-4" />
+          <UiMarkdown :value="item?.data?.message" class="p-4" :interactive-checklist="isAuthor" @checklist-change="toggleTask" />
           <div v-if="ticket?.comment_attachments?.[item?.data?.commentId]?.length" class="p-3 pt-0">
-            <UiAttachmentList :items="ticket.comment_attachments[item.data.commentId]" @remove="removeAttachment($event.item)" />
+            <UiAttachmentList :items="ticket.comment_attachments[item.data.commentId]" :removable="isAuthor" @remove="removeAttachment($event.item)" />
           </div>
         </template>
       </div>

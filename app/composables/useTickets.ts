@@ -220,7 +220,10 @@ export const useTickets = () => {
       });
     }
 
-    const res = await $fetch<{ ok: boolean; commentId: string }>(`/api/tickets/${ticketId}/comment`, { method: "POST", body: { body: message, attachments: [] } });
+    const res = await $fetch<{ ok: boolean; commentId: string; aiStatus?: string | null }>(`/api/tickets/${ticketId}/comment`, {
+      method: "POST",
+      body: { body: message, attachments: [] },
+    });
 
     if (isActive) {
       patchActive({
@@ -233,6 +236,22 @@ export const useTickets = () => {
         commentAttachments[res.commentId] = commentAttachments[localId]!;
         delete commentAttachments[localId];
         patchActive({ comment_attachments: commentAttachments });
+      }
+      if (res.aiStatus && ticket.value?.status !== res.aiStatus) {
+        patchActive({
+          status: res.aiStatus,
+          events: [
+            ...(ticket.value?.events || []),
+            {
+              id: `local-${crypto.randomUUID()}`,
+              __key: `status-${crypto.randomUUID()}`,
+              type: "status_changed",
+              actor_id: actorId,
+              created_at: new Date().toISOString(),
+              data: { from: ticket.value?.status, to: res.aiStatus },
+            },
+          ],
+        });
       }
     }
 

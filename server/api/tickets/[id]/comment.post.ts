@@ -9,6 +9,7 @@ import {
   mergeTicketMailRecipients,
 } from "~~/server/lib/ticket-access";
 import { sendTicketCommentEmail } from "~~/server/utils/mailer";
+import { inferTicketStatus } from "~~/server/utils/ai";
 import { CreateTicketCommentSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {
@@ -54,6 +55,16 @@ export default defineEventHandler(async (event) => {
   }
 
   const ticket = ticketResult.data;
+  let aiStatus: string | null = null;
+
+  if (ticket?.status) {
+    const suggestedStatus = await inferTicketStatus(b.body, ticket.status);
+    if (suggestedStatus) {
+      const { error: statusErr } = await supa.rpc("update_ticket", { p_ticket_id: id, p_status: suggestedStatus });
+      if (!statusErr) aiStatus = suggestedStatus;
+    }
+  }
+
   if (ticket) {
     try {
       const [creatorRecipients, assigneeRecipients] = await Promise.all([
@@ -83,5 +94,5 @@ export default defineEventHandler(async (event) => {
     }
   }
 
-  return { ok: true, commentId };
+  return { ok: true, commentId, aiStatus };
 });

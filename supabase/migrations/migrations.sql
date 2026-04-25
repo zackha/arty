@@ -2022,6 +2022,10 @@ begin
   where t.org_id = v_org_id
     and t.id = p_ticket_id;
 
+  if (p_title is not null or p_description is not null) and v_old.created_by is distinct from v_auth_uid then
+    raise exception 'Forbidden' using errcode = '42501';
+  end if;
+
   if p_assigned_to is not null and not exists (
     select 1
     from public.users u
@@ -2201,6 +2205,7 @@ set
 declare
   v_auth_uid uuid := auth.uid();
   v_org_id uuid := public.get_current_org_id();
+  v_created_by uuid;
 begin
   if v_auth_uid is null then
     raise exception 'Unauthorized' using errcode = '28000';
@@ -2220,6 +2225,16 @@ begin
   end if;
 
   if not public.can_access_ticket(p_ticket_id) then
+    raise exception 'Forbidden' using errcode = '42501';
+  end if;
+
+  select t.created_by
+  into v_created_by
+  from public.tickets t
+  where t.org_id = v_org_id
+    and t.id = p_ticket_id;
+
+  if v_created_by is distinct from v_auth_uid then
     raise exception 'Forbidden' using errcode = '42501';
   end if;
 

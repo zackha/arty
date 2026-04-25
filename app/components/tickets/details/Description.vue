@@ -8,6 +8,7 @@ const { patchActive, update } = useTickets();
 
 const body = ref("");
 const editing = ref(false);
+const canEdit = computed(() => Boolean(props.ticket?.created_by && [me.value?.auth_user_id, me.value?.id].includes(props.ticket.created_by)));
 
 watchEffect(() => {
   if (editing.value) return;
@@ -30,6 +31,7 @@ const updated = computed(() => {
 });
 
 const startEdit = () => {
+  if (!canEdit.value) return;
   body.value = props.ticket?.description ?? "";
   editing.value = true;
 };
@@ -40,7 +42,7 @@ const cancelEdit = () => {
 };
 
 const save = async () => {
-  if (!props.ticket) return;
+  if (!props.ticket || !canEdit.value) return;
 
   const from = props.ticket.description ?? null;
   const to = body.value;
@@ -108,7 +110,7 @@ const menuItems = computed(() => [
           </span>
         </p>
 
-        <UDropdownMenu :items="menuItems" :content="{ align: 'end', side: 'bottom', sideOffset: 6 }">
+        <UDropdownMenu v-if="canEdit" :items="menuItems" :content="{ align: 'end', side: 'bottom', sideOffset: 6 }">
           <UButton icon="i-akar-icons-more-horizontal" size="xs" class="cursor-pointer" variant="ghost" color="neutral" />
         </UDropdownMenu>
       </header>

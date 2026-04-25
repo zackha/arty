@@ -383,32 +383,6 @@ body {
   }
 }
 
-.mark-sm {
-  font-size: 11px;
-  & p,
-  & li {
-    @apply leading-4;
-  }
-  & h1 {
-    @apply text-base font-bold;
-  }
-  & h2 {
-    @apply text-base font-semibold;
-  }
-  & h3 {
-    @apply text-sm font-bold;
-  }
-  & h4 {
-    @apply text-sm font-semibold;
-  }
-  & h5 {
-    @apply text-sm font-medium;
-  }
-  & h6 {
-    @apply text-xs font-bold;
-  }
-}
-
 .shadow-card {
   box-shadow:
     0 0px 0px 1px rgba(0, 0, 0, 0.06),

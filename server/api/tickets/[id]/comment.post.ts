@@ -60,7 +60,12 @@ export default defineEventHandler(async (event) => {
   if (ticket?.status) {
     const suggestedStatus = await inferTicketStatus(b.body, ticket.status);
     if (suggestedStatus) {
-      const { error: statusErr } = await supa.rpc("update_ticket", { p_ticket_id: id, p_status: suggestedStatus });
+      const { error: statusErr } = await a.rpc("update_ticket_status_by_ai", {
+        p_org_id: me.org_id,
+        p_ticket_id: id,
+        p_actor_id: uid,
+        p_status: suggestedStatus,
+      });
       if (!statusErr) aiStatus = suggestedStatus;
     }
   }

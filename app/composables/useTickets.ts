@@ -248,7 +248,7 @@ export const useTickets = () => {
               type: "status_changed",
               actor_id: actorId,
               created_at: new Date().toISOString(),
-              data: { from: ticket.value?.status, to: res.aiStatus },
+              data: { from: ticket.value?.status, to: res.aiStatus, ai: true },
             },
           ],
         });

@@ -15,10 +15,20 @@ const assignee = computed(() => props.ticket?.user_map?.[props.item?.data?.to]);
     </div>
 
     <div class="min-w-0 leading-6 wrap-break-word">
-      <span class="mr-1 inline-flex -translate-y-[0.1em] align-middle">
-        <UiAvatar size="3xs" class="size-4.5" :path="actor?.avatar_path" :name="`${actor?.first_name ?? ''} ${actor?.last_name ?? ''}`.trim()" />
-      </span>
-      <span class="font-medium text-black">{{ actor?.first_name }}</span>
+      <template v-if="item?.data?.ai">
+        <span class="mr-1 inline-flex translate-y-[-0.1em] align-middle">
+          <span class="flex size-5 items-center justify-center rounded-full bg-linear-to-br from-violet-400 to-fuchsia-500 ring-1 ring-black/10 ring-inset">
+            <UiSystemIcon name="sparkles.2" weight="medium" class="size-3 text-white" />
+          </span>
+        </span>
+        <span class="font-medium text-black">Arty</span>
+      </template>
+      <template v-else>
+        <span class="mr-1 inline-flex translate-y-[-0.1em] align-middle">
+          <UiAvatar size="3xs" class="size-4.5" :path="actor?.avatar_path" :name="`${actor?.first_name ?? ''} ${actor?.last_name ?? ''}`.trim()" />
+        </span>
+        <span class="font-medium text-black">{{ actor?.first_name }}</span>
+      </template>
       durumu
       <span class="font-medium text-black underline">{{ STATUS_META[item.data?.to as TicketStatus]?.label ?? item.data?.to }}</span>
       olarak güncelledi
@@ -32,7 +42,7 @@ const assignee = computed(() => props.ticket?.user_map?.[props.item?.data?.to]);
     </div>
 
     <div class="min-w-0 leading-6 wrap-break-word">
-      <span class="mr-1 inline-flex -translate-y-[0.1em] align-middle">
+      <span class="mr-1 inline-flex translate-y-[-0.1em] align-middle">
         <UiAvatar size="3xs" class="size-4.5" :path="actor?.avatar_path" :name="`${actor?.first_name ?? ''} ${actor?.last_name ?? ''}`.trim()" />
       </span>
       <span class="font-medium text-black">{{ actor?.first_name }}</span>
@@ -49,7 +59,7 @@ const assignee = computed(() => props.ticket?.user_map?.[props.item?.data?.to]);
     </div>
 
     <div class="min-w-0 leading-6 wrap-break-word">
-      <span class="mr-1 inline-flex -translate-y-[0.1em] align-middle">
+      <span class="mr-1 inline-flex translate-y-[-0.1em] align-middle">
         <UiAvatar size="3xs" class="size-4.5" :path="actor?.avatar_path" :name="`${actor?.first_name ?? ''} ${actor?.last_name ?? ''}`.trim()" />
       </span>
       <span class="font-medium text-black">{{ actor?.first_name }}</span>

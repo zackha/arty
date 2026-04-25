@@ -25,3 +25,4 @@ bubble.left.and.text.bubble.right.fill
 paperplane.fill
 plus
 peoplegroup
+sparkles.2

@@ -160,12 +160,7 @@ const menuItems = computed(() => [
                   <header class="flex items-center justify-between gap-3">
                     <div>
                       <p class="font-semibold">Önceki yorum</p>
-                      <NuxtTime
-                        v-if="updated?.updatedAt"
-                        locale="tr-TR"
-                        class="text-xs text-black/40"
-                        :datetime="updated.updatedAt || item?.created_at"
-                        relative />
+                      <NuxtTime v-if="updated?.updatedAt" locale="tr-TR" class="text-xs text-black/40" :datetime="updated.updatedAt || item?.created_at" relative />
                     </div>
 
                     <UButton icon="i-lucide-x" color="neutral" variant="ghost" aria-label="Kapat" @click="historyOpen = false" />

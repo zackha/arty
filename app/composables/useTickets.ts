@@ -83,6 +83,8 @@ export const useTickets = () => {
       try {
         list.value = (await $fetch<{ tickets?: any[] }>("/api/tickets"))?.tickets ?? [];
         loaded.value = true;
+      } catch {
+        // ignore – may be called before session is established
       } finally {
         pending.value = false;
       }

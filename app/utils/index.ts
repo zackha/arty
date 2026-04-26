@@ -43,14 +43,14 @@ export const STATUS_META = {
   in_progress: {
     label: "İşleniyor",
     icon: "clock.fill",
-    tone: "text-amber-600 bg-amber-100",
+    tone: "text-[#ffa000] bg-amber-100",
     tab: "bg-amber-600",
     menuIconClass: "text-amber-500 group-data-highlighted:not-group-data-disabled:text-amber-600",
   },
   resolved: {
     label: "Tamamlandı",
     icon: "checkmark.circle",
-    tone: "text-blue-700 bg-blue-100",
+    tone: "text-[#0075ff] bg-blue-100",
     tab: "bg-blue-600",
     menuIconClass: "text-blue-600 group-data-highlighted:not-group-data-disabled:text-blue-700",
   },

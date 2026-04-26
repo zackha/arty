@@ -1,28 +1,25 @@
 <template>
-  <div class="skeleton-group flex w-full gap-2.5">
+  <div class="skeleton-group flex w-full gap-2.5 p-0.5">
     <div class="skeleton-line size-4 shrink-0 rounded-full" />
 
     <div class="flex min-w-0 flex-1 flex-col space-y-2 text-left">
-      <div class="flex items-start justify-between gap-2">
-        <div class="min-w-0 flex-1 space-y-2">
-          <div class="skeleton-line h-4 w-[88%] rounded-full" />
-          <div class="skeleton-line h-4 w-[62%] rounded-full" />
-        </div>
+      <div class="flex items-start justify-between gap-6">
+        <div class="skeleton-line h-4 w-full rounded-full" />
 
         <div class="flex shrink-0 items-center space-x-2.5">
           <div class="skeleton-line size-4 rounded-full" />
-          <div class="skeleton-line h-4 w-6 rounded-full" />
+          <div class="skeleton-line h-4 w-8 rounded-full" />
           <div class="skeleton-line size-4 rounded-full" />
         </div>
       </div>
 
       <div class="flex items-center justify-between gap-4 text-black/50">
-        <div class="flex items-center gap-1.75 whitespace-nowrap">
-          <div class="skeleton-line h-3 w-7 rounded-full" />
-          <span class="skeleton-line size-1 rounded-full" />
-          <div class="skeleton-line h-3 w-28 rounded-full" />
-          <span class="skeleton-line size-1 rounded-full" />
-          <div class="skeleton-line h-3 w-14 rounded-full" />
+        <div class="flex items-center gap-1.5 whitespace-nowrap">
+          <div class="skeleton-line h-3 w-6 rounded-full" />
+          <span class="skeleton-line size-0.5 rounded-full" />
+          <div class="skeleton-line h-3 w-20 rounded-full" />
+          <span class="skeleton-line size-0.5 rounded-full" />
+          <div class="skeleton-line h-3 w-10 rounded-full" />
         </div>
       </div>
     </div>

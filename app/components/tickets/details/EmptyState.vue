@@ -1,7 +1,5 @@
 <script setup lang="ts">
-const userAgent = process.server ? (useRequestHeaders(["user-agent"])["user-agent"] ?? "") : navigator.userAgent;
-
-const runtimeLabel = !/\bElectron\/\d+/i.test(userAgent) ? "Arty Web" : /\bMacintosh\b|\bMac OS X\b/i.test(userAgent) ? "Arty for Mac" : "Arty for Desktop";
+const runtimeLabel = useRuntimeLabel();
 </script>
 
 <template>

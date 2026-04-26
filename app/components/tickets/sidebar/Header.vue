@@ -12,11 +12,12 @@ const ticketCreateOpen = useState<boolean>("ticket-create-open", () => false);
 const hasFilters = computed(() => Boolean(priority.value) || mineOnly.value);
 const openTicketModal = () => (ticketCreateOpen.value = true);
 const clearFilters = () => ((priority.value = ""), (mineOnly.value = false));
+const runtimeLabel = useRuntimeLabel();
 </script>
 
 <template>
   <div class="mb-3 flex items-center justify-between gap-2">
-    <div class="text-[22px]">Arty</div>
+    <div class="text-[22px] font-semibold tracking-tighter">{{ runtimeLabel }}</div>
 
     <div class="flex gap-2">
       <button

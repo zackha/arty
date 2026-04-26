@@ -5,12 +5,12 @@ const { list, useList } = useTickets();
 const { pending } = useList();
 
 const tab = ref<TicketWorkspaceTab | null>("all");
-const priority = ref<TicketPriority | "">("");
+const priority = ref<TicketPriority[]>([]);
 const query = ref("");
 const unreadOnly = ref(false);
-const createdBy = ref<string>("");
+const creatorIds = ref<string[]>([]);
 const teamId = ref<string>("");
-const assigneeId = ref<string>("");
+const assigneeIds = ref<string[]>([]);
 
 const myId = computed(() => me.value?.auth_user_id ?? me.value?.id ?? null);
 
@@ -38,10 +38,10 @@ const base = computed(() => {
   const search = query.value.trim().toLowerCase();
   const items = list.value.filter(
     (ticket) =>
-      (!priority.value || ticket.priority === priority.value) &&
+      (!priority.value.length || priority.value.includes(ticket.priority as TicketPriority)) &&
       (!unreadOnly.value || ticket.is_unread) &&
-      (!createdBy.value || ticket.created_by === createdBy.value) &&
-      (!assigneeId.value || ticket.assigned_to === assigneeId.value) &&
+      (!creatorIds.value.length || creatorIds.value.includes(ticket.created_by)) &&
+      (!assigneeIds.value.length || assigneeIds.value.includes(ticket.assigned_to)) &&
       (!teamId.value ||
         (() => {
           const team = teams.value.find((t) => t.id === teamId.value);
@@ -99,7 +99,7 @@ const filteredTickets = computed(() => {
 });
 
 const activeStatus = computed(() => STATUS_META[tab.value ?? "all"]);
-const hasFilters = computed(() => Boolean(priority.value) || unreadOnly.value || Boolean(createdBy.value) || Boolean(teamId.value) || Boolean(assigneeId.value));
+const hasFilters = computed(() => priority.value.length > 0 || unreadOnly.value || creatorIds.value.length > 0 || Boolean(teamId.value) || assigneeIds.value.length > 0);
 
 const emptyTitle = computed(() =>
   !list.value.length
@@ -137,9 +137,9 @@ const emptyDescription = computed(() =>
           v-model:tab="tab"
           v-model:priority="priority"
           v-model:unreadOnly="unreadOnly"
-          v-model:createdBy="createdBy"
+          v-model:creatorIds="creatorIds"
           v-model:teamId="teamId"
-          v-model:assigneeId="assigneeId"
+          v-model:assigneeIds="assigneeIds"
           :priorities="priorities"
           :creators="creators"
           :assignees="assignees"

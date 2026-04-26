@@ -1,7 +1,7 @@
 <script setup lang="ts">
 type FilterUser = { id: string; name: string; avatarPath?: string | null; isMe?: boolean };
 
-defineProps<{
+const props = defineProps<{
   priorities: TicketPriority[];
   creators: FilterUser[];
   assignees: FilterUser[];
@@ -9,155 +9,222 @@ defineProps<{
 }>();
 
 const tab = defineModel<TicketWorkspaceTab | null>("tab", { default: "all" });
-const priority = defineModel<TicketPriority | "">("priority", { default: "" });
+const priority = defineModel<TicketPriority[]>("priority", { default: () => [] });
 const unreadOnly = defineModel<boolean>("unreadOnly", { default: false });
-const createdBy = defineModel<string>("createdBy", { default: "" });
+const creatorIds = defineModel<string[]>("creatorIds", { default: () => [] });
 const teamId = defineModel<string>("teamId", { default: "" });
-const assigneeId = defineModel<string>("assigneeId", { default: "" });
+const assigneeIds = defineModel<string[]>("assigneeIds", { default: () => [] });
 
-const hasFilters = computed(() => !!priority.value || unreadOnly.value || !!createdBy.value || !!teamId.value || !!assigneeId.value);
+const hasFilters = computed(() => priority.value.length > 0 || unreadOnly.value || creatorIds.value.length > 0 || !!teamId.value || assigneeIds.value.length > 0);
+
+const creatorCommandItems = computed(() => props.creators.map((c) => ({ id: c.id, label: c.isMe ? `${c.name} (Ben)` : c.name, avatarPath: c.avatarPath ?? null })));
+
+const selectedCreators = computed({
+  get: () => creatorCommandItems.value.filter((i) => creatorIds.value.includes(i.id)),
+  set: (items) => {
+    creatorIds.value = items.map((i) => i.id);
+  },
+});
+
+const assigneeCommandItems = computed(() => props.assignees.map((a) => ({ id: a.id, label: a.isMe ? `${a.name} (Ben)` : a.name, avatarPath: a.avatarPath ?? null })));
+
+const selectedAssignees = computed({
+  get: () => assigneeCommandItems.value.filter((i) => assigneeIds.value.includes(i.id)),
+  set: (items) => {
+    assigneeIds.value = items.map((i) => i.id);
+  },
+});
+
+const priorityItems = computed(() =>
+  (Object.keys(PRIORITY_META) as TicketPriority[])
+    .filter((p) => props.priorities.includes(p))
+    .map((p) => ({ value: p, label: PRIORITY_META[p].label, icon: PRIORITY_META[p].icon, iconClass: PRIORITY_META[p].menuIconClass.split(" ")[0] })),
+);
 
 const toggleTab = (value: TicketWorkspaceTab) => {
   tab.value = tab.value === value ? null : value;
 };
 
+const togglePriority = (p: TicketPriority) => {
+  priority.value = priority.value.includes(p) ? priority.value.filter((x) => x !== p) : [...priority.value, p];
+};
+
 const clearFilters = () => {
-  priority.value = "";
+  priority.value = [];
   unreadOnly.value = false;
-  createdBy.value = "";
+  creatorIds.value = [];
   teamId.value = "";
-  assigneeId.value = "";
+  assigneeIds.value = [];
 };
 </script>
 
 <template>
-  <div class="flex items-center gap-2">
-    <div class="flex min-w-0 flex-1 flex-wrap gap-2">
-      <div
-        v-for="(item, key) in STATUS_META"
-        :key="key"
-        class="status-tab button px-2"
-        :class="`${item.tab} ${tab === key ? 'is-active' : ''}`"
-        @click="toggleTab(key as TicketWorkspaceTab)">
-        <UiSystemIcon :name="item.icon" weight="medium" class="size-4" />
-        <span class="tab-label">
-          <span class="flex pr-1 pl-1.5">{{ item.label }}</span>
-        </span>
+  <div class="space-y-2">
+    <div class="flex items-center gap-2">
+      <div class="flex min-w-0 flex-1 flex-wrap gap-1.5">
+        <div
+          v-for="(item, key) in STATUS_META"
+          :key="key"
+          class="status-tab button px-2"
+          :class="`${item.tab} ${tab === key ? 'is-active' : ''}`"
+          @click="toggleTab(key as TicketWorkspaceTab)">
+          <UiSystemIcon :name="item.icon" weight="medium" class="size-4" />
+          <span class="tab-label">
+            <span class="flex pr-1 pl-1.5">{{ item.label }}</span>
+          </span>
+        </div>
       </div>
+
+      <UPopover :content="{ side: 'bottom', align: 'end', sideOffset: 6 }">
+        <button type="button" class="button shrink-0 px-1.5" :class="hasFilters ? 'bg-emerald-600' : 'text-black!'">
+          <UiSystemIcon name="slider.horizontal.3" weight="medium" class="m-0.5 size-4" />
+        </button>
+
+        <template #content>
+          <div class="w-52 py-1.5">
+            <label class="flex cursor-pointer items-center justify-between gap-3 px-3 py-1.5 transition select-none hover:bg-black/5">
+              <span class="text-[12px] text-black/70">Okunmayanlar</span>
+              <USwitch v-model="unreadOnly" size="xs" />
+            </label>
+
+            <template v-if="priorityItems.length">
+              <div class="mx-2.5 my-1 border-t border-black/8" />
+              <UPopover :portal="false" :content="{ side: 'right', align: 'start', sideOffset: 8 }">
+                <button type="button" class="flex w-full items-center justify-between gap-3 px-3 py-1.5 transition hover:bg-black/5">
+                  <span class="text-[12px] text-black/70">Öncelik</span>
+                  <div class="flex items-center gap-1">
+                    <span v-if="priority.length" class="rounded-full bg-blue-500 px-1.5 py-px text-[10px] leading-none font-semibold text-white tabular-nums">{{
+                      priority.length
+                    }}</span>
+                    <UIcon name="i-akar-icons-chevron-right" class="size-3 text-black/25" />
+                  </div>
+                </button>
+                <template #content>
+                  <div class="w-44 py-1.5">
+                    <button
+                      v-for="p in priorityItems"
+                      :key="p.value"
+                      type="button"
+                      class="flex w-full items-center justify-between gap-3 px-3 py-1.5 transition hover:bg-black/5"
+                      @click.stop="togglePriority(p.value)">
+                      <div class="flex items-center gap-2.5">
+                        <UIcon :name="p.icon" class="size-3.5 shrink-0" :class="p.iconClass" />
+                        <span class="text-[12px] text-black/70">{{ p.label }}</span>
+                      </div>
+                      <UIcon v-if="priority.includes(p.value)" name="i-lucide-check" class="size-3 text-black/35" />
+                    </button>
+                  </div>
+                </template>
+              </UPopover>
+            </template>
+
+            <template v-if="assignees.length > 1">
+              <div class="mx-2.5 my-1 border-t border-black/8" />
+              <UPopover :portal="false" :content="{ side: 'right', align: 'start', sideOffset: 8 }">
+                <button type="button" class="flex w-full items-center justify-between gap-3 px-3 py-1.5 transition hover:bg-black/5">
+                  <span class="text-[12px] text-black/70">Sorumlu</span>
+                  <div class="flex items-center gap-1">
+                    <span v-if="assigneeIds.length" class="rounded-full bg-blue-500 px-1.5 py-px text-[10px] leading-none font-semibold text-white tabular-nums">{{
+                      assigneeIds.length
+                    }}</span>
+                    <UIcon name="i-akar-icons-chevron-right" class="size-3 text-black/25" />
+                  </div>
+                </button>
+                <template #content>
+                  <UCommandPalette
+                    v-model="selectedAssignees"
+                    multiple
+                    placeholder="Kullanıcı ara..."
+                    :groups="[{ id: 'assignees', items: assigneeCommandItems }]"
+                    :ui="{ input: '[&>input]:h-8 [&>input]:text-xs', item: 'items-center', itemLabel: 'text-xs', itemTrailingIcon: 'size-3' }">
+                    <template #item-leading="{ item }">
+                      <UiAvatar :path="item.avatarPath" :name="item.label" size="2xs" class="shrink-0" />
+                    </template>
+                  </UCommandPalette>
+                </template>
+              </UPopover>
+            </template>
+
+            <template v-if="creators.length > 1">
+              <div class="mx-2.5 my-1 border-t border-black/8" />
+              <UPopover :portal="false" :content="{ side: 'right', align: 'start', sideOffset: 8 }">
+                <button type="button" class="flex w-full items-center justify-between gap-3 px-3 py-1.5 transition hover:bg-black/5">
+                  <span class="text-[12px] text-black/70">Oluşturan</span>
+                  <div class="flex items-center gap-1">
+                    <span v-if="creatorIds.length" class="rounded-full bg-blue-500 px-1.5 py-px text-[10px] leading-none font-semibold text-white tabular-nums">{{
+                      creatorIds.length
+                    }}</span>
+                    <UIcon name="i-akar-icons-chevron-right" class="size-3 text-black/25" />
+                  </div>
+                </button>
+                <template #content>
+                  <UCommandPalette
+                    v-model="selectedCreators"
+                    multiple
+                    placeholder="Kullanıcı ara..."
+                    :groups="[{ id: 'creators', items: creatorCommandItems }]"
+                    :ui="{ input: '[&>input]:h-8 [&>input]:text-xs', item: 'items-center', itemLabel: 'text-xs', itemTrailingIcon: 'size-3' }">
+                    <template #item-leading="{ item }">
+                      <UiAvatar :path="item.avatarPath" :name="item.label" size="2xs" class="shrink-0" />
+                    </template>
+                  </UCommandPalette>
+                </template>
+              </UPopover>
+            </template>
+
+            <template v-if="supervisedTeams.length > 1">
+              <div class="mx-2.5 my-1 border-t border-black/8" />
+              <div class="px-3 pt-2 pb-1.5">
+                <p class="text-[11px] font-medium tracking-wide text-black/30">Takım</p>
+                <div class="mt-1.5 flex flex-wrap gap-1">
+                  <button
+                    v-for="t in supervisedTeams"
+                    :key="t.id"
+                    type="button"
+                    class="rounded-full px-2.5 py-1 text-xs font-medium transition"
+                    :class="teamId === t.id ? 'bg-zinc-800 text-white' : 'bg-black/5 text-black/50 hover:bg-black/8 hover:text-black/70'"
+                    @click="teamId = teamId === t.id ? '' : t.id">
+                    {{ t.name }}
+                  </button>
+                </div>
+              </div>
+            </template>
+
+            <template v-if="hasFilters">
+              <div class="mx-2.5 my-1 border-t border-black/8" />
+              <button type="button" class="flex w-full items-center gap-2 px-3 py-1.5 text-[12px] text-red-400/80 transition hover:text-red-500" @click="clearFilters">
+                <UiSystemIcon name="xmark" weight="medium" class="size-3.5" />
+                <span>Filtreleri temizle</span>
+              </button>
+            </template>
+          </div>
+        </template>
+      </UPopover>
     </div>
 
-    <UPopover :content="{ side: 'bottom', align: 'end', sideOffset: 6 }">
-      <button type="button" class="button shrink-0 px-1.5" :class="hasFilters ? 'bg-emerald-600' : 'text-black!'">
-        <UiSystemIcon name="slider.horizontal.3" weight="medium" class="m-0.5 size-4" />
-      </button>
-
-      <template #content>
-        <div class="w-60 py-1.5">
-          <label class="flex cursor-pointer items-center justify-between px-3 py-2 text-sm text-black/65 transition select-none hover:bg-black/3">
-            <span>Okunmayanlar</span>
-            <USwitch v-model="unreadOnly" size="xs" />
-          </label>
-
-          <template v-if="priorities.length">
-            <div class="mx-3 my-1.5 border-t border-black/6" />
-            <div class="px-3 pb-1">
-              <p class="mb-1.5 text-[11px] font-medium tracking-wide text-black/30 uppercase">Öncelik</p>
-              <div class="flex flex-wrap gap-1.5">
-                <button
-                  v-for="p in priorities"
-                  :key="p"
-                  type="button"
-                  class="rounded-full border px-2.5 py-1 text-xs font-medium transition"
-                  :class="
-                    priority === p
-                      ? `${PRIORITY_META[p].tone} border-transparent ring-2 ring-current/30 ring-offset-1`
-                      : 'border-black/10 text-black/50 hover:border-black/20 hover:text-black/70'
-                  "
-                  @click="priority = priority === p ? '' : p">
-                  {{ PRIORITY_META[p].label }}
-                </button>
-              </div>
-            </div>
-          </template>
-
-          <template v-if="assignees.length > 1">
-            <div class="mx-3 my-1.5 border-t border-black/6" />
-            <div class="px-3 pb-1">
-              <p class="mb-1.5 text-[11px] font-medium tracking-wide text-black/30 uppercase">Talep Sorumlusu</p>
-              <div class="flex flex-wrap gap-1.5">
-                <button
-                  v-for="a in assignees"
-                  :key="a.id"
-                  type="button"
-                  class="flex items-center gap-1.5 rounded-full border py-0.5 pr-2.5 pl-0.5 text-xs font-medium transition"
-                  :class="
-                    assigneeId === a.id
-                      ? 'border-transparent bg-zinc-800 text-white ring-2 ring-zinc-400/40 ring-offset-1'
-                      : 'border-black/10 text-black/60 hover:border-black/20 hover:text-black/80'
-                  "
-                  @click="assigneeId = assigneeId === a.id ? '' : a.id">
-                  <UiAvatar :path="a.avatarPath" :name="a.name" size="2xs" class="shrink-0" />
-                  <span>{{ a.name }}<span v-if="a.isMe" class="ml-1 opacity-40">(Ben)</span></span>
-                </button>
-              </div>
-            </div>
-          </template>
-
-          <template v-if="creators.length > 1">
-            <div class="mx-3 my-1.5 border-t border-black/6" />
-            <div class="px-3 pb-1">
-              <p class="mb-1.5 text-[11px] font-medium tracking-wide text-black/30 uppercase">Talebi Oluşturan</p>
-              <div class="flex flex-wrap gap-1.5">
-                <button
-                  v-for="c in creators"
-                  :key="c.id"
-                  type="button"
-                  class="flex items-center gap-1.5 rounded-full border py-0.5 pr-2.5 pl-0.5 text-xs font-medium transition"
-                  :class="
-                    createdBy === c.id
-                      ? 'border-transparent bg-zinc-800 text-white ring-2 ring-zinc-400/40 ring-offset-1'
-                      : 'border-black/10 text-black/60 hover:border-black/20 hover:text-black/80'
-                  "
-                  @click="createdBy = createdBy === c.id ? '' : c.id">
-                  <UiAvatar :path="c.avatarPath" :name="c.name" size="2xs" class="shrink-0" />
-                  <span>{{ c.name }}<span v-if="c.isMe" class="ml-1 opacity-40">(Ben)</span></span>
-                </button>
-              </div>
-            </div>
-          </template>
-
-          <template v-if="supervisedTeams.length > 1">
-            <div class="mx-3 my-1.5 border-t border-black/6" />
-            <div class="px-3 pb-1">
-              <p class="mb-1.5 text-[11px] font-medium tracking-wide text-black/30 uppercase">Takım</p>
-              <div class="flex flex-wrap gap-1.5">
-                <button
-                  v-for="t in supervisedTeams"
-                  :key="t.id"
-                  type="button"
-                  class="rounded-full border px-2.5 py-1 text-xs font-medium transition"
-                  :class="
-                    teamId === t.id
-                      ? 'border-transparent bg-zinc-700 text-white ring-2 ring-zinc-400/40 ring-offset-1'
-                      : 'border-black/10 text-black/50 hover:border-black/20 hover:text-black/70'
-                  "
-                  @click="teamId = teamId === t.id ? '' : t.id">
-                  {{ t.name }}
-                </button>
-              </div>
-            </div>
-          </template>
-
-          <template v-if="hasFilters">
-            <div class="mx-3 my-1.5 border-t border-black/6" />
-            <button type="button" class="flex w-full items-center gap-2 px-3 py-1.5 text-sm text-black/35 transition hover:text-red-500" @click="clearFilters">
-              <UiSystemIcon name="xmark" weight="medium" class="size-3.5" />
-              Filtreleri sıfırla
-            </button>
-          </template>
-        </div>
-      </template>
-    </UPopover>
+    <div v-if="priority.length || assigneeIds.length || creatorIds.length" class="flex flex-wrap gap-1">
+      <div v-for="p in priority" :key="p" class="inline-flex items-center gap-1 rounded-full bg-black/5 px-2 py-0.5 text-xs text-black/60">
+        <UIcon :name="PRIORITY_META[p].icon" class="size-3 shrink-0" :class="priorityItems.find((i) => i.value === p)?.iconClass" />
+        <span>{{ PRIORITY_META[p].label }}</span>
+        <button type="button" class="ml-0.5 text-black/25 transition hover:text-red-500" @click="togglePriority(p)">
+          <UIcon name="i-akar-icons-cross" class="size-2.5" />
+        </button>
+      </div>
+      <div v-for="item in selectedAssignees" :key="item.id" class="inline-flex items-center gap-1 rounded-full bg-black/5 py-0.5 pr-2 pl-0.5 text-xs text-black/60">
+        <UiAvatar :path="item.avatarPath" :name="item.label" size="2xs" class="shrink-0" />
+        <span>{{ item.label }}</span>
+        <button type="button" class="ml-0.5 text-black/25 transition hover:text-red-500" @click="selectedAssignees = selectedAssignees.filter((i) => i.id !== item.id)">
+          <UIcon name="i-akar-icons-cross" class="size-2.5" />
+        </button>
+      </div>
+      <div v-for="item in selectedCreators" :key="item.id" class="inline-flex items-center gap-1 rounded-full bg-black/5 py-0.5 pr-2 pl-0.5 text-xs text-black/60">
+        <UiAvatar :path="item.avatarPath" :name="item.label" size="2xs" class="shrink-0" />
+        <span>{{ item.label }}</span>
+        <button type="button" class="ml-0.5 text-black/25 transition hover:text-red-500" @click="selectedCreators = selectedCreators.filter((i) => i.id !== item.id)">
+          <UIcon name="i-akar-icons-cross" class="size-2.5" />
+        </button>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -172,7 +239,6 @@ const clearFilters = () => {
     opacity 0.2s ease,
     margin-left 0.25s ease;
 }
-
 .status-tab.is-active .tab-label {
   max-width: 120px;
   opacity: 1;

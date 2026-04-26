@@ -7,15 +7,15 @@ defineProps<{
 
 const tab = defineModel<TicketWorkspaceTab | null>("tab", { default: "all" });
 const query = defineModel<string>("query", { default: "" });
-const priority = defineModel<TicketPriority | "">("priority", { default: "" });
+const priority = defineModel<TicketPriority[]>("priority", { default: () => [] });
 const mineOnly = defineModel<boolean>("mineOnly", { default: false });
 
-const showReset = computed(() => Boolean(query.value.trim()) || Boolean(priority.value) || mineOnly.value || tab.value !== "all");
+const showReset = computed(() => Boolean(query.value.trim()) || priority.value.length > 0 || mineOnly.value || tab.value !== "all");
 
 const reset = () => {
   tab.value = "all";
   query.value = "";
-  priority.value = "";
+  priority.value = [];
   mineOnly.value = false;
 };
 </script>

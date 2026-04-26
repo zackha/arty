@@ -1,17 +1,21 @@
 <script setup lang="ts">
+type FilterUser = { id: string; name: string; avatarPath?: string | null; isMe?: boolean };
+
 defineProps<{
   priorities: TicketPriority[];
-  creators: { id: string; name: string; avatarPath?: string | null }[];
+  creators: FilterUser[];
+  assignees: FilterUser[];
+  supervisedTeams: { id: string; name: string }[];
 }>();
 
 const tab = defineModel<TicketWorkspaceTab | null>("tab", { default: "all" });
 const priority = defineModel<TicketPriority | "">("priority", { default: "" });
-const mineOnly = defineModel<boolean>("mineOnly", { default: false });
 const unreadOnly = defineModel<boolean>("unreadOnly", { default: false });
-const assignedToMe = defineModel<boolean>("assignedToMe", { default: false });
 const createdBy = defineModel<string>("createdBy", { default: "" });
+const teamId = defineModel<string>("teamId", { default: "" });
+const assigneeId = defineModel<string>("assigneeId", { default: "" });
 
-const hasFilters = computed(() => !!priority.value || mineOnly.value || unreadOnly.value || assignedToMe.value || !!createdBy.value);
+const hasFilters = computed(() => !!priority.value || unreadOnly.value || !!createdBy.value || !!teamId.value || !!assigneeId.value);
 
 const toggleTab = (value: TicketWorkspaceTab) => {
   tab.value = tab.value === value ? null : value;
@@ -19,10 +23,10 @@ const toggleTab = (value: TicketWorkspaceTab) => {
 
 const clearFilters = () => {
   priority.value = "";
-  mineOnly.value = false;
   unreadOnly.value = false;
-  assignedToMe.value = false;
   createdBy.value = "";
+  teamId.value = "";
+  assigneeId.value = "";
 };
 </script>
 
@@ -50,16 +54,8 @@ const clearFilters = () => {
       <template #content>
         <div class="w-60 py-1.5">
           <label class="flex cursor-pointer items-center justify-between px-3 py-2 text-sm text-black/65 transition select-none hover:bg-black/3">
-            <span>Benim taleplerim</span>
-            <USwitch v-model="mineOnly" size="xs" />
-          </label>
-          <label class="flex cursor-pointer items-center justify-between px-3 py-2 text-sm text-black/65 transition select-none hover:bg-black/3">
             <span>Okunmayanlar</span>
             <USwitch v-model="unreadOnly" size="xs" />
-          </label>
-          <label class="flex cursor-pointer items-center justify-between px-3 py-2 text-sm text-black/65 transition select-none hover:bg-black/3">
-            <span>Bana atananlar</span>
-            <USwitch v-model="assignedToMe" size="xs" />
           </label>
 
           <template v-if="priorities.length">
@@ -71,7 +67,7 @@ const clearFilters = () => {
                   v-for="p in priorities"
                   :key="p"
                   type="button"
-                  class="flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition"
+                  class="rounded-full border px-2.5 py-1 text-xs font-medium transition"
                   :class="
                     priority === p
                       ? `${PRIORITY_META[p].tone} border-transparent ring-2 ring-current/30 ring-offset-1`
@@ -84,10 +80,33 @@ const clearFilters = () => {
             </div>
           </template>
 
+          <template v-if="assignees.length > 1">
+            <div class="mx-3 my-1.5 border-t border-black/6" />
+            <div class="px-3 pb-1">
+              <p class="mb-1.5 text-[11px] font-medium tracking-wide text-black/30 uppercase">Talep Sorumlusu</p>
+              <div class="flex flex-wrap gap-1.5">
+                <button
+                  v-for="a in assignees"
+                  :key="a.id"
+                  type="button"
+                  class="flex items-center gap-1.5 rounded-full border py-0.5 pr-2.5 pl-0.5 text-xs font-medium transition"
+                  :class="
+                    assigneeId === a.id
+                      ? 'border-transparent bg-zinc-800 text-white ring-2 ring-zinc-400/40 ring-offset-1'
+                      : 'border-black/10 text-black/60 hover:border-black/20 hover:text-black/80'
+                  "
+                  @click="assigneeId = assigneeId === a.id ? '' : a.id">
+                  <UiAvatar :path="a.avatarPath" :name="a.name" size="2xs" class="shrink-0" />
+                  <span>{{ a.name }}<span v-if="a.isMe" class="ml-1 opacity-40">(Ben)</span></span>
+                </button>
+              </div>
+            </div>
+          </template>
+
           <template v-if="creators.length > 1">
             <div class="mx-3 my-1.5 border-t border-black/6" />
             <div class="px-3 pb-1">
-              <p class="mb-1.5 text-[11px] font-medium tracking-wide text-black/30 uppercase">Talep eden</p>
+              <p class="mb-1.5 text-[11px] font-medium tracking-wide text-black/30 uppercase">Talebi Oluşturan</p>
               <div class="flex flex-wrap gap-1.5">
                 <button
                   v-for="c in creators"
@@ -101,7 +120,29 @@ const clearFilters = () => {
                   "
                   @click="createdBy = createdBy === c.id ? '' : c.id">
                   <UiAvatar :path="c.avatarPath" :name="c.name" size="2xs" class="shrink-0" />
-                  <span>{{ c.name }}</span>
+                  <span>{{ c.name }}<span v-if="c.isMe" class="ml-1 opacity-40">(Ben)</span></span>
+                </button>
+              </div>
+            </div>
+          </template>
+
+          <template v-if="supervisedTeams.length > 1">
+            <div class="mx-3 my-1.5 border-t border-black/6" />
+            <div class="px-3 pb-1">
+              <p class="mb-1.5 text-[11px] font-medium tracking-wide text-black/30 uppercase">Takım</p>
+              <div class="flex flex-wrap gap-1.5">
+                <button
+                  v-for="t in supervisedTeams"
+                  :key="t.id"
+                  type="button"
+                  class="rounded-full border px-2.5 py-1 text-xs font-medium transition"
+                  :class="
+                    teamId === t.id
+                      ? 'border-transparent bg-zinc-700 text-white ring-2 ring-zinc-400/40 ring-offset-1'
+                      : 'border-black/10 text-black/50 hover:border-black/20 hover:text-black/70'
+                  "
+                  @click="teamId = teamId === t.id ? '' : t.id">
+                  {{ t.name }}
                 </button>
               </div>
             </div>

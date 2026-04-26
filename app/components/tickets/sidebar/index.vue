@@ -7,10 +7,10 @@ const { pending } = useList();
 const tab = ref<TicketWorkspaceTab | null>("all");
 const priority = ref<TicketPriority | "">("");
 const query = ref("");
-const mineOnly = ref(false);
 const unreadOnly = ref(false);
-const assignedToMe = ref(false);
 const createdBy = ref<string>("");
+const teamId = ref<string>("");
+const assigneeId = ref<string>("");
 
 const myId = computed(() => me.value?.auth_user_id ?? me.value?.id ?? null);
 
@@ -19,7 +19,7 @@ const supervisedMemberIds = computed(() => {
   const ids = new Set<string>();
   for (const team of teams.value) {
     if (team.supervisors.some((s) => s.auth_user_id === myId.value)) {
-      for (const m of team.members) {
+      for (const m of [...team.members, ...team.supervisors]) {
         if (m.auth_user_id) ids.add(m.auth_user_id);
       }
     }
@@ -27,15 +27,28 @@ const supervisedMemberIds = computed(() => {
   return ids;
 });
 
+const supervisedTeams = computed(() => {
+  const ids = supervisedMemberIds.value;
+  if (!ids.size) return [];
+  // Üye veya sorumlusu yönetimimdeki biri olan tüm takımları göster
+  return teams.value.filter((t) => [...t.members, ...t.supervisors].some((m) => m.auth_user_id && ids.has(m.auth_user_id)));
+});
+
 const base = computed(() => {
   const search = query.value.trim().toLowerCase();
   const items = list.value.filter(
     (ticket) =>
       (!priority.value || ticket.priority === priority.value) &&
-      (!mineOnly.value || ticket.created_by === me.value?.auth_user_id) &&
       (!unreadOnly.value || ticket.is_unread) &&
-      (!assignedToMe.value || (myId.value && (ticket.assigned_to === myId.value || supervisedMemberIds.value.has(ticket.assigned_to)))) &&
-      (!createdBy.value || ticket.created_by === createdBy.value),
+      (!createdBy.value || ticket.created_by === createdBy.value) &&
+      (!assigneeId.value || ticket.assigned_to === assigneeId.value) &&
+      (!teamId.value ||
+        (() => {
+          const team = teams.value.find((t) => t.id === teamId.value);
+          if (!team) return false;
+          const memberIds = new Set([...team.members, ...team.supervisors].map((m) => m.auth_user_id).filter(Boolean));
+          return memberIds.has(ticket.assigned_to);
+        })()),
   );
 
   if (!search) return items;
@@ -53,14 +66,28 @@ const priorities = computed(() => {
 
 const creators = computed(() => {
   const seen = new Set<string>();
-  const result: { id: string; name: string; avatarPath?: string | null }[] = [];
+  const result: { id: string; name: string; avatarPath?: string | null; isMe?: boolean }[] = [];
   for (const ticket of list.value) {
     const id = ticket.created_by;
     if (!id || seen.has(id)) continue;
     seen.add(id);
     const u = ticket.created_by_user;
     const name = u ? `${u.first_name ?? ""} ${u.last_name ?? ""}`.trim() : id;
-    result.push({ id, name, avatarPath: u?.avatar_path ?? null });
+    result.push({ id, name, avatarPath: u?.avatar_path ?? null, isMe: id === myId.value });
+  }
+  return result;
+});
+
+const assignees = computed(() => {
+  const seen = new Set<string>();
+  const result: { id: string; name: string; avatarPath?: string | null; isMe?: boolean }[] = [];
+  for (const ticket of list.value) {
+    const id = ticket.assigned_to;
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const u = ticket.assigned_to_user;
+    const name = u ? `${u.first_name ?? ""} ${u.last_name ?? ""}`.trim() : id;
+    result.push({ id, name, avatarPath: u?.avatar_path ?? null, isMe: id === myId.value });
   }
   return result;
 });
@@ -72,7 +99,7 @@ const filteredTickets = computed(() => {
 });
 
 const activeStatus = computed(() => STATUS_META[tab.value ?? "all"]);
-const hasFilters = computed(() => Boolean(priority.value) || mineOnly.value || unreadOnly.value || assignedToMe.value || Boolean(createdBy.value));
+const hasFilters = computed(() => Boolean(priority.value) || unreadOnly.value || Boolean(createdBy.value) || Boolean(teamId.value) || Boolean(assigneeId.value));
 
 const emptyTitle = computed(() =>
   !list.value.length
@@ -109,12 +136,14 @@ const emptyDescription = computed(() =>
         <TicketsSidebarTabs
           v-model:tab="tab"
           v-model:priority="priority"
-          v-model:mineOnly="mineOnly"
           v-model:unreadOnly="unreadOnly"
-          v-model:assignedToMe="assignedToMe"
           v-model:createdBy="createdBy"
+          v-model:teamId="teamId"
+          v-model:assigneeId="assigneeId"
           :priorities="priorities"
-          :creators="creators" />
+          :creators="creators"
+          :assignees="assignees"
+          :supervised-teams="supervisedTeams" />
       </div>
     </div>
 
@@ -126,7 +155,6 @@ const emptyDescription = computed(() =>
         v-model:tab="tab"
         v-model:query="query"
         v-model:priority="priority"
-        v-model:mineOnly="mineOnly"
         :status="activeStatus"
         :title="emptyTitle"
         :description="emptyDescription" />

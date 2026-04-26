@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { me } = useWorkspace();
+const { me, teams } = useWorkspace();
 const { list, useList } = useTickets();
 
 const { pending } = useList();
@@ -8,10 +8,35 @@ const tab = ref<TicketWorkspaceTab | null>("all");
 const priority = ref<TicketPriority | "">("");
 const query = ref("");
 const mineOnly = ref(false);
+const unreadOnly = ref(false);
+const assignedToMe = ref(false);
+const createdBy = ref<string>("");
+
+const myId = computed(() => me.value?.auth_user_id ?? me.value?.id ?? null);
+
+const supervisedMemberIds = computed(() => {
+  if (!myId.value) return new Set<string>();
+  const ids = new Set<string>();
+  for (const team of teams.value) {
+    if (team.supervisors.some((s) => s.auth_user_id === myId.value)) {
+      for (const m of team.members) {
+        if (m.auth_user_id) ids.add(m.auth_user_id);
+      }
+    }
+  }
+  return ids;
+});
 
 const base = computed(() => {
   const search = query.value.trim().toLowerCase();
-  const items = list.value.filter((ticket) => (!priority.value || ticket.priority === priority.value) && (!mineOnly.value || ticket.created_by === me.value?.auth_user_id));
+  const items = list.value.filter(
+    (ticket) =>
+      (!priority.value || ticket.priority === priority.value) &&
+      (!mineOnly.value || ticket.created_by === me.value?.auth_user_id) &&
+      (!unreadOnly.value || ticket.is_unread) &&
+      (!assignedToMe.value || (myId.value && (ticket.assigned_to === myId.value || supervisedMemberIds.value.has(ticket.assigned_to)))) &&
+      (!createdBy.value || ticket.created_by === createdBy.value),
+  );
 
   if (!search) return items;
 
@@ -26,6 +51,20 @@ const priorities = computed(() => {
   return (Object.keys(PRIORITY_META) as TicketPriority[]).filter((item) => items.has(item));
 });
 
+const creators = computed(() => {
+  const seen = new Set<string>();
+  const result: { id: string; name: string; avatarPath?: string | null }[] = [];
+  for (const ticket of list.value) {
+    const id = ticket.created_by;
+    if (!id || seen.has(id)) continue;
+    seen.add(id);
+    const u = ticket.created_by_user;
+    const name = u ? `${u.first_name ?? ""} ${u.last_name ?? ""}`.trim() : id;
+    result.push({ id, name, avatarPath: u?.avatar_path ?? null });
+  }
+  return result;
+});
+
 const filteredTickets = computed(() => {
   if (!tab.value) return base.value;
   if (tab.value === "all") return query.value.trim() ? base.value : base.value.filter((ticket) => ticket.status !== "closed");
@@ -33,7 +72,7 @@ const filteredTickets = computed(() => {
 });
 
 const activeStatus = computed(() => STATUS_META[tab.value ?? "all"]);
-const hasFilters = computed(() => Boolean(priority.value) || mineOnly.value);
+const hasFilters = computed(() => Boolean(priority.value) || mineOnly.value || unreadOnly.value || assignedToMe.value || Boolean(createdBy.value));
 
 const emptyTitle = computed(() =>
   !list.value.length
@@ -63,11 +102,19 @@ const emptyDescription = computed(() =>
 <template>
   <aside class="flex flex-col overflow-hidden border-r border-black/15 max-lg:w-xs lg:w-[36%] xl:w-[32%] 2xl:w-[28%]">
     <div class="shrink-0 p-4">
-      <TicketsSidebarHeader v-model:priority="priority" v-model:mineOnly="mineOnly" :has-tickets="Boolean(list.length)" :priorities="priorities" />
+      <TicketsSidebarHeader />
 
       <div class="space-y-3">
         <TicketsSidebarSearch v-model:query="query" />
-        <TicketsSidebarTabs v-model:tab="tab" />
+        <TicketsSidebarTabs
+          v-model:tab="tab"
+          v-model:priority="priority"
+          v-model:mineOnly="mineOnly"
+          v-model:unreadOnly="unreadOnly"
+          v-model:assignedToMe="assignedToMe"
+          v-model:createdBy="createdBy"
+          :priorities="priorities"
+          :creators="creators" />
       </div>
     </div>
 

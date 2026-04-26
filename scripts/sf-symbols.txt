@@ -18,6 +18,7 @@ tag
 text.document
 bookmark
 bookmark.fill
+slider.horizontal.3
 paintpalette
 trash
 heart

@@ -323,7 +323,15 @@ const save = async () => {
 
       <label v-if="mode !== 'self'" class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">
         <span class="text-black/40">Rol</span>
-        <USelect v-model="form.role" :items="['staff', 'manager']" variant="none" :ui="{ base: 'p-0 rounded-none', item: '' }" class="w-full" />
+        <USelect
+          v-model="form.role"
+          :items="[
+            { label: 'Üye', value: 'staff' },
+            { label: 'Admin', value: 'manager' },
+          ]"
+          variant="none"
+          :ui="{ base: 'p-0 rounded-none', item: '' }"
+          class="w-full" />
       </label>
 
       <label class="flex flex-col space-y-1 rounded-lg border border-black/15 p-2.5">

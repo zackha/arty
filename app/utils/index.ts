@@ -20,7 +20,7 @@ export const PRIORITY_META = {
   urgent: {
     label: "Acil",
     icon: "i-akar-icons-circle-alert-fill",
-    tone: "text-red-700 ring ring-inset ring-red-600 bg-red-200",
+    tone: "text-red-600 ring ring-inset ring-red-300 bg-red-50",
     menuIconClass: "text-red-600 group-data-highlighted:not-group-data-disabled:text-red-700",
   },
 } as const satisfies Record<TicketPriority, { label: string; icon: string; tone: string; menuIconClass: string }>;

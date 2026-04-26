@@ -61,7 +61,7 @@ const emptyDescription = computed(() =>
 </script>
 
 <template>
-  <aside class="flex flex-col overflow-hidden border-r border-black/15 max-lg:w-xs lg:w-[34%] xl:w-[30%] 2xl:w-[26%]">
+  <aside class="flex flex-col overflow-hidden border-r border-black/15 max-lg:w-xs lg:w-[36%] xl:w-[32%] 2xl:w-[28%]">
     <div class="shrink-0 p-4">
       <TicketsSidebarHeader v-model:priority="priority" v-model:mineOnly="mineOnly" :has-tickets="Boolean(list.length)" :priorities="priorities" />
 

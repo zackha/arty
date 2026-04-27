@@ -9,7 +9,7 @@ const priority = ref<TicketPriority[]>([]);
 const query = ref("");
 const unreadOnly = ref(false);
 const creatorIds = ref<string[]>([]);
-const teamId = ref<string>("");
+const teamIds = ref<string[]>([]);
 const assigneeIds = ref<string[]>([]);
 
 const myId = computed(() => me.value?.auth_user_id ?? me.value?.id ?? null);
@@ -42,13 +42,13 @@ const base = computed(() => {
       (!unreadOnly.value || ticket.is_unread) &&
       (!creatorIds.value.length || creatorIds.value.includes(ticket.created_by)) &&
       (!assigneeIds.value.length || assigneeIds.value.includes(ticket.assigned_to)) &&
-      (!teamId.value ||
-        (() => {
-          const team = teams.value.find((t) => t.id === teamId.value);
+      (!teamIds.value.length ||
+        teamIds.value.some((id) => {
+          const team = teams.value.find((t) => t.id === id);
           if (!team) return false;
           const memberIds = new Set([...team.members, ...team.supervisors].map((m) => m.auth_user_id).filter(Boolean));
           return memberIds.has(ticket.assigned_to);
-        })()),
+        })),
   );
 
   if (!search) return items;
@@ -99,7 +99,7 @@ const filteredTickets = computed(() => {
 });
 
 const activeStatus = computed(() => STATUS_META[tab.value ?? "all"]);
-const hasFilters = computed(() => priority.value.length > 0 || unreadOnly.value || creatorIds.value.length > 0 || Boolean(teamId.value) || assigneeIds.value.length > 0);
+const hasFilters = computed(() => priority.value.length > 0 || unreadOnly.value || creatorIds.value.length > 0 || teamIds.value.length > 0 || assigneeIds.value.length > 0);
 
 const emptyTitle = computed(() =>
   !list.value.length
@@ -138,7 +138,7 @@ const emptyDescription = computed(() =>
           v-model:priority="priority"
           v-model:unreadOnly="unreadOnly"
           v-model:creatorIds="creatorIds"
-          v-model:teamId="teamId"
+          v-model:teamIds="teamIds"
           v-model:assigneeIds="assigneeIds"
           :priorities="priorities"
           :creators="creators"

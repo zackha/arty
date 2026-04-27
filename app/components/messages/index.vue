@@ -296,6 +296,30 @@ const deleteMessage = async (messageId: string) => {
 
 // ── Realtime ──────────────────────────────────────────────────────────────
 let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+let reconcileTimer: ReturnType<typeof setTimeout> | null = null;
+
+const reconcileChat = async () => {
+  await loadThreads(true);
+
+  const id = activeId.value;
+  if (!id || isPending(id) || messagesOf(id).some((m) => m.id.startsWith("optimistic:"))) return;
+
+  await loadMessages(id);
+  if (activeId.value !== id) return;
+
+  syncPreview(id, { unread_count: 0 });
+  detailEl.value?.scrollToBottom();
+  markRead(id);
+};
+
+const scheduleReconcile = (delay = 250) => {
+  if (reconcileTimer) clearTimeout(reconcileTimer);
+  reconcileTimer = setTimeout(() => {
+    reconcileTimer = null;
+    void reconcileChat().catch(() => {});
+  }, delay);
+};
+
 const scheduleRefresh = () => {
   if (refreshTimer) return;
   refreshTimer = setTimeout(() => {
@@ -405,17 +429,36 @@ watch(
         if (threadId) syncPreview(threadId, threadId === activeId.value ? { unread_count: 0 } : {});
         scheduleRefresh();
       })
-      .subscribe();
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") scheduleReconcile(0);
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") scheduleReconcile(1000);
+      });
 
     channel = ch;
+
+    const reconcileWhenVisible = () => {
+      if (document.visibilityState === "visible") scheduleReconcile();
+    };
+
+    if (import.meta.client) {
+      window.addEventListener("online", reconcileWhenVisible);
+      window.addEventListener("pageshow", reconcileWhenVisible);
+      document.addEventListener("visibilitychange", reconcileWhenVisible);
+    }
 
     onCleanup(() => {
       if (readTimer) clearTimeout(readTimer);
       if (refreshTimer) clearTimeout(refreshTimer);
+      if (reconcileTimer) clearTimeout(reconcileTimer);
       stopTyping();
       typingByThread.value = {};
       for (const t of typingTimers.values()) clearTimeout(t);
       typingTimers.clear();
+      if (import.meta.client) {
+        window.removeEventListener("online", reconcileWhenVisible);
+        window.removeEventListener("pageshow", reconcileWhenVisible);
+        document.removeEventListener("visibilitychange", reconcileWhenVisible);
+      }
       channel = null;
       void supabase.removeChannel(ch);
     });

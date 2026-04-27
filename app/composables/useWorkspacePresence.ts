@@ -1,6 +1,7 @@
 let channel: any = null;
 let topic = "";
 let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
+let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 let lastSeenTouchedAt = 0;
 let lastSeenInFlight = false;
 
@@ -52,6 +53,12 @@ export const useWorkspacePresence = () => {
     heartbeatTimer = null;
   };
 
+  const clearReconnect = () => {
+    if (!reconnectTimer) return;
+    clearTimeout(reconnectTimer);
+    reconnectTimer = null;
+  };
+
   const flushLastSeen = () => {
     if (!import.meta.client || !me.value?.auth_user_id) return;
 
@@ -82,6 +89,7 @@ export const useWorkspacePresence = () => {
   const stop = async () => {
     topic = "";
     onlineUserIds.value = [];
+    clearReconnect();
     stopHeartbeat();
 
     if (!channel) return;
@@ -91,6 +99,19 @@ export const useWorkspacePresence = () => {
 
     await current.untrack().catch(() => {});
     await supabase.removeChannel(current);
+  };
+
+  const restart = async () => {
+    await stop();
+    await start();
+  };
+
+  const scheduleRestart = () => {
+    if (reconnectTimer) return;
+    reconnectTimer = setTimeout(() => {
+      reconnectTimer = null;
+      void restart();
+    }, 1000);
   };
 
   const start = async () => {
@@ -109,13 +130,16 @@ export const useWorkspacePresence = () => {
 
     topic = nextTopic;
     channel = supabase.channel(nextTopic);
+    const current = channel;
 
     channel.on("presence", { event: "sync" }, sync).subscribe(async (status: string) => {
-      if (status === "SUBSCRIBED" && channel) {
-        await channel.track({ userId });
+      if (channel !== current) return;
+      if (status === "SUBSCRIBED") {
+        await current.track({ userId });
         void touchLastSeen({ force: true });
         startHeartbeat();
       }
+      if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") scheduleRestart();
     });
   };
 
@@ -125,7 +149,7 @@ export const useWorkspacePresence = () => {
   };
 
   const visibility = () => {
-    if (document.visibilityState === "visible") void start();
+    if (document.visibilityState === "visible") void restart();
     else flushLastSeen();
   };
 
@@ -136,7 +160,8 @@ export const useWorkspacePresence = () => {
   );
 
   if (import.meta.client) {
-    window.addEventListener("pageshow", start);
+    window.addEventListener("pageshow", restart);
+    window.addEventListener("online", restart);
     window.addEventListener("pagehide", hide);
     document.addEventListener("visibilitychange", visibility);
   }
@@ -144,7 +169,8 @@ export const useWorkspacePresence = () => {
   onScopeDispose(() => {
     if (import.meta.server) return;
 
-    window.removeEventListener("pageshow", start);
+    window.removeEventListener("pageshow", restart);
+    window.removeEventListener("online", restart);
     window.removeEventListener("pagehide", hide);
     document.removeEventListener("visibilitychange", visibility);
     void stop();

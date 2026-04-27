@@ -127,7 +127,7 @@ const emptyDescription = computed(() =>
 </script>
 
 <template>
-  <aside class="flex flex-col overflow-hidden border-r border-black/15 max-lg:w-xs lg:w-[36%] xl:w-[32%] 2xl:w-[28%]">
+  <aside class="flex w-[clamp(20rem,28vw,28rem)] shrink-0 flex-col overflow-hidden border-r border-black/15">
     <div class="shrink-0 p-4">
       <TicketsSidebarHeader />
 

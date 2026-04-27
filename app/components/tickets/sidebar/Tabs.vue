@@ -68,32 +68,37 @@ const clearFilters = () => {
 </script>
 
 <template>
-  <div class="space-y-2">
+  <div class="tickets-tabs space-y-2">
     <div class="flex items-center gap-2">
-      <div class="flex min-w-0 flex-1 flex-wrap gap-2">
-        <div
+      <div class="status-tab-list flex min-w-0 flex-1 flex-nowrap gap-2 overflow-hidden">
+        <button
           v-for="(item, key) in STATUS_META"
           :key="key"
+          type="button"
           class="status-tab button px-2"
           :class="`${item.tab} ${tab === key ? 'is-active' : ''}`"
+          :aria-pressed="tab === key"
+          :aria-label="item.label"
+          :title="item.label"
           @click="toggleTab(key as TicketWorkspaceTab)">
           <UiSystemIcon :name="item.icon" weight="medium" class="size-4" />
           <span class="tab-label">
             <span class="flex pr-1 pl-1.5">{{ item.label }}</span>
           </span>
-        </div>
+        </button>
       </div>
 
       <UPopover :content="{ side: 'bottom', align: 'start', sideOffset: 8 }" :ui="{ content: 'rounded-2xl shadow-card overflow-hidden ring-0' }">
         <button
           type="button"
-          class="button shrink-0 gap-1.5 px-1.5"
+          class="filter-button button shrink-0 gap-1.5 px-1.5"
           :class="hasFilters ? 'bg-emerald-600 text-white!' : 'bg-white/70 text-black/60! hover:bg-black/5'"
-          aria-label="Filtreleri aç">
+          :aria-label="hasFilters ? 'Aktif filtreleri aç' : 'Filtreleri aç'"
+          :title="hasFilters ? 'Aktif filtreler' : 'Filtre'">
           <span class="flex size-5 shrink-0 items-center justify-center rounded-full" :class="hasFilters ? 'bg-white/18 text-white' : 'bg-black/6 text-black/70'">
             <UiSystemIcon name="slider.horizontal.3" weight="medium" class="size-3" />
           </span>
-          <span class="pr-1 pl-0.5">Filtre</span>
+          <span class="filter-label">Filtre</span>
         </button>
 
         <template #content>
@@ -338,18 +343,60 @@ const clearFilters = () => {
 </template>
 
 <style scoped>
-.status-tab .tab-label {
+.tickets-tabs {
+  container-type: inline-size;
+}
+
+.status-tab {
+  min-width: 2.125rem;
+}
+
+.status-tab .tab-label,
+.filter-label {
   max-width: 0;
   opacity: 0;
   overflow: hidden;
   white-space: nowrap;
   transition:
     max-width 0.25s ease,
-    opacity 0.2s ease,
-    margin-left 0.25s ease;
+    opacity 0.2s ease;
 }
-.status-tab.is-active .tab-label {
+
+.status-tab.is-active .tab-label,
+.filter-label {
   max-width: 120px;
   opacity: 1;
+}
+
+.filter-label {
+  padding-right: 4px;
+  padding-left: 2px;
+}
+
+@container (max-width: 19rem) {
+  .filter-button {
+    gap: 0;
+    padding-inline: 0.375rem;
+  }
+
+  .filter-label {
+    max-width: 0;
+    opacity: 0;
+    padding: 0px;
+  }
+}
+
+@container (max-width: 24rem) {
+  .status-tab.is-active .tab-label {
+    max-width: 0;
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-tab .tab-label,
+  .filter-label {
+    transition: none;
+  }
 }
 </style>

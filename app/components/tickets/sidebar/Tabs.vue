@@ -87,11 +87,13 @@ const clearFilters = () => {
       <UPopover :content="{ side: 'bottom', align: 'start', sideOffset: 8 }" :ui="{ content: 'rounded-2xl shadow-card overflow-hidden ring-0' }">
         <button
           type="button"
-          class="flex cursor-pointer items-center justify-center gap-1.5 rounded-full border border-black/15 p-1 leading-none font-semibold text-black/70 transition hover:bg-black/10 hover:text-black">
-          <span class="flex size-6 shrink-0 items-center justify-center rounded-full border border-black/5 bg-black/10 text-black">
-            <UiSystemIcon name="slider.horizontal.3" weight="medium" class="size-3.5" />
+          class="button shrink-0 gap-1.5 px-1.5"
+          :class="hasFilters ? 'bg-emerald-600 text-white!' : 'bg-white/70 text-black/60! hover:bg-black/5'"
+          aria-label="Filtreleri aç">
+          <span class="flex size-5 shrink-0 items-center justify-center rounded-full" :class="hasFilters ? 'bg-white/18 text-white' : 'bg-black/6 text-black/70'">
+            <UiSystemIcon name="slider.horizontal.3" weight="medium" class="size-3" />
           </span>
-          <span class="px-0.5 pr-1.5">Filtre</span>
+          <span class="pr-1 pl-0.5">Filtre</span>
         </button>
 
         <template #content>

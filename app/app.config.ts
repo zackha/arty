@@ -45,6 +45,15 @@ export default defineAppConfig({
         },
       ],
     },
+    commandPalette: {
+      variants: {
+        active: {
+          false: {
+            item: "data-highlighted:not-data-disabled:before:bg-black/5 before:rounded-lg",
+          },
+        },
+      },
+    },
     editorToolbar: {
       slots: {
         root: "z-50",

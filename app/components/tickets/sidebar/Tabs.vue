@@ -158,9 +158,15 @@ const clearFilters = () => {
                   <UCommandPalette
                     v-model="selectedAssignees"
                     multiple
+                    selected-icon="i-akar-icons-circle-check-fill"
                     placeholder="Kullanıcı ara..."
+                    :input="{ ui: { leading: 'hidden', base: 'ps-2.5' } }"
                     :groups="[{ id: 'assignees', items: assigneeCommandItems }]"
-                    :ui="{ input: '[&>input]:h-8 [&>input]:', item: 'items-center', itemLabel: '', itemTrailingIcon: 'size-3.5' }">
+                    :ui="{
+                      input: '[&>input]:h-8',
+                      item: 'items-center p-2',
+                      itemTrailingIcon: 'size-3.5 text-blue-500',
+                    }">
                     <template #item-leading="{ item }">
                       <UiAvatar :path="item.avatarPath" :name="item.label" size="2xs" class="shrink-0" />
                     </template>
@@ -191,9 +197,15 @@ const clearFilters = () => {
                   <UCommandPalette
                     v-model="selectedCreators"
                     multiple
+                    selected-icon="i-akar-icons-circle-check-fill"
                     placeholder="Kullanıcı ara..."
+                    :input="{ ui: { leading: 'hidden', base: 'ps-2.5' } }"
                     :groups="[{ id: 'creators', items: creatorCommandItems }]"
-                    :ui="{ input: '[&>input]:h-8 [&>input]:', item: 'items-center', itemLabel: '', itemTrailingIcon: 'size-3.5' }">
+                    :ui="{
+                      input: '[&>input]:h-8',
+                      item: 'items-center p-2',
+                      itemTrailingIcon: 'size-3.5 text-blue-500',
+                    }">
                     <template #item-leading="{ item }">
                       <UiAvatar :path="item.avatarPath" :name="item.label" size="2xs" class="shrink-0" />
                     </template>
@@ -224,9 +236,15 @@ const clearFilters = () => {
                   <UCommandPalette
                     v-model="selectedTeams"
                     multiple
+                    selected-icon="i-akar-icons-circle-check-fill"
                     placeholder="Takım ara..."
+                    :input="{ ui: { leading: 'hidden', base: 'ps-2.5' } }"
                     :groups="[{ id: 'teams', items: teamCommandItems }]"
-                    :ui="{ input: '[&>input]:h-8 [&>input]:', item: 'items-center', itemLabel: '', itemTrailingIcon: 'size-3.5' }" />
+                    :ui="{
+                      input: '[&>input]:h-8',
+                      item: 'items-center p-2',
+                      itemTrailingIcon: 'size-3.5 text-blue-500',
+                    }" />
                 </template>
               </UPopover>
             </template>

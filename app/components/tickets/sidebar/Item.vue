@@ -63,7 +63,7 @@ const actionBadge = computed(() => {
 
     <div v-if="!ticket.__creating" class="flex min-w-0 flex-1 flex-col space-y-1 text-left">
       <div class="flex items-start justify-between gap-4">
-        <span class="min-w-0 flex-1 truncate font-semibold" :class="ticket.is_unread ? 'text-black' : 'text-black/45'">
+        <span class="min-w-0 flex-1 truncate font-semibold" :class="ticket.is_unread ? 'text-black' : 'text-black/70'">
           {{ ticket.title }}
         </span>
 

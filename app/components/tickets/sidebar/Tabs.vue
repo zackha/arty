@@ -262,34 +262,70 @@ const clearFilters = () => {
       </UPopover>
     </div>
 
-    <div v-if="priority.length || assigneeIds.length || creatorIds.length || teamIds.length" class="flex flex-wrap gap-1">
-      <div v-for="p in priority" :key="p" class="inline-flex items-center gap-1 rounded-full bg-black/5 px-2 py-0.5 text-black/60">
+    <div v-if="priority.length || assigneeIds.length || creatorIds.length || teamIds.length" class="flex flex-wrap items-center gap-1.5 pt-0.5">
+      <button
+        v-for="p in priority"
+        :key="p"
+        type="button"
+        class="group inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-black/5 py-0.5 pr-1.5 pl-2 text-[11px] leading-none font-medium text-black/60 transition hover:bg-black/8 hover:text-black/75 focus-visible:ring-2 focus-visible:ring-black/10 focus-visible:outline-none"
+        :aria-label="`${PRIORITY_META[p].label} filtresini kaldır`"
+        @click="togglePriority(p)">
         <UIcon :name="PRIORITY_META[p].icon" class="size-3 shrink-0" :class="priorityItems.find((i) => i.value === p)?.iconClass" />
-        <span>{{ PRIORITY_META[p].label }}</span>
-        <button type="button" class="ml-0.5 text-black/25 transition hover:text-red-500" @click="togglePriority(p)">
+        <span class="shrink-0 text-black/35 transition group-hover:text-black/45">Öncelik</span>
+        <span class="min-w-0 truncate">{{ PRIORITY_META[p].label }}</span>
+        <span
+          class="flex size-4 shrink-0 items-center justify-center rounded-full text-black/25 transition group-hover:bg-black/8 group-hover:text-black/45 group-focus-visible:bg-black/8 group-focus-visible:text-black/45">
           <UIcon name="i-akar-icons-cross" class="size-2.5" />
-        </button>
-      </div>
-      <div v-for="item in selectedAssignees" :key="item.id" class="inline-flex items-center gap-1 rounded-full bg-black/5 py-0.5 pr-2 pl-0.5 text-black/60">
+        </span>
+      </button>
+
+      <button
+        v-for="item in selectedAssignees"
+        :key="item.id"
+        type="button"
+        class="group inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-black/5 py-0.5 pr-1.5 pl-1 text-[11px] leading-none font-medium text-black/60 transition hover:bg-black/8 hover:text-black/75 focus-visible:ring-2 focus-visible:ring-black/10 focus-visible:outline-none"
+        :aria-label="`${item.label} sorumlu filtresini kaldır`"
+        @click="selectedAssignees = selectedAssignees.filter((i) => i.id !== item.id)">
         <UiAvatar :path="item.avatarPath" :name="item.label" size="2xs" class="shrink-0" />
-        <span>{{ item.label }}</span>
-        <button type="button" class="ml-0.5 text-black/25 transition hover:text-red-500" @click="selectedAssignees = selectedAssignees.filter((i) => i.id !== item.id)">
+        <span class="shrink-0 text-black/35 transition group-hover:text-black/45">Sorumlu</span>
+        <span class="max-w-28 min-w-0 truncate text-black/65">{{ item.label }}</span>
+        <span
+          class="flex size-4 shrink-0 items-center justify-center rounded-full text-black/25 transition group-hover:bg-black/8 group-hover:text-black/45 group-focus-visible:bg-black/8 group-focus-visible:text-black/45">
           <UIcon name="i-akar-icons-cross" class="size-2.5" />
-        </button>
-      </div>
-      <div v-for="item in selectedCreators" :key="item.id" class="inline-flex items-center gap-1 rounded-full bg-black/5 py-0.5 pr-2 pl-0.5 text-black/60">
+        </span>
+      </button>
+
+      <button
+        v-for="item in selectedCreators"
+        :key="item.id"
+        type="button"
+        class="group inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-black/5 py-0.5 pr-1.5 pl-1 text-[11px] leading-none font-medium text-black/60 transition hover:bg-black/8 hover:text-black/75 focus-visible:ring-2 focus-visible:ring-black/10 focus-visible:outline-none"
+        :aria-label="`${item.label} oluşturan filtresini kaldır`"
+        @click="selectedCreators = selectedCreators.filter((i) => i.id !== item.id)">
         <UiAvatar :path="item.avatarPath" :name="item.label" size="2xs" class="shrink-0" />
-        <span>{{ item.label }}</span>
-        <button type="button" class="ml-0.5 text-black/25 transition hover:text-red-500" @click="selectedCreators = selectedCreators.filter((i) => i.id !== item.id)">
+        <span class="shrink-0 text-black/35 transition group-hover:text-black/45">Oluşturan</span>
+        <span class="max-w-28 min-w-0 truncate text-black/65">{{ item.label }}</span>
+        <span
+          class="flex size-4 shrink-0 items-center justify-center rounded-full text-black/25 transition group-hover:bg-black/8 group-hover:text-black/45 group-focus-visible:bg-black/8 group-focus-visible:text-black/45">
           <UIcon name="i-akar-icons-cross" class="size-2.5" />
-        </button>
-      </div>
-      <div v-for="item in selectedTeams" :key="item.id" class="inline-flex items-center gap-1 rounded-full bg-black/5 px-2 py-0.5 text-black/60">
-        <span>{{ item.label }}</span>
-        <button type="button" class="ml-0.5 text-black/25 transition hover:text-red-500" @click="selectedTeams = selectedTeams.filter((i) => i.id !== item.id)">
+        </span>
+      </button>
+
+      <button
+        v-for="item in selectedTeams"
+        :key="item.id"
+        type="button"
+        class="group inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-black/5 py-0.5 pr-1.5 pl-2 text-[11px] leading-none font-medium text-black/60 transition hover:bg-black/8 hover:text-black/75 focus-visible:ring-2 focus-visible:ring-black/10 focus-visible:outline-none"
+        :aria-label="`${item.label} takım filtresini kaldır`"
+        @click="selectedTeams = selectedTeams.filter((i) => i.id !== item.id)">
+        <UIcon name="i-akar-icons-people-group" class="size-3 shrink-0 text-black/35" />
+        <span class="shrink-0 text-black/35 transition group-hover:text-black/45">Takım</span>
+        <span class="max-w-32 min-w-0 truncate text-black/65">{{ item.label }}</span>
+        <span
+          class="flex size-4 shrink-0 items-center justify-center rounded-full text-black/25 transition group-hover:bg-black/8 group-hover:text-black/45 group-focus-visible:bg-black/8 group-focus-visible:text-black/45">
           <UIcon name="i-akar-icons-cross" class="size-2.5" />
-        </button>
-      </div>
+        </span>
+      </button>
     </div>
   </div>
 </template>

@@ -1,11 +1,10 @@
 <script setup lang="ts">
-import type { AvatarProps, SelectMenuItem } from "@nuxt/ui";
+import type { SelectMenuItem } from "@nuxt/ui";
 
 const props = defineProps<{ modelValue: boolean; assignedTo?: string }>();
 const emit = defineEmits<{
   (e: "update:modelValue", v: boolean): void;
 }>();
-const supabase = useSupabaseClient();
 const { list: tickets, create: createTicket, uploadAttachments, mergeFiles, dropFile } = useTickets();
 const { me, users: workspaceUsers } = useWorkspace();
 const { ticketAttachmentMaxSize } = useFileStorage();
@@ -33,14 +32,11 @@ const assigneeItems = computed(() =>
     return {
       label: isSelf ? `${fullName} (Ben)` : fullName,
       value: u.auth_user_id,
-      avatar: {
-        src: u.avatar_path ? supabase.storage.from("user-avatars").getPublicUrl(u.avatar_path).data.publicUrl : "",
-        alt: fullName,
-        loading: "lazy" as const,
-      },
     } satisfies SelectMenuItem;
   }),
 );
+
+const assigneeUser = computed(() => (users.value ?? []).find((u: any) => u.auth_user_id === form.assignedTo));
 
 const hasOversizedFiles = computed(() => files.value.some((file) => file.size > ticketAttachmentMaxSize));
 
@@ -156,11 +152,15 @@ const create = async () => {
               :search-input="{ placeholder: 'Kullanıcı ara...' }"
               :content="{ align: 'start' }">
               <template #leading="{ ui }">
-                <UAvatar
-                  v-if="form.assignedTo"
-                  v-bind="assigneeItems.find((item) => item.value === form.assignedTo)?.avatar"
+                <UiAvatar
+                  v-if="assigneeUser"
+                  :path="assigneeUser.avatar_path"
+                  :name="`${assigneeUser.first_name} ${assigneeUser.last_name}`.trim()"
                   :class="ui.leadingAvatar()"
-                  :size="ui.leadingAvatarSize() as AvatarProps['size']" />
+                  :size="ui.leadingAvatarSize()" />
+              </template>
+              <template #item-leading="{ item }">
+                <UiAvatar :path="(users ?? []).find((u: any) => u.auth_user_id === item.value)?.avatar_path" :name="item.label" size="2xs" />
               </template>
             </USelectMenu>
 

@@ -1,10 +1,66 @@
 let channel: any = null;
 let topic = "";
+let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
+let lastSeenTouchedAt = 0;
+let lastSeenInFlight = false;
+
+const LAST_SEEN_HEARTBEAT_MS = 60_000;
+const LAST_SEEN_TOUCH_COOLDOWN_MS = 15_000;
 
 export const useWorkspacePresence = () => {
   const supabase = useSupabaseClient();
   const { me, users } = useWorkspace();
   const onlineUserIds = useState<string[]>("workspace:online-user-ids", () => []);
+
+  const updateOwnLastSeen = (lastSeenAt: string) => {
+    const userId = me.value?.auth_user_id;
+    if (!userId) return;
+
+    if (me.value) me.value = { ...me.value, last_seen_at: lastSeenAt };
+    users.value = users.value.map((user) => (user.auth_user_id === userId ? { ...user, last_seen_at: lastSeenAt } : user));
+  };
+
+  const touchLastSeen = async ({ force = false, keepalive = false }: { force?: boolean; keepalive?: boolean } = {}) => {
+    if (!import.meta.client || !me.value?.auth_user_id) return;
+
+    const now = Date.now();
+    if (!force && (lastSeenInFlight || now - lastSeenTouchedAt < LAST_SEEN_TOUCH_COOLDOWN_MS)) return;
+
+    lastSeenInFlight = true;
+    lastSeenTouchedAt = now;
+    const lastSeenAt = new Date(now).toISOString();
+
+    try {
+      const response = await fetch("/api/me/last-seen", { method: "POST", credentials: "same-origin", keepalive }).catch(() => null);
+
+      if (response?.ok) updateOwnLastSeen(lastSeenAt);
+    } finally {
+      lastSeenInFlight = false;
+    }
+  };
+
+  const startHeartbeat = () => {
+    if (!import.meta.client || heartbeatTimer) return;
+    heartbeatTimer = setInterval(() => {
+      if (document.visibilityState === "visible") void touchLastSeen();
+    }, LAST_SEEN_HEARTBEAT_MS);
+  };
+
+  const stopHeartbeat = () => {
+    if (!heartbeatTimer) return;
+    clearInterval(heartbeatTimer);
+    heartbeatTimer = null;
+  };
+
+  const flushLastSeen = () => {
+    if (!import.meta.client || !me.value?.auth_user_id) return;
+
+    lastSeenTouchedAt = Date.now();
+    updateOwnLastSeen(new Date(lastSeenTouchedAt).toISOString());
+
+    const queued = navigator.sendBeacon?.("/api/me/last-seen");
+    if (!queued) void touchLastSeen({ force: true, keepalive: true });
+  };
 
   const sync = () => {
     const ids = new Set<string>();
@@ -26,6 +82,7 @@ export const useWorkspacePresence = () => {
   const stop = async () => {
     topic = "";
     onlineUserIds.value = [];
+    stopHeartbeat();
 
     if (!channel) return;
 
@@ -42,7 +99,11 @@ export const useWorkspacePresence = () => {
     const nextTopic = orgId ? `workspace:presence:${orgId}` : "";
 
     if (!nextTopic || !userId) return await stop();
-    if (channel && topic === nextTopic) return;
+    if (channel && topic === nextTopic) {
+      startHeartbeat();
+      void touchLastSeen();
+      return;
+    }
 
     await stop();
 
@@ -52,13 +113,20 @@ export const useWorkspacePresence = () => {
     channel.on("presence", { event: "sync" }, sync).subscribe(async (status: string) => {
       if (status === "SUBSCRIBED" && channel) {
         await channel.track({ userId });
+        void touchLastSeen({ force: true });
+        startHeartbeat();
       }
     });
   };
 
   const hide = () => {
-    navigator.sendBeacon?.("/api/me/last-seen");
+    flushLastSeen();
     void stop();
+  };
+
+  const visibility = () => {
+    if (document.visibilityState === "visible") void start();
+    else flushLastSeen();
   };
 
   watch(
@@ -70,6 +138,7 @@ export const useWorkspacePresence = () => {
   if (import.meta.client) {
     window.addEventListener("pageshow", start);
     window.addEventListener("pagehide", hide);
+    document.addEventListener("visibilitychange", visibility);
   }
 
   onScopeDispose(() => {
@@ -77,6 +146,7 @@ export const useWorkspacePresence = () => {
 
     window.removeEventListener("pageshow", start);
     window.removeEventListener("pagehide", hide);
+    document.removeEventListener("visibilitychange", visibility);
     void stop();
   });
 

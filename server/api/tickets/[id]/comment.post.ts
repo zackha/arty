@@ -8,7 +8,7 @@ import {
   hasTicketMailRecipients,
   mergeTicketMailRecipients,
 } from "~~/server/lib/ticket-access";
-import { sendTicketCommentEmail } from "~~/server/utils/mailer";
+import { sendTicketCommentEmail, sendTicketStatusUpdatedEmail } from "~~/server/utils/mailer";
 import { inferTicketStatus } from "~~/server/utils/ai";
 import { CreateTicketCommentSchema } from "~~/server/utils/schemas";
 
@@ -55,7 +55,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const ticket = ticketResult.data;
-  let aiStatus: string | null = null;
+  let aiStatus: TicketStatus | null = null;
 
   if (ticket?.status) {
     const suggestedStatus = await inferTicketStatus(b.body, ticket.status);
@@ -78,7 +78,7 @@ export default defineEventHandler(async (event) => {
       ]);
       const recipients = mergeTicketMailRecipients(creatorRecipients, assigneeRecipients);
       if (hasTicketMailRecipients(recipients)) {
-        await sendTicketCommentEmail(event, {
+        const ticketPayload = {
           ...recipients,
           firstName: me.first_name,
           lastName: me.last_name,
@@ -88,11 +88,15 @@ export default defineEventHandler(async (event) => {
             number: ticket.number,
             title: ticket.title,
             priority: ticket.priority as TicketPriority,
-            status: ticket.status as TicketStatus,
+            status: (aiStatus ?? ticket.status) as TicketStatus,
             description: ticket.description,
           },
-          comment: b.body,
-        });
+        };
+
+        await sendTicketCommentEmail(event, { ...ticketPayload, comment: b.body });
+        if (aiStatus) {
+          await sendTicketStatusUpdatedEmail({ ...ticketPayload, statusFrom: ticket.status as TicketStatus, statusTo: aiStatus });
+        }
       }
     } catch (e) {
       console.error("sendTicketCommentEmail failed:", e);

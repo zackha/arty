@@ -9,6 +9,8 @@ defineProps<{
 }>();
 
 const model = defineModel<string>({ default: "" });
+const editorInstance = shallowRef<any | null>(null);
+const isTaskListActive = ref(false);
 
 const extensions = [TaskList, TaskItem.configure({ nested: true })];
 
@@ -58,10 +60,25 @@ const items: EditorToolbarItem[][] = [
 ];
 
 const shouldShowToolbar = ({ view, state, from, to }: any) => view.hasFocus() && from !== to && !state.selection.empty && !!state.doc.textBetween(from, to, " ", " ").trim();
+
+const setEditor = (editor: any) => {
+  editorInstance.value = editor;
+  editor.on("selectionUpdate", () => (isTaskListActive.value = editor.isActive("taskList")));
+};
+
+const toggleTaskList = () => {
+  const editor = editorInstance.value;
+  if (!editor) return;
+
+  editor.chain().focus(editor.view.hasFocus() ? undefined : "end").toggleTaskList().run();
+  isTaskListActive.value = editor.isActive("taskList");
+};
+
+defineExpose({ isTaskListActive, toggleTaskList });
 </script>
 
 <template>
   <UEditor v-slot="{ editor }" v-model="model" content-type="markdown" :placeholder="placeholder" :ui="ui" :extensions="extensions">
-    <UEditorToolbar :editor="editor" :items="items" layout="bubble" :should-show="shouldShowToolbar" />
+    <UEditorToolbar :editor="editor" :items="items" layout="bubble" :should-show="shouldShowToolbar" @vue:mounted="setEditor(editor)" />
   </UEditor>
 </template>

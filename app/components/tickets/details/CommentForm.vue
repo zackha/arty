@@ -10,6 +10,7 @@ const { ticketAttachmentMaxSize } = useFileStorage();
 const drafts = useState<Record<string, { body: string; files: File[] }>>("tickets:commentDrafts", () => ({}));
 const ticketId = computed(() => String(props.ticket?.id ?? ""));
 const draft = computed(() => (drafts.value[ticketId.value] ??= { body: "", files: [] }));
+const editor = ref<any | null>(null);
 
 const hasOversizedFiles = computed(() => draft.value.files.some((file) => file.size > ticketAttachmentMaxSize));
 
@@ -45,16 +46,31 @@ const submit = async () => {
       <p class="font-semibold">Yorum yaz</p>
 
       <div class="ticket-comment max-w-full min-w-0 bg-white p-3">
-        <LazyUiEditor v-model="draft.body" placeholder="ek bilgi, güncelleme veya not paylaşın..." :ui="{ base: 'min-h-15 p-0 sm:p-0' }" />
+        <LazyUiEditor :key="ticketId" ref="editor" v-model="draft.body" placeholder="ek bilgi, güncelleme veya not paylaşın..." :ui="{ base: 'min-h-15 p-0 sm:p-0' }" />
 
         <div class="mt-3 flex min-w-0 items-end">
           <div class="w-full min-w-0 flex-1">
             <UiAttachmentList :items="draft.files" @remove="draft.files = dropFile(draft.files, $event.index)" />
           </div>
 
-          <div class="flex items-center justify-end space-x-4">
-            <label class="inline-flex cursor-pointer">
-              <UiSystemIcon name="paperclip" weight="medium" class="size-5 text-black/50 transition hover:text-black" />
+          <div class="flex items-center justify-end space-x-2">
+            <button
+              type="button"
+              :class="[
+                'inline-flex cursor-pointer items-center justify-center rounded-lg p-1.5 transition hover:text-black',
+                editor?.isTaskListActive ? 'bg-black/5 text-black' : 'text-black/50',
+              ]"
+              title="Görev listesi"
+              @mousedown.prevent
+              @click="editor?.toggleTaskList?.()">
+              <UIcon name="i-lucide-list-checks" class="size-5" />
+            </button>
+            <label
+              :class="[
+                'inline-flex cursor-pointer items-center justify-center rounded-lg p-1.5 transition hover:text-black',
+                draft.files.length ? 'bg-black/5 text-black' : 'text-black/50',
+              ]">
+              <UiSystemIcon name="paperclip" weight="medium" class="size-5" />
               <input type="file" multiple class="hidden" @change="onFiles" />
             </label>
             <button

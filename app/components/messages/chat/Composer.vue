@@ -9,29 +9,8 @@ defineProps<{
 const emit = defineEmits<{ submit: [] }>();
 
 // ── File picker ────────────────────────────────────────────────────────
-const { ticketAttachmentMaxSize } = useFileStorage();
-
-const onFiles = (event: Event) => {
-  const el = event.target as HTMLInputElement;
-  const dropped = Array.from(el.files ?? []);
-  el.value = "";
-
-  const oversized = dropped.filter((f) => f.size > ticketAttachmentMaxSize);
-  if (oversized.length) {
-    push.error(`Dosya boyutu 1MB'ı geçemez: ${oversized.map((f) => f.name).join(", ")}`);
-  }
-
-  const seen = new Set(files.value.map((f) => `${f.name}-${f.size}-${f.lastModified}`));
-  const next = [...files.value];
-  for (const file of dropped) {
-    if (file.size > ticketAttachmentMaxSize) continue;
-    const key = `${file.name}-${file.size}-${file.lastModified}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    next.push(file);
-  }
-  files.value = next;
-};
+const { useAttachmentDropzone } = useFileStorage();
+const { onFiles } = useAttachmentDropzone(files);
 
 // ── Submit on Enter (not Shift+Enter, not IME) ─────────────────────────
 const onKeydown = (event: KeyboardEvent) => {

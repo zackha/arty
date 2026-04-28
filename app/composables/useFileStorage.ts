@@ -2,6 +2,7 @@ export const useFileStorage = () => {
   const supabase = useSupabaseClient();
   const ticketAttachmentMaxSize = 1024 * 1024;
   const ext = (file: File) => file.name.split(".").pop()?.toLowerCase() || "png";
+  const fileKey = (file: File) => `${file.name}-${file.size}-${file.lastModified}`;
 
   const getPublicUrl = (bucket: StorageBucket, path?: string | null) => (path ? supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl : "");
 
@@ -21,6 +22,60 @@ export const useFileStorage = () => {
     if (!list.length) return;
 
     await $fetch("/api/storage/delete", { method: "POST", body: { bucket, paths: list } });
+  };
+
+  const useAttachmentDropzone = (files: { value: File[] }, maxSize = ticketAttachmentMaxSize) => {
+    const dragCounter = ref(0);
+
+    const addFiles = (incoming: Iterable<File>) => {
+      const next = [...files.value];
+      const seen = new Set(next.map(fileKey));
+      const oversized: string[] = [];
+
+      for (const file of incoming) {
+        if (file.size > maxSize) {
+          oversized.push(file.name);
+          continue;
+        }
+
+        const key = fileKey(file);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        next.push(file);
+      }
+
+      if (oversized.length) push.error(`Dosya boyutu 1MB'ı geçemez: ${oversized.join(", ")}`);
+      files.value = next;
+    };
+
+    const onFiles = (event: Event) => {
+      const input = event.target as HTMLInputElement;
+      addFiles(input.files ?? []);
+      input.value = "";
+    };
+
+    const onDragEnter = (event: DragEvent) => {
+      if (!event.dataTransfer?.types.includes("Files")) return;
+      dragCounter.value++;
+    };
+
+    const onDragLeave = () => {
+      dragCounter.value = Math.max(0, dragCounter.value - 1);
+    };
+
+    const onDragOver = (event: DragEvent) => {
+      if (!event.dataTransfer?.types.includes("Files")) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = "copy";
+    };
+
+    const onDrop = (event: DragEvent) => {
+      event.preventDefault();
+      dragCounter.value = 0;
+      addFiles(event.dataTransfer?.files ?? []);
+    };
+
+    return { dragCounter, onFiles, onDragEnter, onDragLeave, onDragOver, onDrop };
   };
 
   const uploadUserAvatar = async (orgId: string, userId: string, file: File) => {
@@ -99,6 +154,7 @@ export const useFileStorage = () => {
 
   return {
     ticketAttachmentMaxSize,
+    useAttachmentDropzone,
     getPublicUrl,
     removeFromBucket,
     uploadUserAvatar,

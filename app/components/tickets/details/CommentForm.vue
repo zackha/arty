@@ -4,21 +4,21 @@ const props = defineProps<{
 }>();
 
 const { me } = useWorkspace();
-const { mergeFiles, dropFile, addComment } = useTickets();
-const { ticketAttachmentMaxSize } = useFileStorage();
+const { dropFile, addComment } = useTickets();
+const { useAttachmentDropzone } = useFileStorage();
 
 const drafts = useState<Record<string, { body: string; files: File[] }>>("tickets:commentDrafts", () => ({}));
 const ticketId = computed(() => String(props.ticket?.id ?? ""));
 const draft = computed(() => (drafts.value[ticketId.value] ??= { body: "", files: [] }));
+const draftFiles = computed({
+  get: () => draft.value.files,
+  set: (files: File[]) => {
+    draft.value.files = files;
+  },
+});
 const editor = ref<any | null>(null);
 
-const hasOversizedFiles = computed(() => draft.value.files.some((file) => file.size > ticketAttachmentMaxSize));
-
-const onFiles = (event: Event) => {
-  const input = event.target as HTMLInputElement;
-  draft.value.files = mergeFiles(draft.value.files, Array.from(input.files ?? []));
-  input.value = "";
-};
+const { dragCounter, onFiles, onDragEnter, onDragLeave, onDragOver, onDrop } = useAttachmentDropzone(draftFiles);
 
 const submit = async () => {
   if (!props.ticket?.id) return;
@@ -45,7 +45,12 @@ const submit = async () => {
     <div class="mt-2 flex min-w-0 flex-1 flex-col space-y-4">
       <p class="font-semibold">Yorum yaz</p>
 
-      <div class="ticket-comment max-w-full min-w-0 bg-white p-3">
+      <div
+        class="ticket-comment relative max-w-full min-w-0 bg-white p-3"
+        @dragenter="onDragEnter"
+        @dragleave="onDragLeave"
+        @dragover="onDragOver"
+        @drop="onDrop">
         <LazyUiEditor :key="ticketId" ref="editor" v-model="draft.body" placeholder="ek bilgi, güncelleme veya not paylaşın..." :ui="{ base: 'min-h-15 p-0 sm:p-0' }" />
 
         <div class="mt-3 flex min-w-0 items-end">
@@ -74,13 +79,21 @@ const submit = async () => {
               <input type="file" multiple class="hidden" @change="onFiles" />
             </label>
             <button
-              :class="['button px-2', !hasOversizedFiles && draft.body.trim().length ? 'bg-blue-500' : 'bg-blue-300']"
-              :disabled="hasOversizedFiles || !draft.body.trim().length"
+              :class="['button px-2', draft.body.trim().length ? 'bg-blue-500' : 'bg-blue-300']"
+              :disabled="!draft.body.trim().length"
               @click="submit">
               <UiSystemIcon name="arrow.left" weight="bold" class="size-4 rotate-90 py-2.5" />
             </button>
           </div>
         </div>
+
+        <Transition name="fade">
+          <div v-if="dragCounter > 0" class="pointer-events-none absolute inset-0 z-50 flex flex-col items-center justify-center gap-1.5 rounded-xl bg-white/60 backdrop-blur-xs">
+            <div class="absolute inset-3 rounded-2xl border-2 border-dashed border-black/20" />
+            <p class="text-sm font-semibold text-black/60">Dosyaları buraya bırak</p>
+            <p class="text-xs text-black/35">Maksimum dosya boyutu 1MB</p>
+          </div>
+        </Transition>
       </div>
     </div>
   </section>

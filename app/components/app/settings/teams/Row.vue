@@ -24,7 +24,6 @@ const extraCount = computed(() => Math.max(0, allMembers.value.length - 5));
         <div class="flex min-w-0 items-center gap-1.5">
           <span class="min-w-0 truncate font-medium">{{ team.name }}</span>
           <span class="rounded-full bg-black/10 px-1 text-[9px] text-black/60">{{ allMembers.length }}</span>
-          <span v-if="team.is_default" class="rounded-full bg-blue-50 px-1.5 text-[9px] font-medium text-blue-500">Varsayılan</span>
         </div>
         <div class="text-muted truncate text-xs">
           <template v-if="team.supervisors.length">{{ team.supervisors.map((s) => `${s.first_name} ${s.last_name}`).join(", ") }}</template>

@@ -149,7 +149,7 @@ export const useWorkspacePresence = () => {
   };
 
   const visibility = () => {
-    if (document.visibilityState === "visible") void restart();
+    if (document.visibilityState === "visible") void start();
     else flushLastSeen();
   };
 

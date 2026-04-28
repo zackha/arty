@@ -67,7 +67,7 @@ const save = async () => {
         <div v-for="team in supervisedTeams" :key="team.id" class="flex items-center justify-between rounded-lg border border-black/15 p-3">
           <div>
             <p class="text-sm font-medium">{{ team.name }}</p>
-            <p class="text-xs text-black/40">{{ team.members.length }} üye</p>
+            <p class="text-xs text-black/40">{{ team.members.length + team.supervisors.length }} üye</p>
           </div>
           <button
             type="button"

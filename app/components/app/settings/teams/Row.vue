@@ -7,8 +7,9 @@ defineEmits<{
   (e: "select", team: WorkspaceTeam): void;
 }>();
 
-const visibleMembers = computed(() => props.team.members.slice(0, 7));
-const extraCount = computed(() => Math.max(0, props.team.members.length - 5));
+const allMembers = computed(() => [...props.team.supervisors, ...props.team.members]);
+const visibleMembers = computed(() => allMembers.value.slice(0, 7));
+const extraCount = computed(() => Math.max(0, allMembers.value.length - 5));
 </script>
 
 <template>
@@ -22,7 +23,7 @@ const extraCount = computed(() => Math.max(0, props.team.members.length - 5));
       <div class="min-w-0">
         <div class="flex min-w-0 items-center gap-1.5">
           <span class="min-w-0 truncate font-medium">{{ team.name }}</span>
-          <span class="rounded-full bg-black/10 px-1 text-[9px] text-black/60">{{ team.members.length }}</span>
+          <span class="rounded-full bg-black/10 px-1 text-[9px] text-black/60">{{ allMembers.length }}</span>
           <span v-if="team.is_default" class="rounded-full bg-blue-50 px-1.5 text-[9px] font-medium text-blue-500">Varsayılan</span>
         </div>
         <div class="text-muted truncate text-xs">
@@ -34,7 +35,7 @@ const extraCount = computed(() => Math.max(0, props.team.members.length - 5));
 
     <!-- Right: avatar stack -->
     <div class="flex min-w-0 justify-end">
-      <div v-if="team.members.length" class="flex items-center">
+      <div v-if="allMembers.length" class="flex items-center">
         <UiAvatar
           v-for="(member, i) in visibleMembers"
           :key="member.auth_user_id"

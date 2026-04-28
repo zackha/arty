@@ -70,7 +70,11 @@ const toggleTaskList = () => {
   const editor = editorInstance.value;
   if (!editor) return;
 
-  editor.chain().focus(editor.view.hasFocus() ? undefined : "end").toggleTaskList().run();
+  editor
+    .chain()
+    .focus(editor.view.hasFocus() ? undefined : "end")
+    .toggleTaskList()
+    .run();
   isTaskListActive.value = editor.isActive("taskList");
 };
 

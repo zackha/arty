@@ -35,6 +35,7 @@ export type WorkspaceUser = {
 export type WorkspaceTeam = {
   id: string;
   name: string;
+  is_default: boolean;
   created_at: string;
   members: WorkspaceUser[];
   supervisors: WorkspaceUser[];

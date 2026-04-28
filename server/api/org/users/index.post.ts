@@ -36,5 +36,10 @@ export default defineEventHandler(async (event) => {
     throw bad(400, error.message);
   }
 
+  const { data: defaultTeam } = await a.from("teams").select("id").eq("org_id", me.org_id).eq("is_default", true).maybeSingle();
+  if (defaultTeam?.id) {
+    await a.from("team_assignments").insert({ org_id: me.org_id, team_id: defaultTeam.id, user_id: uid, relation: "member" });
+  }
+
   return { ok: true, userId: uid };
 });

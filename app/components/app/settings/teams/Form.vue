@@ -176,7 +176,7 @@ onBeforeUnmount(() => {
           <span class="ml-1 rounded-md border border-black/5 bg-black/5 px-1.5 text-sm font-medium">{{ teamUsers.length }}</span>
         </p>
 
-        <select v-if="availableUsers.length" v-model="state.selectedUserId" class="w-full rounded-lg border border-black/10 bg-white px-3 py-2 outline-none" @change="addUser">
+        <select v-if="availableUsers.length && !team?.is_default" v-model="state.selectedUserId" class="w-full rounded-lg border border-black/10 bg-white px-3 py-2 outline-none" @change="addUser">
           <option value="">Kullanıcı seç</option>
           <option v-for="user in availableUsers" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
         </select>
@@ -187,6 +187,7 @@ onBeforeUnmount(() => {
             :key="user.auth_user_id"
             :team-role="user.teamRole"
             :user="user"
+            :readonly="team?.is_default"
             @remove="removeUser(user.auth_user_id)"
             @update:team-role="setUserRole(user.auth_user_id, $event)" />
         </div>
@@ -195,7 +196,7 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="flex items-center justify-between">
-        <button v-if="teamId" type="button" class="button bg-red-600 px-3.5" :disabled="deleting" @click="confirmDelete">
+        <button v-if="teamId && !team?.is_default" type="button" class="button bg-red-600 px-3.5" :disabled="deleting" @click="confirmDelete">
           <span class="btn-label" :class="{ loading: deleting }">Takımı sil</span>
           <UiSpinner class="btn-loader size-4" :class="{ loading: deleting }" />
         </button>

@@ -2,6 +2,7 @@
 const props = defineProps<{
   teamRole: "member" | "supervisor";
   user: WorkspaceUser;
+  readonly?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -22,14 +23,18 @@ const items = computed(() => [
       onSelect: () => emit("update:teamRole", "supervisor"),
     },
   ],
-  [
-    {
-      label: "Sil",
-      color: "error" as const,
-      icon: "i-akar-icons-trash-can" as const,
-      onSelect: () => emit("remove"),
-    },
-  ],
+  ...(props.readonly
+    ? []
+    : [
+        [
+          {
+            label: "Sil",
+            color: "error" as const,
+            icon: "i-akar-icons-trash-can" as const,
+            onSelect: () => emit("remove"),
+          },
+        ],
+      ]),
 ]);
 </script>
 

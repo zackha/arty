@@ -58,10 +58,15 @@ create table public.teams (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references public.organizations (id) on delete cascade,
   name text not null,
+  is_default boolean not null default false,
   created_at timestamptz not null default now(),
   constraint teams_name_not_blank check (btrim(name) <> ''),
   constraint teams_org_id_id_unique unique (org_id, id)
 );
+
+create unique index teams_org_default_unique on public.teams (org_id)
+where
+  (is_default = true);
 
 create table public.team_assignments (
   org_id uuid not null,
@@ -760,6 +765,7 @@ $$;
 create or replace function public.list_teams () returns table (
   id uuid,
   name text,
+  is_default boolean,
   created_at timestamptz,
   members jsonb,
   supervisors jsonb
@@ -769,6 +775,7 @@ set
   select
     t.id,
     t.name,
+    t.is_default,
     t.created_at,
     coalesce(
       (
@@ -909,6 +916,16 @@ begin
       and t.id = p_team_id
   ) then
     raise exception 'Team not found' using errcode = 'P0002';
+  end if;
+
+  if exists (
+    select 1
+    from public.teams t
+    where t.org_id = v_org
+      and t.id = p_team_id
+      and t.is_default = true
+  ) then
+    raise exception 'Cannot delete default team' using errcode = '42501';
   end if;
 
   delete from public.teams

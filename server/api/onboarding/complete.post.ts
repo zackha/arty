@@ -51,6 +51,14 @@ export default defineEventHandler(async (event) => {
     throw bad(400, ownerErr.message);
   }
 
+  const { data: defaultTeam, error: teamErr } = await a.from("teams").insert({ org_id: org.id, name: b.organizationName, is_default: true }).select("id").single();
+  if (teamErr || !defaultTeam?.id) {
+    await a.from("organizations").delete().eq("id", org.id);
+    throw bad(400, teamErr?.message ?? "Default team create failed");
+  }
+
+  await a.from("team_assignments").insert({ org_id: org.id, team_id: defaultTeam.id, user_id: uid, relation: "member" });
+
   const createdUsers: OnboardingCreatedUser[] = [];
   const seen = new Set([ownerEmail]);
 
@@ -82,6 +90,8 @@ export default defineEventHandler(async (event) => {
       await a.auth.admin.deleteUser(userId);
       continue;
     }
+
+    await a.from("team_assignments").insert({ org_id: org.id, team_id: defaultTeam.id, user_id: userId, relation: "member" });
 
     createdUsers.push({ auth_user_id: userId, email, first_name: row.firstName, last_name: row.lastName, role, description });
   }

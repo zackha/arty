@@ -8,7 +8,7 @@ defineEmits<{
 
 const teamNamesByUserId = computed(() => {
   const map = new Map<string, Set<string>>();
-  for (const team of teams.value) {
+  for (const team of teams.value.filter((t) => !t.is_default)) {
     for (const member of [...team.members, ...team.supervisors]) {
       if (!map.has(member.auth_user_id)) map.set(member.auth_user_id, new Set());
       map.get(member.auth_user_id)?.add(team.name);

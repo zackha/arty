@@ -108,12 +108,12 @@ const hasTeamUser = (team: WorkspaceTeam, userId?: string | null) =>
 
 const selectedUserTeams = computed(() => {
   if (props.mode !== "edit" || !props.userId) return [];
-  return teams.value.filter((team) => hasTeamUser(team, props.userId));
+  return teams.value.filter((team) => !team.is_default && hasTeamUser(team, props.userId));
 });
 
 const selfTeams = computed(() => {
   if (props.mode !== "self" || !me.value?.auth_user_id) return [];
-  return teams.value.filter((team) => hasTeamUser(team, me.value?.auth_user_id));
+  return teams.value.filter((team) => !team.is_default && hasTeamUser(team, me.value?.auth_user_id));
 });
 
 const createUserTeams = computed(() => {
@@ -133,7 +133,7 @@ const availableTeams = computed(() => {
   if (props.mode === "edit" && !props.userId) return [];
 
   const ids = new Set(visibleTeams.value.map((team) => team.id));
-  return teams.value.filter((team) => !ids.has(team.id));
+  return teams.value.filter((team) => !ids.has(team.id) && !team.is_default);
 });
 
 const addSelectedUserToTeam = async () => {
@@ -352,7 +352,7 @@ const save = async () => {
             <span>{{ team.name }}</span>
             <span class="text-black/45">{{ team.members.length }} üye</span>
             <button
-              v-if="mode !== 'self'"
+              v-if="mode !== 'self' && !team.is_default"
               type="button"
               class="text-black/40 transition hover:text-red-600"
               :disabled="mode === 'edit' && teamSavingKey === `${team.id}:${userId}:remove`"

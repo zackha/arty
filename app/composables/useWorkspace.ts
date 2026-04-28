@@ -84,7 +84,7 @@ export const useWorkspace = () => {
 
   const createUser = async (body: CreateOrgUserInput) => {
     const res = await $fetch<CreateOrgUserResult>("/api/org/users", { method: "POST", body });
-    await refreshOrganization();
+    await Promise.all([refreshOrganization(), refreshTeams()]);
     return res.userId;
   };
 

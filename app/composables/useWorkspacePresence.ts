@@ -121,9 +121,7 @@ export const useWorkspacePresence = () => {
       }
 
       const now = new Date().toISOString();
-      users.value = users.value.map((u) =>
-        onlineUserIds.value.includes(u.auth_user_id) && !ids.has(u.auth_user_id) ? { ...u, last_seen_at: now } : u,
-      );
+      users.value = users.value.map((u) => (onlineUserIds.value.includes(u.auth_user_id) && !ids.has(u.auth_user_id) ? { ...u, last_seen_at: now } : u));
       onlineUserIds.value = [...ids];
     };
 
@@ -174,7 +172,10 @@ export const useWorkspacePresence = () => {
     { immediate: true },
   );
 
-  const onPageHide = () => { flushLastSeen(); void stop(); };
+  const onPageHide = () => {
+    flushLastSeen();
+    void stop();
+  };
 
   if (import.meta.client) {
     window.addEventListener("pageshow", restart);

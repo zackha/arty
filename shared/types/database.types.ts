@@ -303,18 +303,21 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
+          is_default: boolean;
           name: string;
           org_id: string;
         };
         Insert: {
           created_at?: string;
           id?: string;
+          is_default?: boolean;
           name: string;
           org_id: string;
         };
         Update: {
           created_at?: string;
           id?: string;
+          is_default?: boolean;
           name?: string;
           org_id?: string;
         };
@@ -852,6 +855,7 @@ export type Database = {
         Returns: {
           created_at: string;
           id: string;
+          is_default: boolean;
           members: Json;
           name: string;
           supervisors: Json;

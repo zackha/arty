@@ -12,7 +12,8 @@ const { teams } = useWorkspace();
 const userTeams = computed(() =>
   teams.value.filter(
     (team) =>
-      team.members.some((member) => member.auth_user_id === props.user.auth_user_id) || team.supervisors.some((supervisor) => supervisor.auth_user_id === props.user.auth_user_id),
+      !team.is_default &&
+      (team.members.some((member) => member.auth_user_id === props.user.auth_user_id) || team.supervisors.some((supervisor) => supervisor.auth_user_id === props.user.auth_user_id)),
   ),
 );
 </script>

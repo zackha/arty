@@ -45,12 +45,7 @@ const submit = async () => {
     <div class="mt-2 flex min-w-0 flex-1 flex-col space-y-4">
       <p class="font-semibold">Yorum yaz</p>
 
-      <div
-        class="ticket-comment relative max-w-full min-w-0 bg-white p-3"
-        @dragenter="onDragEnter"
-        @dragleave="onDragLeave"
-        @dragover="onDragOver"
-        @drop="onDrop">
+      <div class="ticket-comment relative max-w-full min-w-0 bg-white p-3" @dragenter="onDragEnter" @dragleave="onDragLeave" @dragover="onDragOver" @drop="onDrop">
         <LazyUiEditor :key="ticketId" ref="editor" v-model="draft.body" placeholder="ek bilgi, güncelleme veya not paylaşın..." :ui="{ base: 'min-h-15 p-0 sm:p-0' }" />
 
         <div class="mt-3 flex min-w-0 items-end">
@@ -78,10 +73,7 @@ const submit = async () => {
               <UiSystemIcon name="paperclip" weight="medium" class="size-5" />
               <input type="file" multiple class="hidden" @change="onFiles" />
             </label>
-            <button
-              :class="['button px-2', draft.body.trim().length ? 'bg-blue-500' : 'bg-blue-300']"
-              :disabled="!draft.body.trim().length"
-              @click="submit">
+            <button :class="['button px-2', draft.body.trim().length ? 'bg-blue-500' : 'bg-blue-300']" :disabled="!draft.body.trim().length" @click="submit">
               <UiSystemIcon name="arrow.left" weight="bold" class="size-4 rotate-90 py-2.5" />
             </button>
           </div>

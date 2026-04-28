@@ -7,6 +7,6 @@ export default defineEventHandler(async (event) => {
   if (!id) throw bad(400, "Missing team id");
   const supa = await serverSupabaseClient(event);
   const { error } = await supa.rpc("delete_team", { p_team_id: id });
-  if (error) throw bad(error.code === "P0002" ? 404 : 400, error.message);
+  if (error) throw bad(error.code === "P0002" ? 404 : error.code === "42501" ? 403 : 400, error.message);
   return { ok: true };
 });

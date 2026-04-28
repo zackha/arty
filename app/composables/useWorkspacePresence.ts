@@ -132,7 +132,11 @@ export const useWorkspacePresence = () => {
     channel = supabase.channel(nextTopic);
     const current = channel;
 
-    channel.on("presence", { event: "sync" }, sync).subscribe(async (status: string) => {
+    channel
+      .on("presence", { event: "sync" }, sync)
+      .on("presence", { event: "join" }, sync)
+      .on("presence", { event: "leave" }, sync)
+      .subscribe(async (status: string) => {
       if (channel !== current) return;
       if (status === "SUBSCRIBED") {
         await current.track({ userId });

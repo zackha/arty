@@ -11,18 +11,37 @@ const { dragCounter, onFiles, onDragEnter: _enter, onDragLeave: _leave, onDragOv
 
 const id = Symbol();
 const isTop = () => activeStack[activeStack.length - 1] === id;
+const scopeEl = () => (to ? document.querySelector(to) : null);
 
 const onDragEnter = (e: DragEvent) => {
-  if (isTop()) _enter(e);
+  if (!isTop()) return;
+  const scope = scopeEl();
+  if (scope) {
+    if (scope.contains(e.target as Node) && !scope.contains(e.relatedTarget as Node)) _enter(e);
+  } else {
+    _enter(e);
+  }
 };
-const onDragLeave = () => {
-  if (isTop()) _leave();
+const onDragLeave = (e: DragEvent) => {
+  if (!isTop()) return;
+  const scope = scopeEl();
+  if (scope) {
+    if (scope.contains(e.target as Node) && !scope.contains(e.relatedTarget as Node)) _leave();
+  } else {
+    _leave();
+  }
 };
 const onDragOver = (e: DragEvent) => {
-  if (isTop()) _over(e);
+  if (!isTop()) return;
+  const scope = scopeEl();
+  if (scope && !scope.contains(e.target as Node)) return;
+  _over(e);
 };
 const onDrop = (e: DragEvent) => {
-  if (isTop()) _drop(e);
+  if (!isTop()) return;
+  const scope = scopeEl();
+  if (scope && !scope.contains(e.target as Node)) return;
+  _drop(e);
 };
 
 onMounted(() => {
@@ -47,18 +66,17 @@ defineExpose({ onFiles });
 </script>
 
 <template>
-  <Teleport :to="to || 'body'" :disabled="teleportDisabled">
+  <Teleport to="body" :disabled="teleportDisabled">
     <Transition name="fade">
       <div
         v-if="dragCounter > 0"
-        class="pointer-events-none inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-white/60 backdrop-blur-xs"
-        :class="fixed ? 'fixed' : 'absolute'">
+        class="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-white/90 backdrop-blur-xs">
         <div class="absolute inset-3 rounded-2xl border-2 border-dashed border-black/20" />
         <div class="flex size-16 items-center justify-center rounded-full bg-white shadow-md">
-          <UIcon name="i-akar-icons-cloud-upload" class="size-8 text-black/50" />
+          <UIcon name="i-akar-icons-cloud-upload" class="size-8 text-black/70" />
         </div>
-        <p class="text-sm font-semibold text-black/60">Dosyaları buraya bırak</p>
-        <p class="text-xs text-black/35">Maksimum dosya boyutu 1MB</p>
+        <p class="text-sm font-semibold text-black">Dosyaları buraya bırak</p>
+        <p class="text-xs text-black/60">Maksimum dosya boyutu 1MB</p>
       </div>
     </Transition>
   </Teleport>

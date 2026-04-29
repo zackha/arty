@@ -34,7 +34,7 @@ const closeProfile = () => {
 
         <button type="button" class="button gap-2.5 bg-blue-500 px-3.5" @click="openCreate">
           <UiSystemIcon name="plus" weight="medium" class="size-3.5 text-white" />
-          Kullanıcı ekle
+          Yeni Kullanıcı
         </button>
       </header>
 

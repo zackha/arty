@@ -112,8 +112,6 @@ watch(() => [props.mode, props.userId, selectedUser.value?.auth_user_id, me.valu
 
 const canSubmit = computed(() => Boolean((props.mode !== "edit" || props.userId) && form.firstName.trim() && form.lastName.trim() && form.email.trim()));
 
-const submitLabel = computed(() => (props.mode === "create" ? "Kullanıcı ekle" : "Kaydet"));
-
 const teamItems = computed(() =>
   teams.value.filter((t) => !t.is_default).map((t) => ({ label: t.name, id: t.id })),
 );
@@ -314,7 +312,7 @@ const save = async () => {
       </p>
 
       <button class="button bg-blue-500 px-3.5" :disabled="saving || !canSubmit" @click="save">
-        <span class="btn-label" :class="{ loading: saving }">{{ submitLabel }}</span>
+        <span class="btn-label" :class="{ loading: saving }">Kaydet</span>
         <UiSpinner class="btn-loader size-4" :class="{ loading: saving }" />
       </button>
     </div>

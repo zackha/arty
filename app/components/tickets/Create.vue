@@ -172,9 +172,12 @@ const create = async () => {
             </USelectMenu>
           </div>
 
-          <button :disabled="!canSubmit || isSubmitting" @click="create" :class="['button px-3.5', canSubmit && !isSubmitting ? 'bg-blue-500' : 'bg-blue-300']">
-            Talep oluştur
-          </button>
+          <div class="flex items-center gap-2">
+            <UiAiTextEditor v-model="form.description" />
+            <button :disabled="!canSubmit || isSubmitting" @click="create" :class="['button px-3.5', canSubmit && !isSubmitting ? 'bg-blue-500' : 'bg-blue-300']">
+              Talep oluştur
+            </button>
+          </div>
         </div>
 
         <UiAttachmentDropzone ref="dropzone" v-model="files" fixed />

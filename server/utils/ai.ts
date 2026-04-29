@@ -70,6 +70,38 @@ export async function inferTicketStatus(comment: string, currentStatus: string):
   }
 }
 
+export async function editText(text: string, instruction: string): Promise<string | null> {
+  const { openaiApiKey, openaiModel } = useRuntimeConfig();
+  if (!openaiApiKey || !openaiModel) return null;
+
+  try {
+    const response: any = await $fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${openaiApiKey}`, "Content-Type": "application/json" },
+      body: {
+        model: openaiModel,
+        temperature: 0.3,
+        max_tokens: 2000,
+        messages: [
+          {
+            role: "system",
+            content:
+              "You are a text editor. Apply the instruction to the text. " +
+              "Return only the edited text — no explanations, no commentary. " +
+              "Preserve the original language and markdown formatting.",
+          },
+          { role: "user", content: `Instruction: ${instruction}\n\nText:\n${text}` },
+        ],
+      },
+    });
+
+    const result: string = response?.choices?.[0]?.message?.content?.trim() ?? "";
+    return result || null;
+  } catch {
+    return null;
+  }
+}
+
 export async function makeTicketTitle(description: string) {
   const { openaiApiKey, openaiModel } = useRuntimeConfig();
   const fallback = fallbackTitle(description);

@@ -7,7 +7,7 @@ const emit = defineEmits<{
 }>();
 const { list: tickets, create: createTicket, uploadAttachments, mergeFiles, dropFile } = useTickets();
 const { me, users: workspaceUsers } = useWorkspace();
-const { ticketAttachmentMaxSize } = useFileStorage();
+const { ticketAttachmentMaxSize, useAttachmentDropzone } = useFileStorage();
 const users = computed(() => workspaceUsers.value);
 
 const form = reactive({
@@ -45,6 +45,8 @@ const onFiles = (event: Event) => {
   files.value = mergeFiles(files.value, Array.from(input.files ?? []));
   input.value = "";
 };
+
+const { dragCounter, onDragEnter, onDragLeave, onDragOver, onDrop } = useAttachmentDropzone(files);
 
 const reset = () => {
   Object.assign(form, { description: "", priority: "", assignedTo: props.assignedTo ?? "" });
@@ -128,7 +130,12 @@ const create = async () => {
 <template>
   <UModal :open="modelValue" title="Yeni Talep Oluştur" description="Yeni bir destek talebi oluşturun" @update:open="emit('update:modelValue', $event)">
     <template #content>
-      <div class="flex max-h-screen flex-col overflow-hidden">
+      <div
+        class="flex max-h-screen flex-col overflow-hidden relative"
+        @dragenter="onDragEnter"
+        @dragleave="onDragLeave"
+        @dragover="onDragOver"
+        @drop="onDrop">
         <div class="min-h-0 flex-1 overflow-y-auto p-3">
           <div class="flex w-full flex-col gap-3">
             <UiAttachmentList :items="files" @remove="files = dropFile(files, $event.index)" />
@@ -186,6 +193,18 @@ const create = async () => {
             Talep oluştur
           </button>
         </div>
+
+        <!-- Drag-drop overlay feedback -->
+        <Transition name="fade">
+          <div v-if="dragCounter > 0" class="pointer-events-none absolute inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-white/60 backdrop-blur-xs rounded-lg">
+            <div class="absolute inset-3 rounded-lg border-2 border-dashed border-black/20" />
+            <div class="flex size-16 items-center justify-center rounded-full bg-white shadow-md relative z-10">
+              <UIcon name="i-akar-icons-cloud-upload" class="size-8 text-black/50" />
+            </div>
+            <p class="text-sm font-semibold text-black/60 relative z-10">Dosyaları buraya bırak</p>
+            <p class="text-xs text-black/35 relative z-10">Maksimum dosya boyutu 1MB</p>
+          </div>
+        </Transition>
       </div>
     </template>
   </UModal>

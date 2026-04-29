@@ -226,7 +226,7 @@ const clearFilters = () => {
               </UPopover>
             </template>
 
-            <template v-if="supervisedTeams.length > 0">
+            <template v-if="supervisedTeams.length > 1">
               <UPopover :portal="false" :content="{ side: 'right', align: 'start', sideOffset: 12 }" :ui="{ content: 'rounded-xl shadow-card overflow-hidden ring-0' }">
                 <button
                   type="button"

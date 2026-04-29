@@ -30,7 +30,7 @@ const supervisedMemberIds = computed(() => {
 const supervisedTeams = computed(() => {
   const ids = supervisedMemberIds.value;
   if (!ids.size) return [];
-  return teams.value.filter((t) => !t.is_default && [...t.members, ...t.supervisors].some((m) => m.auth_user_id && ids.has(m.auth_user_id)));
+  return teams.value.filter((t) => [...t.members, ...t.supervisors].some((m) => m.auth_user_id && ids.has(m.auth_user_id)));
 });
 
 const base = computed(() => {

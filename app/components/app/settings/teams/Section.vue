@@ -43,6 +43,11 @@ const closeForm = () => {
       </div>
 
       <AppSettingsTeamsTable v-else @select="openEdit" />
+
+      <p class="flex items-start gap-1.5 text-xs text-black/45">
+        <UIcon name="i-akar-icons-light-bulb" class="mt-px size-3.5 shrink-0" />
+        <span><span class="font-medium text-black/60">Sorumlu</span> tüm takım taleplerini görür ve e-posta alır. <span class="font-medium text-black/60">Üye</span> yalnızca kendi taleplerini görür.</span>
+      </p>
     </section>
   </Transition>
 </template>

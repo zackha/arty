@@ -4,11 +4,11 @@ useSeoMeta({ title: "Arty - Sık Sorulan Sorular" });
 const highlights = [
   {
     title: "Vizyon",
-    body: "Arty'nin vizyonu, şirket içi işleyişte dağınık şekilde ilerleyen iletişim, takip ve koordinasyon süreçlerini tek bir çalışma alanında bir araya getirmektir. Amaç; ekiplerin aynı bilgiye, aynı bağlama ve aynı süreç görünürlüğüne tek yerden ulaşabildiği daha net bir çalışma düzeni oluşturmaktır.",
+    body: "Ekiplerin iş takibini, iletişimini ve operasyonel düzenini tek bir çalışma alanında yönettiği, bilginin dağılmadığı, sorumluluğun görünür olduğu şirketler inşa etmek.",
   },
   {
     title: "Misyon",
-    body: "Arty'nin misyonu, kurumların günlük operasyonlarını daha sade, daha görünür ve daha yönetilebilir hale getirmektir. Bunun için iş takibini, ekip içi iletişimi, notları ve ilerleyen dönemde raporlama ile karar destek alanlarını tek ürün içinde toplar.",
+    body: "Kurumların günlük operasyonunu daha yönetilebilir kılmak. Bunun için iş takibini, ekip içi iletişimi ve notları tek üründe birleştirip araç karmaşasını ortadan kaldırmak.",
   },
 ];
 
@@ -16,97 +16,52 @@ const faqs = [
   {
     question: "Arty nedir?",
     answer:
-      "Arty, şirket içi ekiplerin ortak bir çalışma alanında süreç yönetebilmesi için tasarlanmış bir iş platformudur. Talep takibi, ekip içi mesajlaşma, kişisel notlar, ekip yapısı ve bildirim akışlarını tek yerde toplar. Böylece işin kaydı, işin konuşması ve işin takibi birbirinden kopmadan ilerler.",
+      "Arty, şirket içi ekiplerin iş takibini, mesajlaşmasını ve kişisel notlarını tek çalışma alanında yönettiği bir iş platformudur. Amaç; işin kaydı, konuşması ve takibi aynı yerde ilerlediğinde oluşan doğal düzeni yazılıma taşımaktır.",
   },
   {
-    question: "Arty hangi sorunu çözer?",
+    question: "Kimler için uygundur?",
     answer:
-      "Birçok kurumda işler farklı araçlara dağılır. Süreç takibi ayrı yerde, ekip konuşmaları ayrı yerde, notlar ise başka bir yerde tutulur. Bu durum hem görünürlüğü azaltır hem de bilgi kaybına yol açar. Arty, bu dağınıklığı azaltarak ekiplerin aynı işleri, aynı konuşmaları ve aynı ilerleme durumunu tek merkezden görmesini sağlar.",
+      "Birden fazla kişinin aynı iş akışı üzerinde çalıştığı her ekip için uygundur. Operasyon, destek, proje yönetimi ve koordinasyon gerektiren yapılarda özellikle güçlüdür. Ekip büyüdükçe görünürlük ihtiyacı da artar; Arty bu büyümeyi daha zor değil, daha yönetilebilir kılar.",
   },
   {
-    question: "Arty kimler için uygundur?",
+    question: "Talep yönetimi nasıl çalışır?",
     answer:
-      "Arty, şirket içinde birden fazla kişinin aynı iş akışı üzerinde birlikte çalıştığı ekipler için uygundur. Operasyon, destek, proje, yönetim ve ekip koordinasyonu gerektiren yapılarda yüksek fayda sağlar. Özellikle süreç görünürlüğüne ve düzenli takip yapısına ihtiyaç duyan kurumlar için güçlü bir çözümdür.",
+      "Her iş bir kayıt olarak açılır: sorumlu atanır, öncelik belirlenir, durum güncellenir, geçmiş korunur. Kim ne yapıyor, hangi iş hangi aşamada, ne zaman bitti — bunlar ayrı bir araç gerektirmez.",
   },
   {
-    question: "Arty günlük kullanımda ne sunar?",
+    question: "Mesajlaşma, harici uygulamalardan farkı ne?",
     answer:
-      "Arty bugün talep yönetimi, ekip içi mesajlaşma, kişisel notlar, takım yapısı, dosya ekleri ve bildirim akışlarını tek ürün içinde sunar. Temel yaklaşım; kullanıcıların günlük operasyon için sürekli araç değiştirmek zorunda kalmadığı daha sade bir kullanım deneyimi oluşturmaktır.",
+      "Harici mesajlaşma araçlarında konuşmalar süreçten kopar. Arty'de iletişim, iş bağlamının içinde ilerler. Birebir veya grup yapısında konuşulabilir; ne kararlaştırıldığı, hangi işle ilişkili olduğu aynı alanda kalır.",
   },
   {
-    question: "Talep yönetimi ne işe yarar?",
+    question: "Notlar alanı ne işe yarar?",
     answer:
-      "Talep yönetimi, işlerin kayıt altına alınmasını ve düzenli şekilde takip edilmesini sağlar. Bir iş oluşturulduktan sonra sorumlu ataması yapılabilir, öncelik belirlenebilir, durum güncellenebilir ve işin geçmişi aynı kayıt altında izlenebilir. Böylece hangi işin açık olduğu, kimde bulunduğu ve hangi aşamaya geldiği net biçimde görülebilir.",
+      "Kullanıcının kendi çalışma düzenini destekleyen kişisel bir alandır. Hatırlatmalar, taslaklar, kısa notlar burada tutulur. Ekip işleri ve bireysel düzen ayrı uygulamalara dağılmaz.",
   },
   {
-    question: "Mesajlaşma alanı hangi ihtiyacı karşılar?",
+    question: "Bildirimler nasıl çalışır?",
     answer:
-      "Mesajlaşma alanı, ekip içindeki günlük iletişimi ürünün içinden yürütmek için kullanılır. Kullanıcılar birebir veya küçük grup yapısında konuşmalar yapabilir. Bu sayede süreçten bağımsız, kopuk bir yazışma akışı yerine, iş bağlamına daha yakın ve daha düzenli bir iletişim yapısı oluşur.",
+      "Yeni iş oluşturulması, durum değişikliği, yorum eklenmesi veya sorumluluk aktarımı gibi hareketler e-posta bildirimi olarak iletilir. Önemli bir gelişme uygulama dışındayken de gözden kaçmaz.",
   },
   {
-    question: "Notlar alanı ne için kullanılır?",
+    question: "Organizasyon ve ekip yapısı destekleniyor mu?",
     answer:
-      "Notlar alanı, kullanıcının kendi çalışma düzenini destekleyen kişisel bir alan sunar. Hatırlatmalar, kısa notlar, taslak düşünceler veya kişisel takip maddeleri burada tutulabilir. Böylece kullanıcı hem ekip içinde ortak yürüyen işleri hem de kendi bireysel düzenini aynı ürün içinde yönetebilir.",
+      "Evet. Arty organizasyon bazlı çalışır. Kullanıcılar bağlı oldukları yapı içinde ilerler; iş akışları, sorumluluklar ve yetkiler bu yapı üzerinden organize edilir. Yöneticiler hangi işin kimin üzerinde olduğunu, hangi sürecin nerede durduğunu net biçimde görür.",
   },
   {
-    question: "Arty ekip yapısıyla çalışır mı?",
+    question: "Yapay zeka ürün içinde ne sunuyor?",
     answer:
-      "Evet. Arty organizasyon ve takım yapısını destekler. Kullanıcılar bağlı oldukları yapı içinde çalışır ve iş akışları bu yapı üzerinden organize edilir. Bu yaklaşım, görev dağılımını, yetki sınırlarını ve ekip içi sorumluluk düzenini daha anlaşılır hale getirir.",
+      "Yapay zeka, iş özetleme ve içerik düzenleme gibi tekrar eden görevleri üstlenir. Uzun bir talebi okumak yerine özete ulaşmak, notu hızlıca düzenlemek — bunlar yapay zekayla çalışır. İleride süreç analizi ve karar destek katmanları da eklenecek.",
   },
   {
-    question: "Yöneticiler için sağladığı temel fayda nedir?",
+    question: "Yol haritasında neler var?",
     answer:
-      "Yöneticiler için en önemli fayda görünürlüktür. Açık işler, bekleyen süreçler, sorumluluk dağılımı ve ekip içi ilerleme daha net takip edilebilir. Bu da günlük koordinasyonu güçlendirir, öncelik belirlemeyi kolaylaştırır ve yönetim tarafında daha sağlıklı karar alınmasına yardımcı olur.",
+      "Raporlama, takvim ve termin takibi, gelişmiş süreç analizi ve yapay zeka destekli içgörüler öncelikli hedefler arasında. Bugünkü odak günlük operasyonu sadeleştirmek; ilerleyen dönemde yöneticiler için daha güçlü bir görünürlük ve karar destek katmanı geliyor.",
   },
   {
-    question: "Arty neden tek merkez yaklaşımını benimsiyor?",
+    question: "Neden tek araç felsefesini benimsiyorsunuz?",
     answer:
-      "Çünkü şirket içinde verimliliği düşüren en büyük nedenlerden biri bilgi parçalanmasıdır. İşin kaydı bir yerde, konuşması başka yerde, hatırlatma notu başka yerde olduğunda ekipler sürekli bağlam kaybı yaşar. Arty bu kopukluğu azaltmak için iş takibini ve iletişimi tek çalışma alanında birleştirir.",
-  },
-  {
-    question: "Bildirimler ne sağlar?",
-    answer:
-      "Bildirimler, süreç içinde gerçekleşen önemli değişikliklerin kullanıcı tarafından zamanında fark edilmesini sağlar. Yeni iş oluşturulması, yorum eklenmesi, durum güncellenmesi veya sorumluluk değişmesi gibi hareketler görünür kalır. Böylece ekip içinde önemli gelişmelerin gözden kaçma ihtimali azalır.",
-  },
-  {
-    question: "Dosya ekleri neden önemlidir?",
-    answer:
-      "Dosya ekleri, işin yalnızca metinle değil ilgili belge ve destekleyici içeriklerle birlikte takip edilmesini sağlar. Ekran görüntüleri, dosyalar veya süreç için gerekli materyaller iş kaydının parçası olarak tutulabilir. Bu da bilgiye sonradan dönmeyi kolaylaştırır.",
-  },
-  {
-    question: "Arty sadece mevcut ihtiyaçlara mı odaklanır?",
-    answer:
-      "Hayır. Arty'nin bugünkü odağı günlük operasyonu sadeleştirmektir; ancak ürünün yönü bununla sınırlı değildir. Hedef, zaman içinde yöneticiler ve ekipler için daha güçlü planlama, takip, raporlama ve karar destek alanları oluşturmaktır.",
-  },
-  {
-    question: "Yapay zeka ürün içinde nasıl konumlanır?",
-    answer:
-      "Yapay zeka, ürün içinde kullanıcıyı destekleyen bir verimlilik katmanı olarak konumlanır. Amaç, işi kullanıcı adına karmaşık hale getirmek değil; daha hızlı özet, daha düzenli içerik ve daha anlamlı içgörü sunmaktır. İlerleyen dönemde veri analizi, iş yorumu ve süreç değerlendirmesi gibi alanlarda daha görünür rol üstlenmesi hedeflenmektedir.",
-  },
-  {
-    question: "Raporlama tarafında neler hedefleniyor?",
-    answer:
-      "Arty'nin hedefi yalnızca işleri kaydetmek değildir; bu işlerden yönetilebilir çıktı üretmektir. İlerleyen aşamalarda yöneticilerin süreç yoğunluğu, bekleyen işler, iş yükü dağılımı, ekip performansı ve operasyonel görünürlük gibi başlıklarda daha net raporlar görebilmesi planlanmaktadır.",
-  },
-  {
-    question: "Takvim ve termin takibi ürünün parçası olacak mı?",
-    answer:
-      "Evet. Ürün vizyonunda takvim ve zaman planı önemli bir yer tutar. Hedef; süreçlerin hangi aşamada olduğunu, hedef tarihlerin ne zaman geldiğini ve yaklaşan terminlerin nasıl yönetileceğini daha görünür hale getirmektir. Böylece ekipler yalnızca işi değil, işin zaman boyutunu da aynı yerden izleyebilir.",
-  },
-  {
-    question: "Arty hangi kullanım yaklaşımını benimser?",
-    answer:
-      "Arty, sade ve açık bir kullanım yaklaşımı benimser. Kullanıcının sisteme girdiğinde neyle ilgilenmesi gerektiğini hızlıca anlayabilmesi, hangi işlerin açık olduğunu görebilmesi ve iletişim ile süreci kopmadan takip edebilmesi hedeflenir. Ürün tasarımı bu nedenle gereksiz karmaşadan uzak, net bir iş akışı mantığına dayanır.",
-  },
-  {
-    question: "Arty büyüyen ekipler için uygun mudur?",
-    answer:
-      "Evet. Ekip sayısı arttıkça ve süreçler daha fazla kişi arasında paylaşıldıkça görünürlük ihtiyacı da artar. Arty, bu büyümeyi daha düzenli hale getirmek için tek merkezli bir yapı sunar. Böylece şirket büyürken işlerin takibi daha zor değil, daha yönetilebilir hale gelir.",
-  },
-  {
-    question: "Arty'nin temel vaadi nedir?",
-    answer:
-      "Arty'nin temel vaadi, şirket içi işleyişi daha sade hale getirmektir. Ekiplerin iletişimini, iş takibini ve operasyonel düzenini tek yerde toplayarak kurum içinde daha net, daha kontrollü ve daha sürdürülebilir bir çalışma yapısı oluşturmayı hedefler.",
+      "Şirketlerde verimliliği düşüren asıl neden araç sayısı değil, bilginin araçlar arasında dağılmasıdır. Takip ayrı yerde, konuşma ayrı yerde, not ayrı yerde olduğunda ekipler sürekli bağlam kaybıyla boğuşur. Arty bu kopukluğu kapatmak için var.",
   },
 ];
 </script>

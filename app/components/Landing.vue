@@ -23,7 +23,7 @@ const download =
           <span class="hidden sm:inline">Arty</span>
         </NuxtLink>
         <NuxtLink to="/changelog" class="px-4 py-2 font-medium text-black opacity-70 transition-opacity hover:opacity-100"> Changelog </NuxtLink>
-        <NuxtLink to="/" class="px-4 py-2 font-medium text-black opacity-70 transition-opacity hover:opacity-100"> Fiyatlandırma </NuxtLink>
+        <NuxtLink to="/pricing" class="px-4 py-2 font-medium text-black opacity-70 transition-opacity hover:opacity-100"> Fiyatlandırma </NuxtLink>
         <NuxtLink to="/login" class="ml-4 flex items-center gap-1 rounded-full bg-blue-500 px-4 py-2 font-medium text-white transition hover:bg-black/90 active:scale-95">
           <span>Giriş Yap</span>
           <UiSystemIcon name="arrow.left" weight="bold" class="size-3 rotate-180" />
@@ -34,11 +34,11 @@ const download =
     <section class="w-screen max-w-full px-4">
       <header data-reveal class="mx-auto my-24 flex max-w-xl flex-col items-center text-center text-balance">
         <h2 class="mb-5 text-6xl font-medium tracking-tighter text-black">
-          <span class="leading-20">Ekip operasyonlarında</span><br />
-          <span>yeni ve sade yaklaşım</span>
+          <span class="leading-20">Ekibinizin tüm işleri</span><br />
+          <span>tek çalışma alanında</span>
         </h2>
 
-        <p class="text-2xl tracking-tight text-black/75">Tüm iş akışlarını tek merkezden yönetin. Gereksiz karmaşayı ortadan kaldırın.</p>
+        <p class="text-2xl tracking-tight text-black/75">Talep takibi, ekip içi mesajlaşma ve notlar — dağınık araçlara gerek yok.</p>
         <a
           :href="download.href"
           target="_blank"
@@ -61,7 +61,7 @@ const download =
       <div class="relative mx-auto my-24 max-w-245 text-center">
         <div data-reveal class="mx-auto max-w-full sm:max-w-135">
           <h3 class="mb-4 px-4 text-6xl leading-20 font-medium tracking-tight text-black">Tek Merkez</h3>
-          <p class="text-2xl tracking-tight text-black/75">Süreçleri kaybetmeden yönetin. Tüm iş akışları her zaman düzenli ve erişilebilir.</p>
+          <p class="text-2xl tracking-tight text-black/75">Her talep kayıt altında, her sorumluluk net. Hiçbir iş izini kaybetmez.</p>
           <a
             :href="download.href"
             target="_blank"
@@ -83,7 +83,7 @@ const download =
     <section class="w-screen max-w-full px-4">
       <div data-reveal class="mx-auto max-w-135 text-center">
         <h3 class="mb-4 text-6xl leading-20 font-medium tracking-tight text-black">Akıllı</h3>
-        <p class="text-2xl tracking-tight text-black/75">Yapay zeka destekli iş akışlarıyla süreçleri hızlandırın. Daha az manuel iş, daha net sonuçlar.</p>
+        <p class="text-2xl tracking-tight text-black/75">İş özetleri ve içerik düzenleme yapay zeka desteğiyle çalışır. Daha az okuma, daha hızlı karar.</p>
         <a
           :href="download.href"
           target="_blank"
@@ -112,8 +112,8 @@ const download =
         <img src="/logo.svg" alt="Arty icon" class="size-15 select-none sm:size-20" />
 
         <h2 class="my-4 text-6xl font-medium tracking-tight text-black">
-          <span>Süreçleri sadeleştirin,</span><br />
-          <span>daha hızlı ilerleyin</span>
+          <span>Daha az araç,</span><br />
+          <span>daha net çalışma</span>
         </h2>
 
         <div class="mt-4 flex items-center gap-4">
@@ -131,11 +131,13 @@ const download =
           </div>
 
           <div class="mt-2 mb-2 flex items-center justify-center gap-2">
-            <NuxtLink class="hover:underline" to="/story">Our Story</NuxtLink>
+            <NuxtLink class="hover:underline" to="/story">Hikayemiz</NuxtLink>
             •
             <NuxtLink class="hover:underline" to="/terms">Kullanım Koşulları</NuxtLink>
             •
             <NuxtLink class="hover:underline" to="/privacy">Gizlilik Politikası</NuxtLink>
+            •
+            <NuxtLink class="hover:underline" to="/refund">İade Politikası</NuxtLink>
             •
             <NuxtLink class="hover:underline" to="/faq">SSS</NuxtLink>
           </div>

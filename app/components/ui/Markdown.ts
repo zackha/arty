@@ -1,8 +1,7 @@
 import { Marked, Renderer } from "marked";
 
 const renderer = new Renderer();
-renderer.link = ({ href, title, text }) =>
-  `<a href="${href}" target="_blank" rel="noopener noreferrer"${title ? ` title="${title}"` : ""}>${text}</a>`;
+renderer.link = ({ href, title, text }) => `<a href="${href}" target="_blank" rel="noopener noreferrer"${title ? ` title="${title}"` : ""}>${text}</a>`;
 
 const markedInstance = new Marked({ breaks: true, gfm: true, renderer });
 

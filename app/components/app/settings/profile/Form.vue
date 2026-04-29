@@ -98,13 +98,9 @@ const syncForm = () => {
   resetTransient();
 
   if (props.mode === "edit" && props.userId) {
-    selectedTeams.value = teams.value
-      .filter((t) => !t.is_default && hasTeamUser(t, props.userId))
-      .map((t) => ({ label: t.name, id: t.id }));
+    selectedTeams.value = teams.value.filter((t) => !t.is_default && hasTeamUser(t, props.userId)).map((t) => ({ label: t.name, id: t.id }));
   } else if (props.mode === "self" && me.value?.auth_user_id) {
-    selectedTeams.value = teams.value
-      .filter((t) => !t.is_default && hasTeamUser(t, me.value?.auth_user_id))
-      .map((t) => ({ label: t.name, id: t.id }));
+    selectedTeams.value = teams.value.filter((t) => !t.is_default && hasTeamUser(t, me.value?.auth_user_id)).map((t) => ({ label: t.name, id: t.id }));
   }
 };
 
@@ -112,9 +108,7 @@ watch(() => [props.mode, props.userId, selectedUser.value?.auth_user_id, me.valu
 
 const canSubmit = computed(() => Boolean((props.mode !== "edit" || props.userId) && form.firstName.trim() && form.lastName.trim() && form.email.trim()));
 
-const teamItems = computed(() =>
-  teams.value.filter((t) => !t.is_default).map((t) => ({ label: t.name, id: t.id })),
-);
+const teamItems = computed(() => teams.value.filter((t) => !t.is_default).map((t) => ({ label: t.name, id: t.id })));
 
 const save = async () => {
   if (saving.value) return;

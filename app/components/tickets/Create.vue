@@ -45,7 +45,9 @@ const reset = () => {
 
 watch(
   () => props.modelValue,
-  (open) => { if (open) form.assignedTo = props.assignedTo ?? ""; },
+  (open) => {
+    if (open) form.assignedTo = props.assignedTo ?? "";
+  },
 );
 const canSubmit = computed(() => form.description.trim().length > 0 && form.assignedTo.trim().length > 0 && !!form.priority);
 

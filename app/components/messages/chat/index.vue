@@ -18,7 +18,6 @@ const listEl = ref<{ scrollToBottom: () => void } | null>(null);
 const scrollToBottom = () => listEl.value?.scrollToBottom();
 
 defineExpose({ scrollToBottom });
-
 </script>
 
 <template>
@@ -38,9 +37,7 @@ defineExpose({ scrollToBottom });
     </div>
 
     <!-- Chat -->
-    <div
-      v-else
-      class="bg-desert-storm-75 relative flex h-full flex-col bg-[url(/chat-bg.svg)] bg-size-[300px]">
+    <div v-else class="bg-desert-storm-75 relative flex h-full flex-col bg-[url(/chat-bg.svg)] bg-size-[300px]">
       <MessagesChatHeader @settings="emit('settings')" @remove="emit('remove')" />
 
       <MessagesChatList ref="listEl" @remove="emit('remove-message', $event)" />

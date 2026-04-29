@@ -3,19 +3,15 @@ useSeoMeta({ title: "Arty - Fiyatlandırma" });
 
 const billing = ref<"monthly" | "annual">("annual");
 
-const pro = computed(() => ({
-  annual: { price: 6.9, min: 5 * 6.9 },
-  monthly: { price: 8.9, min: 5 * 8.9 },
-}[billing.value]));
+const pro = computed(
+  () =>
+    ({
+      annual: { price: 6.9, min: 5 * 6.9 },
+      monthly: { price: 8.9, min: 5 * 8.9 },
+    })[billing.value],
+);
 
-const proFeatures = [
-  "Talep ve iş takibi",
-  "Ekip içi mesajlaşma",
-  "Kişisel not alanı",
-  "E-posta bildirimleri",
-  "Windows masaüstü uygulaması",
-  "Mac masaüstü uygulaması",
-];
+const proFeatures = ["Talep ve iş takibi", "Ekip içi mesajlaşma", "Kişisel not alanı", "E-posta bildirimleri", "Windows masaüstü uygulaması", "Mac masaüstü uygulaması"];
 
 const enterpriseFeatures = [
   "Pro'daki her şey",
@@ -51,14 +47,14 @@ const faqs = [
   },
   {
     question: "Enterprise plan için nasıl teklif alabilirim?",
-    answer: '<a href="mailto:destek@arty.so" class="underline underline-offset-2 hover:text-black transition-colors">destek@arty.so</a> adresine ekip büyüklüğünüzü ve ihtiyaçlarınızı belirterek yazabilirsiniz. En geç 1 iş günü içinde size dönüş yaparız.',
+    answer:
+      '<a href="mailto:destek@arty.so" class="underline underline-offset-2 hover:text-black transition-colors">destek@arty.so</a> adresine ekip büyüklüğünüzü ve ihtiyaçlarınızı belirterek yazabilirsiniz. En geç 1 iş günü içinde size dönüş yaparız.',
   },
 ];
 </script>
 
 <template>
   <main class="mx-auto max-w-3xl px-6 py-16">
-
     <header class="mb-10" data-reveal>
       <NuxtLink to="/" class="text-black/50 hover:text-black">Ana sayfa</NuxtLink>
       <h1 class="mt-3 text-2xl font-bold">Fiyatlandırma</h1>
@@ -88,7 +84,6 @@ const faqs = [
 
     <!-- Plans -->
     <section class="grid grid-cols-1 gap-4 sm:grid-cols-2" data-reveal>
-
       <!-- Pro -->
       <div class="flex flex-col rounded-xl border border-black/10 p-6">
         <span class="text-sm font-semibold">Pro</span>
@@ -111,7 +106,9 @@ const faqs = [
           </li>
         </ul>
 
-        <a href="/login" class="mt-6 flex w-full items-center justify-center gap-1.5 rounded-lg bg-black py-2.5 text-sm font-medium text-white transition duration-150 hover:bg-black/80 active:scale-[0.98]">
+        <a
+          href="/login"
+          class="mt-6 flex w-full items-center justify-center gap-1.5 rounded-lg bg-black py-2.5 text-sm font-medium text-white transition duration-150 hover:bg-black/80 active:scale-[0.98]">
           Başlayın
           <svg class="size-3.5" viewBox="0 0 16 16" fill="none">
             <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
@@ -138,7 +135,9 @@ const faqs = [
           </li>
         </ul>
 
-        <a href="mailto:destek@arty.so" class="mt-6 flex w-full items-center justify-center gap-1.5 rounded-lg border border-black/15 py-2.5 text-sm font-medium text-black/60 transition duration-150 hover:border-black/30 hover:text-black active:scale-[0.98]">
+        <a
+          href="mailto:destek@arty.so"
+          class="mt-6 flex w-full items-center justify-center gap-1.5 rounded-lg border border-black/15 py-2.5 text-sm font-medium text-black/60 transition duration-150 hover:border-black/30 hover:text-black active:scale-[0.98]">
           Teklif alın
           <svg class="size-3.5" viewBox="0 0 16 16" fill="none">
             <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
@@ -157,6 +156,5 @@ const faqs = [
         </article>
       </div>
     </section>
-
   </main>
 </template>

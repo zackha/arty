@@ -3,7 +3,6 @@ const activeStack: symbol[] = [];
 </script>
 
 <script setup lang="ts">
-
 const files = defineModel<File[]>({ required: true });
 const { to, fixed = false } = defineProps<{ to?: string; fixed?: boolean }>();
 
@@ -13,10 +12,18 @@ const { dragCounter, onFiles, onDragEnter: _enter, onDragLeave: _leave, onDragOv
 const id = Symbol();
 const isTop = () => activeStack[activeStack.length - 1] === id;
 
-const onDragEnter = (e: DragEvent) => { if (isTop()) _enter(e); };
-const onDragLeave = () => { if (isTop()) _leave(); };
-const onDragOver = (e: DragEvent) => { if (isTop()) _over(e); };
-const onDrop = (e: DragEvent) => { if (isTop()) _drop(e); };
+const onDragEnter = (e: DragEvent) => {
+  if (isTop()) _enter(e);
+};
+const onDragLeave = () => {
+  if (isTop()) _leave();
+};
+const onDragOver = (e: DragEvent) => {
+  if (isTop()) _over(e);
+};
+const onDrop = (e: DragEvent) => {
+  if (isTop()) _drop(e);
+};
 
 onMounted(() => {
   activeStack.push(id);
@@ -42,7 +49,10 @@ defineExpose({ onFiles });
 <template>
   <Teleport :to="to || 'body'" :disabled="teleportDisabled">
     <Transition name="fade">
-      <div v-if="dragCounter > 0" class="pointer-events-none inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-white/60 backdrop-blur-xs" :class="fixed ? 'fixed' : 'absolute'">
+      <div
+        v-if="dragCounter > 0"
+        class="pointer-events-none inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-white/60 backdrop-blur-xs"
+        :class="fixed ? 'fixed' : 'absolute'">
         <div class="absolute inset-3 rounded-2xl border-2 border-dashed border-black/20" />
         <div class="flex size-16 items-center justify-center rounded-full bg-white shadow-md">
           <UIcon name="i-akar-icons-cloud-upload" class="size-8 text-black/50" />

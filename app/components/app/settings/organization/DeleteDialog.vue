@@ -16,9 +16,12 @@ const confirmEmail = ref("");
 
 const emailMatches = computed(() => confirmEmail.value.toLowerCase() === me.value?.email?.toLowerCase());
 
-watch(() => props.modelValue, (open) => {
-  if (!open) confirmEmail.value = "";
-});
+watch(
+  () => props.modelValue,
+  (open) => {
+    if (!open) confirmEmail.value = "";
+  },
+);
 
 const deleteAccount = async () => {
   if (deleting.value || !emailMatches.value) return;

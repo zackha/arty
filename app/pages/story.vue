@@ -59,8 +59,7 @@ const founders = {
     "Büyüyen bir şirkette en çok zorlayan şey iş yükü değildir — görünürlük kaybıdır. Kimin ne yaptığını bilmemek, hangi işin nerede durduğunu anlamamak, bir konuşmanın neden olduğunu hatırlayamamak. Bunlar küçük görünür ama birikimleri operasyonu felç eder.",
     "Bu deneyimi yaşadık. Arty'yi bu yüzden inşa ediyoruz; çünkü sorunu teorik değil, pratik olarak biliyoruz.",
   ],
-  closing:
-    "Gerçek şirketlerin gerçek ihtiyaçlarına dokunan bir ürün olarak büyümesini istiyoruz. Bizimle birlikte olduğunuz için teşekkür ederiz.",
+  closing: "Gerçek şirketlerin gerçek ihtiyaçlarına dokunan bir ürün olarak büyümesini istiyoruz. Bizimle birlikte olduğunuz için teşekkür ederiz.",
   signature: "Recep Ay & Sefa Bulak",
   signatureRole: "Arty Kurucuları",
 };
@@ -99,29 +98,20 @@ const founders = {
       </div>
 
       <div class="flex flex-wrap gap-8 pt-2">
-        <NuxtLink
-          v-for="person in people"
-          :key="person.name"
-          :to="person.href"
-          target="_blank"
-          rel="noreferrer"
-          class="group block select-none">
+        <NuxtLink v-for="person in people" :key="person.name" :to="person.href" target="_blank" rel="noreferrer" class="group block select-none">
           <div class="w-44 overflow-hidden rounded-2xl bg-black/4" style="aspect-ratio: 3/4">
             <img
               :src="person.image"
               :alt="person.name"
-              class="h-full w-full object-cover grayscale transition duration-500 ease-out group-hover:grayscale-0 group-hover:scale-[1.03]" />
+              class="h-full w-full object-cover grayscale transition duration-500 ease-out group-hover:scale-[1.03] group-hover:grayscale-0" />
           </div>
           <div class="mt-3.5">
             <p class="text-sm font-semibold">{{ person.name }}</p>
             <p class="mt-0.5 text-xs text-black/45">{{ person.role }}</p>
-            <p class="mt-2 text-xs text-black/30 transition-colors duration-200 group-hover:text-black/60">
-              {{ person.linkLabel }} ↗
-            </p>
+            <p class="mt-2 text-xs text-black/30 transition-colors duration-200 group-hover:text-black/60">{{ person.linkLabel }} ↗</p>
           </div>
         </NuxtLink>
       </div>
     </section>
   </main>
 </template>
-

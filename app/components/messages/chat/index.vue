@@ -19,8 +19,6 @@ const scrollToBottom = () => listEl.value?.scrollToBottom();
 
 defineExpose({ scrollToBottom });
 
-const { useAttachmentDropzone } = useFileStorage();
-const { dragCounter, onDragEnter, onDragLeave, onDragOver, onDrop } = useAttachmentDropzone(files);
 </script>
 
 <template>
@@ -42,11 +40,7 @@ const { dragCounter, onDragEnter, onDragLeave, onDragOver, onDrop } = useAttachm
     <!-- Chat -->
     <div
       v-else
-      class="bg-desert-storm-75 relative flex h-full flex-col bg-[url(/chat-bg.svg)] bg-size-[300px]"
-      @dragenter="onDragEnter"
-      @dragleave="onDragLeave"
-      @dragover="onDragOver"
-      @drop="onDrop">
+      class="bg-desert-storm-75 relative flex h-full flex-col bg-[url(/chat-bg.svg)] bg-size-[300px]">
       <MessagesChatHeader @settings="emit('settings')" @remove="emit('remove')" />
 
       <MessagesChatList ref="listEl" @remove="emit('remove-message', $event)" />
@@ -57,18 +51,9 @@ const { dragCounter, onDragEnter, onDragLeave, onDragOver, onDrop } = useAttachm
         </span>
       </Transition>
 
-      <MessagesChatComposer ref="composerEl" v-model="input" v-model:files="files" :disabled="!activeThread" @submit="emit('submit')" />
+      <MessagesChatComposer v-model="input" v-model:files="files" :disabled="!activeThread" @submit="emit('submit')" />
 
-      <Transition name="fade">
-        <div v-if="dragCounter > 0" class="pointer-events-none absolute inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-white/60 backdrop-blur-xs">
-          <div class="absolute inset-3 rounded-2xl border-2 border-dashed border-black/20" />
-          <div class="flex size-16 items-center justify-center rounded-full bg-white shadow-md">
-            <UIcon name="i-akar-icons-cloud-upload" class="size-8 text-black/50" />
-          </div>
-          <p class="text-sm font-semibold text-black/60">Dosyaları buraya bırak</p>
-          <p class="text-xs text-black/35">Maksimum dosya boyutu 1MB</p>
-        </div>
-      </Transition>
+      <UiAttachmentDropzone v-model="files" />
     </div>
   </main>
 </template>

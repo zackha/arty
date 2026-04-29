@@ -25,16 +25,10 @@ const expanded = computed(() => files.value.length > 0 || input.value.includes("
 </script>
 
 <template>
-  <form
-    class="m-3 mt-0 flex flex-col gap-2 bg-white p-1.5 shadow-md"
-    :class="expanded ? 'rounded-3xl' : 'rounded-full'"
-    @submit.prevent="emit('submit')"
-    @keydown.capture="onKeydown">
-    <div v-if="files.length" class="px-1 pt-1">
-      <UiAttachmentList :items="files" @remove="files = files.filter((_, i) => i !== $event.index)" />
-    </div>
+  <form class="m-3 mt-0 flex flex-col gap-2 bg-white shadow-md" :class="expanded ? 'rounded-3xl' : 'rounded-full'" @submit.prevent="emit('submit')" @keydown.capture="onKeydown">
+    <UiAttachmentList :items="files" modal @remove="files = files.filter((_, i) => i !== $event.index)" />
 
-    <div class="flex items-end gap-2">
+    <div class="flex items-end gap-2 p-1.5">
       <!-- File attach -->
       <label class="hover:bg-desert-storm-50 inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition">
         <UiSystemIcon name="plus" weight="medium" class="size-5 text-black/80" />

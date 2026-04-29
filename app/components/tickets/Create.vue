@@ -5,10 +5,10 @@ const props = defineProps<{ modelValue: boolean; assignedTo?: string }>();
 const emit = defineEmits<{
   (e: "update:modelValue", v: boolean): void;
 }>();
-const { list: tickets, create: createTicket, uploadAttachments, mergeFiles, dropFile } = useTickets();
+const { list: tickets, create: createTicket, uploadAttachments, dropFile } = useTickets();
 const { me, users: workspaceUsers } = useWorkspace();
-const { useAttachmentDropzone } = useFileStorage();
 const users = computed(() => workspaceUsers.value);
+const dropzone = useTemplateRef<{ onFiles: (e: Event) => void }>("dropzone");
 
 const form = reactive({
   description: "",
@@ -38,14 +38,6 @@ const assigneeItems = computed(() =>
 
 const assigneeUser = computed(() => (users.value ?? []).find((u: any) => u.auth_user_id === form.assignedTo));
 
-const onFiles = (event: Event) => {
-  const input = event.target as HTMLInputElement;
-  files.value = mergeFiles(files.value, Array.from(input.files ?? []));
-  input.value = "";
-};
-
-const { dragCounter, onDragEnter, onDragLeave, onDragOver, onDrop } = useAttachmentDropzone(files);
-
 const reset = () => {
   Object.assign(form, { description: "", priority: "", assignedTo: props.assignedTo ?? "" });
   files.value = [];
@@ -53,21 +45,7 @@ const reset = () => {
 
 watch(
   () => props.modelValue,
-  (open) => {
-    if (open) {
-      form.assignedTo = props.assignedTo ?? "";
-      document.addEventListener("dragenter", onDragEnter, true);
-      document.addEventListener("dragleave", onDragLeave, true);
-      document.addEventListener("dragover", onDragOver, true);
-      document.addEventListener("drop", onDrop, true);
-    } else {
-      document.removeEventListener("dragenter", onDragEnter, true);
-      document.removeEventListener("dragleave", onDragLeave, true);
-      document.removeEventListener("dragover", onDragOver, true);
-      document.removeEventListener("drop", onDrop, true);
-      dragCounter.value = 0;
-    }
-  },
+  (open) => { if (open) form.assignedTo = props.assignedTo ?? ""; },
 );
 const canSubmit = computed(() => form.description.trim().length > 0 && form.assignedTo.trim().length > 0 && !!form.priority);
 
@@ -141,10 +119,10 @@ const create = async () => {
   <UModal :open="modelValue" title="Yeni Talep Oluştur" description="Yeni bir destek talebi oluşturun" @update:open="emit('update:modelValue', $event)">
     <template #content>
       <div class="relative flex max-h-screen flex-col overflow-hidden">
-        <div class="min-h-0 flex-1 overflow-y-auto p-3">
-          <div class="flex w-full flex-col gap-3">
-            <UiAttachmentList :items="files" @remove="files = dropFile(files, $event.index)" />
-            <LazyUiEditor v-model="form.description" :autofocus="modelValue" placeholder="Açıklama yazın..." :ui="{ base: 'min-h-36 px-1 sm:px-1' }" />
+        <div class="min-h-0 flex-1 overflow-y-auto">
+          <div class="flex w-full flex-col">
+            <UiAttachmentList :items="files" modal @remove="files = dropFile(files, $event.index)" />
+            <LazyUiEditor v-model="form.description" :autofocus="modelValue" placeholder="Açıklama yazın..." :ui="{ base: 'min-h-36 pt-3 p-4 sm:p-4 sm:pt-3' }" />
           </div>
         </div>
 
@@ -152,7 +130,7 @@ const create = async () => {
           <div class="flex items-center gap-3">
             <label class="ring-accented hover:bg-elevated flex size-8 cursor-pointer items-center justify-center rounded-full text-black/60 shadow-sm ring transition ring-inset">
               <UiSystemIcon name="paperclip" weight="medium" class="size-4" />
-              <input type="file" multiple class="hidden" @change="onFiles" />
+              <input type="file" multiple class="hidden" @change="dropzone?.onFiles" />
             </label>
 
             <USelectMenu
@@ -199,18 +177,7 @@ const create = async () => {
           </button>
         </div>
 
-        <!-- Drag-drop overlay -->
-        <Teleport to="body">
-          <Transition name="fade">
-            <div v-if="dragCounter > 0" class="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-white/60 backdrop-blur-xs">
-              <div class="relative z-10 flex size-20 items-center justify-center rounded-full bg-white shadow-xl">
-                <UIcon name="i-akar-icons-cloud-upload" class="size-10 text-black/50" />
-              </div>
-              <p class="relative z-10 text-xl font-semibold text-black/80">Dosyaları buraya bırak</p>
-              <p class="relative z-10 text-sm text-black/50">Maksimum dosya boyutu 1MB</p>
-            </div>
-          </Transition>
-        </Teleport>
+        <UiAttachmentDropzone ref="dropzone" v-model="files" fixed />
       </div>
     </template>
   </UModal>

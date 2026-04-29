@@ -6,7 +6,7 @@ defineProps<{
 </script>
 
 <template>
-  <main class="flex-1 overflow-auto bg-[#fafafa]">
+  <main id="ticket-detail-main" class="relative flex-1 overflow-auto bg-[#fafafa]">
     <Transition name="page" mode="out-in">
       <TicketsDetailsEmptyState v-if="!ticket" key="empty" />
 

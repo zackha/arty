@@ -7,7 +7,8 @@ const {
   muted = false,
   removable = true,
   variant = "default",
-} = defineProps<{ items: any[]; muted?: boolean; removable?: boolean; variant?: "default" | "message" }>();
+  modal = false,
+} = defineProps<{ items: any[]; muted?: boolean; removable?: boolean; variant?: "default" | "message"; modal?: boolean }>();
 
 const emit = defineEmits<{
   (e: "remove", payload: { index: number; item: any }): void;
@@ -58,8 +59,12 @@ onBeforeUnmount(() => {
 <template>
   <!-- DEFAULT variant: iOS-style attachment cards -->
   <div v-if="variant === 'default' && items.length" class="overflow-x-auto" :class="muted ? 'opacity-60' : ''">
-    <div class="flex gap-2 pt-1.5 pr-1.5">
-      <div v-for="(item, index) in items" :key="item.id || `${item.name || 'file'}-${item.size || 0}-${index}`" class="group relative shrink-0">
+    <div class="flex gap-2" :class="modal ? 'pt-3' : 'pt-1.5'">
+      <div
+        v-for="(item, index) in items"
+        :key="item.id || `${item.name || 'file'}-${item.size || 0}-${index}`"
+        class="group relative shrink-0"
+        :class="modal && { 'pl-3': index === 0 }">
         <button
           v-if="removable"
           type="button"

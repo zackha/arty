@@ -27,12 +27,19 @@ export const useFileStorage = () => {
   const useAttachmentDropzone = (files: { value: File[] }, maxSize = ticketAttachmentMaxSize) => {
     const dragCounter = ref(0);
 
+    const maxFiles = 10;
+
     const addFiles = (incoming: Iterable<File>) => {
       const next = [...files.value];
       const seen = new Set(next.map(fileKey));
       const oversized: string[] = [];
 
       for (const file of incoming) {
+        if (next.length >= maxFiles) {
+          push.error(`En fazla ${maxFiles} dosya eklenebilir`);
+          break;
+        }
+
         if (file.size > maxSize) {
           oversized.push(file.name);
           continue;

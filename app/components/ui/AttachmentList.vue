@@ -4,11 +4,10 @@ const previewImage = ref("");
 const previews = new Map<File, string>();
 const {
   items,
-  maxSize = 1024 * 1024,
   muted = false,
   removable = true,
   variant = "default",
-} = defineProps<{ items: any[]; maxSize?: number; muted?: boolean; removable?: boolean; variant?: "default" | "message" }>();
+} = defineProps<{ items: any[]; muted?: boolean; removable?: boolean; variant?: "default" | "message" }>();
 
 const emit = defineEmits<{
   (e: "remove", payload: { index: number; item: any }): void;
@@ -57,33 +56,42 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <!-- DEFAULT variant: composer pill style -->
-  <div v-if="variant === 'default' && items.length" class="flex flex-wrap gap-2" :class="muted ? 'opacity-60' : ''">
-    <div
-      v-for="(item, index) in items"
-      :key="item.id || `${item.name || 'file'}-${item.size || 0}-${index}`"
-      class="flex max-w-full min-w-0 cursor-pointer items-center gap-2 rounded-full border border-black/10 bg-white px-1.5 py-1 transition hover:bg-black/5"
-      @click="openItem(item)">
-      <div
-        :is="item?.url || isImage(item) ? 'button' : 'div'"
-        :type="item?.url || isImage(item) ? 'button' : undefined"
-        class="inline-flex min-w-0 items-center gap-2 truncate text-left">
-        <img v-if="isImage(item)" :src="imageUrlOf(item)" :alt="item.name || 'Preview'" class="size-4 shrink-0 rounded-full bg-black/5 object-cover" loading="lazy" />
-        <UiSystemIcon v-else name="text.document" weight="medium" class="ml-0.5 size-3.5 shrink-0" />
+  <!-- DEFAULT variant: iOS-style attachment cards -->
+  <div v-if="variant === 'default' && items.length" class="overflow-x-auto" :class="muted ? 'opacity-60' : ''">
+    <div class="flex gap-2 pt-1.5 pr-1.5">
+      <div v-for="(item, index) in items" :key="item.id || `${item.name || 'file'}-${item.size || 0}-${index}`" class="group relative shrink-0">
+        <button
+          v-if="removable"
+          type="button"
+          class="absolute -top-1.5 -right-1.5 z-10 flex size-4.5 cursor-pointer items-center justify-center rounded-full bg-black opacity-0 transition group-hover:opacity-100 hover:bg-black/70"
+          @click.stop.prevent="emit('remove', { index, item })">
+          <UiSystemIcon class="size-2 text-white" name="xmark" weight="medium" />
+        </button>
 
-        <p class="inline-flex min-w-0 items-center gap-1 truncate">
-          <span class="block max-w-80 truncate">{{ item.name || "Dosya" }}</span>
-          <span v-if="(item.size || 0) > maxSize" class="shrink-0 text-red-600">1MB üstü</span>
-        </p>
+        <button
+          v-if="isImage(item)"
+          type="button"
+          class="block size-12.5 cursor-pointer overflow-hidden rounded-xl border border-black/10 transition hover:border-black/20 hover:brightness-90"
+          @click="openItem(item)">
+          <img :src="imageUrlOf(item)" :alt="item.name || 'Preview'" class="h-full w-full object-cover" loading="lazy" />
+        </button>
+
+        <button
+          v-else
+          type="button"
+          class="flex max-w-72 cursor-pointer overflow-hidden rounded-xl border border-black/10 bg-white p-1.5 text-left transition hover:border-black/20 hover:bg-gray-50"
+          @click="openItem(item)">
+          <div class="flex shrink-0 items-center justify-center">
+            <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-red-500 ring-1 ring-red-600 ring-inset">
+              <UiSystemIcon name="text.document" weight="medium" class="size-5 text-white" />
+            </div>
+          </div>
+          <div class="flex min-w-0 flex-col justify-center px-2">
+            <p class="truncate text-[11px] leading-tight font-semibold text-black/80">{{ item.name || "Dosya" }}</p>
+            <p class="text-[10px] text-black/40 uppercase">{{ (item.name || "").split(".").pop()?.toUpperCase() || "DOSYA" }}</p>
+          </div>
+        </button>
       </div>
-
-      <button
-        v-if="removable"
-        type="button"
-        class="flex size-3.5 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/10 transition hover:bg-black/15"
-        @click.stop.prevent="emit('remove', { index, item })">
-        <UiSystemIcon class="size-2 text-black/40" name="xmark" weight="medium" />
-      </button>
     </div>
   </div>
 

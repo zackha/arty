@@ -11,7 +11,9 @@ const ticketId = computed(() => String(props.ticket?.id ?? ""));
 const draft = computed(() => (drafts.value[ticketId.value] ??= { body: "", files: [] }));
 const draftFiles = computed({
   get: () => draft.value.files,
-  set: (files: File[]) => { draft.value.files = files; },
+  set: (files: File[]) => {
+    draft.value.files = files;
+  },
 });
 const editor = ref<any | null>(null);
 const dropzone = useTemplateRef<{ onFiles: (e: Event) => void }>("dropzone");
@@ -73,6 +75,7 @@ const submit = async () => {
               <UiSystemIcon name="paperclip" weight="medium" class="size-5" />
               <input type="file" multiple class="hidden" @change="dropzone?.onFiles" />
             </label>
+            <UiAiTextEditor v-model="draft.body" plain />
             <button :class="['button px-2', draft.body.trim().length ? 'bg-blue-500' : 'bg-blue-300']" :disabled="!draft.body.trim().length" @click="submit">
               <UiSystemIcon name="arrow.left" weight="bold" class="size-4 rotate-90 py-2.5" />
             </button>

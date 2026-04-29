@@ -4,19 +4,12 @@ defineProps<{
 }>();
 
 defineEmits<{
-  files: [event: Event];
   feedback: [];
   delete: [];
 }>();
 </script>
 
 <template>
-  <label class="inline-flex cursor-pointer items-center space-x-2 hover:underline">
-    <UiSystemIcon name="paperclip" weight="medium" class="size-4" />
-    <span>Dosya ekle</span>
-    <input type="file" multiple class="hidden" @change="$emit('files', $event)" />
-  </label>
-
   <button class="inline-flex cursor-pointer items-center space-x-2 hover:underline" @click="$emit('feedback')">
     <UiSystemIcon name="heart" weight="medium" class="size-4" />
     <span>Geri Bildirim</span>

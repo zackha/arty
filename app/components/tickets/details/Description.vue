@@ -4,7 +4,7 @@ const props = defineProps<{
 }>();
 
 const { me } = useWorkspace();
-const { patchActive, update } = useTickets();
+const { patchActive, removeAttachmentFromTicket, update } = useTickets();
 
 const body = ref("");
 const editing = ref(false);
@@ -83,6 +83,11 @@ const toggleTask = async (index: number, checked: boolean) => {
   await save();
 };
 
+const removeAttachment = async (attachment: any) => {
+  if (!props.ticket?.id || !canEdit.value || !attachment?.id || !confirm("Dosyayı silmek istiyor musun?")) return;
+  await removeAttachmentFromTicket(String(props.ticket.id), String(attachment.id));
+};
+
 const menuItems = computed(() => [
   [
     {
@@ -147,6 +152,9 @@ const menuItems = computed(() => [
 
         <template v-else>
           <UiMarkdown :value="ticket?.description" class="p-4" :interactive-checklist="canEdit" @checklist-change="toggleTask" />
+          <div v-if="ticket?.attachments?.length" class="p-3 pt-0">
+            <UiAttachmentList :items="ticket.attachments" :removable="canEdit" @remove="removeAttachment($event.item)" />
+          </div>
         </template>
       </div>
     </div>

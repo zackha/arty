@@ -4,30 +4,9 @@ const props = defineProps<{
 }>();
 
 const { me } = useWorkspace();
-const { list, ticket, mergeFiles, dropFile, uploadDetailAttachments, removeAttachmentFromTicket, select } = useTickets();
+const { list, ticket, select } = useTickets();
 
-const attachmentFiles = ref<File[]>([]);
 const canDelete = computed(() => Boolean(props.ticket?.created_by && [me.value?.auth_user_id, me.value?.id].includes(props.ticket.created_by)));
-
-const onAttachmentFiles = (event: Event) => {
-  const input = event.target as HTMLInputElement;
-  attachmentFiles.value = mergeFiles(attachmentFiles.value, Array.from(input.files ?? []));
-  input.value = "";
-};
-
-const uploadAttachments = async () => {
-  if (!props.ticket?.id || !attachmentFiles.value.length) return;
-
-  const files = [...attachmentFiles.value];
-  attachmentFiles.value = [];
-
-  await uploadDetailAttachments(String(props.ticket.id), files, me.value);
-};
-
-const deleteAttachment = async (attachmentId: string) => {
-  if (!props.ticket?.id || !confirm("Dosyayı silmek istiyor musun?")) return;
-  await removeAttachmentFromTicket(String(props.ticket.id), attachmentId);
-};
 
 const sendFeedback = () => window.open("mailto:destek@arty.so?subject=Arty%20Geri%20Bildirim&body=Geri%20bildiriminizi%20buraya%20yazabilirsiniz.", "_blank");
 
@@ -50,18 +29,8 @@ const deleteTicket = async () => {
       <TicketsDetailsSidebarSeenBy :ticket="ticket" />
     </section>
 
-    <section v-if="ticket?.attachments?.length || attachmentFiles.length" class="flex flex-col space-y-2.5">
-      <TicketsDetailsSidebarAttachments
-        :ticket="ticket"
-        :files="attachmentFiles"
-        @remove:pending="attachmentFiles = dropFile(attachmentFiles, $event)"
-        @clear="attachmentFiles = []"
-        @upload="uploadAttachments"
-        @remove:uploaded="deleteAttachment(String($event))" />
-    </section>
-
     <section class="flex flex-col space-y-2.5">
-      <TicketsDetailsSidebarActions :can-delete="canDelete" @files="onAttachmentFiles" @feedback="sendFeedback" @delete="deleteTicket" />
+      <TicketsDetailsSidebarActions :can-delete="canDelete" @feedback="sendFeedback" @delete="deleteTicket" />
     </section>
   </aside>
 </template>

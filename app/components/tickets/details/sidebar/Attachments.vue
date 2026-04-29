@@ -2,7 +2,6 @@
 defineProps<{
   ticket?: any;
   files: File[];
-  oversized: boolean;
 }>();
 
 defineEmits<{
@@ -19,6 +18,6 @@ defineEmits<{
   <UiAttachmentList v-if="files.length" :items="files" muted @remove="$emit('remove:pending', $event.index)" />
   <div v-if="files.length" class="flex w-full justify-end gap-2">
     <button class="button bg-black/40 px-3.5" @click="$emit('clear')">Sil</button>
-    <button class="button bg-blue-500 px-3.5" :disabled="oversized" @click="$emit('upload')">Yükle</button>
+    <button class="button bg-blue-500 px-3.5" @click="$emit('upload')">Yükle</button>
   </div>
 </template>

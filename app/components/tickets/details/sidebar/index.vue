@@ -5,11 +5,8 @@ const props = defineProps<{
 
 const { me } = useWorkspace();
 const { list, ticket, mergeFiles, dropFile, uploadDetailAttachments, removeAttachmentFromTicket, select } = useTickets();
-const { ticketAttachmentMaxSize } = useFileStorage();
 
 const attachmentFiles = ref<File[]>([]);
-
-const hasOversizedAttachmentFiles = computed(() => attachmentFiles.value.some((file) => file.size > ticketAttachmentMaxSize));
 const canDelete = computed(() => Boolean(props.ticket?.created_by && [me.value?.auth_user_id, me.value?.id].includes(props.ticket.created_by)));
 
 const onAttachmentFiles = (event: Event) => {
@@ -57,7 +54,6 @@ const deleteTicket = async () => {
       <TicketsDetailsSidebarAttachments
         :ticket="ticket"
         :files="attachmentFiles"
-        :oversized="hasOversizedAttachmentFiles"
         @remove:pending="attachmentFiles = dropFile(attachmentFiles, $event)"
         @clear="attachmentFiles = []"
         @upload="uploadAttachments"

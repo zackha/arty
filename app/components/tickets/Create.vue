@@ -7,7 +7,7 @@ const emit = defineEmits<{
 }>();
 const { list: tickets, create: createTicket, uploadAttachments, mergeFiles, dropFile } = useTickets();
 const { me, users: workspaceUsers } = useWorkspace();
-const { ticketAttachmentMaxSize, useAttachmentDropzone } = useFileStorage();
+const { useAttachmentDropzone } = useFileStorage();
 const users = computed(() => workspaceUsers.value);
 
 const form = reactive({
@@ -38,8 +38,6 @@ const assigneeItems = computed(() =>
 
 const assigneeUser = computed(() => (users.value ?? []).find((u: any) => u.auth_user_id === form.assignedTo));
 
-const hasOversizedFiles = computed(() => files.value.some((file) => file.size > ticketAttachmentMaxSize));
-
 const onFiles = (event: Event) => {
   const input = event.target as HTMLInputElement;
   files.value = mergeFiles(files.value, Array.from(input.files ?? []));
@@ -56,10 +54,22 @@ const reset = () => {
 watch(
   () => props.modelValue,
   (open) => {
-    if (open) form.assignedTo = props.assignedTo ?? "";
+    if (open) {
+      form.assignedTo = props.assignedTo ?? "";
+      document.addEventListener("dragenter", onDragEnter, true);
+      document.addEventListener("dragleave", onDragLeave, true);
+      document.addEventListener("dragover", onDragOver, true);
+      document.addEventListener("drop", onDrop, true);
+    } else {
+      document.removeEventListener("dragenter", onDragEnter, true);
+      document.removeEventListener("dragleave", onDragLeave, true);
+      document.removeEventListener("dragover", onDragOver, true);
+      document.removeEventListener("drop", onDrop, true);
+      dragCounter.value = 0;
+    }
   },
 );
-const canSubmit = computed(() => form.description.trim().length > 0 && form.assignedTo.trim().length > 0 && !!form.priority && !hasOversizedFiles.value);
+const canSubmit = computed(() => form.description.trim().length > 0 && form.assignedTo.trim().length > 0 && !!form.priority);
 
 const create = async () => {
   if (!canSubmit.value || isSubmitting.value) return;
@@ -111,7 +121,7 @@ const create = async () => {
         id: created.id,
         title: created.title,
         number: created.number,
-        updated_at: new Date().toISOString(),
+        updated_at: now,
       },
       ...tickets.value.filter((t) => t.id !== tempId && t.id !== created.id),
     ];
@@ -130,7 +140,7 @@ const create = async () => {
 <template>
   <UModal :open="modelValue" title="Yeni Talep Oluştur" description="Yeni bir destek talebi oluşturun" @update:open="emit('update:modelValue', $event)">
     <template #content>
-      <div class="relative flex max-h-screen flex-col overflow-hidden" @dragenter="onDragEnter" @dragleave="onDragLeave" @dragover="onDragOver" @drop="onDrop">
+      <div class="relative flex max-h-screen flex-col overflow-hidden">
         <div class="min-h-0 flex-1 overflow-y-auto p-3">
           <div class="flex w-full flex-col gap-3">
             <UiAttachmentList :items="files" @remove="files = dropFile(files, $event.index)" />
@@ -189,17 +199,18 @@ const create = async () => {
           </button>
         </div>
 
-        <!-- Drag-drop overlay feedback -->
-        <Transition name="fade">
-          <div v-if="dragCounter > 0" class="pointer-events-none absolute inset-0 z-50 flex flex-col items-center justify-center gap-3 rounded-lg bg-white/60 backdrop-blur-xs">
-            <div class="absolute inset-3 rounded-lg border-2 border-dashed border-black/20" />
-            <div class="relative z-10 flex size-16 items-center justify-center rounded-full bg-white shadow-md">
-              <UIcon name="i-akar-icons-cloud-upload" class="size-8 text-black/50" />
+        <!-- Drag-drop overlay -->
+        <Teleport to="body">
+          <Transition name="fade">
+            <div v-if="dragCounter > 0" class="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-white/60 backdrop-blur-xs">
+              <div class="relative z-10 flex size-20 items-center justify-center rounded-full bg-white shadow-xl">
+                <UIcon name="i-akar-icons-cloud-upload" class="size-10 text-black/50" />
+              </div>
+              <p class="relative z-10 text-xl font-semibold text-black/80">Dosyaları buraya bırak</p>
+              <p class="relative z-10 text-sm text-black/50">Maksimum dosya boyutu 1MB</p>
             </div>
-            <p class="relative z-10 text-sm font-semibold text-black/60">Dosyaları buraya bırak</p>
-            <p class="relative z-10 text-xs text-black/35">Maksimum dosya boyutu 1MB</p>
-          </div>
-        </Transition>
+          </Transition>
+        </Teleport>
       </div>
     </template>
   </UModal>

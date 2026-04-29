@@ -12,7 +12,7 @@ const model = defineModel<string>({ default: "" });
 const editorInstance = shallowRef<any | null>(null);
 const isTaskListActive = ref(false);
 
-const extensions = [TaskList, TaskItem.configure({ nested: true })];
+const extensions = [TaskList, TaskItem.configure({ nested: true })] as any[];
 
 const items: EditorToolbarItem[][] = [
   [

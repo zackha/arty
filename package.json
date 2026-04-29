@@ -24,10 +24,10 @@
     "release": "pnpm exec prettier . --write && pnpm dlx bumpp --git-check --no-push --no-commit --no-tag -x \"node scripts/release.mjs\""
   },
   "dependencies": {
-    "@nuxt/ui": "^4.7.0",
+    "@nuxt/ui": "^4.7.1",
     "@nuxtjs/supabase": "2.0.6",
-    "@tiptap/extension-task-item": "^3.22.4",
-    "@tiptap/extension-task-list": "^3.22.4",
+    "@tiptap/extension-task-item": "^3.22.5",
+    "@tiptap/extension-task-list": "^3.22.5",
     "marked": "^18.0.2",
     "notivue": "^2.4.5",
     "nuxt": "^4.4.2",
@@ -43,10 +43,10 @@
     "electron-builder": "^26.8.1",
     "prettier": "^3.8.3",
     "prettier-plugin-sql": "^0.20.0",
-    "prettier-plugin-tailwindcss": "^0.7.3",
+    "prettier-plugin-tailwindcss": "^0.8.0",
     "sf-symbols-svg": "^7.2.0",
     "typescript": "^6.0.3",
-    "wrangler": "^4.85.0"
+    "wrangler": "^4.86.0"
   },
-  "packageManager": "pnpm@10.33.1+sha512.05ba3c1d5d1c18f68df06470d74055e62d41fc110a0c660db1b2dfb2785327f04cf0f68345d4609bc52089e7fa0343c31593b2f9594e2c5d5da426230acc9820"
+  "packageManager": "pnpm@10.33.2+sha512.a90faf6feeab71ad6c6e57f94e0fe1a12f5dcc22cd754db40ae9593eb6a3e0b6b12e3540218bb37ae083404b1f2ce6db2a4121e979829b4aff94b99f49da1cf8"
 }

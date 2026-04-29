@@ -304,10 +304,7 @@ body {
   & ul[data-type="taskList"] {
     @apply list-none space-y-0.5 rounded-md border border-black/4 bg-black/2 px-4;
 
-    & > li,
-    & > li[data-checked] {
-      @apply flex items-start py-1.5 ps-0;
-
+    & > li {
       &::marker,
       &::before {
         @apply hidden;
@@ -374,6 +371,23 @@ body {
     /* Editör: tamamlanan satır */
     & > li[data-checked="true"] > div > p {
       @apply text-black/35 line-through decoration-black/50;
+    }
+  }
+
+  & ul:has(> li > input[type="checkbox"]) {
+    & > li {
+      @apply relative block py-1.5 ps-7;
+    }
+
+    & > li > input[type="checkbox"] {
+      @apply absolute left-0;
+    }
+  }
+
+  & ul[data-type="taskList"] {
+    & > li,
+    & > li[data-checked] {
+      @apply flex items-start py-1.5 ps-0;
     }
   }
 

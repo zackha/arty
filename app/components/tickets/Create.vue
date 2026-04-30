@@ -26,14 +26,12 @@ const priorityItems = Object.entries(PRIORITY_META).map(([value, meta]) => ({
 })) satisfies SelectMenuItem[];
 
 const assigneeItems = computed(() =>
-  (users.value ?? []).map((u: any) => {
-    const isSelf = u.auth_user_id === me.value?.auth_user_id;
-    const fullName = `${u.first_name} ${u.last_name}`.trim();
-    return {
-      label: isSelf ? `${fullName} (Ben)` : fullName,
+  (users.value ?? [])
+    .filter((u: any) => u.auth_user_id !== me.value?.auth_user_id)
+    .map((u: any) => ({
+      label: `${u.first_name} ${u.last_name}`.trim(),
       value: u.auth_user_id,
-    } satisfies SelectMenuItem;
-  }),
+    } satisfies SelectMenuItem)),
 );
 
 const assigneeUser = computed(() => (users.value ?? []).find((u: any) => u.auth_user_id === form.assignedTo));

@@ -23,12 +23,13 @@ const userName = (user?: any) => `${user?.first_name ?? ""} ${user?.last_name ??
 const assigneeUser = computed(() => users.value.find((user: any) => user.auth_user_id === assignee.value) ?? props.ticket?.assigned_to_user);
 const userById = (id: unknown) => users.value.find((user: any) => user.auth_user_id === id);
 const assigneeItems = computed(() =>
-  users.value
-    .filter((u: any) => u.auth_user_id !== me.value?.auth_user_id)
-    .map((u: any) => ({
-      label: userName(u),
+  users.value.map((u: any) => {
+    const isSelf = u.auth_user_id === me.value?.auth_user_id;
+    return {
+      label: isSelf ? `${userName(u)} (Ben)` : userName(u),
       value: u.auth_user_id,
-    } satisfies SelectMenuItem)),
+    } satisfies SelectMenuItem;
+  }),
 );
 
 const assignee = computed({

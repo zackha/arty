@@ -3628,3 +3628,9 @@ create policy storage_ticket_attachments_delete_org on storage.objects for delet
 );
 
 commit;
+
+-- Tickets realtime
+alter table public.tickets replica identity full;
+
+alter publication supabase_realtime
+add table public.tickets;

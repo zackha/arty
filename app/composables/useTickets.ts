@@ -36,8 +36,23 @@ export const useTickets = () => {
   };
 
   const syncList = (id: string, data: any) => {
-    const i = list.value.findIndex((t) => t.id === id);
+    const key = String(id);
+    const i = list.value.findIndex((t) => String(t.id) === key);
     if (i > -1) list.value[i] = { ...list.value[i], ...data };
+    if (cache.value[key]) cache.value[key] = { ...cache.value[key], ...data };
+  };
+
+  const refreshList = async () => {
+    const data = (await $fetch<{ tickets?: any[] }>("/api/tickets"))?.tickets;
+    if (data) {
+      list.value = data;
+      loaded.value = true;
+    }
+  };
+
+  const removeFromList = (id: string) => {
+    list.value = list.value.filter((t) => String(t.id) !== String(id));
+    if (String(selectedId.value) === String(id)) selectedId.value = null;
   };
 
   const setActive = (data: any) => {
@@ -102,9 +117,9 @@ export const useTickets = () => {
       pending.value = true;
       try {
         const data = (await $fetch<{ ticket?: any }>(`/api/tickets/${id}`))?.ticket;
-        if (data?.id) setActive(data);
+        if (data?.id && String(selectedId.value) === id) setActive(data);
       } finally {
-        pending.value = false;
+        if (String(selectedId.value) === id) pending.value = false;
       }
     };
     watch(
@@ -115,11 +130,7 @@ export const useTickets = () => {
           return;
         }
         const hit = cache.value[String(id)];
-        if (hit) {
-          active.value = hit;
-          return;
-        }
-        active.value = null;
+        active.value = hit ?? null;
         void load();
       },
       { immediate: true },
@@ -300,6 +311,9 @@ export const useTickets = () => {
     useDetail,
     update,
     create,
+    refreshList,
+    syncList,
+    removeFromList,
     mergeFiles,
     dropFile,
     uploadAttachments,

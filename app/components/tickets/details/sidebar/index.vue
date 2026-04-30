@@ -3,15 +3,12 @@ const props = defineProps<{
   ticket?: any;
 }>();
 
-const { me } = useWorkspace();
 const { list, ticket, select } = useTickets();
-
-const canDelete = computed(() => Boolean(props.ticket?.created_by && [me.value?.auth_user_id, me.value?.id].includes(props.ticket.created_by)));
 
 const sendFeedback = () => window.open("mailto:destek@arty.so?subject=Arty%20Geri%20Bildirim&body=Geri%20bildiriminizi%20buraya%20yazabilirsiniz.", "_blank");
 
 const deleteTicket = async () => {
-  if (!props.ticket?.id || !canDelete.value || !confirm("Talebi kalıcı olarak silmek istiyor musun?")) return;
+  if (!props.ticket?.id || !confirm("Talebi kalıcı olarak silmek istiyor musun?")) return;
   const id = String(props.ticket.id);
   await $fetch(`/api/tickets/${id}`, { method: "DELETE" });
   list.value = list.value.filter((t) => t.id !== id);
@@ -30,7 +27,7 @@ const deleteTicket = async () => {
     </section>
 
     <section class="flex flex-col space-y-2.5">
-      <TicketsDetailsSidebarActions :can-delete="canDelete" @feedback="sendFeedback" @delete="deleteTicket" />
+      <TicketsDetailsSidebarActions :can-delete="true" @feedback="sendFeedback" @delete="deleteTicket" />
     </section>
   </aside>
 </template>

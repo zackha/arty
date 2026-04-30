@@ -102,10 +102,10 @@ defineExpose({ scrollToBottom });
                   v-if="isMine(item.message) && item.message.read_by?.length"
                   mode="hover"
                   :ui="{ content: 'rounded-2xl shadow' }"
-                  :content="{ side: 'top', align: 'end', sideOffset: 6 }">
+                  :content="{ side: 'bottom', align: 'end', sideOffset: 6 }">
                   <UIcon name="i-akar-icons-double-check" class="size-4.5 cursor-default text-blue-400" />
                   <template #content>
-                    <div class="flex flex-col gap-2 px-3 py-2">
+                    <div class="flex max-h-48 flex-col gap-2 overflow-y-auto px-3 py-2">
                       <div v-for="r in item.message.read_by" :key="r.user_id" class="flex items-center gap-2">
                         <UiAvatar :path="usersById.get(r.user_id)?.avatar_path" bucket="user-avatars" :name="userName(usersById.get(r.user_id))" size="xs" />
                         <div class="flex flex-col">

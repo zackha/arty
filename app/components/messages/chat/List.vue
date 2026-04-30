@@ -10,52 +10,25 @@ const inGroup = computed(() => isGroup(activeThread.value));
 const isMine = (msg: ChatMessage) => msg.author_id === meId.value;
 const sender = (msg: ChatMessage) => usersById.value.get(msg.author_id);
 
-// ── Edit state ─────────────────────────────────────────────────────────
-const editingId = ref<string | null>(null);
-const editDraft = ref("");
-const editOriginal = ref("");
-const editTextareaEl = ref<HTMLTextAreaElement | null>(null);
-
-watch(editingId, async (val) => {
-  if (val) {
-    await nextTick();
-    editTextareaEl.value?.focus();
-  }
-});
+// ── Edit modal ─────────────────────────────────────────────────────────
+const editingMessage = ref<ChatMessage | null>(null);
 
 const startEdit = (msg: ChatMessage) => {
-  editingId.value = msg.id;
-  editDraft.value = msg.body;
-  editOriginal.value = msg.body;
+  editingMessage.value = msg;
 };
 
-const cancelEdit = () => {
-  editingId.value = null;
-  editDraft.value = "";
-  editOriginal.value = "";
+const closeEdit = () => {
+  editingMessage.value = null;
 };
 
-const submitEdit = async (messageId: string) => {
-  const trimmed = editDraft.value.trim();
-  if (!trimmed || !activeId.value) return;
-  if (trimmed === editOriginal.value.trim()) {
-    cancelEdit();
-    return;
-  }
+const handleSave = async (messageId: string, body: string) => {
+  if (!activeId.value) return;
   try {
-    await updateMessage(activeId.value, messageId, trimmed);
-    cancelEdit();
+    await updateMessage(activeId.value, messageId, body);
+    closeEdit();
   } catch {
     push.error("Mesaj düzenlenemedi.");
   }
-};
-
-const onEditKeydown = (e: KeyboardEvent, messageId: string) => {
-  if (e.key === "Enter" && !e.shiftKey) {
-    e.preventDefault();
-    submitEdit(messageId);
-  }
-  if (e.key === "Escape") cancelEdit();
 };
 
 // ── Day separators ─────────────────────────────────────────────────────
@@ -117,25 +90,9 @@ defineExpose({ scrollToBottom });
                 {{ userName(sender(item.message)) }}
               </div>
 
-              <!-- Edit mode -->
-              <template v-if="editingId === item.message.id">
-                <textarea
-                  ref="editTextareaEl"
-                  v-model="editDraft"
-                  class="w-full resize-none rounded-lg border border-black/20 bg-white/80 px-2 py-1 text-sm font-medium focus:outline-none"
-                  rows="2"
-                  @keydown="onEditKeydown($event, item.message.id)" />
-                <div class="mt-1 flex justify-end gap-1">
-                  <button type="button" class="rounded px-2 py-0.5 text-xs font-medium text-black/50 hover:bg-black/10" @click="cancelEdit">İptal</button>
-                  <button type="button" class="rounded bg-black px-2 py-0.5 text-xs font-medium text-white hover:bg-black/80" @click="submitEdit(item.message.id)">Kaydet</button>
-                </div>
-              </template>
-
               <!-- Normal view -->
-              <template v-else>
-                <UiMarkdown v-if="item.message.body" :value="item.message.body" class="font-medium" />
-                <UiAttachmentList v-if="item.message.attachments?.length" :items="item.message.attachments" :removable="false" variant="message" />
-              </template>
+              <UiMarkdown v-if="item.message.body" :value="item.message.body" class="font-medium" />
+              <UiAttachmentList v-if="item.message.attachments?.length" :items="item.message.attachments" :removable="false" variant="message" />
 
               <!-- Time + read receipts -->
               <div class="flex items-center justify-end gap-1">
@@ -163,14 +120,14 @@ defineExpose({ scrollToBottom });
 
               <!-- Edit + Delete buttons -->
               <button
-                v-if="isMine(item.message) && editingId !== item.message.id"
+                v-if="isMine(item.message)"
                 type="button"
                 class="absolute top-0 -right-12 flex size-5 cursor-pointer items-center justify-center rounded bg-zinc-600 opacity-0 transition group-hover:opacity-100"
                 @click="startEdit(item.message)">
                 <UIcon name="i-akar-icons-pencil" class="size-2.5 text-white" />
               </button>
               <button
-                v-if="isMine(item.message) && editingId !== item.message.id"
+                v-if="isMine(item.message)"
                 type="button"
                 class="absolute top-0 -right-6 flex size-5 cursor-pointer items-center justify-center rounded bg-zinc-600 opacity-0 transition group-hover:opacity-100"
                 @click="emit('remove', item.message.id)">
@@ -182,4 +139,6 @@ defineExpose({ scrollToBottom });
       </template>
     </div>
   </div>
+
+  <MessagesChatEditModal :message="editingMessage" @save="handleSave" @close="closeEdit" />
 </template>

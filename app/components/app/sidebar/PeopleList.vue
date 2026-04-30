@@ -38,7 +38,7 @@ const users = computed<SidebarUser[]>(() =>
 </script>
 
 <template>
-  <div class="space-y-1">
+  <div class="min-h-0 space-y-1">
     <AppSidebarPersonCard v-for="user in users" :key="user.id" :user="user" :is-me="user.id === me?.auth_user_id" @open-ticket="$emit('open-ticket', $event)" />
   </div>
 </template>

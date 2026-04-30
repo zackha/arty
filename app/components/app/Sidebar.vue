@@ -22,12 +22,12 @@ const openSettingsDialog = () => (settingsOpen.value = true);
 </script>
 
 <template>
-  <aside class="flex shrink-0 flex-col justify-between p-3">
-    <div class="flex flex-col gap-3">
-      <div class="space-y-2">
+  <aside class="flex shrink-0 flex-col justify-between overflow-hidden p-3">
+    <div class="flex min-h-0 flex-1 flex-col gap-3">
+      <div class="flex min-h-0 flex-1 flex-col gap-2">
         <AppSidebarNavigation />
-        <div class="h-px w-full bg-zinc-800/10"></div>
-        <AppSidebarPeopleList @open-ticket="openTicketDialog" />
+        <div class="h-px w-full shrink-0 bg-zinc-800/10"></div>
+        <AppSidebarPeopleList class="min-h-0 flex-1 overflow-y-auto" @open-ticket="openTicketDialog" />
       </div>
     </div>
 

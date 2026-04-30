@@ -8,6 +8,7 @@ const { activeId, activeThread, meId, ICON_BUCKET, threadTitle, userName, thread
 
 // ── State ──────────────────────────────────────────────────────────────
 const title = ref("");
+const search = ref("");
 const iconFile = ref<File | null>(null);
 const iconRemoved = ref(false);
 const iconPreview = ref("");
@@ -19,6 +20,11 @@ const canManage = computed(() => activeThread.value?.created_by === meId.value);
 const idSet = computed(() => new Set(ids.value));
 const members = computed(() => users.value.filter((u) => idSet.value.has(u.auth_user_id)));
 const addable = computed(() => users.value.filter((u) => !idSet.value.has(u.auth_user_id)));
+const filteredAddable = computed(() => {
+  const q = search.value.trim().toLowerCase();
+  if (!q) return addable.value;
+  return addable.value.filter((u) => userName(u).toLowerCase().includes(q));
+});
 const iconSrc = computed(() => iconPreview.value || threadIconSrc(activeThread.value) || getPublicUrl(ICON_BUCKET, activeThread.value?.icon_path));
 
 // ── Helpers ────────────────────────────────────────────────────────────
@@ -33,6 +39,7 @@ watch(
   (open) => {
     if (!open) return;
     title.value = activeThread.value?.title ?? "";
+    search.value = "";
     iconFile.value = null;
     iconRemoved.value = false;
     if (iconPreview.value) URL.revokeObjectURL(iconPreview.value);
@@ -151,13 +158,13 @@ onBeforeUnmount(() => {
 <template>
   <UModal :open="modelValue" title="Grup Ayarları" description="Grup bilgilerini ve üyeleri yönetin" :ui="{ content: 'max-w-xs' }" @update:open="emit('update:modelValue', $event)">
     <template #content>
-      <section v-if="activeThread" class="space-y-4 p-5">
-        <header class="flex items-center justify-between">
+      <section v-if="activeThread" class="flex max-h-[85vh] flex-col gap-4 p-5">
+        <header class="flex shrink-0 items-center justify-between">
           <p class="font-semibold">Grup Ayarları</p>
           <UButton icon="i-lucide-x" color="neutral" variant="ghost" aria-label="Kapat" @click="emit('update:modelValue', false)" />
         </header>
 
-        <div class="flex flex-col items-center">
+        <div class="flex shrink-0 flex-col items-center">
           <UiImageUploadField :preview-url="iconSrc" preview-alt="Grup ikonu" select-label="İkon seç" remove-label="İkonu kaldır" @select="onIconSelect" @remove="onIconRemove">
             <template #preview>
               <UiAvatar :src="iconSrc" :name="threadTitle(activeThread)" size="xl" class="size-20 shadow-xl" />
@@ -167,48 +174,61 @@ onBeforeUnmount(() => {
 
         <input
           v-model="title"
-          class="h-11 w-full rounded-full border border-black/10 bg-white px-3 transition outline-none focus:border-black/20 focus:shadow"
+          class="h-11 w-full shrink-0 rounded-full border border-black/10 bg-white px-3 transition outline-none focus:border-black/20 focus:shadow"
           placeholder="Grup adı"
           @input="queueSaveTitle"
           @blur="saveTitle"
           @keydown.enter.prevent="saveTitle" />
 
-        <div class="flex flex-col gap-2 rounded-2xl bg-black/5 p-2">
-          <template v-if="canManage">
-            <label
-              v-for="user in addable.slice(0, 6)"
-              :key="`add-${user.auth_user_id}`"
-              class="flex cursor-pointer items-center justify-between gap-3 rounded-xl p-3 transition select-none hover:bg-white/70"
-              @click="addUser(user.auth_user_id)">
+        <div class="flex min-h-0 flex-1 flex-col gap-2 rounded-2xl bg-black/5 p-2">
+          <div v-if="canManage" class="relative shrink-0">
+            <UIcon name="i-lucide-search" class="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-black/35" />
+            <input
+              v-model="search"
+              class="h-9 w-full rounded-xl border border-black/8 bg-white py-2 pr-3 pl-9 text-sm transition outline-none focus:border-black/20 focus:shadow"
+              placeholder="Kullanıcı ara..." />
+          </div>
+
+          <div class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
+            <template v-if="canManage">
+              <p v-if="filteredAddable.length === 0 && search" class="py-2 text-center text-sm text-black/40">Kullanıcı bulunamadı</p>
+              <label
+                v-for="user in filteredAddable"
+                :key="`add-${user.auth_user_id}`"
+                class="flex cursor-pointer items-center justify-between gap-3 rounded-xl p-3 transition select-none hover:bg-white/70"
+                @click="addUser(user.auth_user_id)">
+                <div class="flex min-w-0 items-center gap-3">
+                  <UiAvatar :path="user.avatar_path" :name="userName(user)" size="sm" />
+                  <div class="min-w-0 flex-1">
+                    <div class="truncate text-sm font-medium">{{ userName(user) }}</div>
+                    <div v-if="user.description" class="truncate text-xs text-black/40">{{ user.description }}</div>
+                  </div>
+                </div>
+                <div class="flex size-5 shrink-0 items-center justify-center rounded-full border border-black/12 bg-white text-transparent">
+                  <UIcon name="i-lucide-check" class="size-3" />
+                </div>
+              </label>
+            </template>
+
+            <div
+              v-for="user in members"
+              :key="user.auth_user_id"
+              class="flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-white p-3 ring-1 ring-black/15 select-none ring-inset"
+              @click="user.auth_user_id === meId ? leaveGroup() : removeUser(user.auth_user_id)">
               <div class="flex min-w-0 items-center gap-3">
                 <UiAvatar :path="user.avatar_path" :name="userName(user)" size="sm" />
                 <div class="min-w-0 flex-1">
                   <div class="truncate text-sm font-medium">{{ userName(user) }}</div>
-                  <div v-if="user.description" class="truncate text-xs text-black/40">{{ user.description }}</div>
+                  <div class="truncate text-xs text-black/40">{{ user.auth_user_id === meId ? "Sen" : user.description || "Üye" }}</div>
                 </div>
               </div>
-              <div class="flex size-5 shrink-0 items-center justify-center rounded-full border border-black/12 bg-white text-transparent">
-                <UIcon name="i-lucide-check" class="size-3" />
+              <div
+                v-if="canManage && user.auth_user_id !== meId"
+                class="flex size-5 shrink-0 items-center justify-center rounded-full border border-black/15 bg-red-500 text-white">
+                <UIcon name="i-lucide-minus" class="size-3" />
               </div>
-            </label>
-          </template>
-
-          <div
-            v-for="user in members"
-            :key="user.auth_user_id"
-            class="flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-white p-3 shadow-sm ring-1 ring-black/8 select-none"
-            @click="user.auth_user_id === meId ? leaveGroup() : removeUser(user.auth_user_id)">
-            <div class="flex min-w-0 items-center gap-3">
-              <UiAvatar :path="user.avatar_path" :name="userName(user)" size="sm" />
-              <div class="min-w-0 flex-1">
-                <div class="truncate text-sm font-medium">{{ userName(user) }}</div>
-                <div class="truncate text-xs text-black/40">{{ user.auth_user_id === meId ? "Sen" : user.description || "Üye" }}</div>
-              </div>
+              <span v-else-if="user.auth_user_id === meId && isGroup(activeThread)" class="text-xs text-black/45"> Gruptan ayrıl </span>
             </div>
-            <div v-if="canManage && user.auth_user_id !== meId" class="flex size-5 shrink-0 items-center justify-center rounded-full border border-black/15 bg-red-500 text-white">
-              <UIcon name="i-lucide-minus" class="size-3" />
-            </div>
-            <span v-else-if="user.auth_user_id === meId && isGroup(activeThread)" class="text-xs text-black/45"> Gruptan ayrıl </span>
           </div>
         </div>
       </section>

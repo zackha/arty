@@ -13,6 +13,12 @@ const id = Symbol();
 const isTop = () => activeStack[activeStack.length - 1] === id;
 const scopeEl = () => (to ? document.querySelector(to) : null);
 
+const dragzoneActive = inject<Ref<boolean> | null>("dragzoneActive", null);
+
+watch(dragCounter, (val) => {
+  if (to && dragzoneActive) dragzoneActive.value = val > 0;
+});
+
 const onDragEnter = (e: DragEvent) => {
   if (!isTop()) return;
   const scope = scopeEl();
@@ -53,6 +59,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
+  if (to && dragzoneActive) dragzoneActive.value = false;
   activeStack.splice(activeStack.indexOf(id), 1);
   document.removeEventListener("dragenter", onDragEnter, true);
   document.removeEventListener("dragleave", onDragLeave, true);
@@ -60,17 +67,18 @@ onUnmounted(() => {
   document.removeEventListener("drop", onDrop, true);
 });
 
-const teleportDisabled = computed(() => !to && !fixed);
+const teleportDisabled = computed(() => !fixed);
 
 defineExpose({ onFiles });
 </script>
 
 <template>
+  <!-- `to` prop: overlay is handled by the boundary component via provide/inject -->
+  <!-- `fixed` prop: full-screen overlay teleported to body -->
+  <!-- neither: inline absolute overlay -->
   <Teleport to="body" :disabled="teleportDisabled">
     <Transition name="fade">
-      <div
-        v-if="dragCounter > 0"
-        class="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-white/90 backdrop-blur-xs">
+      <div v-if="dragCounter > 0 && to!" class="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-white/90 backdrop-blur-xs">
         <div class="absolute inset-3 rounded-2xl border-2 border-dashed border-black/20" />
         <div class="flex size-16 items-center justify-center rounded-full bg-white shadow-md">
           <UIcon name="i-akar-icons-cloud-upload" class="size-8 text-black/70" />

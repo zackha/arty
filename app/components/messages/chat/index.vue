@@ -15,6 +15,9 @@ const { activeThread } = useMessages();
 
 const listEl = ref<{ scrollToBottom: () => void } | null>(null);
 
+const isDragging = ref(false);
+provide("dragzoneActive", isDragging);
+
 const scrollToBottom = () => listEl.value?.scrollToBottom();
 
 defineExpose({ scrollToBottom });
@@ -51,6 +54,17 @@ defineExpose({ scrollToBottom });
       <MessagesChatComposer v-model="input" v-model:files="files" :disabled="!activeThread" @submit="emit('submit')" />
 
       <UiAttachmentDropzone v-model="files" to="#message-chat-main" />
+
+      <Transition name="fade">
+        <div v-if="isDragging" class="pointer-events-none absolute inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-white/90 backdrop-blur-xs">
+          <div class="absolute inset-3 rounded-2xl border-2 border-dashed border-black/20" />
+          <div class="flex size-16 items-center justify-center rounded-full bg-white shadow-md">
+            <UIcon name="i-akar-icons-cloud-upload" class="size-8 text-black/70" />
+          </div>
+          <p class="text-sm font-semibold text-black">Dosyaları buraya bırak</p>
+          <p class="text-xs text-black/60">Maksimum dosya boyutu 1MB</p>
+        </div>
+      </Transition>
     </div>
   </main>
 </template>

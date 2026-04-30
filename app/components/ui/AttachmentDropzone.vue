@@ -13,10 +13,10 @@ const id = Symbol();
 const isTop = () => activeStack[activeStack.length - 1] === id;
 const scopeEl = () => (to ? document.querySelector(to) : null);
 
-const dragzoneActive = inject<Ref<boolean> | null>("dragzoneActive", null);
-
+// Boundary components provide this ref to control their own scoped overlay
+const dropzoneActive = inject<Ref<boolean> | null>("dropzoneActive", null);
 watch(dragCounter, (val) => {
-  if (to && dragzoneActive) dragzoneActive.value = val > 0;
+  if (dropzoneActive) dropzoneActive.value = val > 0;
 });
 
 const onDragEnter = (e: DragEvent) => {
@@ -28,6 +28,7 @@ const onDragEnter = (e: DragEvent) => {
     _enter(e);
   }
 };
+
 const onDragLeave = (e: DragEvent) => {
   if (!isTop()) return;
   const scope = scopeEl();
@@ -37,12 +38,14 @@ const onDragLeave = (e: DragEvent) => {
     _leave();
   }
 };
+
 const onDragOver = (e: DragEvent) => {
   if (!isTop()) return;
   const scope = scopeEl();
   if (scope && !scope.contains(e.target as Node)) return;
   _over(e);
 };
+
 const onDrop = (e: DragEvent) => {
   if (!isTop()) return;
   const scope = scopeEl();
@@ -59,7 +62,7 @@ onMounted(() => {
 });
 
 onUnmounted(() => {
-  if (to && dragzoneActive) dragzoneActive.value = false;
+  if (dropzoneActive) dropzoneActive.value = false;
   activeStack.splice(activeStack.indexOf(id), 1);
   document.removeEventListener("dragenter", onDragEnter, true);
   document.removeEventListener("dragleave", onDragLeave, true);
@@ -73,19 +76,11 @@ defineExpose({ onFiles });
 </script>
 
 <template>
-  <!-- `to` prop: overlay is handled by the boundary component via provide/inject -->
-  <!-- `fixed` prop: full-screen overlay teleported to body -->
-  <!-- neither: inline absolute overlay -->
+  <!-- fixed: full-screen overlay teleported to body (e.g. TicketsCreate modal) -->
+  <!-- to: drag scope only; boundary component renders the overlay via dropzoneActive -->
   <Teleport to="body" :disabled="teleportDisabled">
     <Transition name="fade">
-      <div v-if="dragCounter > 0 && to!" class="pointer-events-none fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 bg-white/90 backdrop-blur-xs">
-        <div class="absolute inset-3 rounded-2xl border-2 border-dashed border-black/20" />
-        <div class="flex size-16 items-center justify-center rounded-full bg-white shadow-md">
-          <UIcon name="i-akar-icons-cloud-upload" class="size-8 text-black/70" />
-        </div>
-        <p class="text-sm font-semibold text-black">Dosyaları buraya bırak</p>
-        <p class="text-xs text-black/60">Maksimum dosya boyutu 1MB</p>
-      </div>
+      <UiDropzoneOverlay v-if="fixed && dragCounter > 0" fixed />
     </Transition>
   </Teleport>
 </template>

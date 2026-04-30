@@ -45,11 +45,11 @@ const runCustom = () => {
       :class="
         plain
           ? [
-              'inline-flex cursor-pointer items-center justify-center rounded-lg p-1.5 transition hover:text-black disabled:cursor-not-allowed disabled:opacity-40',
+              'inline-flex cursor-pointer items-center justify-center rounded-lg p-1.5 transition hover:text-black disabled:cursor-default disabled:opacity-40',
               open ? 'bg-black/5 text-black' : 'text-black/50',
             ]
           : [
-              'ring-accented hover:bg-elevated flex size-8 items-center justify-center rounded-full text-black/60 shadow-sm ring transition ring-inset disabled:cursor-not-allowed disabled:opacity-40',
+              'ring-accented hover:bg-elevated flex size-8 cursor-pointer items-center justify-center rounded-full text-black/60 shadow-sm ring transition ring-inset disabled:cursor-default disabled:opacity-40',
               open && 'bg-elevated text-black',
             ]
       ">
@@ -57,48 +57,34 @@ const runCustom = () => {
     </button>
 
     <template #content>
-      <div class="w-54 overflow-hidden">
-        <div class="flex items-center gap-2 px-3 pt-3 pb-2">
-          <UiSpinner v-if="loading" class="size-3.5 text-black/30" />
-          <UiSystemIcon v-else name="sparkles.2" weight="medium" class="size-3.5 text-black/25" />
-          <span class="text-[11px] font-semibold tracking-wider text-black/30 uppercase">
-            {{ loading ? "İşleniyor..." : "AI Düzenle" }}
-          </span>
-        </div>
-
-        <div class="px-1.5 pb-1.5">
+      <div class="w-48 space-y-1.5 overflow-hidden p-2">
+        <div class="space-y-0.5">
           <button
             v-for="preset in PRESETS"
             :key="preset.label"
             type="button"
             :disabled="loading"
-            class="group flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-left transition hover:bg-black/5 active:bg-black/8 disabled:opacity-40"
+            class="group flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.75 text-left transition hover:bg-black/5 active:bg-black/8 disabled:opacity-40"
             @click="run(preset.instruction)">
-            <UIcon :name="preset.icon" class="size-3.5 shrink-0 text-black/30 transition group-hover:text-black/50" />
-            <span class="text-sm text-black/65 transition group-hover:text-black/80">{{ preset.label }}</span>
+            <UIcon :name="preset.icon" class="size-3.5 shrink-0 transition group-hover:text-black/50" />
+            <span class="font-medium transition group-hover:text-black/80">{{ preset.label }}</span>
           </button>
         </div>
-
-        <div class="mx-3 border-t border-black/6" />
-
-        <div class="p-2">
-          <div class="flex items-center gap-1 rounded-lg border border-black/8 bg-black/2 px-2.5 transition focus-within:border-black/15">
-            <input
-              v-model="customInstruction"
-              :disabled="loading"
-              placeholder="Özel talimat..."
-              class="min-w-0 flex-1 bg-transparent py-2 text-sm text-black/75 outline-none placeholder:text-black/25 disabled:opacity-50"
-              @keydown.enter.prevent="runCustom" />
-            <button
-              type="button"
-              :disabled="loading || !customInstruction.trim()"
-              class="flex size-6 shrink-0 items-center justify-center rounded-md text-black/35 transition hover:bg-black/8 hover:text-black/60 disabled:opacity-40"
-              @click="runCustom">
-              <UIcon name="i-lucide-corner-down-left" class="size-3.5" />
-            </button>
-          </div>
+        <div class="flex items-center gap-1 rounded-xl border border-black/8 bg-black/2 px-2.5 transition focus-within:border-black/15">
+          <input
+            v-model="customInstruction"
+            :disabled="loading"
+            placeholder="Özel talimat..."
+            class="min-w-0 flex-1 bg-transparent py-2 text-black/75 outline-none placeholder:text-black/25 disabled:opacity-50"
+            @keydown.enter.prevent="runCustom" />
+          <button
+            type="button"
+            :disabled="loading || !customInstruction.trim()"
+            class="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-black/35 transition hover:bg-black/8 hover:text-black/60 disabled:opacity-40"
+            @click="runCustom">
+            <UIcon name="i-lucide-corner-down-left" class="size-3.5" />
+          </button>
         </div>
-
         <p v-if="hasError" class="px-3 pb-2.5 text-xs text-red-400">Bir hata oluştu, tekrar deneyin.</p>
       </div>
     </template>

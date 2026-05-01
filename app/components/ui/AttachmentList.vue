@@ -36,9 +36,12 @@ const formatSize = (bytes: number) => {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 };
 
+const previewSvg = ref(false);
+
 const openItem = (item: any) => {
   if (isImage(item)) {
     previewImage.value = imageUrlOf(item);
+    previewSvg.value = /svg/i.test(item?.mime || item?.type || item?.name || item?.url || "");
     previewOpen.value = true;
     return;
   }
@@ -153,7 +156,7 @@ onBeforeUnmount(() => {
           <UiSystemIcon name="xmark" weight="medium" class="size-3" />
         </div>
 
-        <img :src="previewImage" alt="Preview" class="mx-auto block max-h-[90vh] max-w-full object-contain" />
+        <img :src="previewImage" alt="Preview" :class="previewSvg ? 'block w-full max-h-[90vh]' : 'mx-auto block max-h-[90vh] max-w-full'" />
       </div>
     </template>
   </UModal>

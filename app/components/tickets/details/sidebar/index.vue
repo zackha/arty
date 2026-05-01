@@ -4,6 +4,9 @@ const props = defineProps<{
 }>();
 
 const { list, ticket, select } = useTickets();
+const { me } = useWorkspace();
+
+const canDelete = computed(() => props.ticket?.created_by === (me.value?.auth_user_id ?? me.value?.id));
 
 const sendFeedback = () => window.open("mailto:destek@arty.so?subject=Arty%20Geri%20Bildirim&body=Geri%20bildiriminizi%20buraya%20yazabilirsiniz.", "_blank");
 
@@ -27,7 +30,7 @@ const deleteTicket = async () => {
     </section>
 
     <section class="flex flex-col space-y-2.5">
-      <TicketsDetailsSidebarActions :can-delete="true" @feedback="sendFeedback" @delete="deleteTicket" />
+      <TicketsDetailsSidebarActions :can-delete="canDelete" @feedback="sendFeedback" @delete="deleteTicket" />
     </section>
   </aside>
 </template>

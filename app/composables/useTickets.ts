@@ -3,8 +3,24 @@ export const useTickets = () => {
   const { prepareTicketAttachmentUploads, prepareTicketCommentAttachmentUploads, uploadPreparedTicketAttachments } = useFileStorage();
 
   // ── State ─────────────────────────────────────────────────────────────────
+  type FetchParams = {
+    search?: string;
+    statuses?: string[] | null;
+    priorities?: string[];
+    unreadOnly?: boolean;
+    creatorIds?: string[];
+    assigneeIds?: string[];
+    teamIds?: string[];
+  };
+
   const list = useState<any[]>("tickets:list", () => []);
   const loaded = useState("tickets:loaded", () => false);
+  const hasMore = useState("tickets:hasMore", () => false);
+  const nextCursor = useState<{ after_updated_at: string; after_id: string } | null>("tickets:nextCursor", () => null);
+  const loadingMore = useState("tickets:loadingMore", () => false);
+  const searching = useState("tickets:searching", () => false);
+  // default: "all" tab without search → exclude closed
+  const fetchParams = useState<FetchParams>("tickets:fetchParams", () => ({ statuses: ["open", "in_progress", "resolved"] }));
   const active = useState<any | null>("tickets:active", () => null);
   const cache = useState<Record<string, any>>("tickets:cache", () => ({}));
   const selectedId = useState<string | number | null>("tickets:selectedId", () => null);
@@ -42,11 +58,54 @@ export const useTickets = () => {
     if (cache.value[key]) cache.value[key] = { ...cache.value[key], ...data };
   };
 
+  type TicketsResponse = { tickets?: any[]; nextCursor?: { after_updated_at: string; after_id: string } | null };
+
+  const _buildQuery = (extra?: Record<string, string>) => {
+    const p = fetchParams.value;
+    const q: Record<string, string> = {};
+    if (p.search?.trim()) q.search = p.search.trim();
+    if (p.statuses?.length) q.statuses = p.statuses.join(",");
+    if (p.priorities?.length) q.priorities = p.priorities.join(",");
+    if (p.unreadOnly) q.unread_only = "1";
+    if (p.creatorIds?.length) q.creator_ids = p.creatorIds.join(",");
+    if (p.assigneeIds?.length) q.assignee_ids = p.assigneeIds.join(",");
+    if (p.teamIds?.length) q.team_ids = p.teamIds.join(",");
+    return { ...q, ...extra };
+  };
+
   const refreshList = async () => {
-    const data = (await $fetch<{ tickets?: any[] }>("/api/tickets"))?.tickets;
-    if (data) {
-      list.value = data;
+    const data = await $fetch<TicketsResponse>("/api/tickets", { query: _buildQuery() });
+    if (data?.tickets) {
+      list.value = data.tickets;
+      nextCursor.value = data.nextCursor ?? null;
+      hasMore.value = !!data.nextCursor;
       loaded.value = true;
+    }
+  };
+
+  const loadMore = async () => {
+    if (loadingMore.value || !hasMore.value || !nextCursor.value) return;
+    loadingMore.value = true;
+    try {
+      const data = await $fetch<TicketsResponse>("/api/tickets", { query: _buildQuery(nextCursor.value) });
+      if (data?.tickets?.length) list.value = [...list.value, ...data.tickets];
+      nextCursor.value = data?.nextCursor ?? null;
+      hasMore.value = !!data?.nextCursor;
+    } finally {
+      loadingMore.value = false;
+    }
+  };
+
+  const reload = async (updates: Partial<FetchParams>) => {
+    fetchParams.value = { ...fetchParams.value, ...updates };
+    list.value = [];
+    nextCursor.value = null;
+    hasMore.value = false;
+    searching.value = true;
+    try {
+      await refreshList();
+    } finally {
+      searching.value = false;
     }
   };
 
@@ -96,8 +155,7 @@ export const useTickets = () => {
       if (pending.value || loaded.value) return;
       pending.value = true;
       try {
-        list.value = (await $fetch<{ tickets?: any[] }>("/api/tickets"))?.tickets ?? [];
-        loaded.value = true;
+        await refreshList();
       } catch {
         // ignore – may be called before session is established
       } finally {
@@ -303,6 +361,9 @@ export const useTickets = () => {
 
   return {
     list,
+    hasMore,
+    loadingMore,
+    searching,
     selectedId,
     ticket,
     select,
@@ -312,6 +373,8 @@ export const useTickets = () => {
     update,
     create,
     refreshList,
+    loadMore,
+    reload,
     syncList,
     removeFromList,
     mergeFiles,

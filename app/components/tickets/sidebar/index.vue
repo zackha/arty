@@ -1,6 +1,13 @@
 <script setup lang="ts">
-const { me, teams } = useWorkspace();
-const { list, useList } = useTickets();
+import { useIntersectionObserver, useDebounceFn } from "@vueuse/core";
+
+const { me, users, teams } = useWorkspace();
+const { list, hasMore, loadingMore, searching, loadMore, reload, useList } = useTickets();
+
+const sentinel = ref<HTMLElement | null>(null);
+useIntersectionObserver(sentinel, ([entry]) => {
+  if (entry?.isIntersecting && hasMore.value && !loadingMore.value) loadMore();
+});
 
 const { pending } = useList();
 
@@ -33,69 +40,48 @@ const supervisedTeams = computed(() => {
   return teams.value.filter((t) => [...t.members, ...t.supervisors].some((m) => m.auth_user_id && ids.has(m.auth_user_id)));
 });
 
-const base = computed(() => {
-  const search = query.value.trim().toLowerCase();
-  const items = list.value.filter(
-    (ticket) =>
-      (!priority.value.length || priority.value.includes(ticket.priority as TicketPriority)) &&
-      (!unreadOnly.value || ticket.is_unread) &&
-      (!creatorIds.value.length || creatorIds.value.includes(ticket.created_by)) &&
-      (!assigneeIds.value.length || assigneeIds.value.includes(ticket.assigned_to)) &&
-      (!teamIds.value.length ||
-        teamIds.value.some((id) => {
-          const team = teams.value.find((t) => t.id === id);
-          if (!team) return false;
-          const memberIds = new Set([...team.members, ...team.supervisors].map((m) => m.auth_user_id).filter(Boolean));
-          return memberIds.has(ticket.assigned_to);
-        })),
-  );
+// "all" tab: search aktifse kapalı dahil tümünü göster, değilse kapalıyı gizle
+const computeStatuses = (t: TicketWorkspaceTab | null, q: string): string[] | null => {
+  if (!t) return null;
+  if (t === "all") return q.trim() ? null : ["open", "in_progress", "resolved"];
+  return [t];
+};
 
-  if (!search) return items;
-
-  return items.filter((ticket) => {
-    const user = ticket?.created_by_user;
-    return `${ticket?.title ?? ""} ${ticket?.description ?? ""} ${user?.first_name ?? ""} ${user?.last_name ?? ""} ${user?.email ?? ""}`.toLowerCase().includes(search);
+// Filtre değişince anında reload
+watch([tab, priority, unreadOnly, creatorIds, teamIds, assigneeIds], () => {
+  reload({
+    statuses: computeStatuses(tab.value, query.value),
+    priorities: priority.value.length ? priority.value : undefined,
+    unreadOnly: unreadOnly.value || undefined,
+    creatorIds: creatorIds.value.length ? creatorIds.value : undefined,
+    assigneeIds: assigneeIds.value.length ? assigneeIds.value : undefined,
+    teamIds: teamIds.value.length ? teamIds.value : undefined,
   });
 });
 
-const priorities = computed(() => {
-  const items = new Set(list.value.map((ticket) => ticket.priority as TicketPriority));
-  return (Object.keys(PRIORITY_META) as TicketPriority[]).filter((item) => items.has(item));
-});
+// Arama 300ms debounce — statuses de query'e bağlı olduğundan birlikte gönderilir
+watch(
+  query,
+  useDebounceFn((q: string) => reload({ search: q, statuses: computeStatuses(tab.value, q) }), 300),
+);
 
-const creators = computed(() => {
+// Tüm öncelikleri her zaman göster (filtre seçenekleri server-side filterdan bağımsız)
+const priorities = computed(() => Object.keys(PRIORITY_META) as TicketPriority[]);
+
+const allUsers = computed(() => {
   const seen = new Set<string>();
-  const result: { id: string; name: string; avatarPath?: string | null; isMe?: boolean }[] = [];
-  for (const ticket of list.value) {
-    const id = ticket.created_by;
-    if (!id || seen.has(id)) continue;
-    seen.add(id);
-    const u = ticket.created_by_user;
-    const name = u ? `${u.first_name ?? ""} ${u.last_name ?? ""}`.trim() : id;
-    result.push({ id, name, avatarPath: u?.avatar_path ?? null, isMe: id === myId.value });
-  }
-  return result;
+  return [...users.value, ...(me.value ? [me.value] : [])]
+    .filter((u) => u.auth_user_id && !seen.has(u.auth_user_id) && seen.add(u.auth_user_id))
+    .map((u) => ({
+      id: u.auth_user_id,
+      name: `${u.first_name ?? ""} ${u.last_name ?? ""}`.trim() || u.auth_user_id,
+      avatarPath: u.avatar_path ?? null,
+      isMe: u.auth_user_id === myId.value,
+    }));
 });
 
-const assignees = computed(() => {
-  const seen = new Set<string>();
-  const result: { id: string; name: string; avatarPath?: string | null; isMe?: boolean }[] = [];
-  for (const ticket of list.value) {
-    const id = ticket.assigned_to;
-    if (!id || seen.has(id)) continue;
-    seen.add(id);
-    const u = ticket.assigned_to_user;
-    const name = u ? `${u.first_name ?? ""} ${u.last_name ?? ""}`.trim() : id;
-    result.push({ id, name, avatarPath: u?.avatar_path ?? null, isMe: id === myId.value });
-  }
-  return result;
-});
-
-const filteredTickets = computed(() => {
-  if (!tab.value) return base.value;
-  if (tab.value === "all") return query.value.trim() ? base.value : base.value.filter((ticket) => ticket.status !== "closed");
-  return base.value.filter((ticket) => ticket.status === tab.value);
-});
+const creators = computed(() => allUsers.value);
+const assignees = computed(() => allUsers.value);
 
 const activeStatus = computed(() => STATUS_META[tab.value ?? "all"]);
 const hasFilters = computed(() => priority.value.length > 0 || unreadOnly.value || creatorIds.value.length > 0 || teamIds.value.length > 0 || assigneeIds.value.length > 0);
@@ -147,10 +133,10 @@ const emptyDescription = computed(() =>
     </div>
 
     <div class="flex-1 overflow-y-auto">
-      <TicketsSidebarLoading v-if="pending && !list.length" />
+      <TicketsSidebarLoading v-if="(pending && !list.length) || searching" />
 
       <TicketsSidebarEmpty
-        v-else-if="!filteredTickets.length"
+        v-else-if="!list.length"
         v-model:tab="tab"
         v-model:query="query"
         v-model:priority="priority"
@@ -158,7 +144,13 @@ const emptyDescription = computed(() =>
         :title="emptyTitle"
         :description="emptyDescription" />
 
-      <TicketsSidebarList v-else :tickets="filteredTickets" />
+      <TicketsSidebarList v-else :tickets="list" />
+
+      <div v-if="loadingMore" class="flex justify-center py-3">
+        <UIcon name="i-lucide-loader-circle" class="animate-spin text-gray-400" />
+      </div>
+
+      <div ref="sentinel" class="h-px" />
     </div>
   </aside>
 </template>

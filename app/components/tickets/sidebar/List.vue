@@ -5,7 +5,7 @@ defineProps<{
 </script>
 
 <template>
-  <TransitionGroup name="shrink" tag="div" class="relative flex flex-col">
+  <div class="flex flex-col">
     <TicketsSidebarItem v-for="ticket in tickets" :key="ticket.id" :ticket="ticket" />
-  </TransitionGroup>
+  </div>
 </template>

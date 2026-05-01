@@ -57,7 +57,7 @@ watch(users, () => nextTick(checkScroll));
       <div
         v-if="!isScrolledToBottom"
         class="sticky bottom-0 flex cursor-pointer flex-col items-center justify-end pb-1"
-        style="height: 56px; margin-top: -56px; background: linear-gradient(to bottom, transparent, #f7f5f3);"
+        style="height: 56px; margin-top: -56px; background: linear-gradient(to bottom, transparent, #f7f5f3)"
         @click="rootEl?.scrollTo({ top: rootEl.scrollHeight, behavior: 'smooth' })">
         <UIcon name="i-akar-icons-chevron-down" class="size-3.5 text-black/30" />
       </div>

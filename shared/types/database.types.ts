@@ -878,7 +878,18 @@ export type Database = {
         }[];
       };
       list_tickets: {
-        Args: never;
+        Args: {
+          p_after_id?: string;
+          p_after_updated_at?: string;
+          p_assignee_ids?: string[];
+          p_creator_ids?: string[];
+          p_limit?: number;
+          p_priorities?: string[];
+          p_search?: string;
+          p_statuses?: string[];
+          p_team_ids?: string[];
+          p_unread_only?: boolean;
+        };
         Returns: {
           assigned_to: string;
           assigned_to_user: Json;

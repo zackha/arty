@@ -28,10 +28,13 @@ const priorityItems = Object.entries(PRIORITY_META).map(([value, meta]) => ({
 const assigneeItems = computed(() =>
   (users.value ?? [])
     .filter((u: any) => u.auth_user_id !== me.value?.auth_user_id)
-    .map((u: any) => ({
-      label: `${u.first_name} ${u.last_name}`.trim(),
-      value: u.auth_user_id,
-    } satisfies SelectMenuItem)),
+    .map(
+      (u: any) =>
+        ({
+          label: `${u.first_name} ${u.last_name}`.trim(),
+          value: u.auth_user_id,
+        }) satisfies SelectMenuItem,
+    ),
 );
 
 const assigneeUser = computed(() => (users.value ?? []).find((u: any) => u.auth_user_id === form.assignedTo));

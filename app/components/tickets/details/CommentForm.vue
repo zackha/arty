@@ -44,7 +44,7 @@ const currentStatus = computed(() => props.ticket?.status ?? "open");
 const primaryLabel = computed(() => {
   switch (currentStatus.value) {
     case "open":
-      return "Süreci Başlat";
+      return "Çalışmaya Başla";
     case "in_progress":
       return "Tamamlandı işaretle";
     default:
@@ -73,7 +73,7 @@ const dropdownItems = computed(() => {
   switch (currentStatus.value) {
     case "open":
       return [
-        { label: "Süreci Başlat", description: "Talep üzerinde aktif olarak çalışılıyor", status: "in_progress", icon: STATUS_META.in_progress.icon, selected: true },
+        { label: "Çalışmaya Başla", description: "Talep üzerinde aktif olarak çalışılıyor", status: "in_progress", icon: STATUS_META.in_progress.icon, selected: true },
         { label: "Tamamlandı işaretle", description: "Sorun çözüldü, onay bekleniyor", status: "resolved", icon: STATUS_META.resolved.icon, selected: false },
         { label: "Onayla ve Kapat", description: "Talep onaylandı ve kapatıldı", status: "closed", icon: STATUS_META.closed.icon, selected: false },
       ];
@@ -87,7 +87,7 @@ const dropdownItems = computed(() => {
     case "closed":
       return [
         { label: "Talebi geri aç", description: "Talebi yeniden açık duruma al", status: "open", icon: STATUS_META.open.icon, selected: false },
-        { label: "İşleniyora dön", description: "Talebi tekrar işleme al", status: "in_progress", icon: STATUS_META.in_progress.icon, selected: false },
+        { label: "Çalışmaya geri dön", description: "Talebi tekrar işleme al", status: "in_progress", icon: STATUS_META.in_progress.icon, selected: false },
         { label: "Onayla ve Kapat", description: "Talep onaylandı ve kapatıldı", status: "closed", icon: STATUS_META.closed.icon, selected: true },
       ];
     default:
@@ -134,7 +134,7 @@ const updateStatus = async (targetStatus: string) => {
           v-model="draft.body"
           placeholder="ek bilgi, güncelleme veya not paylaşın..."
           :users="users"
-          :ui="{ base: 'min-h-15 px-3 pt-3 sm:px-3 sm:pt-3' }" />
+          :ui="{ base: 'min-h-20 px-3 pt-3 sm:px-3 sm:pt-3' }" />
 
         <div class="flex items-center justify-between p-3">
           <div class="flex items-center space-x-2">
@@ -184,7 +184,7 @@ const updateStatus = async (targetStatus: string) => {
                         item.selected ? 'text-zinc-900' : 'text-zinc-600',
                       ]"
                       @click="updateStatus(item.status)">
-                      <UiSystemIcon :name="item.icon" weight="medium" :class="['mt-0.5 size-4 shrink-0', statusIconColor(item.status)]" />
+                      <UiSystemIcon :name="item.icon" weight="medium" :class="['mt-px size-4 shrink-0', statusIconColor(item.status)]" />
                       <span class="flex-1 text-left font-medium">
                         <span :class="['block leading-snug', item.selected ? 'font-semibold' : '']">{{ item.label }}</span>
                         <span class="block text-xs leading-snug text-zinc-400">{{ item.description }}</span>

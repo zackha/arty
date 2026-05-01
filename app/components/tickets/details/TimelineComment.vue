@@ -26,7 +26,14 @@ watchEffect(() => {
 
 const startEdit = () => {
   if (!isAuthor.value) return;
-  body.value = props.item?.data?.message ?? "";
+  const nameToId = new Map(users.value.map((u) => [`${u.first_name ?? ""} ${u.last_name ?? ""}`.trim(), u.auth_user_id]));
+  body.value = (props.item?.data?.message ?? "").replace(
+    /@([\p{L}\p{M}][\p{L}\p{M}\s']{0,48}[\p{L}\p{M}]|[\p{L}\p{M}]+)/gu,
+    (_: string, name: string) => {
+      const id = nameToId.get(name);
+      return id ? `[@ id="${id}" label="${name}"]` : `@${name}`;
+    },
+  );
   editing.value = true;
 };
 

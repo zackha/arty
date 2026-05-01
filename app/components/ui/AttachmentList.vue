@@ -109,13 +109,13 @@ onBeforeUnmount(() => {
         :key="item.id || `img-${index}`"
         type="button"
         class="relative cursor-pointer overflow-hidden rounded-xl border border-black/10 bg-black/5 transition hover:opacity-85 active:scale-[0.98]"
-        :class="imageItems.length === 1 ? 'max-h-64' : 'aspect-square'"
+        :class="imageItems.length === 1 ? 'max-h-96' : 'aspect-square'"
         @click="openItem(item)">
         <img
           :src="imageUrlOf(item)"
           :alt="item.name || 'Görsel'"
           class="h-full w-full object-cover"
-          :class="imageItems.length === 1 ? 'max-h-64 object-contain' : ''"
+          :class="imageItems.length === 1 ? 'max-h-96 object-contain' : ''"
           loading="lazy" />
       </button>
     </div>
@@ -140,7 +140,11 @@ onBeforeUnmount(() => {
     </div>
   </div>
 
-  <UModal v-model:open="previewOpen" title="Görsel önizleme" description="Ek görselini daha büyük boyutta görüntüleyin" :ui="{ content: 'bg-transparent shadow-none rounded-4xl' }">
+  <UModal
+    v-model:open="previewOpen"
+    title="Görsel önizleme"
+    description="Ek görselini daha büyük boyutta görüntüleyin"
+    :ui="{ content: 'bg-transparent shadow-none rounded-4xl w-fit max-w-4xl' }">
     <template #content>
       <div class="relative">
         <div
@@ -149,7 +153,7 @@ onBeforeUnmount(() => {
           <UiSystemIcon name="xmark" weight="medium" class="size-3" />
         </div>
 
-        <img :src="previewImage" alt="Preview" class="max-h-[85vh] w-full object-contain" />
+        <img :src="previewImage" alt="Preview" class="mx-auto block max-h-[90vh] max-w-full object-contain" />
       </div>
     </template>
   </UModal>

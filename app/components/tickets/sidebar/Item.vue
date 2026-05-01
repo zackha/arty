@@ -4,47 +4,8 @@ const props = defineProps<{
 }>();
 
 const { selectedId, select } = useTickets();
-const { me, teams } = useWorkspace();
 
 const active = computed(() => String(selectedId.value ?? "") === String(props.ticket?.id ?? ""));
-
-const myId = computed(() => me.value?.auth_user_id ?? me.value?.id ?? null);
-
-const supervisedMemberIds = computed(() => {
-  if (!myId.value) return new Set<string>();
-  const ids = new Set<string>();
-  for (const team of teams.value) {
-    if (team.supervisors.some((s) => s.auth_user_id === myId.value)) {
-      for (const m of team.members) {
-        if (m.auth_user_id) ids.add(m.auth_user_id);
-      }
-    }
-  }
-  return ids;
-});
-
-const actionBadge = computed(() => {
-  const t = props.ticket;
-  if (!t || t.__creating || !myId.value) return null;
-
-  const assignedTo = t.assigned_to ? String(t.assigned_to) : null;
-  const createdBy = t.created_by ? String(t.created_by) : null;
-  const status: string = t.status;
-
-  const iAmAssignee = assignedTo === myId.value;
-  const iAmCreator = createdBy === myId.value;
-  const isMyTeam = assignedTo != null && supervisedMemberIds.value.has(assignedTo);
-
-  if (status === "resolved" && !iAmAssignee && (iAmCreator || isMyTeam)) {
-    return { label: "Onay bekliyor", cls: "text-blue-600 bg-blue-50 ring-blue-300" };
-  }
-
-  if (status === "open" && assignedTo && (iAmAssignee || isMyTeam)) {
-    return { label: "Aksiyon bekliyor", cls: "text-orange-600 bg-orange-50 ring-orange-300" };
-  }
-
-  return null;
-});
 </script>
 
 <template>
@@ -90,9 +51,6 @@ const actionBadge = computed(() => {
 
       <div class="flex items-center justify-between gap-4 text-xs font-medium text-black/45">
         <div class="flex items-center gap-1.5 whitespace-nowrap">
-          <span v-if="actionBadge" class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset" :class="actionBadge.cls">
-            {{ actionBadge.label }}
-          </span>
           <span v-if="ticket.priority === 'urgent'" class="shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold" :class="PRIORITY_META.urgent.tone">{{
             PRIORITY_META.urgent.label
           }}</span>

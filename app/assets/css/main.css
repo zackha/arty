@@ -426,7 +426,7 @@ body {
 }
 
 .mention {
-  @apply font-bold text-blue-600 underline underline-offset-2 bg-blue-50 rounded px-0.5 not-italic;
+  @apply rounded bg-blue-50 px-0.5 font-bold text-blue-600 not-italic underline underline-offset-2;
   cursor: default;
 }
 

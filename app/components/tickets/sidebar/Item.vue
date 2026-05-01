@@ -27,26 +27,6 @@ const active = computed(() => String(selectedId.value ?? "") === String(props.ti
         <span class="min-w-0 flex-1 truncate font-semibold" :class="ticket.is_unread ? 'text-black' : 'text-black/70'">
           {{ ticket.title }}
         </span>
-
-        <div class="flex h-5 shrink-0 items-center space-x-2.5">
-          <div v-if="ticket.attachment_count > 0" class="inline-flex items-center gap-1">
-            <UiSystemIcon name="paperclip" weight="medium" class="size-3.5 text-black/45" />
-          </div>
-
-          <div
-            v-if="ticket.comment_count > 0"
-            class="inline-flex items-center gap-1 rounded-full bg-black/4 px-1.5 py-0.5 text-[11px] font-medium text-black/45 ring-1 ring-black/8 ring-inset">
-            <UiSystemIcon name="ellipsis.bubble" weight="medium" class="size-3" />
-            {{ ticket.comment_count }}
-          </div>
-
-          <UiAvatar
-            v-if="ticket.assigned_to_user"
-            :path="ticket.assigned_to_user.avatar_path"
-            :name="`${ticket.assigned_to_user.first_name ?? ''} ${ticket.assigned_to_user.last_name ?? ''}`.trim()"
-            size="3xs"
-            class="size-4.5" />
-        </div>
       </div>
 
       <div class="flex items-center justify-between gap-4 text-xs font-medium text-black/45">

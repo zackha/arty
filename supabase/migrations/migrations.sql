@@ -92,8 +92,6 @@ create table public.tickets (
   description text not null,
   priority text not null default 'medium',
   status text not null default 'open',
-  comment_count integer not null default 0,
-  attachment_count integer not null default 0,
   seen jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -351,47 +349,6 @@ begin
 end;
 $$;
 
-create or replace function public.sync_ticket_comment_count () returns trigger language plpgsql as $$
-begin
-  if tg_op = 'INSERT' then
-    update public.tickets
-    set comment_count = comment_count + 1,
-        updated_at = now()
-    where id = new.ticket_id;
-    return new;
-  end if;
-
-  if tg_op = 'DELETE' then
-    update public.tickets
-    set comment_count = greatest(comment_count - 1, 0)
-    where id = old.ticket_id;
-    return old;
-  end if;
-
-  return null;
-end;
-$$;
-
-create or replace function public.sync_ticket_attachment_count () returns trigger language plpgsql as $$
-begin
-  if tg_op = 'INSERT' then
-    update public.tickets
-    set attachment_count = attachment_count + 1
-    where id = new.ticket_id;
-    return new;
-  end if;
-
-  if tg_op = 'DELETE' then
-    update public.tickets
-    set attachment_count = greatest(attachment_count - 1, 0)
-    where id = old.ticket_id;
-    return old;
-  end if;
-
-  return null;
-end;
-$$;
-
 create or replace function public.sync_thread_last_message_at () returns trigger language plpgsql
 set
   search_path = public as $$
@@ -440,16 +397,6 @@ create trigger set_notes_updated_at before
 update on public.notes for each row
 execute function public.set_updated_at ();
 
-create trigger sync_ticket_comment_count
-after insert
-or delete on public.ticket_comments for each row
-execute function public.sync_ticket_comment_count ();
-
-create trigger sync_ticket_attachment_count
-after insert
-or delete on public.ticket_attachments for each row
-execute function public.sync_ticket_attachment_count ();
-
 create trigger sync_thread_last_message_at
 after insert
 or delete on public.chat_messages for each row
@@ -496,8 +443,6 @@ select
     description,
     priority,
     status,
-    comment_count,
-    attachment_count,
     created_at,
     updated_at
   ) on public.tickets to authenticated;
@@ -1714,8 +1659,6 @@ create or replace function public.list_tickets (
   updated_at timestamptz,
   created_by uuid,
   assigned_to uuid,
-  comment_count int,
-  attachment_count int,
   is_unread boolean,
   created_by_user jsonb,
   assigned_to_user jsonb
@@ -1733,8 +1676,6 @@ set
     t.updated_at,
     t.created_by,
     t.assigned_to,
-    t.comment_count,
-    t.attachment_count,
     not exists (
       select 1 from jsonb_array_elements(t.seen) e
       where (e ->> 'user_id') = auth.uid()::text
@@ -1835,8 +1776,6 @@ create or replace function public.get_ticket (p_ticket_id uuid) returns table (
   updated_at timestamptz,
   created_by uuid,
   assigned_to uuid,
-  comment_count int,
-  attachment_count int,
   is_unread boolean,
   seen_by jsonb,
   attachments jsonb,
@@ -1876,8 +1815,6 @@ begin
     t.updated_at,
     t.created_by,
     t.assigned_to,
-    t.comment_count,
-    t.attachment_count,
     false as is_unread,
     coalesce(
       (
@@ -2865,7 +2802,18 @@ revoke all on function public.create_ticket (uuid, text, text, text)
 from
   public;
 
-revoke all on function public.list_tickets (int, timestamptz, uuid, text, text[], text[], boolean, uuid[], uuid[], uuid[])
+revoke all on function public.list_tickets (
+  int,
+  timestamptz,
+  uuid,
+  text,
+  text[],
+  text[],
+  boolean,
+  uuid[],
+  uuid[],
+  uuid[]
+)
 from
   public;
 
@@ -3016,7 +2964,18 @@ grant
 execute on function public.create_ticket (uuid, text, text, text) to authenticated;
 
 grant
-execute on function public.list_tickets (int, timestamptz, uuid, text, text[], text[], boolean, uuid[], uuid[], uuid[]) to authenticated;
+execute on function public.list_tickets (
+  int,
+  timestamptz,
+  uuid,
+  text,
+  text[],
+  text[],
+  boolean,
+  uuid[],
+  uuid[],
+  uuid[]
+) to authenticated;
 
 grant
 execute on function public.get_ticket (uuid) to authenticated;

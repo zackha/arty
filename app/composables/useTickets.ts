@@ -1,5 +1,4 @@
-const cleanMentions = (text: string) =>
-  text.replace(/\[@ id="[^"]*" label="([^"]*)"\]/g, "@$1");
+const cleanMentions = (text: string) => text.replace(/\[@ id="[^"]*" label="([^"]*)"\]/g, "@$1");
 
 export const useTickets = () => {
   const { users, me } = useWorkspace();
@@ -243,7 +242,6 @@ export const useTickets = () => {
             uploader_id: actor?.auth_user_id ?? actor?.id ?? null,
           })),
         ],
-        attachment_count: Number(ticket.value?.attachment_count ?? current.length) + prepared.length,
       });
     }
     await uploadPreparedTicketAttachments(prepared);
@@ -262,7 +260,7 @@ export const useTickets = () => {
     if (String(ticket.value?.id ?? "") === String(ticketId)) {
       const current = ticket.value?.attachments || [];
       const attachments = current.filter((a: any) => a.id !== attachmentId);
-      patchActive({ attachments, attachment_count: Math.max(0, Number(ticket.value?.attachment_count ?? current.length) - (current.length - attachments.length)) });
+      patchActive({ attachments });
     }
     await $fetch(`/api/tickets/${ticketId}/attachments/${attachmentId}`, { method: "DELETE" });
   };
@@ -290,7 +288,6 @@ export const useTickets = () => {
           { id: localId, __key: stableKey, type: "comment", actor_id: actorId, created_at: new Date().toISOString(), updated_at: null, data: { commentId: localId, message } },
         ],
         comment_attachments: commentAttachments,
-        comment_count: Number(ticket.value?.comment_count ?? 0) + 1,
       });
     }
 

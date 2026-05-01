@@ -27,13 +27,10 @@ watchEffect(() => {
 const startEdit = () => {
   if (!isAuthor.value) return;
   const nameToId = new Map(users.value.map((u) => [`${u.first_name ?? ""} ${u.last_name ?? ""}`.trim(), u.auth_user_id]));
-  body.value = (props.item?.data?.message ?? "").replace(
-    /@([\p{L}\p{M}][\p{L}\p{M}\s']{0,48}[\p{L}\p{M}]|[\p{L}\p{M}]+)/gu,
-    (_: string, name: string) => {
-      const id = nameToId.get(name);
-      return id ? `[@ id="${id}" label="${name}"]` : `@${name}`;
-    },
-  );
+  body.value = (props.item?.data?.message ?? "").replace(/@([\p{L}\p{M}][\p{L}\p{M}\s']{0,48}[\p{L}\p{M}]|[\p{L}\p{M}]+)/gu, (_: string, name: string) => {
+    const id = nameToId.get(name);
+    return id ? `[@ id="${id}" label="${name}"]` : `@${name}`;
+  });
   editing.value = true;
 };
 
@@ -117,7 +114,6 @@ const removeComment = async () => {
     comment_attachments: Object.fromEntries(
       Object.entries(props.ticket.comment_attachments || {}).filter(([key]) => key !== commentId.value && key !== String(props.item?.id ?? "")),
     ),
-    comment_count: Math.max(0, Number(props.ticket.comment_count ?? 0) - 1),
   });
 
   await $fetch(`/api/tickets/${props.ticket.id}/comment/${commentId.value}`, { method: "DELETE" });

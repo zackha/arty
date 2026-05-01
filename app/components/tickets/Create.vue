@@ -76,8 +76,6 @@ const create = async () => {
     assigned_to: payload.assignedTo,
     created_by_user: me.value ?? null,
     assigned_to_user: assigned,
-    comment_count: 0,
-    attachment_count: list.length,
   };
 
   tickets.value = [
@@ -107,8 +105,7 @@ const create = async () => {
       ...tickets.value.filter((t) => t.id !== tempId && t.id !== created.id),
     ];
 
-    const uploaded = await uploadAttachments(created.id, list);
-    tickets.value = tickets.value.map((t) => (t.id === created.id ? { ...t, attachment_count: uploaded.length } : t));
+    await uploadAttachments(created.id, list);
     reset();
   } catch {
     tickets.value = tickets.value.filter((t) => t.id !== tempId);

@@ -529,8 +529,6 @@ export type Database = {
       tickets: {
         Row: {
           assigned_to: string;
-          attachment_count: number;
-          comment_count: number;
           created_at: string;
           created_by: string;
           description: string;
@@ -545,8 +543,6 @@ export type Database = {
         };
         Insert: {
           assigned_to: string;
-          attachment_count?: number;
-          comment_count?: number;
           created_at?: string;
           created_by: string;
           description: string;
@@ -561,8 +557,6 @@ export type Database = {
         };
         Update: {
           assigned_to?: string;
-          attachment_count?: number;
-          comment_count?: number;
           created_at?: string;
           created_by?: string;
           description?: string;
@@ -730,7 +724,7 @@ export type Database = {
         }[];
       };
       create_ticket_comment: {
-        Args: { p_body: string; p_ticket_id: string; p_mention_ids?: string[] };
+        Args: { p_body: string; p_mention_ids?: string[]; p_ticket_id: string };
         Returns: string;
       };
       delete_chat_message: {
@@ -798,10 +792,8 @@ export type Database = {
         Args: { p_ticket_id: string };
         Returns: {
           assigned_to: string;
-          attachment_count: number;
           attachments: Json;
           comment_attachments: Json;
-          comment_count: number;
           comments: Json;
           created_at: string;
           created_by: string;
@@ -893,8 +885,6 @@ export type Database = {
         Returns: {
           assigned_to: string;
           assigned_to_user: Json;
-          attachment_count: number;
-          comment_count: number;
           created_at: string;
           created_by: string;
           created_by_user: Json;
@@ -1013,7 +1003,12 @@ export type Database = {
         }[];
       };
       update_ticket_comment: {
-        Args: { p_body: string; p_comment_id: string; p_ticket_id: string; p_mention_ids?: string[] | null };
+        Args: {
+          p_body: string;
+          p_comment_id: string;
+          p_mention_ids?: string[];
+          p_ticket_id: string;
+        };
         Returns: undefined;
       };
       update_ticket_status_by_ai: {

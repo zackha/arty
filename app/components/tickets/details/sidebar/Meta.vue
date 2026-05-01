@@ -14,10 +14,6 @@ const priorityItems = Object.entries(PRIORITY_META).map(([value, meta]) => ({
   icon: meta.icon,
   ui: { itemLeadingIcon: meta.menuIconClass },
 })) satisfies SelectMenuItem[];
-const statusItems = Object.entries(STATUS_META)
-  .filter(([key]) => key !== "all")
-  .map(([value, meta]) => ({ label: meta.label, value, icon: meta.icon, iconClass: meta.menuIconClass })) satisfies SelectMenuItem[];
-
 const users = computed(() => workspaceUsers.value || []);
 const userName = (user?: any) => `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim();
 const assigneeUser = computed(() => users.value.find((user: any) => user.auth_user_id === assignee.value) ?? props.ticket?.assigned_to_user);
@@ -68,33 +64,6 @@ const assignee = computed({
   },
 });
 
-const status = computed({
-  get: () => props.ticket?.status ?? "",
-  set: async (value) => {
-    if (!props.ticket || props.ticket.status === value) return;
-
-    patchActive({
-      status: value,
-      events: [
-        ...(props.ticket.events || []),
-        {
-          id: `local-${crypto.randomUUID()}`,
-          __key: `status-${crypto.randomUUID()}`,
-          type: "status_changed",
-          actor_id: me.value?.auth_user_id ?? me.value?.id ?? props.ticket.created_by_user?.auth_user_id ?? null,
-          created_at: new Date().toISOString(),
-          data: {
-            from: props.ticket.status,
-            to: value,
-          },
-        },
-      ],
-    });
-
-    await update({ status: value }, props.ticket.id);
-  },
-});
-
 const priority = computed({
   get: () => props.ticket?.priority ?? "",
   set: async (value) => {
@@ -124,20 +93,6 @@ const priority = computed({
 </script>
 
 <template>
-  <div class="flex">
-    <USelectMenu v-model="status" value-key="value" :content="{ align: 'start' }" :items="statusItems" :search-input="false">
-      <template #leading>
-        <UiSystemIcon
-          v-if="status"
-          :name="statusItems.find((item) => item.value === status)?.icon || STATUS_META.open.icon"
-          weight="medium"
-          :class="['size-4 shrink-0', statusItems.find((item) => item.value === status)?.iconClass]" />
-      </template>
-      <template #item-leading="{ item }">
-        <UiSystemIcon :name="String(item.icon || STATUS_META.open.icon)" weight="medium" :class="['size-4 shrink-0', item.iconClass]" />
-      </template>
-    </USelectMenu>
-  </div>
   <div class="flex">
     <USelectMenu v-model="assignee" value-key="value" :content="{ align: 'start' }" :items="assigneeItems" :search-input="{ placeholder: 'Kullanıcı ara...' }">
       <template #leading="{ ui }">

@@ -4,7 +4,7 @@ const props = defineProps<{
 }>();
 
 const { me, users } = useWorkspace();
-const { dropFile, addComment } = useTickets();
+const { dropFile, addComment, patchActive, update } = useTickets();
 
 const drafts = useState<Record<string, { body: string; files: File[] }>>("tickets:commentDrafts", () => ({}));
 const ticketId = computed(() => String(props.ticket?.id ?? ""));
@@ -36,6 +36,86 @@ const submit = async () => {
     mentionedUserIds,
   });
 };
+
+const dropdownOpen = ref(false);
+
+const currentStatus = computed(() => props.ticket?.status ?? "open");
+
+const primaryLabel = computed(() => {
+  switch (currentStatus.value) {
+    case "open":
+      return "Süreci Başlat";
+    case "in_progress":
+      return "Tamamlandı işaretle";
+    default:
+      return "Onayla ve Kapat";
+  }
+});
+
+const primaryTarget = computed(() => {
+  switch (currentStatus.value) {
+    case "open":
+      return "in_progress";
+    case "in_progress":
+      return "resolved";
+    default:
+      return "closed";
+  }
+});
+
+const primaryIcon = computed(() => STATUS_META[primaryTarget.value as keyof typeof STATUS_META]?.icon ?? "checkmark.circle");
+const statusIconColor = (status: string) => {
+  const meta = STATUS_META[status as keyof typeof STATUS_META];
+  return meta?.menuIconClass?.split(" ")[0] ?? "text-zinc-500";
+};
+
+const dropdownItems = computed(() => {
+  switch (currentStatus.value) {
+    case "open":
+      return [
+        { label: "Süreci Başlat", description: "Talep üzerinde aktif olarak çalışılıyor", status: "in_progress", icon: STATUS_META.in_progress.icon, selected: true },
+        { label: "Tamamlandı işaretle", description: "Sorun çözüldü, onay bekleniyor", status: "resolved", icon: STATUS_META.resolved.icon, selected: false },
+        { label: "Onayla ve Kapat", description: "Talep onaylandı ve kapatıldı", status: "closed", icon: STATUS_META.closed.icon, selected: false },
+      ];
+    case "in_progress":
+      return [
+        { label: "Talebi geri aç", description: "Talebi yeniden açık duruma al", status: "open", icon: STATUS_META.open.icon, selected: false },
+        { label: "Tamamlandı işaretle", description: "Sorun çözüldü, onay bekleniyor", status: "resolved", icon: STATUS_META.resolved.icon, selected: true },
+        { label: "Onayla ve Kapat", description: "Talep onaylandı ve kapatıldı", status: "closed", icon: STATUS_META.closed.icon, selected: false },
+      ];
+    case "resolved":
+    case "closed":
+      return [
+        { label: "Talebi geri aç", description: "Talebi yeniden açık duruma al", status: "open", icon: STATUS_META.open.icon, selected: false },
+        { label: "İşleniyora dön", description: "Talebi tekrar işleme al", status: "in_progress", icon: STATUS_META.in_progress.icon, selected: false },
+        { label: "Onayla ve Kapat", description: "Talep onaylandı ve kapatıldı", status: "closed", icon: STATUS_META.closed.icon, selected: true },
+      ];
+    default:
+      return [];
+  }
+});
+
+const updateStatus = async (targetStatus: string) => {
+  if (!props.ticket || props.ticket.status === targetStatus) return;
+  dropdownOpen.value = false;
+
+  patchActive({
+    status: targetStatus,
+    events: [
+      ...(props.ticket.events || []),
+      {
+        id: `local-${crypto.randomUUID()}`,
+        __key: `status-${crypto.randomUUID()}`,
+        type: "status_changed",
+        actor_id: me.value?.auth_user_id ?? me.value?.id ?? props.ticket.created_by_user?.auth_user_id ?? null,
+        created_at: new Date().toISOString(),
+        data: { from: props.ticket.status, to: targetStatus },
+      },
+    ],
+  });
+
+  await update({ status: targetStatus }, props.ticket.id);
+};
 </script>
 
 <template>
@@ -57,8 +137,7 @@ const submit = async () => {
           :ui="{ base: 'min-h-15 px-3 pt-3 sm:px-3 sm:pt-3' }" />
 
         <div class="flex items-center justify-between p-3">
-          <div />
-          <div class="flex items-center justify-center space-x-2">
+          <div class="flex items-center space-x-2">
             <button
               type="button"
               :class="[
@@ -79,6 +158,43 @@ const submit = async () => {
               <input type="file" multiple class="hidden" @change="dropzone?.onFiles" />
             </label>
             <UiAiTextEditor v-model="draft.body" plain />
+          </div>
+          <div class="flex items-center space-x-2">
+            <div class="flex overflow-hidden rounded-full border border-black/10 text-black shadow-xs select-none">
+              <button
+                type="button"
+                class="flex cursor-pointer items-center gap-1.5 px-2 py-1.5 font-medium transition hover:bg-black/5 active:scale-95"
+                @click="updateStatus(primaryTarget)">
+                <UiSystemIcon :name="primaryIcon" weight="medium" :class="['size-4 shrink-0', statusIconColor(primaryTarget)]" />
+                {{ primaryLabel }}
+              </button>
+              <span class="w-px self-stretch bg-black/10" />
+              <UPopover v-model:open="dropdownOpen" :content="{ align: 'end' }" :ui="{ content: 'rounded-2xl shadow-card' }">
+                <button type="button" class="flex cursor-pointer items-center justify-center px-2 py-1.5 pr-2.5 text-black/60 transition hover:bg-black/5 active:scale-95">
+                  <UIcon name="i-akar-icons-triangle-down-fill" :class="['size-3.5 transition-transform duration-150', dropdownOpen ? 'rotate-180' : '']" />
+                </button>
+                <template #content>
+                  <div class="min-w-44 p-1.5">
+                    <button
+                      v-for="item in dropdownItems"
+                      :key="item.status"
+                      type="button"
+                      :class="[
+                        'flex w-full cursor-pointer items-start gap-2.5 rounded-xl px-3 py-2 transition hover:bg-black/5',
+                        item.selected ? 'text-zinc-900' : 'text-zinc-600',
+                      ]"
+                      @click="updateStatus(item.status)">
+                      <UiSystemIcon :name="item.icon" weight="medium" :class="['mt-0.5 size-4 shrink-0', statusIconColor(item.status)]" />
+                      <span class="flex-1 text-left font-medium">
+                        <span :class="['block leading-snug', item.selected ? 'font-semibold' : '']">{{ item.label }}</span>
+                        <span class="block text-xs leading-snug text-zinc-400">{{ item.description }}</span>
+                      </span>
+                    </button>
+                  </div>
+                </template>
+              </UPopover>
+            </div>
+
             <button :class="['button px-2', draft.body.trim().length ? 'bg-blue-500' : 'bg-blue-300']" :disabled="!draft.body.trim().length" @click="submit">
               <UiSystemIcon name="arrow.left" weight="bold" class="size-4 rotate-90 py-2.5" />
             </button>

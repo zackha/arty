@@ -251,7 +251,7 @@ body {
   }
 
   & :is(p, h1, h2, h3, h4, h5, h6).is-empty::before {
-    @apply font-normal text-black/50;
+    @apply font-normal text-black/30;
   }
 
   & h1 {

@@ -104,7 +104,7 @@ const syncForm = () => {
   }
 };
 
-watch(() => [props.mode, props.userId, selectedUser.value?.auth_user_id, me.value?.auth_user_id] as const, syncForm, { immediate: true });
+watch([() => props.mode, () => props.userId, () => selectedUser.value?.auth_user_id, () => me.value?.auth_user_id], syncForm, { immediate: true });
 
 const canSubmit = computed(() => Boolean((props.mode !== "edit" || props.userId) && form.firstName.trim() && form.lastName.trim() && form.email.trim()));
 

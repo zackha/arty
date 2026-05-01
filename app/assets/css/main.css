@@ -425,6 +425,11 @@ body {
   }
 }
 
+.mention {
+  @apply font-bold text-blue-600 underline underline-offset-2 bg-blue-50 rounded px-0.5 not-italic;
+  cursor: default;
+}
+
 .shadow-card {
   box-shadow:
     0 0px 0px 1px rgba(0, 0, 0, 0.06),

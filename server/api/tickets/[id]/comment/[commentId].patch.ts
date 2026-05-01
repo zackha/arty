@@ -13,6 +13,7 @@ export default defineEventHandler(async (event) => {
     p_ticket_id: ticketId,
     p_comment_id: commentId,
     p_body: b.body,
+    p_mention_ids: b.mentionedUserIds ?? null,
   });
   if (error) {
     const statusCode = error.message === "Unauthorized" ? 401 : error.message === "Forbidden" ? 403 : error.message.endsWith("not found") ? 404 : 400;

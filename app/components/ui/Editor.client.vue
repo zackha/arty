@@ -3,16 +3,39 @@ import type { EditorToolbarItem } from "@nuxt/ui";
 import { TaskList } from "@tiptap/extension-task-list";
 import { TaskItem } from "@tiptap/extension-task-item";
 
-defineProps<{
+const props = defineProps<{
   placeholder?: string;
   ui?: Record<string, any>;
+  users?: Array<{ auth_user_id: string; first_name?: string | null; last_name?: string | null; avatar_path?: string | null }>;
 }>();
 
 const model = defineModel<string>({ default: "" });
 const editorInstance = shallowRef<any | null>(null);
 const isTaskListActive = ref(false);
+const supabase = useSupabaseClient();
 
 const extensions = [TaskList, TaskItem.configure({ nested: true })] as any[];
+
+const mentionItems = computed(() =>
+  (props.users ?? []).map((u) => {
+    const label = `${u.first_name ?? ""} ${u.last_name ?? ""}`.trim();
+    const src = u.avatar_path ? supabase.storage.from("user-avatars").getPublicUrl(u.avatar_path).data.publicUrl : undefined;
+    return { id: u.auth_user_id, label, avatar: { src, alt: label } };
+  }),
+);
+
+const appendToBody = import.meta.client ? () => document.body : undefined;
+
+const getMentionedUserIds = (): string[] => {
+  if (!editorInstance.value) return [];
+  const ids: string[] = [];
+  const traverse = (node: any) => {
+    if (node.type === "mention" && node.attrs?.id) ids.push(node.attrs.id);
+    if (node.content) node.content.forEach(traverse);
+  };
+  traverse(editorInstance.value.getJSON());
+  return [...new Set(ids)];
+};
 
 const items: EditorToolbarItem[][] = [
   [
@@ -78,11 +101,12 @@ const toggleTaskList = () => {
   isTaskListActive.value = editor.isActive("taskList");
 };
 
-defineExpose({ isTaskListActive, toggleTaskList });
+defineExpose({ isTaskListActive, toggleTaskList, getMentionedUserIds });
 </script>
 
 <template>
   <UEditor v-slot="{ editor }" v-model="model" content-type="markdown" :placeholder="placeholder" :ui="ui" :extensions="extensions">
     <UEditorToolbar :editor="editor" :items="items" layout="bubble" :should-show="shouldShowToolbar" @vue:mounted="setEditor(editor)" />
+    <UEditorMentionMenu v-if="mentionItems.length" :editor="editor" :items="mentionItems" plugin-key="mentionMenu" :append-to="appendToBody" />
   </UEditor>
 </template>

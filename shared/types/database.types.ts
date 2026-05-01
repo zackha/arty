@@ -730,7 +730,7 @@ export type Database = {
         }[];
       };
       create_ticket_comment: {
-        Args: { p_body: string; p_ticket_id: string };
+        Args: { p_body: string; p_ticket_id: string; p_mention_ids?: string[] };
         Returns: string;
       };
       delete_chat_message: {
@@ -1013,7 +1013,7 @@ export type Database = {
         }[];
       };
       update_ticket_comment: {
-        Args: { p_body: string; p_comment_id: string; p_ticket_id: string };
+        Args: { p_body: string; p_comment_id: string; p_ticket_id: string; p_mention_ids?: string[] | null };
         Returns: undefined;
       };
       update_ticket_status_by_ai: {

@@ -3,7 +3,7 @@ const props = defineProps<{
   ticket?: any;
 }>();
 
-const { me } = useWorkspace();
+const { me, users } = useWorkspace();
 const { dropFile, addComment } = useTickets();
 
 const drafts = useState<Record<string, { body: string; files: File[] }>>("tickets:commentDrafts", () => ({}));
@@ -24,6 +24,7 @@ const submit = async () => {
   const message = draft.value.body.trim();
   if (!message) return;
 
+  const mentionedUserIds = editor.value?.getMentionedUserIds?.() ?? [];
   const pickedFiles = [...draft.value.files];
   drafts.value[ticketId.value] = { body: "", files: [] };
 
@@ -32,6 +33,7 @@ const submit = async () => {
     body: message,
     files: pickedFiles,
     actor: me.value,
+    mentionedUserIds,
   });
 };
 </script>
@@ -51,6 +53,7 @@ const submit = async () => {
           ref="editor"
           v-model="draft.body"
           placeholder="ek bilgi, güncelleme veya not paylaşın..."
+          :users="users"
           :ui="{ base: 'min-h-15 px-3 pt-3 sm:px-3 sm:pt-3' }" />
 
         <div class="flex items-center justify-between p-3">

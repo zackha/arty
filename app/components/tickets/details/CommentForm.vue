@@ -40,11 +40,11 @@ const submit = async () => {
 const dropdownOpen = ref(false);
 
 const ACTIONS = {
-  toOpen:           { label: "Talebi geri aç",     description: "Talebi yeniden açık duruma al",           status: "open",        icon: STATUS_META.open.icon },
-  toInProgress:     { label: "Çalışmaya Başla",     description: "Talep üzerinde aktif olarak çalışılıyor", status: "in_progress", icon: STATUS_META.in_progress.icon },
-  toInProgressBack: { label: "Çalışmaya geri dön",  description: "Talebi tekrar işleme al",                 status: "in_progress", icon: STATUS_META.in_progress.icon },
-  toResolved:       { label: "Tamamlandı işaretle", description: "Sorun çözüldü, onay bekleniyor",          status: "resolved",    icon: STATUS_META.resolved.icon },
-  toClosed:         { label: "Onayla ve Kapat",     description: "Talep onaylandı ve kapatıldı",            status: "closed",      icon: STATUS_META.closed.icon },
+  toOpen: { label: "Talebi geri aç", description: "Talebi yeniden açık duruma al", status: "open", icon: STATUS_META.open.icon },
+  toInProgress: { label: "Çalışmaya Başla", description: "Talep üzerinde aktif olarak çalışılıyor", status: "in_progress", icon: STATUS_META.in_progress.icon },
+  toInProgressBack: { label: "Çalışmaya geri dön", description: "Talebi tekrar işleme al", status: "in_progress", icon: STATUS_META.in_progress.icon },
+  toResolved: { label: "Tamamlandı işaretle", description: "Sorun çözüldü, onay bekleniyor", status: "resolved", icon: STATUS_META.resolved.icon },
+  toClosed: { label: "Onayla ve Kapat", description: "Talep onaylandı ve kapatıldı", status: "closed", icon: STATUS_META.closed.icon },
 } as const;
 
 const currentStatus = computed(() => props.ticket?.status ?? "open");
@@ -53,9 +53,9 @@ const isCreator = computed(() => me.value?.auth_user_id === props.ticket?.create
 const primaryAction = computed(() => {
   const s = currentStatus.value;
   const creator = isCreator.value;
-  if (s === "open")        return ACTIONS.toInProgress;
+  if (s === "open") return ACTIONS.toInProgress;
   if (s === "in_progress") return ACTIONS.toResolved;
-  if (s === "resolved")    return creator ? ACTIONS.toClosed : ACTIONS.toResolved;
+  if (s === "resolved") return creator ? ACTIONS.toClosed : ACTIONS.toResolved;
   return creator ? ACTIONS.toClosed : ACTIONS.toOpen; // closed
 });
 
@@ -69,24 +69,12 @@ const dropdownItems = computed(() => {
   const creator = isCreator.value;
   switch (s) {
     case "open":
-      return [
-        { ...ACTIONS.toInProgress,     selected: true  },
-        { ...ACTIONS.toResolved,       selected: false },
-        ...(creator ? [{ ...ACTIONS.toClosed, selected: false }] : []),
-      ];
+      return [{ ...ACTIONS.toInProgress, selected: true }, { ...ACTIONS.toResolved, selected: false }, ...(creator ? [{ ...ACTIONS.toClosed, selected: false }] : [])];
     case "in_progress":
-      return [
-        { ...ACTIONS.toOpen,           selected: false },
-        { ...ACTIONS.toResolved,       selected: true  },
-        ...(creator ? [{ ...ACTIONS.toClosed, selected: false }] : []),
-      ];
+      return [{ ...ACTIONS.toOpen, selected: false }, { ...ACTIONS.toResolved, selected: true }, ...(creator ? [{ ...ACTIONS.toClosed, selected: false }] : [])];
     case "resolved":
     case "closed":
-      return [
-        { ...ACTIONS.toOpen,           selected: false },
-        { ...ACTIONS.toInProgressBack, selected: false },
-        ...(creator ? [{ ...ACTIONS.toClosed, selected: true  }] : []),
-      ];
+      return [{ ...ACTIONS.toOpen, selected: false }, { ...ACTIONS.toInProgressBack, selected: false }, ...(creator ? [{ ...ACTIONS.toClosed, selected: true }] : [])];
     default:
       return [];
   }

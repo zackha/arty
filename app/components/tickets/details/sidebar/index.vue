@@ -22,10 +22,6 @@ const deleteTicket = async () => {
       <TicketsDetailsSidebarMeta :ticket="ticket" />
     </section>
 
-    <section v-if="ticket?.seen_by?.length" class="flex flex-col space-y-2.5">
-      <TicketsDetailsSidebarSeenBy :ticket="ticket" />
-    </section>
-
     <section class="flex flex-col space-y-2.5">
       <TicketsDetailsSidebarActions @feedback="sendFeedback" @delete="deleteTicket" />
     </section>

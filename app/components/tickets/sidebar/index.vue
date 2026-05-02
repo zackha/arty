@@ -12,7 +12,6 @@ const { pending } = useList();
 const tab = ref<TicketWorkspaceTab | null>("all");
 const priority = ref<TicketPriority[]>([]);
 const query = ref("");
-const unreadOnly = ref(false);
 const creatorIds = ref<string[]>([]);
 const teamIds = ref<string[]>([]);
 const assigneeIds = ref<string[]>([]);
@@ -46,11 +45,10 @@ const computeStatuses = (t: TicketWorkspaceTab | null, q: string): string[] | nu
 };
 
 // Filtre değişince anında reload
-watch([tab, priority, unreadOnly, creatorIds, teamIds, assigneeIds], () => {
+watch([tab, priority, creatorIds, teamIds, assigneeIds], () => {
   reload({
     statuses: computeStatuses(tab.value, query.value),
     priorities: priority.value.length ? priority.value : undefined,
-    unreadOnly: unreadOnly.value || undefined,
     creatorIds: creatorIds.value.length ? creatorIds.value : undefined,
     assigneeIds: assigneeIds.value.length ? assigneeIds.value : undefined,
     teamIds: teamIds.value.length ? teamIds.value : undefined,
@@ -82,7 +80,7 @@ const creators = computed(() => allUsers.value);
 const assignees = computed(() => allUsers.value);
 
 const activeStatus = computed(() => STATUS_META[tab.value ?? "all"]);
-const hasFilters = computed(() => priority.value.length > 0 || unreadOnly.value || creatorIds.value.length > 0 || teamIds.value.length > 0 || assigneeIds.value.length > 0);
+const hasFilters = computed(() => priority.value.length > 0 || creatorIds.value.length > 0 || teamIds.value.length > 0 || assigneeIds.value.length > 0);
 
 const emptyTitle = computed(() =>
   !list.value.length
@@ -119,7 +117,6 @@ const emptyDescription = computed(() =>
         <TicketsSidebarTabs
           v-model:tab="tab"
           v-model:priority="priority"
-          v-model:unreadOnly="unreadOnly"
           v-model:creatorIds="creatorIds"
           v-model:teamIds="teamIds"
           v-model:assigneeIds="assigneeIds"

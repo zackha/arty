@@ -16,7 +16,6 @@ export default defineEventHandler(async (event) => {
     p_search: q.search ? String(q.search).trim() || undefined : undefined,
     p_statuses: parseList(q.statuses) ?? undefined,
     p_priorities: parseList(q.priorities) ?? undefined,
-    p_unread_only: q.unread_only === "1" || undefined,
     p_creator_ids: parseList(q.creator_ids) ?? undefined,
     p_assignee_ids: parseList(q.assignee_ids) ?? undefined,
     p_team_ids: parseList(q.team_ids) ?? undefined,

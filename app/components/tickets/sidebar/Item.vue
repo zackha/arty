@@ -20,11 +20,9 @@ const active = computed(() => String(selectedId.value ?? "") === String(props.ti
       weight="medium"
       class="mt-px size-4.5" />
 
-    <span v-if="ticket.is_unread" class="text-blue-500">●</span>
-
     <div v-if="!ticket.__creating" class="flex min-w-0 flex-1 flex-col space-y-1 text-left">
       <div class="flex items-start justify-between gap-4">
-        <span class="min-w-0 flex-1 truncate font-semibold" :class="ticket.is_unread ? 'text-black' : 'text-black/70'">
+        <span class="min-w-0 flex-1 truncate font-semibold text-black/70">
           {{ ticket.title }}
         </span>
       </div>

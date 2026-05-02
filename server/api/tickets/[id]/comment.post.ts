@@ -37,8 +37,6 @@ export default defineEventHandler(async (event) => {
 
   const commentId = commentResult.data;
 
-  await a.rpc("reset_ticket_seen", { p_ticket_id: id, p_actor_id: uid });
-
   if (b.attachments?.length) {
     assertTicketAttachmentPaths(me.org_id, id, b.attachments, commentId);
 

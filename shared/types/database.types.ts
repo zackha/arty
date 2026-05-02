@@ -536,7 +536,6 @@ export type Database = {
           number: number;
           org_id: string;
           priority: string;
-          seen: Json;
           status: string;
           title: string;
           updated_at: string;
@@ -550,7 +549,6 @@ export type Database = {
           number: number;
           org_id: string;
           priority?: string;
-          seen?: Json;
           status?: string;
           title: string;
           updated_at?: string;
@@ -564,7 +562,6 @@ export type Database = {
           number?: number;
           org_id?: string;
           priority?: string;
-          seen?: Json;
           status?: string;
           title?: string;
           updated_at?: string;
@@ -800,10 +797,8 @@ export type Database = {
           description: string;
           events: Json;
           id: string;
-          is_unread: boolean;
           number: number;
           priority: string;
-          seen_by: Json;
           status: string;
           title: string;
           updated_at: string;
@@ -880,7 +875,6 @@ export type Database = {
           p_search?: string;
           p_statuses?: string[];
           p_team_ids?: string[];
-          p_unread_only?: boolean;
         };
         Returns: {
           assigned_to: string;
@@ -890,7 +884,6 @@ export type Database = {
           created_by_user: Json;
           description: string;
           id: string;
-          is_unread: boolean;
           number: number;
           priority: string;
           status: string;
@@ -900,10 +893,6 @@ export type Database = {
       };
       mark_chat_thread_read: {
         Args: { p_thread_id: string };
-        Returns: undefined;
-      };
-      mark_ticket_seen: {
-        Args: { p_ticket_id: string; p_user_id: string };
         Returns: undefined;
       };
       remove_chat_participant: {
@@ -916,10 +905,6 @@ export type Database = {
       };
       remove_team_assignment: {
         Args: { p_relation: string; p_team_id: string; p_user_id: string };
-        Returns: undefined;
-      };
-      reset_ticket_seen: {
-        Args: { p_actor_id: string; p_ticket_id: string };
         Returns: undefined;
       };
       send_chat_message: {

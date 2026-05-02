@@ -9,7 +9,6 @@ export const useTickets = () => {
     search?: string;
     statuses?: string[] | null;
     priorities?: string[];
-    unreadOnly?: boolean;
     creatorIds?: string[];
     assigneeIds?: string[];
     teamIds?: string[];
@@ -68,7 +67,6 @@ export const useTickets = () => {
     if (p.search?.trim()) q.search = p.search.trim();
     if (p.statuses?.length) q.statuses = p.statuses.join(",");
     if (p.priorities?.length) q.priorities = p.priorities.join(",");
-    if (p.unreadOnly) q.unread_only = "1";
     if (p.creatorIds?.length) q.creator_ids = p.creatorIds.join(",");
     if (p.assigneeIds?.length) q.assignee_ids = p.assigneeIds.join(",");
     if (p.teamIds?.length) q.team_ids = p.teamIds.join(",");

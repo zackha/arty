@@ -92,7 +92,6 @@ create table public.tickets (
   description text not null,
   priority text not null default 'medium',
   status text not null default 'open',
-  seen jsonb not null default '[]'::jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   constraint tickets_title_not_blank check (btrim(title) <> ''),
@@ -1644,7 +1643,6 @@ create or replace function public.list_tickets (
   p_search text default null,
   p_statuses text[] default null,
   p_priorities text[] default null,
-  p_unread_only boolean default false,
   p_creator_ids uuid[] default null,
   p_assignee_ids uuid[] default null,
   p_team_ids uuid[] default null
@@ -1659,7 +1657,6 @@ create or replace function public.list_tickets (
   updated_at timestamptz,
   created_by uuid,
   assigned_to uuid,
-  is_unread boolean,
   created_by_user jsonb,
   assigned_to_user jsonb
 ) language sql stable security definer
@@ -1676,10 +1673,6 @@ set
     t.updated_at,
     t.created_by,
     t.assigned_to,
-    not exists (
-      select 1 from jsonb_array_elements(t.seen) e
-      where (e ->> 'user_id') = auth.uid()::text
-    ) as is_unread,
     (
       select jsonb_build_object(
         'auth_user_id', u.auth_user_id,
@@ -1741,14 +1734,6 @@ set
     )
     and (p_statuses is null or t.status = any(p_statuses))
     and (p_priorities is null or t.priority = any(p_priorities))
-    and (
-      not p_unread_only
-      or not exists (
-        select 1
-        from jsonb_array_elements(t.seen) e
-        where (e ->> 'user_id') = auth.uid()::text
-      )
-    )
     and (p_creator_ids is null or t.created_by = any(p_creator_ids))
     and (p_assignee_ids is null or t.assigned_to = any(p_assignee_ids))
     and (
@@ -1776,8 +1761,6 @@ create or replace function public.get_ticket (p_ticket_id uuid) returns table (
   updated_at timestamptz,
   created_by uuid,
   assigned_to uuid,
-  is_unread boolean,
-  seen_by jsonb,
   attachments jsonb,
   comment_attachments jsonb,
   comments jsonb,
@@ -1801,8 +1784,6 @@ begin
     raise exception 'Forbidden' using errcode = '42501';
   end if;
 
-  perform public.mark_ticket_seen(p_ticket_id, v_uid);
-
   return query
   select
     t.id,
@@ -1815,24 +1796,6 @@ begin
     t.updated_at,
     t.created_by,
     t.assigned_to,
-    false as is_unread,
-    coalesce(
-      (
-        select jsonb_agg(
-          jsonb_build_object(
-            'auth_user_id', u.auth_user_id,
-            'first_name', u.first_name,
-            'last_name', u.last_name,
-            'avatar_path', u.avatar_path,
-            'seen_at', e ->> 'seen_at'
-          )
-        )
-        from jsonb_array_elements(t.seen) e
-        join public.users u on u.org_id = v_org and u.auth_user_id = (e ->> 'user_id')::uuid
-        where (e ->> 'user_id') <> v_uid::text
-      ),
-      '[]'::jsonb
-    ) as seen_by,
     coalesce(
       (
         select jsonb_agg(
@@ -1948,31 +1911,6 @@ set
         )
       )
   );
-$$;
-
-create or replace function public.mark_ticket_seen (p_ticket_id uuid, p_user_id uuid) returns void language sql security definer
-set
-  search_path = public as $$
-  update public.tickets
-  set seen = (
-    coalesce(
-      (
-        select jsonb_agg(elem)
-        from jsonb_array_elements(seen) elem
-        where (elem ->> 'user_id') <> p_user_id::text
-      ),
-      '[]'::jsonb
-    )
-  ) || jsonb_build_array(jsonb_build_object('user_id', p_user_id::text, 'seen_at', now()))
-  where id = p_ticket_id;
-$$;
-
-create or replace function public.reset_ticket_seen (p_ticket_id uuid, p_actor_id uuid) returns void language sql security definer
-set
-  search_path = public as $$
-  update public.tickets
-  set seen = jsonb_build_array(jsonb_build_object('user_id', p_actor_id::text, 'seen_at', now()))
-  where id = p_ticket_id;
 $$;
 
 create or replace function public.update_ticket (
@@ -2779,7 +2717,6 @@ revoke all on function public.list_tickets (
   text,
   text[],
   text[],
-  boolean,
   uuid[],
   uuid[],
   uuid[]
@@ -2792,14 +2729,6 @@ from
   public;
 
 revoke all on function public.can_access_ticket (uuid)
-from
-  public;
-
-revoke all on function public.mark_ticket_seen (uuid, uuid)
-from
-  public;
-
-revoke all on function public.reset_ticket_seen (uuid, uuid)
 from
   public;
 
@@ -2941,7 +2870,6 @@ execute on function public.list_tickets (
   text,
   text[],
   text[],
-  boolean,
   uuid[],
   uuid[],
   uuid[]
@@ -2952,12 +2880,6 @@ execute on function public.get_ticket (uuid) to authenticated;
 
 grant
 execute on function public.can_access_ticket (uuid) to authenticated;
-
-grant
-execute on function public.mark_ticket_seen (uuid, uuid) to service_role;
-
-grant
-execute on function public.reset_ticket_seen (uuid, uuid) to service_role;
 
 grant
 execute on function public.update_ticket (uuid, text, text, text, text, uuid) to authenticated;

@@ -10,12 +10,11 @@ const props = defineProps<{
 
 const tab = defineModel<TicketWorkspaceTab | null>("tab", { default: "all" });
 const priority = defineModel<TicketPriority[]>("priority", { default: () => [] });
-const unreadOnly = defineModel<boolean>("unreadOnly", { default: false });
 const creatorIds = defineModel<string[]>("creatorIds", { default: () => [] });
 const teamIds = defineModel<string[]>("teamIds", { default: () => [] });
 const assigneeIds = defineModel<string[]>("assigneeIds", { default: () => [] });
 
-const hasFilters = computed(() => priority.value.length > 0 || unreadOnly.value || creatorIds.value.length > 0 || teamIds.value.length > 0 || assigneeIds.value.length > 0);
+const hasFilters = computed(() => priority.value.length > 0 || creatorIds.value.length > 0 || teamIds.value.length > 0 || assigneeIds.value.length > 0);
 
 const creatorCommandItems = computed(() => props.creators.map((c) => ({ id: c.id, label: c.isMe ? `${c.name} (Ben)` : c.name, avatarPath: c.avatarPath ?? null })));
 
@@ -60,7 +59,6 @@ const togglePriority = (p: TicketPriority) => {
 
 const clearFilters = () => {
   priority.value = [];
-  unreadOnly.value = false;
   creatorIds.value = [];
   teamIds.value = [];
   assigneeIds.value = [];
@@ -103,14 +101,6 @@ const clearFilters = () => {
 
         <template #content>
           <div class="w-53 p-1.5 font-medium">
-            <label class="flex cursor-pointer items-center justify-between gap-3 rounded-xl px-2 py-2.5 transition select-none hover:bg-black/5">
-              <div class="flex items-center gap-2">
-                <UIcon name="i-akar-icons-eye" class="size-3.5 shrink-0 text-black" />
-                <span>Okunmayanlar</span>
-              </div>
-              <USwitch v-model="unreadOnly" size="xs" color="success" />
-            </label>
-
             <template v-if="priorityItems.length">
               <UPopover :portal="false" :content="{ side: 'right', align: 'start', sideOffset: 12 }" :ui="{ content: 'rounded-xl shadow-card overflow-hidden ring-0' }">
                 <button

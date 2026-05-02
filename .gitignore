@@ -23,6 +23,9 @@ logs
 .idea
 public/downloads/
 
+# Supabase
+supabase/.temp
+
 # Local env files
 .env
 .env.*

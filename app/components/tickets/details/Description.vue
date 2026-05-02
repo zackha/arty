@@ -9,7 +9,6 @@ const { patchActive, removeAttachmentFromTicket, update } = useTickets();
 const body = ref("");
 const editing = ref(false);
 const historyOpen = ref(false);
-const canEdit = computed(() => Boolean(props.ticket?.created_by && [me.value?.auth_user_id, me.value?.id].includes(props.ticket.created_by)));
 
 watchEffect(() => {
   if (editing.value) return;
@@ -32,7 +31,6 @@ const updated = computed(() => {
 });
 
 const startEdit = () => {
-  if (!canEdit.value) return;
   body.value = props.ticket?.description ?? "";
   editing.value = true;
 };
@@ -43,7 +41,7 @@ const cancelEdit = () => {
 };
 
 const save = async () => {
-  if (!props.ticket || !canEdit.value) return;
+  if (!props.ticket) return;
 
   const from = props.ticket.description ?? null;
   const to = body.value;
@@ -73,7 +71,7 @@ const save = async () => {
 };
 
 const toggleTask = async (index: number, checked: boolean) => {
-  if (!props.ticket || !canEdit.value) return;
+  if (!props.ticket) return;
 
   let seen = -1;
   body.value = (props.ticket.description ?? "").replace(/^(\s*[-*+]\s+\[)[ xX](\])/gm, (match: string, start: string, end: string) => {
@@ -84,7 +82,7 @@ const toggleTask = async (index: number, checked: boolean) => {
 };
 
 const removeAttachment = async (attachment: any) => {
-  if (!props.ticket?.id || !canEdit.value || !attachment?.id || !confirm("Dosyayı silmek istiyor musun?")) return;
+  if (!props.ticket?.id || !attachment?.id || !confirm("Dosyayı silmek istiyor musun?")) return;
   await removeAttachmentFromTicket(String(props.ticket.id), String(attachment.id));
 };
 
@@ -135,7 +133,7 @@ const menuItems = computed(() => [
           </span>
         </p>
 
-        <UDropdownMenu v-if="canEdit" :items="menuItems" :content="{ align: 'end', side: 'bottom', sideOffset: 6 }">
+        <UDropdownMenu :items="menuItems" :content="{ align: 'end', side: 'bottom', sideOffset: 6 }">
           <UButton icon="i-akar-icons-more-horizontal" size="xs" class="cursor-pointer" variant="ghost" color="neutral" />
         </UDropdownMenu>
       </header>
@@ -151,9 +149,9 @@ const menuItems = computed(() => [
         </template>
 
         <template v-else>
-          <UiMarkdown :value="ticket?.description" class="p-4" :interactive-checklist="canEdit" @checklist-change="toggleTask" />
+          <UiMarkdown :value="ticket?.description" class="p-4" :interactive-checklist="true" @checklist-change="toggleTask" />
           <div v-if="ticket?.attachments?.length" class="p-3 pt-0">
-            <UiAttachmentList :items="ticket.attachments" :removable="canEdit" @remove="removeAttachment($event.item)" />
+            <UiAttachmentList :items="ticket.attachments" @remove="removeAttachment($event.item)" />
           </div>
         </template>
       </div>

@@ -2029,10 +2029,6 @@ begin
   where t.org_id = v_org_id
     and t.id = p_ticket_id;
 
-  if (p_title is not null or p_description is not null) and v_old.created_by is distinct from v_auth_uid then
-    raise exception 'Forbidden' using errcode = '42501';
-  end if;
-
   if p_assigned_to is not null and not exists (
     select 1
     from public.users u
@@ -2190,7 +2186,6 @@ declare
   v_auth_uid uuid := auth.uid();
   v_org_id uuid := public.get_current_org_id();
   v_now timestamptz := now();
-  v_author_id uuid;
 begin
   if v_auth_uid is null then
     raise exception 'Unauthorized' using errcode = '28000';
@@ -2213,19 +2208,14 @@ begin
     raise exception 'Forbidden' using errcode = '42501';
   end if;
 
-  select c.author_id
-  into v_author_id
-  from public.ticket_comments c
-  where c.org_id = v_org_id
-    and c.ticket_id = p_ticket_id
-    and c.id = p_comment_id;
-
-  if not found then
+  if not exists (
+    select 1
+    from public.ticket_comments c
+    where c.org_id = v_org_id
+      and c.ticket_id = p_ticket_id
+      and c.id = p_comment_id
+  ) then
     raise exception 'Comment not found' using errcode = 'P0002';
-  end if;
-
-  if v_author_id is distinct from v_auth_uid then
-    raise exception 'Forbidden' using errcode = '42501';
   end if;
 
   return query
@@ -2581,9 +2571,7 @@ declare
   v_auth_uid uuid := auth.uid();
   v_org_id uuid := public.get_current_org_id();
   v_old_body text;
-  v_author_id uuid;
   v_updated_at timestamptz := now();
-  v_ticket_found boolean;
 begin
   if v_auth_uid is null then
     raise exception 'Unauthorized' using errcode = '28000';
@@ -2597,15 +2585,12 @@ begin
     raise exception 'Comment body is required' using errcode = '23514';
   end if;
 
-  select exists (
+  if not exists (
     select 1
     from public.tickets t
     where t.org_id = v_org_id
       and t.id = p_ticket_id
-  )
-  into v_ticket_found;
-
-  if not v_ticket_found then
+  ) then
     raise exception 'Ticket not found' using errcode = 'P0002';
   end if;
 
@@ -2613,8 +2598,8 @@ begin
     raise exception 'Forbidden' using errcode = '42501';
   end if;
 
-  select c.body, c.author_id
-  into v_old_body, v_author_id
+  select c.body
+  into v_old_body
   from public.ticket_comments c
   where c.org_id = v_org_id
     and c.ticket_id = p_ticket_id
@@ -2622,10 +2607,6 @@ begin
 
   if not found then
     raise exception 'Comment not found' using errcode = 'P0002';
-  end if;
-
-  if v_author_id is distinct from v_auth_uid then
-    raise exception 'Forbidden' using errcode = '42501';
   end if;
 
   update public.ticket_comments

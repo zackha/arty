@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { useIntersectionObserver, useDebounceFn } from "@vueuse/core";
-
 const { me, users, teams } = useWorkspace();
 const { list, hasMore, loadingMore, searching, loadMore, reload, useList } = useTickets();
 

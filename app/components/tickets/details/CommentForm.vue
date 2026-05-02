@@ -39,56 +39,53 @@ const submit = async () => {
 
 const dropdownOpen = ref(false);
 
+const ACTIONS = {
+  toOpen:           { label: "Talebi geri aç",     description: "Talebi yeniden açık duruma al",           status: "open",        icon: STATUS_META.open.icon },
+  toInProgress:     { label: "Çalışmaya Başla",     description: "Talep üzerinde aktif olarak çalışılıyor", status: "in_progress", icon: STATUS_META.in_progress.icon },
+  toInProgressBack: { label: "Çalışmaya geri dön",  description: "Talebi tekrar işleme al",                 status: "in_progress", icon: STATUS_META.in_progress.icon },
+  toResolved:       { label: "Tamamlandı işaretle", description: "Sorun çözüldü, onay bekleniyor",          status: "resolved",    icon: STATUS_META.resolved.icon },
+  toClosed:         { label: "Onayla ve Kapat",     description: "Talep onaylandı ve kapatıldı",            status: "closed",      icon: STATUS_META.closed.icon },
+} as const;
+
 const currentStatus = computed(() => props.ticket?.status ?? "open");
+const isCreator = computed(() => me.value?.auth_user_id === props.ticket?.created_by);
 
-const primaryLabel = computed(() => {
-  switch (currentStatus.value) {
-    case "open":
-      return "Çalışmaya Başla";
-    case "in_progress":
-      return "Tamamlandı işaretle";
-    default:
-      return "Onayla ve Kapat";
-  }
+const primaryAction = computed(() => {
+  const s = currentStatus.value;
+  const creator = isCreator.value;
+  if (s === "open")        return ACTIONS.toInProgress;
+  if (s === "in_progress") return ACTIONS.toResolved;
+  if (s === "resolved")    return creator ? ACTIONS.toClosed : ACTIONS.toResolved;
+  return creator ? ACTIONS.toClosed : ACTIONS.toOpen; // closed
 });
 
-const primaryTarget = computed(() => {
-  switch (currentStatus.value) {
-    case "open":
-      return "in_progress";
-    case "in_progress":
-      return "resolved";
-    default:
-      return "closed";
-  }
-});
-
-const primaryIcon = computed(() => STATUS_META[primaryTarget.value as keyof typeof STATUS_META]?.icon ?? "checkmark.circle");
 const statusIconColor = (status: string) => {
   const meta = STATUS_META[status as keyof typeof STATUS_META];
   return meta?.menuIconClass?.split(" ")[0] ?? "text-zinc-500";
 };
 
 const dropdownItems = computed(() => {
-  switch (currentStatus.value) {
+  const s = currentStatus.value;
+  const creator = isCreator.value;
+  switch (s) {
     case "open":
       return [
-        { label: "Çalışmaya Başla", description: "Talep üzerinde aktif olarak çalışılıyor", status: "in_progress", icon: STATUS_META.in_progress.icon, selected: true },
-        { label: "Tamamlandı işaretle", description: "Sorun çözüldü, onay bekleniyor", status: "resolved", icon: STATUS_META.resolved.icon, selected: false },
-        { label: "Onayla ve Kapat", description: "Talep onaylandı ve kapatıldı", status: "closed", icon: STATUS_META.closed.icon, selected: false },
+        { ...ACTIONS.toInProgress,     selected: true  },
+        { ...ACTIONS.toResolved,       selected: false },
+        ...(creator ? [{ ...ACTIONS.toClosed, selected: false }] : []),
       ];
     case "in_progress":
       return [
-        { label: "Talebi geri aç", description: "Talebi yeniden açık duruma al", status: "open", icon: STATUS_META.open.icon, selected: false },
-        { label: "Tamamlandı işaretle", description: "Sorun çözüldü, onay bekleniyor", status: "resolved", icon: STATUS_META.resolved.icon, selected: true },
-        { label: "Onayla ve Kapat", description: "Talep onaylandı ve kapatıldı", status: "closed", icon: STATUS_META.closed.icon, selected: false },
+        { ...ACTIONS.toOpen,           selected: false },
+        { ...ACTIONS.toResolved,       selected: true  },
+        ...(creator ? [{ ...ACTIONS.toClosed, selected: false }] : []),
       ];
     case "resolved":
     case "closed":
       return [
-        { label: "Talebi geri aç", description: "Talebi yeniden açık duruma al", status: "open", icon: STATUS_META.open.icon, selected: false },
-        { label: "Çalışmaya geri dön", description: "Talebi tekrar işleme al", status: "in_progress", icon: STATUS_META.in_progress.icon, selected: false },
-        { label: "Onayla ve Kapat", description: "Talep onaylandı ve kapatıldı", status: "closed", icon: STATUS_META.closed.icon, selected: true },
+        { ...ACTIONS.toOpen,           selected: false },
+        { ...ACTIONS.toInProgressBack, selected: false },
+        ...(creator ? [{ ...ACTIONS.toClosed, selected: true  }] : []),
       ];
     default:
       return [];
@@ -164,9 +161,9 @@ const updateStatus = async (targetStatus: string) => {
               <button
                 type="button"
                 class="flex cursor-pointer items-center gap-1.5 px-2 py-1.5 font-medium transition hover:bg-black/5 active:scale-95"
-                @click="updateStatus(primaryTarget)">
-                <UiSystemIcon :name="primaryIcon" weight="medium" :class="['size-4 shrink-0', statusIconColor(primaryTarget)]" />
-                {{ primaryLabel }}
+                @click="updateStatus(primaryAction.status)">
+                <UiSystemIcon :name="primaryAction.icon" weight="medium" :class="['size-4 shrink-0', statusIconColor(primaryAction.status)]" />
+                {{ primaryAction.label }}
               </button>
               <span class="w-px self-stretch bg-black/10" />
               <UPopover v-model:open="dropdownOpen" :content="{ align: 'end' }" :ui="{ content: 'rounded-2xl shadow-card' }">

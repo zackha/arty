@@ -148,6 +148,27 @@ export const useTickets = () => {
     selectedId.value = id;
   };
 
+  let _lastFetchedByNumber: string | null = null;
+  const selectByNumber = async (number: string) => {
+    const found = list.value.find((t) => String(t.number) === number);
+    if (found) {
+      select(found.id);
+      _lastFetchedByNumber = null;
+      return;
+    }
+    if (_lastFetchedByNumber === number) return;
+    _lastFetchedByNumber = number;
+    try {
+      const data = (await $fetch<{ ticket?: any }>(`/api/tickets/${number}`))?.ticket;
+      if (data?.id) {
+        setActive(data);
+        select(data.id);
+      }
+    } catch {
+      _lastFetchedByNumber = null;
+    }
+  };
+
   // ── List ──────────────────────────────────────────────────────────────────
   const useList = () => {
     const pending = ref(false);
@@ -365,6 +386,7 @@ export const useTickets = () => {
     selectedId,
     ticket,
     select,
+    selectByNumber,
     patchActive,
     useList,
     useDetail,

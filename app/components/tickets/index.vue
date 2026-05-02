@@ -2,7 +2,7 @@
 useAppTitle("Talepler");
 
 const route = useRoute();
-const { ticket, useDetail, select, list, refreshList, syncList, removeFromList } = useTickets();
+const { ticket, useDetail, selectByNumber, refreshList, syncList, removeFromList } = useTickets();
 const { me } = useWorkspace();
 const supabase = useSupabaseClient();
 
@@ -10,9 +10,7 @@ const detail = useDetail();
 
 watchEffect(() => {
   const number = route.params.number as string | undefined;
-  if (!number) return;
-  const found = list.value.find((t) => String(t.number) === String(number));
-  if (found) select(found.id);
+  if (number) void selectByNumber(number);
 });
 
 const orgId = computed(() => me.value?.org_id ?? "");

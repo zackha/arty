@@ -18,7 +18,7 @@ const history = computed<Array<{ from: string; updatedAt: string; actorId: strin
   (props.ticket?.events || [])
     .filter((e: any) => e.type === "updated" && e.data?.description)
     .map((e: any) => ({ from: e.data.description.from ?? "", updatedAt: e.created_at ?? "", actorId: e.actor_id ?? "" }))
-    .reverse()
+    .reverse(),
 );
 
 const startEdit = () => {
@@ -76,17 +76,6 @@ const removeAttachment = async (attachment: any) => {
   if (!props.ticket?.id || !attachment?.id || !confirm("Dosyayı silmek istiyor musun?")) return;
   await removeAttachmentFromTicket(String(props.ticket.id), String(attachment.id));
 };
-
-const menuItems = computed(() => [
-  [
-    {
-      label: "Düzenle",
-      icon: "i-akar-icons-pencil",
-      disabled: editing.value,
-      onSelect: startEdit,
-    },
-  ],
-]);
 </script>
 
 <template>
@@ -112,9 +101,20 @@ const menuItems = computed(() => [
           </span>
         </p>
 
-        <UDropdownMenu :items="menuItems" :content="{ align: 'end', side: 'bottom', sideOffset: 6 }">
+        <UPopover arrow :content="{ align: 'center', side: 'bottom', sideOffset: 0 }" :ui="{ content: 'rounded-xl shadow-card ring-0 overflow-hidden' }">
           <UButton icon="i-akar-icons-more-horizontal" size="xs" class="cursor-pointer" variant="ghost" color="neutral" />
-        </UDropdownMenu>
+          <template #content>
+            <div class="space-y-0.5 p-1.5">
+              <button
+                :disabled="editing"
+                class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm transition hover:bg-black/5 disabled:opacity-40"
+                @click="startEdit">
+                <UIcon name="i-akar-icons-pencil" class="size-3.5 shrink-0 text-black/50" />
+                Düzenle
+              </button>
+            </div>
+          </template>
+        </UPopover>
       </header>
 
       <div class="flex w-full shrink-0 flex-col overflow-hidden rounded-t-xl border-t border-black/10 bg-white">

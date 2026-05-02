@@ -156,7 +156,7 @@ onBeforeUnmount(() => {
           <UiSystemIcon name="xmark" weight="medium" class="size-3" />
         </div>
 
-        <img :src="previewImage" alt="Preview" :class="previewSvg ? 'block w-full max-h-[90vh]' : 'mx-auto block max-h-[90vh] max-w-full'" />
+        <img :src="previewImage" alt="Preview" :class="previewSvg ? 'block max-h-[90vh] w-full' : 'mx-auto block max-h-[90vh] max-w-full'" />
       </div>
     </template>
   </UModal>

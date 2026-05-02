@@ -117,22 +117,6 @@ const removeAttachment = async (attachment: any) => {
   if (!props.ticket || !commentId.value || !confirm("Dosyayı silmek istiyor musun?")) return;
   await removeCommentAttachment(String(props.ticket.id), commentId.value, attachment);
 };
-
-const menuItems = computed(() => [
-  [
-    {
-      label: "Düzenle",
-      icon: "i-akar-icons-pencil",
-      onSelect: startEdit,
-    },
-    {
-      label: "Sil",
-      icon: "i-akar-icons-trash-can",
-      color: "error" as const,
-      onSelect: removeComment,
-    },
-  ],
-]);
 </script>
 
 <template>
@@ -152,18 +136,25 @@ const menuItems = computed(() => [
 
             <span v-if="updated?.length"> • </span>
 
-            <TicketsDetailsEditHistoryPopover
-              v-if="updated?.length"
-              :history="updated"
-              :ticket="ticket"
-              :created-at="item?.created_at"
-              :created-by-id="item?.actor_id" />
+            <TicketsDetailsEditHistoryPopover v-if="updated?.length" :history="updated" :ticket="ticket" :created-at="item?.created_at" :created-by-id="item?.actor_id" />
           </span>
         </p>
 
-        <UDropdownMenu :items="menuItems" :content="{ align: 'end', side: 'bottom', sideOffset: 6 }">
+        <UPopover arrow :content="{ align: 'center', side: 'bottom', sideOffset: 0 }" :ui="{ content: 'rounded-xl shadow-card ring-0 overflow-hidden' }">
           <UButton icon="i-akar-icons-more-horizontal" size="xs" class="cursor-pointer" variant="ghost" color="neutral" />
-        </UDropdownMenu>
+          <template #content>
+            <div class="space-y-0.5 p-1.5">
+              <button class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm transition hover:bg-black/5" @click="startEdit">
+                <UIcon name="i-akar-icons-pencil" class="size-3.5 shrink-0 text-black/50" />
+                Düzenle
+              </button>
+              <button class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-red-500 transition hover:bg-red-50" @click="removeComment">
+                <UIcon name="i-akar-icons-trash-can" class="size-3.5 shrink-0" />
+                Sil
+              </button>
+            </div>
+          </template>
+        </UPopover>
       </header>
 
       <div class="flex w-full min-w-0 shrink-0 flex-col overflow-hidden rounded-t-xl border-t border-black/10 bg-white">

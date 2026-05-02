@@ -3054,7 +3054,7 @@ with
 
 create policy tickets_select_same_org on public.tickets for
 select
-  to authenticated using (public.can_access_ticket(id));
+  to authenticated using (public.can_access_ticket (id));
 
 create policy ticket_comments_select_same_org on public.ticket_comments for
 select

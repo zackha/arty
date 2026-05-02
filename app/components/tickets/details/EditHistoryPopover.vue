@@ -72,9 +72,7 @@ const userAvatar = (actorId: string) => props.ticket?.user_map?.[actorId]?.avata
             <UiAvatar v-if="selected" size="sm" :path="userAvatar(selected.actorId)" :name="userName(selected.actorId)" />
             <div v-if="selected">
               <p class="text-sm leading-snug font-semibold">{{ userName(selected.actorId) }}</p>
-              <p class="text-xs text-black/40">
-                <NuxtTime locale="tr-TR" :datetime="selected.date" relative /> · {{ selected.label }}
-              </p>
+              <p class="text-xs text-black/40"><NuxtTime locale="tr-TR" :datetime="selected.date" relative /> · {{ selected.label }}</p>
             </div>
           </div>
           <UButton icon="i-lucide-x" color="neutral" variant="ghost" aria-label="Kapat" @click="modalOpen = false" />

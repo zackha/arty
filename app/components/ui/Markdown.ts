@@ -15,7 +15,7 @@ export default defineComponent({
     return () => {
       const raw = props.value.trim() ? String(markedInstance.parse(props.value.trim())) : "";
       // @İsim Soyisim kalıplarını stilli span'a çevir (HTML tag içine düşmemesi için lookbehind)
-      const html = raw.replace(/(?<![="])@([\p{L}\p{M}][\p{L}\p{M}\s']{0,48}[\p{L}\p{M}]|[\p{L}\p{M}]+)/gu, '<span class="mention">@$1</span>');
+      const html = raw.replace(/(?<![="\w])@([\p{L}\p{M}][\p{L}\p{M}\s']{0,48}[\p{L}\p{M}]|[\p{L}\p{M}]+)/gu, '<span class="mention">@$1</span>');
       return h("div", {
         ...attrs,
         class: ["mark", attrs.class],

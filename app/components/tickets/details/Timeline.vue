@@ -11,25 +11,21 @@ const items = computed(() => {
 });
 
 const commentUpdatedMap = computed(() => {
-  const map: Record<string, { from?: string; updatedAt?: string }> = {};
+  const map: Record<string, Array<{ from: string; updatedAt: string; actorId: string }>> = {};
 
   for (const item of props.ticket?.events || []) {
     if (item.type !== "comment_updated" || !item.data?.commentId) continue;
-
-    const next = {
+    const key = String(item.data.commentId);
+    if (!map[key]) map[key] = [];
+    map[key]!.push({
       from: item.data.from ?? "",
       updatedAt: item.data.updatedAt ?? item.created_at ?? "",
-    };
+      actorId: item.actor_id ?? "",
+    });
+  }
 
-    const current = map[item.data.commentId];
-    if (!current) {
-      map[item.data.commentId] = next;
-      continue;
-    }
-
-    if (new Date(next.updatedAt || 0).getTime() >= new Date(current.updatedAt || 0).getTime()) {
-      map[item.data.commentId] = next;
-    }
+  for (const key of Object.keys(map)) {
+    map[key]!.sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime());
   }
 
   return map;

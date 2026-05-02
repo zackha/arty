@@ -2,10 +2,7 @@
 const props = defineProps<{
   ticket?: any;
   item?: any;
-  updated?: {
-    from?: string;
-    updatedAt?: string;
-  };
+  updated?: Array<{ from: string; updatedAt: string; actorId: string }>;
 }>();
 
 const { me, users } = useWorkspace();
@@ -14,7 +11,6 @@ const { patchActive, removeCommentAttachment } = useTickets();
 
 const editing = ref(false);
 const body = ref("");
-const historyOpen = ref(false);
 
 const commentId = computed(() => String(props.item?.data?.commentId ?? props.item?.id ?? ""));
 
@@ -154,26 +150,14 @@ const menuItems = computed(() => [
           <span class="text-black/40">
             <NuxtTime locale="tr-TR" :datetime="item?.created_at" relative />
 
-            <span v-if="updated?.from"> • </span>
+            <span v-if="updated?.length"> • </span>
 
-            <button v-if="updated?.from" class="cursor-pointer underline" @click="historyOpen = true">düzenlendi</button>
-
-            <UModal v-model:open="historyOpen" title="Önceki yorum" :ui="{ content: 'max-w-lg' }">
-              <template #content>
-                <section class="space-y-4 p-5">
-                  <header class="flex items-center justify-between gap-3">
-                    <div>
-                      <p class="font-semibold">Önceki yorum</p>
-                      <NuxtTime v-if="updated?.updatedAt" locale="tr-TR" class="text-xs text-black/40" :datetime="updated.updatedAt || item?.created_at" relative />
-                    </div>
-
-                    <UButton icon="i-lucide-x" color="neutral" variant="ghost" aria-label="Kapat" @click="historyOpen = false" />
-                  </header>
-
-                  <UiMarkdown :value="updated?.from" class="max-h-[60vh] overflow-auto rounded-xl border border-black/10 p-4" />
-                </section>
-              </template>
-            </UModal>
+            <TicketsDetailsEditHistoryPopover
+              v-if="updated?.length"
+              :history="updated"
+              :ticket="ticket"
+              :created-at="item?.created_at"
+              :created-by-id="item?.actor_id" />
           </span>
         </p>
 

@@ -8,27 +8,18 @@ const { patchActive, removeAttachmentFromTicket, update } = useTickets();
 
 const body = ref("");
 const editing = ref(false);
-const historyOpen = ref(false);
 
 watchEffect(() => {
   if (editing.value) return;
   body.value = props.ticket?.description ?? "";
 });
 
-const updated = computed(() => {
-  let last: { from: string; updatedAt: string } | null = null;
-
-  for (const item of props.ticket?.events || []) {
-    if (item.type !== "updated" || !item.data?.description) continue;
-
-    last = {
-      from: item.data.description.from ?? "",
-      updatedAt: item.created_at ?? "",
-    };
-  }
-
-  return last;
-});
+const history = computed<Array<{ from: string; updatedAt: string; actorId: string }>>(() =>
+  (props.ticket?.events || [])
+    .filter((e: any) => e.type === "updated" && e.data?.description)
+    .map((e: any) => ({ from: e.data.description.from ?? "", updatedAt: e.created_at ?? "", actorId: e.actor_id ?? "" }))
+    .reverse()
+);
 
 const startEdit = () => {
   body.value = props.ticket?.description ?? "";
@@ -110,26 +101,14 @@ const menuItems = computed(() => [
           <span class="text-black/40">
             <NuxtTime locale="tr-TR" :datetime="ticket?.created_at" relative />
 
-            <span v-if="updated?.from"> • </span>
+            <span v-if="history.length"> • </span>
 
-            <button v-if="updated?.from" class="cursor-pointer underline" @click="historyOpen = true">düzenlendi</button>
-
-            <UModal v-model:open="historyOpen" title="Önceki açıklama" :ui="{ content: 'max-w-lg' }">
-              <template #content>
-                <section class="space-y-4 p-5">
-                  <header class="flex items-center justify-between gap-3">
-                    <div>
-                      <p class="font-semibold">Önceki açıklama</p>
-                      <NuxtTime v-if="updated?.updatedAt" locale="tr-TR" class="text-xs text-black/40" :datetime="updated.updatedAt" relative />
-                    </div>
-
-                    <UButton icon="i-lucide-x" color="neutral" variant="ghost" aria-label="Kapat" @click="historyOpen = false" />
-                  </header>
-
-                  <UiMarkdown :value="updated?.from" class="max-h-[60vh] overflow-auto rounded-xl border border-black/10 p-4" />
-                </section>
-              </template>
-            </UModal>
+            <TicketsDetailsEditHistoryPopover
+              v-if="history.length"
+              :history="history"
+              :ticket="ticket"
+              :created-at="ticket?.created_at"
+              :created-by-id="ticket?.created_by_user?.auth_user_id" />
           </span>
         </p>
 

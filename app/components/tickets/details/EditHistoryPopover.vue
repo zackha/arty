@@ -45,7 +45,7 @@ const userAvatar = (actorId: string) => props.ticket?.user_map?.[actorId]?.avata
 
 <template>
   <UPopover v-model:open="popoverOpen" :content="{ side: 'bottom', align: 'start', sideOffset: 6 }" :ui="{ content: 'rounded-2xl shadow-card ring-0 overflow-hidden' }">
-    <button class="cursor-pointer underline" @click="popoverOpen = true">düzenlendi</button>
+    <button class="cursor-pointer underline">düzenlendi</button>
 
     <template #content>
       <div class="max-h-60 space-y-0.5 overflow-y-auto p-1.5">

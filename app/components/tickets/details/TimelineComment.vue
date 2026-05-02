@@ -144,11 +144,11 @@ const removeAttachment = async (attachment: any) => {
           <UButton icon="i-akar-icons-more-horizontal" size="xs" class="cursor-pointer" variant="ghost" color="neutral" />
           <template #content>
             <div class="space-y-0.5 p-1.5">
-              <button class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm transition hover:bg-black/5" @click="startEdit">
+              <button class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm transition hover:bg-black/5" @click="startEdit">
                 <UIcon name="i-akar-icons-pencil" class="size-3.5 shrink-0 text-black/50" />
                 Düzenle
               </button>
-              <button class="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-red-500 transition hover:bg-red-50" @click="removeComment">
+              <button class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-red-500 transition hover:bg-red-50" @click="removeComment">
                 <UIcon name="i-akar-icons-trash-can" class="size-3.5 shrink-0" />
                 Sil
               </button>

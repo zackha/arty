@@ -2265,7 +2265,6 @@ set
 declare
   v_auth_uid uuid := auth.uid();
   v_org_id uuid := public.get_current_org_id();
-  v_created_by uuid;
 begin
   if v_auth_uid is null then
     raise exception 'Unauthorized' using errcode = '28000';
@@ -2285,16 +2284,6 @@ begin
   end if;
 
   if not public.can_access_ticket(p_ticket_id) then
-    raise exception 'Forbidden' using errcode = '42501';
-  end if;
-
-  select t.created_by
-  into v_created_by
-  from public.tickets t
-  where t.org_id = v_org_id
-    and t.id = p_ticket_id;
-
-  if v_created_by is distinct from v_auth_uid then
     raise exception 'Forbidden' using errcode = '42501';
   end if;
 
@@ -3084,7 +3073,7 @@ with
 
 create policy tickets_select_same_org on public.tickets for
 select
-  to authenticated using (org_id = public.get_current_org_id ());
+  to authenticated using (public.can_access_ticket(id));
 
 create policy ticket_comments_select_same_org on public.ticket_comments for
 select

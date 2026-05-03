@@ -9,7 +9,7 @@ useIntersectionObserver(sentinel, ([entry]) => {
 
 const { pending } = useList();
 
-const tab = ref<TicketWorkspaceTab | null>("all");
+const statuses = ref<TicketStatus[]>([]);
 const priority = ref<TicketPriority[]>([]);
 const query = ref("");
 const creatorIds = ref<string[]>([]);
@@ -37,31 +37,35 @@ const supervisedTeams = computed(() => {
   return teams.value.filter((t) => [...t.members, ...t.supervisors].some((m) => m.auth_user_id && ids.has(m.auth_user_id)));
 });
 
-// "all" tab: search aktifse kapalı dahil tümünü göster, değilse kapalıyı gizle
-const computeStatuses = (t: TicketWorkspaceTab | null, q: string): string[] | null => {
-  if (!t) return null;
-  if (t === "all") return q.trim() ? null : ["open", "in_progress", "resolved"];
-  return [t];
+const resolveStatuses = (s: TicketStatus[], q: string): string[] | null => {
+  if (s.length > 0) return s;
+  return q.trim() ? null : ["open", "in_progress", "resolved"];
 };
 
-// Filtre değişince anında reload
-watch([tab, priority, creatorIds, teamIds, assigneeIds], () => {
-  reload({
-    statuses: computeStatuses(tab.value, query.value),
-    priorities: priority.value.length ? priority.value : undefined,
-    creatorIds: creatorIds.value.length ? creatorIds.value : undefined,
-    assigneeIds: assigneeIds.value.length ? assigneeIds.value : undefined,
-    teamIds: teamIds.value.length ? teamIds.value : undefined,
-  });
+const buildParams = (q = query.value) => ({
+  search: q,
+  statuses: resolveStatuses(statuses.value, q),
+  priorities: priority.value.length ? priority.value : undefined,
+  creatorIds: creatorIds.value.length ? creatorIds.value : undefined,
+  assigneeIds: assigneeIds.value.length ? assigneeIds.value : undefined,
+  teamIds: teamIds.value.length ? teamIds.value : undefined,
 });
 
-// Arama 300ms debounce — statuses de query'e bağlı olduğundan birlikte gönderilir
-watch(
-  query,
-  useDebounceFn((q: string) => reload({ search: q, statuses: computeStatuses(tab.value, q) }), 300),
-);
+// Filtre değişince anında reload — search de dahil, stale query kalmasın
+watch([statuses, priority, creatorIds, teamIds, assigneeIds], () => reload(buildParams()));
 
-// Tüm öncelikleri her zaman göster (filtre seçenekleri server-side filterdan bağımsız)
+// Arama 300ms debounce — clearAll sırasında yeni timer açılmasını engeller
+let queryTimer: ReturnType<typeof setTimeout> | null = null;
+let clearing = false;
+watch(query, (q) => {
+  if (clearing) return;
+  if (queryTimer !== null) clearTimeout(queryTimer);
+  queryTimer = setTimeout(() => {
+    queryTimer = null;
+    reload(buildParams(q));
+  }, 300);
+});
+
 const priorities = computed(() => Object.keys(PRIORITY_META) as TicketPriority[]);
 
 const allUsers = computed(() => {
@@ -79,32 +83,25 @@ const allUsers = computed(() => {
 const creators = computed(() => allUsers.value);
 const assignees = computed(() => allUsers.value);
 
-const activeStatus = computed(() => STATUS_META[tab.value ?? "all"]);
-const hasFilters = computed(() => priority.value.length > 0 || creatorIds.value.length > 0 || teamIds.value.length > 0 || assigneeIds.value.length > 0);
-
-const emptyTitle = computed(() =>
-  !list.value.length
-    ? "Henüz talep yok"
-    : query.value.trim() || hasFilters.value
-      ? "Eşleşen talep bulunamadı"
-      : tab.value === "all"
-        ? "Aktif talep yok"
-        : tab.value
-          ? `${activeStatus.value.label} talep yok`
-          : "Gösterilecek talep yok",
+const isFiltered = computed(
+  () => Boolean(query.value.trim()) || statuses.value.length > 0 || priority.value.length > 0 || creatorIds.value.length > 0 || teamIds.value.length > 0 || assigneeIds.value.length > 0,
 );
 
-const emptyDescription = computed(() =>
-  !list.value.length
-    ? "İlk talep oluşturulduğunda burada listelenecek."
-    : query.value.trim() || hasFilters.value
-      ? "Arama veya filtreleri değiştirip tekrar deneyin."
-      : tab.value === "all"
-        ? "Açık veya devam eden talepler burada görünecek."
-        : tab.value
-          ? "Bu durumdaki talepler burada listelenecek."
-          : "Bu görünümde listelenecek kayıt bulunmuyor.",
-);
+// Bekleyen debounce'u iptal eder, [statuses,...] watcher tek seferinde reload tetikler
+const clearAll = () => {
+  clearing = true;
+  if (queryTimer !== null) {
+    clearTimeout(queryTimer);
+    queryTimer = null;
+  }
+  statuses.value = [];
+  priority.value = [];
+  creatorIds.value = [];
+  teamIds.value = [];
+  assigneeIds.value = [];
+  query.value = "";
+  nextTick(() => { clearing = false; });
+};
 </script>
 
 <template>
@@ -115,7 +112,7 @@ const emptyDescription = computed(() =>
       <div class="space-y-3">
         <TicketsSidebarSearch v-model:query="query" />
         <TicketsSidebarTabs
-          v-model:tab="tab"
+          v-model:statuses="statuses"
           v-model:priority="priority"
           v-model:creatorIds="creatorIds"
           v-model:teamIds="teamIds"
@@ -130,14 +127,7 @@ const emptyDescription = computed(() =>
     <div class="flex-1 overflow-y-auto">
       <TicketsSidebarLoading v-if="(pending && !list.length) || searching" />
 
-      <TicketsSidebarEmpty
-        v-else-if="!list.length"
-        v-model:tab="tab"
-        v-model:query="query"
-        v-model:priority="priority"
-        :status="activeStatus"
-        :title="emptyTitle"
-        :description="emptyDescription" />
+      <TicketsSidebarEmpty v-else-if="!list.length" :is-filtered="isFiltered" :on-clear="clearAll" />
 
       <TicketsSidebarList v-else :tickets="list" />
 

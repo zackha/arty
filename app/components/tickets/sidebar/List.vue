@@ -32,7 +32,7 @@ const displayList = computed<DisplayItem[]>(() => {
 <template>
   <div class="flex flex-col">
     <template v-for="(item, i) in displayList" :key="i">
-      <div v-if="item.type === 'header'" class="bg-desert-storm-50 border-t border-b border-black/5 px-4 py-1.5 text-xs font-semibold tracking-wide text-black/40">
+      <div v-if="item.type === 'header'" class="bg-desert-storm-50 sticky top-0 z-10 border-t border-b border-black/5 px-4 py-1.5 text-xs font-semibold tracking-wide text-black/40">
         {{ item.label }}
       </div>
       <TicketsSidebarItem v-else :ticket="item.ticket" />

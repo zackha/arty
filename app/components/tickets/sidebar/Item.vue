@@ -10,7 +10,7 @@ const active = computed(() => String(selectedId.value ?? "") === String(props.ti
 
 <template>
   <div
-    class="hover:bg-desert-storm-50 border-desert-storm-100 flex w-full cursor-pointer gap-2.5 border-t px-4 py-5 pe-4.5 transition last:border-b"
+    class="hover:bg-desert-storm-50 flex w-full cursor-pointer gap-2.5 px-4 py-5 pe-4.5 transition"
     :class="active ? 'bg-desert-storm-50' : ''"
     @click="!ticket.__creating && (select(String(ticket.id)), navigateTo(`/ticket/${ticket.number}`))">
     <UiSystemIcon

@@ -866,8 +866,10 @@ export type Database = {
       };
       list_tickets: {
         Args: {
+          p_after_created_at?: string;
+          p_after_grp?: number;
           p_after_id?: string;
-          p_after_updated_at?: string;
+          p_after_pri?: number;
           p_assignee_ids?: string[];
           p_creator_ids?: string[];
           p_limit?: number;
@@ -886,6 +888,8 @@ export type Database = {
           id: string;
           number: number;
           priority: string;
+          priority_order: number;
+          sort_group: number;
           status: string;
           title: string;
           updated_at: string;

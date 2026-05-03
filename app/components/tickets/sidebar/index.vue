@@ -139,11 +139,13 @@ const clearAll = () => {
 
       <TicketsSidebarList v-else :tickets="list" />
 
-      <div v-if="loadingMore" class="flex justify-center py-3">
-        <UIcon name="i-lucide-loader-circle" class="animate-spin text-gray-400" />
+      <div v-if="loadingMore" class="flex flex-col">
+        <div v-for="i in 3" :key="i" class="px-4 py-5 pe-4.5">
+          <TicketsSidebarCreatingSkeleton />
+        </div>
       </div>
 
-      <div ref="sentinel" class="h-px" />
+      <div ref="sentinel" />
     </div>
   </aside>
 </template>

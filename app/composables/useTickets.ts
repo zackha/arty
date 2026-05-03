@@ -17,7 +17,8 @@ export const useTickets = () => {
   const list = useState<any[]>("tickets:list", () => []);
   const loaded = useState("tickets:loaded", () => false);
   const hasMore = useState("tickets:hasMore", () => false);
-  const nextCursor = useState<{ after_updated_at: string; after_id: string } | null>("tickets:nextCursor", () => null);
+  type TicketCursor = { after_grp: string; after_pri: string; after_created_at: string; after_id: string };
+  const nextCursor = useState<TicketCursor | null>("tickets:nextCursor", () => null);
   const loadingMore = useState("tickets:loadingMore", () => false);
   const searching = useState("tickets:searching", () => false);
   // default: "all" tab without search → exclude closed
@@ -59,7 +60,7 @@ export const useTickets = () => {
     if (cache.value[key]) cache.value[key] = { ...cache.value[key], ...data };
   };
 
-  type TicketsResponse = { tickets?: any[]; nextCursor?: { after_updated_at: string; after_id: string } | null };
+  type TicketsResponse = { tickets?: any[]; nextCursor?: TicketCursor | null };
 
   const _buildQuery = (extra?: Record<string, string>) => {
     const p = fetchParams.value;
@@ -107,6 +108,52 @@ export const useTickets = () => {
     } finally {
       searching.value = false;
     }
+  };
+
+  const _sortGroup = (ticket: any, status: string, myId: string): number => {
+    const mine = ticket.created_by === myId;
+    const assigned = ticket.assigned_to === myId;
+    if (mine && status === "resolved") return 1;
+    if (assigned && status === "open") return 2;
+    if (assigned && status === "in_progress") return 3;
+    if (mine && (status === "open" || status === "in_progress")) return 4;
+    if (assigned && status === "resolved") return 5;
+    return 6;
+  };
+
+  const _priorityOrder = (ticket: any, group: number): number => {
+    if (group === 4) return 0;
+    return ({ urgent: 1, high: 2, medium: 3, low: 4 } as Record<string, number>)[ticket.priority] ?? 5;
+  };
+
+  const optimisticResort = (ticketId: string, newStatus: string): (() => void) => {
+    const myId = me.value?.auth_user_id;
+    const saved = [...list.value];
+    const rollback = () => { list.value = saved; };
+    if (!myId) return rollback;
+
+    const idx = list.value.findIndex((t) => String(t.id) === String(ticketId));
+    if (idx === -1) return rollback;
+
+    const allowedStatuses = fetchParams.value.statuses;
+    if (allowedStatuses?.length && !allowedStatuses.includes(newStatus)) {
+      list.value = list.value.filter((t) => String(t.id) !== String(ticketId));
+      return rollback;
+    }
+
+    const ticket = list.value[idx];
+    const newGroup = _sortGroup(ticket, newStatus, myId);
+    const newPriority = _priorityOrder(ticket, newGroup);
+
+    list.value = list.value
+      .map((t) => String(t.id) === String(ticketId) ? { ...t, status: newStatus, sort_group: newGroup, priority_order: newPriority } : t)
+      .sort((a, b) => {
+        if (a.sort_group !== b.sort_group) return (a.sort_group ?? 6) - (b.sort_group ?? 6);
+        if (a.priority_order !== b.priority_order) return (a.priority_order ?? 5) - (b.priority_order ?? 5);
+        if (a.created_at !== b.created_at) return a.created_at > b.created_at ? -1 : 1;
+        return String(a.id) > String(b.id) ? -1 : 1;
+      });
+    return rollback;
   };
 
   const removeFromList = (id: string) => {
@@ -396,6 +443,7 @@ export const useTickets = () => {
     loadMore,
     reload,
     syncList,
+    optimisticResort,
     removeFromList,
     mergeFiles,
     dropFile,

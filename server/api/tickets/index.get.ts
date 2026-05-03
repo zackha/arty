@@ -11,7 +11,9 @@ export default defineEventHandler(async (event) => {
   const supa = await serverSupabaseClient(event);
   const { data, error } = await supa.rpc("list_tickets", {
     p_limit: limit + 1,
-    p_after_updated_at: q.after_updated_at ? String(q.after_updated_at) : undefined,
+    p_after_grp: q.after_grp ? Number(q.after_grp) : undefined,
+    p_after_pri: q.after_pri ? Number(q.after_pri) : undefined,
+    p_after_created_at: q.after_created_at ? String(q.after_created_at) : undefined,
     p_after_id: q.after_id ? String(q.after_id) : undefined,
     p_search: q.search ? String(q.search).trim() || undefined : undefined,
     p_statuses: parseList(q.statuses) ?? undefined,
@@ -28,7 +30,7 @@ export default defineEventHandler(async (event) => {
   if (hasMore) tickets.pop();
 
   const last = tickets.at(-1);
-  const nextCursor = hasMore && last ? { after_updated_at: last.updated_at, after_id: last.id } : null;
+  const nextCursor = hasMore && last ? { after_grp: String(last.sort_group), after_pri: String(last.priority_order), after_created_at: last.created_at, after_id: last.id } : null;
 
   return { tickets, nextCursor };
 });

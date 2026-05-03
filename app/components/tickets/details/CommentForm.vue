@@ -4,7 +4,7 @@ const props = defineProps<{
 }>();
 
 const { me, users } = useWorkspace();
-const { dropFile, addComment, patchActive, update } = useTickets();
+const { dropFile, addComment, patchActive, update, optimisticResort } = useTickets();
 
 const drafts = useState<Record<string, { body: string; files: File[] }>>("tickets:commentDrafts", () => ({}));
 const ticketId = computed(() => String(props.ticket?.id ?? ""));
@@ -99,7 +99,12 @@ const updateStatus = async (targetStatus: string) => {
     ],
   });
 
-  await update({ status: targetStatus }, props.ticket.id);
+  const rollback = optimisticResort(String(props.ticket.id), targetStatus);
+  try {
+    await update({ status: targetStatus }, props.ticket.id);
+  } catch {
+    rollback();
+  }
 };
 </script>
 

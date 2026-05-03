@@ -12,6 +12,7 @@ ellipsis.bubble
 ellipsis.bubble.fill
 gearshape
 paperclip
+at
 lock
 person.2
 tag

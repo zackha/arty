@@ -118,7 +118,13 @@ const toggleTaskList = () => {
   isTaskListActive.value = editor.isActive("taskList");
 };
 
-defineExpose({ isTaskListActive, toggleTaskList, getMentionedUserIds });
+const insertMention = () => {
+  const editor = editorInstance.value;
+  if (!editor) return;
+  editor.chain().focus(editor.view.hasFocus() ? undefined : "end").insertContent("@").run();
+};
+
+defineExpose({ isTaskListActive, toggleTaskList, getMentionedUserIds, insertMention });
 </script>
 
 <template>

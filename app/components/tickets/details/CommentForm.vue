@@ -123,25 +123,37 @@ const updateStatus = async (targetStatus: string) => {
 
         <div class="flex items-center justify-between p-3">
           <div class="flex items-center space-x-2">
-            <button
-              type="button"
-              :class="[
-                'inline-flex cursor-pointer items-center justify-center rounded-lg p-1.5 transition hover:text-black',
-                editor?.isTaskListActive ? 'bg-black/5 text-black' : 'text-black/50',
-              ]"
-              title="Görev listesi"
-              @mousedown.prevent
-              @click="editor?.toggleTaskList?.()">
-              <UIcon name="i-lucide-list-checks" class="size-5" />
-            </button>
-            <label
-              :class="[
-                'inline-flex cursor-pointer items-center justify-center rounded-lg p-1.5 transition hover:text-black',
-                draft.files.length ? 'bg-black/5 text-black' : 'text-black/50',
-              ]">
-              <UiSystemIcon name="paperclip" weight="medium" class="size-5" />
-              <input type="file" multiple class="hidden" @change="dropzone?.onFiles" />
-            </label>
+            <UTooltip :delay-duration="0" :content="{ side: 'top' }" :ui="{ content: 'font-medium bg-black text-white ring-black' }" text="Görev listesi">
+              <button
+                type="button"
+                :class="[
+                  'inline-flex cursor-pointer items-center justify-center rounded-lg p-1.5 transition hover:text-black',
+                  editor?.isTaskListActive ? 'bg-black/5 text-black' : 'text-black/50',
+                ]"
+                @mousedown.prevent
+                @click="editor?.toggleTaskList?.()">
+                <UIcon name="i-lucide-list-checks" class="size-4.5" />
+              </button>
+            </UTooltip>
+            <UTooltip :delay-duration="0" :content="{ side: 'top' }" :ui="{ content: 'font-medium bg-black text-white ring-black' }" text="Dosya ekle">
+              <label
+                :class="[
+                  'inline-flex cursor-pointer items-center justify-center rounded-lg p-1.5 transition hover:text-black',
+                  draft.files.length ? 'bg-black/5 text-black' : 'text-black/50',
+                ]">
+                <UiSystemIcon name="paperclip" weight="medium" class="size-4.5" />
+                <input type="file" multiple class="hidden" @change="dropzone?.onFiles" />
+              </label>
+            </UTooltip>
+            <UTooltip :delay-duration="0" :content="{ side: 'top' }" :ui="{ content: 'font-medium bg-black text-white ring-black' }" text="Kişi etiketle">
+              <button
+                type="button"
+                class="inline-flex cursor-pointer items-center justify-center rounded-lg p-1.5 text-black/50 transition hover:text-black"
+                @mousedown.prevent
+                @click="editor?.insertMention?.()">
+                <UiSystemIcon name="at" weight="medium" class="size-4.5" />
+              </button>
+            </UTooltip>
             <UiAiTextEditor v-model="draft.body" plain />
           </div>
           <div class="flex items-center space-x-2">
@@ -155,9 +167,11 @@ const updateStatus = async (targetStatus: string) => {
               </button>
               <span class="w-px self-stretch bg-black/10" />
               <UPopover v-model:open="dropdownOpen" :content="{ align: 'end' }" :ui="{ content: 'rounded-2xl shadow-card' }">
-                <button type="button" class="flex cursor-pointer items-center justify-center px-2 py-1.5 pr-2.5 text-black/60 transition hover:bg-black/5 active:scale-95">
-                  <UIcon name="i-akar-icons-triangle-down-fill" :class="['size-3.5 transition-transform duration-150', dropdownOpen ? 'rotate-180' : '']" />
-                </button>
+                <UTooltip :delay-duration="0" :content="{ side: 'top' }" :ui="{ content: 'font-medium bg-black text-white ring-black' }" text="Durum seç">
+                  <button type="button" class="flex cursor-pointer items-center justify-center px-2 py-1.5 pr-2.5 text-black/60 transition hover:bg-black/5 active:scale-95">
+                    <UIcon name="i-akar-icons-triangle-down-fill" :class="['size-3.5 transition-transform duration-150', dropdownOpen ? 'rotate-180' : '']" />
+                  </button>
+                </UTooltip>
                 <template #content>
                   <div class="min-w-44 p-1.5">
                     <button
@@ -180,9 +194,11 @@ const updateStatus = async (targetStatus: string) => {
               </UPopover>
             </div>
 
-            <button :class="['button px-2', draft.body.trim().length ? 'bg-blue-500' : 'bg-blue-300']" :disabled="!draft.body.trim().length" @click="submit">
-              <UiSystemIcon name="arrow.left" weight="bold" class="size-4 rotate-90 py-2.5" />
-            </button>
+            <UTooltip :delay-duration="0" :content="{ side: 'top' }" :ui="{ content: 'font-medium bg-black text-white ring-black' }" text="Gönder">
+              <button :class="['button px-2', draft.body.trim().length ? 'bg-blue-500' : 'bg-blue-300']" :disabled="!draft.body.trim().length" @click="submit">
+                <UiSystemIcon name="arrow.left" weight="bold" class="size-4 rotate-90 py-2.5" />
+              </button>
+            </UTooltip>
           </div>
         </div>
 

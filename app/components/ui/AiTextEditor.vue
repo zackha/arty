@@ -39,22 +39,24 @@ const runCustom = () => {
 
 <template>
   <UPopover v-model:open="open" :content="{ align: 'end', side: 'right' }" :ui="{ content: 'shadow-card rounded-2xl -mb-1' }">
-    <button
-      type="button"
-      :disabled="!model.trim()"
-      :class="
-        plain
-          ? [
-              'inline-flex cursor-pointer items-center justify-center rounded-lg p-1.5 transition hover:text-black disabled:cursor-default disabled:opacity-40',
-              open ? 'bg-black/5 text-black' : 'text-black/50',
-            ]
-          : [
-              'ring-accented hover:bg-elevated flex size-8 cursor-pointer items-center justify-center rounded-full text-black/60 shadow-sm ring transition ring-inset disabled:cursor-default disabled:opacity-40',
-              open && 'bg-elevated text-black',
-            ]
-      ">
-      <UiSystemIcon name="sparkles.2" weight="medium" class="size-4.5" />
-    </button>
+    <UTooltip :delay-duration="0" :content="{ side: 'top' }" :ui="{ content: 'font-medium bg-black text-white ring-black' }" text="Yapay zeka ile düzenle">
+      <button
+        type="button"
+        :disabled="!model.trim()"
+        :class="
+          plain
+            ? [
+                'inline-flex cursor-pointer items-center justify-center rounded-lg p-1.5 transition hover:text-black disabled:cursor-default disabled:opacity-40',
+                open ? 'bg-black/5 text-black' : 'text-black/50',
+              ]
+            : [
+                'ring-accented hover:bg-elevated flex size-8 cursor-pointer items-center justify-center rounded-full text-black/60 shadow-sm ring transition ring-inset disabled:cursor-default disabled:opacity-40',
+                open && 'bg-elevated text-black',
+              ]
+        ">
+        <UiSystemIcon name="sparkles.2" weight="medium" class="size-4.5" />
+      </button>
+    </UTooltip>
 
     <template #content>
       <div class="w-48 space-y-1.5 overflow-hidden p-2">

@@ -426,8 +426,7 @@ body {
 }
 
 .mention {
-  @apply rounded bg-blue-50 px-0.5 font-bold text-blue-600 not-italic underline underline-offset-2;
-  cursor: default;
+  @apply font-bold text-black not-italic underline underline-offset-2;
 }
 
 .shadow-card {

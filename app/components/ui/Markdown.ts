@@ -12,10 +12,16 @@ export default defineComponent({
   },
   emits: ["checklist-change"],
   setup(props, { attrs, emit }) {
+    const { me } = useWorkspace();
+
     return () => {
+      const myName = me.value ? `${me.value.first_name ?? ""} ${me.value.last_name ?? ""}`.trim() : null;
       const raw = props.value.trim() ? String(markedInstance.parse(props.value.trim())) : "";
       // @İsim Soyisim kalıplarını stilli span'a çevir (HTML tag içine düşmemesi için lookbehind)
-      const html = raw.replace(/(?<![="\w])@([\p{L}\p{M}][\p{L}\p{M}\s']{0,48}[\p{L}\p{M}]|[\p{L}\p{M}]+)/gu, '<span class="mention">@$1</span>');
+      const html = raw.replace(
+        /(?<![="\w])@([\p{L}\p{M}][\p{L}\p{M}\s']{0,48}[\p{L}\p{M}]|[\p{L}\p{M}]+)/gu,
+        (_, name) => `<span class="mention${myName && name === myName ? " mention-self" : ""}">@${name}</span>`,
+      );
       return h("div", {
         ...attrs,
         class: ["mark", attrs.class],

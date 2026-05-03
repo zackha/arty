@@ -9,6 +9,16 @@ const props = defineProps<{
   users?: Array<{ auth_user_id: string; first_name?: string | null; last_name?: string | null; avatar_path?: string | null }>;
 }>();
 
+const { me } = useWorkspace();
+
+const mentionConfig = {
+  renderHTML({ options, node }: any) {
+    const isSelf = me.value?.auth_user_id === node.attrs.id;
+    const cls = isSelf ? `${options.HTMLAttributes?.class ?? ""} mention-self`.trim() : (options.HTMLAttributes?.class ?? "");
+    return ["span", { ...options.HTMLAttributes, "data-type": "mention", class: cls }, `${node.attrs.mentionSuggestionChar ?? "@"}${node.attrs.label ?? node.attrs.id}`];
+  },
+} as any;
+
 const model = defineModel<string>({ default: "" });
 const editorInstance = shallowRef<any | null>(null);
 const isTaskListActive = ref(false);
@@ -128,7 +138,7 @@ defineExpose({ isTaskListActive, toggleTaskList, getMentionedUserIds, insertMent
 </script>
 
 <template>
-  <UEditor v-slot="{ editor }" v-model="model" content-type="markdown" :placeholder="placeholder" :ui="ui" :extensions="extensions">
+  <UEditor v-slot="{ editor }" v-model="model" content-type="markdown" :placeholder="placeholder" :ui="ui" :extensions="extensions" :mention="mentionConfig">
     <UEditorToolbar :editor="editor" :items="items" layout="bubble" :should-show="shouldShowToolbar" @vue:mounted="setEditor(editor)" />
     <UEditorMentionMenu v-if="mentionItems.length" :editor="editor" :items="mentionItems" plugin-key="mentionMenu" :append-to="appendToBody" />
   </UEditor>

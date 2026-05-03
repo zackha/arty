@@ -426,7 +426,11 @@ body {
 }
 
 .mention {
-  @apply font-bold text-black not-italic underline underline-offset-2;
+  @apply font-bold text-black not-italic;
+}
+
+.mention.mention-self {
+  @apply rounded-md bg-orange-100 px-1 py-0.5 text-orange-600;
 }
 
 .shadow-card {

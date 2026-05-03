@@ -9,7 +9,7 @@ const clear = () => (query.value = "");
     v-model="query"
     placeholder="Talep ara ya da yeni talep oluştur"
     class="bg-desert-storm-50 w-full rounded-full"
-    :ui="{ trailing: 'pe-1', leading: 'ps-4', base: 'py-2 placeholder:text-black/60 placeholder:text-sm' }"
+    :ui="{ trailing: 'pe-1', leading: 'ps-4', base: 'py-2 pe-9 placeholder:text-black/60 placeholder:text-sm' }"
     size="xl"
     variant="none">
     <template #leading>

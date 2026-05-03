@@ -17,7 +17,7 @@ export const useTickets = () => {
   const list = useState<any[]>("tickets:list", () => []);
   const loaded = useState("tickets:loaded", () => false);
   const hasMore = useState("tickets:hasMore", () => false);
-  type TicketCursor = { after_grp: string; after_pri: string; after_created_at: string; after_id: string };
+  type TicketCursor = { after_grp: string; after_updated_at: string; after_id: string };
   const nextCursor = useState<TicketCursor | null>("tickets:nextCursor", () => null);
   const loadingMore = useState("tickets:loadingMore", () => false);
   const searching = useState("tickets:searching", () => false);
@@ -118,12 +118,8 @@ export const useTickets = () => {
     if (assigned && status === "in_progress") return 3;
     if (mine && (status === "open" || status === "in_progress")) return 4;
     if (assigned && status === "resolved") return 5;
+    if (status === "closed") return 7;
     return 6;
-  };
-
-  const _priorityOrder = (ticket: any, group: number): number => {
-    if (group === 4) return 0;
-    return ({ urgent: 1, high: 2, medium: 3, low: 4 } as Record<string, number>)[ticket.priority] ?? 5;
   };
 
   const optimisticResort = (ticketId: string, newStatus: string): (() => void) => {
@@ -143,14 +139,12 @@ export const useTickets = () => {
 
     const ticket = list.value[idx];
     const newGroup = _sortGroup(ticket, newStatus, myId);
-    const newPriority = _priorityOrder(ticket, newGroup);
 
     list.value = list.value
-      .map((t) => String(t.id) === String(ticketId) ? { ...t, status: newStatus, sort_group: newGroup, priority_order: newPriority } : t)
+      .map((t) => String(t.id) === String(ticketId) ? { ...t, status: newStatus, sort_group: newGroup } : t)
       .sort((a, b) => {
         if (a.sort_group !== b.sort_group) return (a.sort_group ?? 6) - (b.sort_group ?? 6);
-        if (a.priority_order !== b.priority_order) return (a.priority_order ?? 5) - (b.priority_order ?? 5);
-        if (a.created_at !== b.created_at) return a.created_at > b.created_at ? -1 : 1;
+        if (a.updated_at !== b.updated_at) return a.updated_at > b.updated_at ? -1 : 1;
         return String(a.id) > String(b.id) ? -1 : 1;
       });
     return rollback;

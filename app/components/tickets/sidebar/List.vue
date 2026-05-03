@@ -10,6 +10,7 @@ const GROUP_LABELS: Record<number, string> = {
   4: "BENİM TALEPLERİM",
   5: "TAMAMLADIKLARIM · ONAY BEKLİYOR",
   6: "EKİBİM",
+  7: "KAPALI",
 };
 
 type DisplayItem = { type: "header"; label: string } | { type: "ticket"; ticket: any };

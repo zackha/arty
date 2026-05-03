@@ -1639,8 +1639,7 @@ $$;
 create or replace function public.list_tickets (
   p_limit int default 30,
   p_after_grp int default null,
-  p_after_pri int default null,
-  p_after_created_at timestamptz default null,
+  p_after_updated_at timestamptz default null,
   p_after_id uuid default null,
   p_search text default null,
   p_statuses text[] default null,
@@ -1661,8 +1660,7 @@ create or replace function public.list_tickets (
   assigned_to uuid,
   created_by_user jsonb,
   assigned_to_user jsonb,
-  sort_group int,
-  priority_order int
+  sort_group int
 ) language sql stable security definer
 set
   search_path = public as $$
@@ -1710,16 +1708,9 @@ set
         when t.assigned_to = auth.uid() and t.status = 'in_progress'           then 3
         when t.created_by = auth.uid() and t.status in ('open', 'in_progress') then 4
         when t.assigned_to = auth.uid() and t.status = 'resolved'              then 5
+        when t.status = 'closed'                                                then 7
         else 6
-      end as sort_group,
-      case
-        when t.created_by = auth.uid() and t.status in ('open', 'in_progress') then 0
-        when t.priority = 'urgent' then 1
-        when t.priority = 'high'   then 2
-        when t.priority = 'medium' then 3
-        when t.priority = 'low'    then 4
-        else 5
-      end as priority_order
+      end as sort_group
     from public.tickets t
     where t.org_id = public.get_current_org_id()
       and (
@@ -1768,20 +1759,20 @@ set
       )
   )
   select id, number, title, description, priority, status, created_at, updated_at,
-         created_by, assigned_to, created_by_user, assigned_to_user, sort_group, priority_order
+         created_by, assigned_to, created_by_user, assigned_to_user, sort_group
   from base
   where (
     p_after_grp is null
-    or (sort_group, priority_order) > (p_after_grp, p_after_pri)
+    or sort_group > p_after_grp
     or (
-      (sort_group, priority_order) = (p_after_grp, p_after_pri)
+      sort_group = p_after_grp
       and (
-        created_at < p_after_created_at
-        or (created_at = p_after_created_at and id < p_after_id)
+        updated_at < p_after_updated_at
+        or (updated_at = p_after_updated_at and id < p_after_id)
       )
     )
   )
-  order by sort_group asc, priority_order asc, created_at desc, id desc
+  order by sort_group asc, updated_at desc, id desc
   limit p_limit;
 $$;
 

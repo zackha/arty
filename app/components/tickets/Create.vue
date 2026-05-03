@@ -72,7 +72,6 @@ const create = async () => {
     priority: payload.priority,
     status: "open",
     sort_group: 4,
-    priority_order: 0,
     created_at: now,
     created_by: me.value?.auth_user_id ?? me.value?.id ?? null,
     assigned_to: payload.assignedTo,

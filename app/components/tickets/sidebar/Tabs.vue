@@ -70,14 +70,22 @@ const clearFilters = () => {
 
 <template>
   <div class="space-y-2">
-    <div class="flex items-center">
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 font-bold ring-1 ring-black/15 transition ring-inset"
+        :class="!hasFilters ? 'bg-desert-storm-50 text-black/70' : 'hover:bg-desert-storm-50 text-black/55'"
+        @click="clearFilters">
+        Tümü
+      </button>
+
       <UPopover :content="{ side: 'bottom', align: 'start', sideOffset: 8 }" :ui="{ content: 'rounded-2xl shadow-card overflow-hidden ring-0' }">
         <button
           type="button"
           class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1.5 font-bold ring-1 ring-black/15 ring-inset"
-          :class="hasFilters ? 'bg-emerald-600 text-white' : 'hover:bg-desert-storm-50 text-black/55'"
+          :class="hasFilters ? 'bg-desert-storm-50 text-black/70' : 'hover:bg-desert-storm-50 text-black/55'"
           :aria-label="hasFilters ? 'Aktif filtreleri aç' : 'Filtreleri aç'">
-          <UIcon name="i-akar-icons-sort" class="size-3.5" :class="hasFilters ? 'text-white' : 'text-black/65'" />
+          <UIcon name="i-akar-icons-sort" class="size-3.5" />
           <span>Filtre</span>
         </button>
 
@@ -280,7 +288,7 @@ const clearFilters = () => {
         v-for="s in selectedStatusItems"
         :key="s.value"
         type="button"
-        class="group inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-black/5 py-0.5 pr-1.5 pl-2 text-[11px] leading-none font-medium text-black/60 transition hover:bg-black/8 hover:text-black/75 focus-visible:ring-2 focus-visible:ring-black/10 focus-visible:outline-none"
+        class="group inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-black/5 py-0.5 pr-1.5 pl-2 text-[11px] leading-3.5 font-medium text-black/60 transition hover:bg-black/8 hover:text-black/75 focus-visible:ring-2 focus-visible:ring-black/10 focus-visible:outline-none"
         @click="toggleStatus(s.value)">
         <UiSystemIcon :name="s.icon" weight="medium" class="size-3 shrink-0" :class="s.iconClass" />
         <span class="shrink-0 text-black/35 transition group-hover:text-black/45">Durum</span>
@@ -294,7 +302,7 @@ const clearFilters = () => {
         v-for="p in priority"
         :key="p"
         type="button"
-        class="group inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-black/5 py-0.5 pr-1.5 pl-2 text-[11px] leading-none font-medium text-black/60 transition hover:bg-black/8 hover:text-black/75 focus-visible:ring-2 focus-visible:ring-black/10 focus-visible:outline-none"
+        class="group inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-black/5 py-0.5 pr-1.5 pl-2 text-[11px] leading-3.5 font-medium text-black/60 transition hover:bg-black/8 hover:text-black/75 focus-visible:ring-2 focus-visible:ring-black/10 focus-visible:outline-none"
         @click="togglePriority(p)">
         <UIcon :name="PRIORITY_META[p].icon" class="size-3 shrink-0" :class="priorityItems.find((i) => i.value === p)?.iconClass" />
         <span class="shrink-0 text-black/35 transition group-hover:text-black/45">Öncelik</span>
@@ -308,7 +316,7 @@ const clearFilters = () => {
         v-for="item in selectedAssignees"
         :key="item.id"
         type="button"
-        class="group inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-black/5 py-0.5 pr-1.5 pl-1 text-[11px] leading-none font-medium text-black/60 transition hover:bg-black/8 hover:text-black/75 focus-visible:ring-2 focus-visible:ring-black/10 focus-visible:outline-none"
+        class="group inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-black/5 py-0.5 pr-1.5 pl-1 text-[11px] leading-3.5 font-medium text-black/60 transition hover:bg-black/8 hover:text-black/75 focus-visible:ring-2 focus-visible:ring-black/10 focus-visible:outline-none"
         @click="selectedAssignees = selectedAssignees.filter((i) => i.id !== item.id)">
         <UiAvatar :path="item.avatarPath" :name="item.label" size="2xs" class="shrink-0" />
         <span class="shrink-0 text-black/35 transition group-hover:text-black/45">Sorumlu</span>
@@ -322,7 +330,7 @@ const clearFilters = () => {
         v-for="item in selectedCreators"
         :key="item.id"
         type="button"
-        class="group inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-black/5 py-0.5 pr-1.5 pl-1 text-[11px] leading-none font-medium text-black/60 transition hover:bg-black/8 hover:text-black/75 focus-visible:ring-2 focus-visible:ring-black/10 focus-visible:outline-none"
+        class="group inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-black/5 py-0.5 pr-1.5 pl-1 text-[11px] leading-3.5 font-medium text-black/60 transition hover:bg-black/8 hover:text-black/75 focus-visible:ring-2 focus-visible:ring-black/10 focus-visible:outline-none"
         @click="selectedCreators = selectedCreators.filter((i) => i.id !== item.id)">
         <UiAvatar :path="item.avatarPath" :name="item.label" size="2xs" class="shrink-0" />
         <span class="shrink-0 text-black/35 transition group-hover:text-black/45">Oluşturan</span>
@@ -336,7 +344,7 @@ const clearFilters = () => {
         v-for="item in selectedTeams"
         :key="item.id"
         type="button"
-        class="group inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-black/5 py-0.5 pr-1.5 pl-2 text-[11px] leading-none font-medium text-black/60 transition hover:bg-black/8 hover:text-black/75 focus-visible:ring-2 focus-visible:ring-black/10 focus-visible:outline-none"
+        class="group inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-black/5 py-0.5 pr-1.5 pl-2 text-[11px] leading-3.5 font-medium text-black/60 transition hover:bg-black/8 hover:text-black/75 focus-visible:ring-2 focus-visible:ring-black/10 focus-visible:outline-none"
         @click="selectedTeams = selectedTeams.filter((i) => i.id !== item.id)">
         <UIcon name="i-akar-icons-people-group" class="size-3 shrink-0 text-black/35" />
         <span class="shrink-0 text-black/35 transition group-hover:text-black/45">Takım</span>

@@ -9,13 +9,11 @@ defineProps<{ isFiltered: boolean; onClear: () => void }>();
         <UiSystemIcon name="magnifyingglass" weight="medium" class="size-7 text-black/30" />
       </div>
       <p class="mt-5 font-semibold text-black/60">Eşleşen talep bulunamadı</p>
-      <button type="button" class="mt-2 cursor-pointer text-sm font-medium text-black/40 transition hover:text-black/60" @click="onClear">
-        Filtreleri temizle
-      </button>
+      <button type="button" class="mt-2 cursor-pointer text-sm font-medium text-black/40 transition hover:text-black/60" @click="onClear">Filtreleri temizle</button>
     </template>
     <template v-else>
       <div class="inline-flex size-16 items-center justify-center rounded-full bg-black/5">
-        <UiSystemIcon name="tray" weight="medium" class="size-7 text-black/30" />
+        <UiSystemIcon name="archivebox" weight="medium" class="size-7 text-black/30" />
       </div>
       <p class="mt-5 font-semibold text-black/60">Henüz talep yok</p>
     </template>

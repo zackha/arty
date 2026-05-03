@@ -84,7 +84,13 @@ const creators = computed(() => allUsers.value);
 const assignees = computed(() => allUsers.value);
 
 const isFiltered = computed(
-  () => Boolean(query.value.trim()) || statuses.value.length > 0 || priority.value.length > 0 || creatorIds.value.length > 0 || teamIds.value.length > 0 || assigneeIds.value.length > 0,
+  () =>
+    Boolean(query.value.trim()) ||
+    statuses.value.length > 0 ||
+    priority.value.length > 0 ||
+    creatorIds.value.length > 0 ||
+    teamIds.value.length > 0 ||
+    assigneeIds.value.length > 0,
 );
 
 // Bekleyen debounce'u iptal eder, [statuses,...] watcher tek seferinde reload tetikler
@@ -100,7 +106,9 @@ const clearAll = () => {
   teamIds.value = [];
   assigneeIds.value = [];
   query.value = "";
-  nextTick(() => { clearing = false; });
+  nextTick(() => {
+    clearing = false;
+  });
 };
 </script>
 

@@ -426,7 +426,7 @@ body {
 }
 
 .mention {
-  @apply font-bold text-black not-italic;
+  @apply font-bold text-black not-italic underline underline-offset-2;
 }
 
 .mention.mention-self {

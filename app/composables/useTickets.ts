@@ -111,10 +111,10 @@ export const useTickets = () => {
   const _sortGroup = (ticket: any, status: string, myId: string): number => {
     const mine = ticket.created_by === myId;
     const assigned = ticket.assigned_to === myId;
-    if (mine && status === "resolved") return 1;
-    if (assigned && status === "open") return 2;
-    if (assigned && status === "in_progress") return 3;
-    if (mine && (status === "open" || status === "in_progress")) return 4;
+    if (mine && !assigned && status === "resolved") return 1;
+    if (assigned && !mine && status === "open") return 2;
+    if (assigned && !mine && status === "in_progress") return 3;
+    if ((mine || assigned) && (status === "open" || status === "in_progress")) return 4;
     if (assigned && status === "resolved") return 5;
     if (status === "closed") return 7;
     return 6;

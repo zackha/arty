@@ -526,6 +526,42 @@ export type Database = {
           },
         ];
       };
+      ticket_views: {
+        Row: {
+          org_id: string;
+          ticket_id: string;
+          user_id: string;
+          viewed_at: string;
+        };
+        Insert: {
+          org_id: string;
+          ticket_id: string;
+          user_id: string;
+          viewed_at?: string;
+        };
+        Update: {
+          org_id?: string;
+          ticket_id?: string;
+          user_id?: string;
+          viewed_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ticket_views_org_ticket_fkey";
+            columns: ["org_id", "ticket_id"];
+            isOneToOne: false;
+            referencedRelation: "tickets";
+            referencedColumns: ["org_id", "id"];
+          },
+          {
+            foreignKeyName: "ticket_views_org_user_fkey";
+            columns: ["org_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["org_id", "auth_user_id"];
+          },
+        ];
+      };
       tickets: {
         Row: {
           assigned_to: string;
@@ -802,6 +838,7 @@ export type Database = {
           status: string;
           title: string;
           updated_at: string;
+          views: Json;
         }[];
       };
       get_workspace: {
@@ -866,10 +903,9 @@ export type Database = {
       };
       list_tickets: {
         Args: {
-          p_after_created_at?: string;
           p_after_grp?: number;
           p_after_id?: string;
-          p_after_pri?: number;
+          p_after_updated_at?: string;
           p_assignee_ids?: string[];
           p_creator_ids?: string[];
           p_limit?: number;
@@ -888,7 +924,6 @@ export type Database = {
           id: string;
           number: number;
           priority: string;
-          priority_order: number;
           sort_group: number;
           status: string;
           title: string;

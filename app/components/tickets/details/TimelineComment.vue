@@ -128,19 +128,23 @@ const removeAttachment = async (attachment: any) => {
 
     <div class="ticket-comment min-w-0 flex-1 overflow-hidden">
       <header class="flex items-center justify-between gap-2 px-4 py-2">
-        <p class="min-w-0 space-x-2">
+        <div class="flex items-center space-x-2">
           <span class="font-semibold">{{ ticket?.user_map?.[item?.actor_id]?.first_name }} {{ ticket?.user_map?.[item?.actor_id]?.last_name }}</span>
 
-          <span class="text-black/40">
+          <div class="flex items-center space-x-1.5 text-black/40">
             <NuxtTime locale="tr-TR" :datetime="item?.created_at" relative />
 
-            <span v-if="updated?.length"> • </span>
+            <span v-if="updated?.length" class="text-[10px]"> • </span>
 
             <TicketsDetailsEditHistoryPopover v-if="updated?.length" :history="updated" :ticket="ticket" :created-at="item?.created_at" :created-by-id="item?.actor_id" />
-          </span>
-        </p>
 
-        <UPopover arrow :content="{ align: 'center', side: 'bottom', sideOffset: 0 }" :ui="{ content: 'rounded-xl shadow-card ring-0 overflow-hidden' }">
+            <span v-if="ticket?.views?.length" class="text-[10px]"> • </span>
+
+            <TicketsDetailsViewCount v-if="ticket?.views?.length" :views="ticket.views" :since="item?.created_at ?? ''" :user-map="ticket?.user_map" />
+          </div>
+        </div>
+
+        <UPopover arrow :content="{ align: 'center', side: 'bottom', sideOffset: 4 }" :ui="{ content: 'rounded-xl shadow-card ring-0 overflow-hidden' }">
           <UButton icon="i-akar-icons-more-horizontal" size="xs" class="cursor-pointer" variant="ghost" color="neutral" />
           <template #content>
             <div class="space-y-0.5 p-1.5">

@@ -125,7 +125,9 @@ export const useTickets = () => {
   const optimisticResort = (ticketId: string, newStatus: string): (() => void) => {
     const myId = me.value?.auth_user_id;
     const saved = [...list.value];
-    const rollback = () => { list.value = saved; };
+    const rollback = () => {
+      list.value = saved;
+    };
     if (!myId) return rollback;
 
     const idx = list.value.findIndex((t) => String(t.id) === String(ticketId));
@@ -141,7 +143,7 @@ export const useTickets = () => {
     const newGroup = _sortGroup(ticket, newStatus, myId);
 
     list.value = list.value
-      .map((t) => String(t.id) === String(ticketId) ? { ...t, status: newStatus, sort_group: newGroup } : t)
+      .map((t) => (String(t.id) === String(ticketId) ? { ...t, status: newStatus, sort_group: newGroup } : t))
       .sort((a, b) => {
         if (a.sort_group !== b.sort_group) return (a.sort_group ?? 6) - (b.sort_group ?? 6);
         if (a.updated_at !== b.updated_at) return a.updated_at > b.updated_at ? -1 : 1;

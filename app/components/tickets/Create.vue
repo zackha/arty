@@ -81,9 +81,7 @@ const create = async () => {
 
   const temp = { ...ticketBase, id: tempId, __creating: true, title: "Talep oluşturuluyor...", updated_at: now };
   const at = tickets.value.findIndex((t) => (t.sort_group ?? 6) >= 4);
-  tickets.value = at === -1
-    ? [...tickets.value, temp]
-    : [...tickets.value.slice(0, at), temp, ...tickets.value.slice(at)];
+  tickets.value = at === -1 ? [...tickets.value, temp] : [...tickets.value.slice(0, at), temp, ...tickets.value.slice(at)];
 
   emit("update:modelValue", false);
 

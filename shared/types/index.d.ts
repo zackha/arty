@@ -154,6 +154,11 @@ export type SidebarUser = {
   last_seen_at?: string | null;
 };
 
+export type TicketView = {
+  user_id: string;
+  viewed_at: string;
+};
+
 export type TicketStatus = "open" | "in_progress" | "resolved" | "closed";
 
 export type TicketWorkspaceTab = "all" | TicketStatus;

@@ -75,7 +75,7 @@ const clearFilters = () => {
         type="button"
         class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 font-bold ring-1 ring-black/15 transition ring-inset"
         :class="!hasFilters ? 'bg-desert-storm-50 text-black/70' : 'hover:bg-desert-storm-50 text-black/55'"
-        @click="clearFilters">
+        @click="hasFilters && clearFilters()">
         Tümü
       </button>
 

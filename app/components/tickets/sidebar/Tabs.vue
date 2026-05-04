@@ -13,6 +13,7 @@ const priority = defineModel<TicketPriority[]>("priority", { default: () => [] }
 const creatorIds = defineModel<string[]>("creatorIds", { default: () => [] });
 const teamIds = defineModel<string[]>("teamIds", { default: () => [] });
 const assigneeIds = defineModel<string[]>("assigneeIds", { default: () => [] });
+const activeGroups = defineModel<number[] | null>("activeGroups", { default: null });
 
 const hasFilters = computed(
   () => statuses.value.length > 0 || priority.value.length > 0 || creatorIds.value.length > 0 || teamIds.value.length > 0 || assigneeIds.value.length > 0,
@@ -66,6 +67,15 @@ const clearFilters = () => {
   teamIds.value = [];
   assigneeIds.value = [];
 };
+
+const clearAll = () => {
+  clearFilters();
+  activeGroups.value = null;
+};
+
+const setGroupFilter = (groups: number[]) => {
+  activeGroups.value = activeGroups.value?.toString() === groups.toString() ? null : groups;
+};
 </script>
 
 <template>
@@ -74,9 +84,34 @@ const clearFilters = () => {
       <button
         type="button"
         class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 font-bold ring-1 ring-black/15 transition ring-inset"
-        :class="!hasFilters ? 'bg-desert-storm-50 text-black/70' : 'hover:bg-desert-storm-50 text-black/55'"
-        @click="hasFilters && clearFilters()">
+        :class="!hasFilters && !activeGroups ? 'bg-desert-storm-50 text-black/70' : 'hover:bg-desert-storm-50 text-black/55'"
+        @click="(hasFilters || activeGroups) && clearAll()">
         Tümü
+      </button>
+
+      <button
+        type="button"
+        class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 font-bold ring-1 ring-black/15 transition ring-inset"
+        :class="activeGroups?.toString() === '2,3,5' ? 'bg-desert-storm-50 text-black/70' : 'hover:bg-desert-storm-50 text-black/55'"
+        @click="setGroupFilter([2, 3, 5])">
+        Bana
+      </button>
+
+      <button
+        type="button"
+        class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 font-bold ring-1 ring-black/15 transition ring-inset"
+        :class="activeGroups?.toString() === '1,4' ? 'bg-desert-storm-50 text-black/70' : 'hover:bg-desert-storm-50 text-black/55'"
+        @click="setGroupFilter([1, 4])">
+        Açtıklarım
+      </button>
+
+      <button
+        v-if="supervisedTeams.length"
+        type="button"
+        class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 font-bold ring-1 ring-black/15 transition ring-inset"
+        :class="activeGroups?.toString() === '6' ? 'bg-desert-storm-50 text-black/70' : 'hover:bg-desert-storm-50 text-black/55'"
+        @click="setGroupFilter([6])">
+        Ekibim
       </button>
 
       <UPopover :content="{ side: 'bottom', align: 'start', sideOffset: 8 }" :ui="{ content: 'rounded-2xl shadow-card overflow-hidden ring-0' }">

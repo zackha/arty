@@ -8,7 +8,7 @@ const GROUP_LABELS: Record<number, string> = {
   2: "YENİ GELEN",
   3: "ÜZERİNDE ÇALIŞTIKLARIM",
   4: "BENİM TALEPLERİM",
-  5: "TAMAMLADIKLARIM · ONAY BEKLİYOR",
+  5: "TAMAMLADIKLARIM",
   6: "EKİBİM",
   7: "KAPALI",
 };

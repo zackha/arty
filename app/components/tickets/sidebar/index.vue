@@ -15,6 +15,7 @@ const query = ref("");
 const creatorIds = ref<string[]>([]);
 const teamIds = ref<string[]>([]);
 const assigneeIds = ref<string[]>([]);
+const activeGroups = ref<number[] | null>(null);
 
 const myId = computed(() => me.value?.auth_user_id ?? me.value?.id ?? null);
 
@@ -49,10 +50,11 @@ const buildParams = (q = query.value) => ({
   creatorIds: creatorIds.value.length ? creatorIds.value : undefined,
   assigneeIds: assigneeIds.value.length ? assigneeIds.value : undefined,
   teamIds: teamIds.value.length ? teamIds.value : undefined,
+  sortGroups: activeGroups.value?.length ? activeGroups.value : undefined,
 });
 
 // Filtre değişince anında reload — search de dahil, stale query kalmasın
-watch([statuses, priority, creatorIds, teamIds, assigneeIds], () => reload(buildParams()));
+watch([statuses, priority, creatorIds, teamIds, assigneeIds, activeGroups], () => reload(buildParams()));
 
 // Arama 300ms debounce — clearAll sırasında yeni timer açılmasını engeller
 let queryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -83,6 +85,7 @@ const allUsers = computed(() => {
 const creators = computed(() => allUsers.value);
 const assignees = computed(() => allUsers.value);
 
+
 const isFiltered = computed(
   () =>
     Boolean(query.value.trim()) ||
@@ -90,7 +93,8 @@ const isFiltered = computed(
     priority.value.length > 0 ||
     creatorIds.value.length > 0 ||
     teamIds.value.length > 0 ||
-    assigneeIds.value.length > 0,
+    assigneeIds.value.length > 0 ||
+    !!activeGroups.value?.length,
 );
 
 // Bekleyen debounce'u iptal eder, [statuses,...] watcher tek seferinde reload tetikler
@@ -105,6 +109,7 @@ const clearAll = () => {
   creatorIds.value = [];
   teamIds.value = [];
   assigneeIds.value = [];
+  activeGroups.value = null;
   query.value = "";
   nextTick(() => {
     clearing = false;
@@ -113,7 +118,7 @@ const clearAll = () => {
 </script>
 
 <template>
-  <aside class="flex w-[clamp(20rem,26vw,26rem)] shrink-0 flex-col overflow-hidden border-r border-black/15">
+  <aside class="flex w-[clamp(20rem,27vw,27rem)] shrink-0 flex-col overflow-hidden border-r border-black/15">
     <div class="shrink-0 p-4">
       <TicketsSidebarHeader />
 
@@ -125,6 +130,7 @@ const clearAll = () => {
           v-model:creatorIds="creatorIds"
           v-model:teamIds="teamIds"
           v-model:assigneeIds="assigneeIds"
+          v-model:active-groups="activeGroups"
           :priorities="priorities"
           :creators="creators"
           :assignees="assignees"

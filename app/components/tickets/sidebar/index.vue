@@ -54,7 +54,7 @@ const buildParams = (q = query.value) => ({
 });
 
 // Filtre değişince anında reload — search de dahil, stale query kalmasın
-watch([statuses, priority, creatorIds, teamIds, assigneeIds, activeGroups], () => reload(buildParams()));
+watch([statuses, priority, creatorIds, teamIds, assigneeIds, activeGroups], () => reload(buildParams()), { immediate: true });
 
 // Arama 300ms debounce — clearAll sırasında yeni timer açılmasını engeller
 let queryTimer: ReturnType<typeof setTimeout> | null = null;

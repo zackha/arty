@@ -98,9 +98,7 @@ const removeAttachment = async (attachment: any) => {
               :created-at="ticket?.created_at"
               :created-by-id="ticket?.created_by_user?.auth_user_id" />
 
-            <span v-if="ticket?.views?.length" class="text-[10px]"> • </span>
-
-            <TicketsDetailsViewCount v-if="ticket?.views?.length" :views="ticket.views" :since="ticket.created_at ?? ''" :user-map="ticket?.user_map" />
+            <TicketsDetailsViewCount v-if="ticket?.views?.length" :views="ticket.views" :since="ticket.created_at ?? ''" :user-map="ticket?.user_map" :exclude-user-id="ticket?.created_by_user?.auth_user_id" separator />
           </div>
         </div>
 

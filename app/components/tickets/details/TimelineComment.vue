@@ -138,9 +138,7 @@ const removeAttachment = async (attachment: any) => {
 
             <TicketsDetailsEditHistoryPopover v-if="updated?.length" :history="updated" :ticket="ticket" :created-at="item?.created_at" :created-by-id="item?.actor_id" />
 
-            <span v-if="ticket?.views?.length" class="text-[10px]"> • </span>
-
-            <TicketsDetailsViewCount v-if="ticket?.views?.length" :views="ticket.views" :since="item?.created_at ?? ''" :user-map="ticket?.user_map" />
+            <TicketsDetailsViewCount v-if="ticket?.views?.length" :views="ticket.views" :since="item?.created_at ?? ''" :user-map="ticket?.user_map" :exclude-user-id="item?.actor_id" separator />
           </div>
         </div>
 

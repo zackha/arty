@@ -23,7 +23,6 @@ export default defineEventHandler(async (event) => {
     supa.rpc("create_ticket_comment", {
       p_ticket_id: id,
       p_body: b.body,
-      p_mention_ids: b.mentionedUserIds ?? [],
     }),
   ]);
 

@@ -1,5 +1,3 @@
-const cleanMentions = (text: string) => text.replace(/\[@ id="[^"]*" label="([^"]*)"\]/g, "@$1");
-
 export const useTickets = () => {
   const { users, me } = useWorkspace();
   const { prepareTicketAttachmentUploads, prepareTicketCommentAttachmentUploads, uploadPreparedTicketAttachments } = useFileStorage();
@@ -328,8 +326,8 @@ export const useTickets = () => {
   };
 
   // ── Comments ──────────────────────────────────────────────────────────────
-  const addComment = async ({ ticketId, body, files, actor, mentionedUserIds }: { ticketId: string; body: string; files: File[]; actor?: any; mentionedUserIds?: string[] }) => {
-    const message = cleanMentions(body.trim());
+  const addComment = async ({ ticketId, body, files, actor }: { ticketId: string; body: string; files: File[]; actor?: any }) => {
+    const message = body.trim();
     if (!message) return;
 
     const localId = `local-${crypto.randomUUID()}`;
@@ -355,7 +353,7 @@ export const useTickets = () => {
 
     const res = await $fetch<{ ok: boolean; commentId: string; aiStatus?: string | null }>(`/api/tickets/${ticketId}/comment`, {
       method: "POST",
-      body: { body: message, attachments: [], mentionedUserIds: mentionedUserIds ?? [] },
+      body: { body: message, attachments: [] },
     });
 
     if (isActive) {

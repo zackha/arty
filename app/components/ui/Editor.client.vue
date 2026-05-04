@@ -14,7 +14,7 @@ const { me } = useWorkspace();
 const mentionConfig = {
   renderHTML({ options, node }: any) {
     const isSelf = me.value?.auth_user_id === node.attrs.id;
-    const cls = isSelf ? `${options.HTMLAttributes?.class ?? ""} mention-self`.trim() : (options.HTMLAttributes?.class ?? "");
+    const cls = isSelf ? "mention mention-self" : "mention";
     return ["span", { ...options.HTMLAttributes, "data-type": "mention", class: cls }, `${node.attrs.mentionSuggestionChar ?? "@"}${node.attrs.label ?? node.attrs.id}`];
   },
 } as any;
@@ -52,17 +52,6 @@ const mentionItems = computed(() =>
 );
 
 const appendToBody = import.meta.client ? () => document.body : undefined;
-
-const getMentionedUserIds = (): string[] => {
-  if (!editorInstance.value) return [];
-  const ids: string[] = [];
-  const traverse = (node: any) => {
-    if (node.type === "mention" && node.attrs?.id) ids.push(node.attrs.id);
-    if (node.content) node.content.forEach(traverse);
-  };
-  traverse(editorInstance.value.getJSON());
-  return [...new Set(ids)];
-};
 
 const items: EditorToolbarItem[][] = [
   [
@@ -138,7 +127,7 @@ const insertMention = () => {
     .run();
 };
 
-defineExpose({ isTaskListActive, toggleTaskList, getMentionedUserIds, insertMention });
+defineExpose({ isTaskListActive, toggleTaskList, insertMention });
 </script>
 
 <template>

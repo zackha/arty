@@ -24,7 +24,6 @@ const submit = async () => {
   const message = draft.value.body.trim();
   if (!message) return;
 
-  const mentionedUserIds = editor.value?.getMentionedUserIds?.() ?? [];
   const pickedFiles = [...draft.value.files];
   drafts.value[ticketId.value] = { body: "", files: [] };
 
@@ -33,7 +32,6 @@ const submit = async () => {
     body: message,
     files: pickedFiles,
     actor: me.value,
-    mentionedUserIds,
   });
 };
 

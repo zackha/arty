@@ -33,7 +33,14 @@ const assignee = computed(() => props.ticket?.user_map?.[props.item?.data?.to]);
       <span class="font-medium text-black underline">{{ STATUS_META[item.data?.to as TicketStatus]?.label ?? item.data?.to }}</span>
       olarak güncelledi
       <NuxtTime locale="tr-TR" :datetime="item?.created_at" relative class="text-black/30" />
-      <TicketsDetailsViewCount v-if="ticket?.views" class="relative top-0.5 ml-1.5" :views="ticket.views" :since="item?.created_at ?? ''" :user-map="ticket?.user_map" :exclude-user-id="item?.actor_id" hide-count />
+      <TicketsDetailsViewCount
+        v-if="ticket?.views"
+        class="relative top-0.5 ml-1.5"
+        :views="ticket.views"
+        :since="item?.created_at ?? ''"
+        :user-map="ticket?.user_map"
+        :exclude-user-id="item?.actor_id"
+        hide-count />
     </div>
   </div>
 
@@ -51,7 +58,14 @@ const assignee = computed(() => props.ticket?.user_map?.[props.item?.data?.to]);
       <span class="font-medium text-black underline">{{ assignee?.first_name }} {{ assignee?.last_name }}</span>
       olarak güncelledi
       <NuxtTime locale="tr-TR" :datetime="item?.created_at" relative class="text-black/30" />
-      <TicketsDetailsViewCount v-if="ticket?.views" class="relative top-0.5 ml-1.5" :views="ticket.views" :since="item?.created_at ?? ''" :user-map="ticket?.user_map" :exclude-user-id="item?.actor_id" hide-count />
+      <TicketsDetailsViewCount
+        v-if="ticket?.views"
+        class="relative top-0.5 ml-1.5"
+        :views="ticket.views"
+        :since="item?.created_at ?? ''"
+        :user-map="ticket?.user_map"
+        :exclude-user-id="item?.actor_id"
+        hide-count />
     </div>
   </div>
 
@@ -74,7 +88,14 @@ const assignee = computed(() => props.ticket?.user_map?.[props.item?.data?.to]);
       </span>
       olarak güncelledi
       <NuxtTime locale="tr-TR" :datetime="item?.created_at" relative class="text-black/30" />
-      <TicketsDetailsViewCount v-if="ticket?.views" class="relative top-0.5 ml-1.5" :views="ticket.views" :since="item?.created_at ?? ''" :user-map="ticket?.user_map" :exclude-user-id="item?.actor_id" hide-count />
+      <TicketsDetailsViewCount
+        v-if="ticket?.views"
+        class="relative top-0.5 ml-1.5"
+        :views="ticket.views"
+        :since="item?.created_at ?? ''"
+        :user-map="ticket?.user_map"
+        :exclude-user-id="item?.actor_id"
+        hide-count />
     </div>
   </div>
 </template>

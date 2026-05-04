@@ -6,7 +6,7 @@ const props = defineProps<{
 
 const items = computed(() => {
   const comments = props.ticket?.comments || [];
-  const events = (props.ticket?.events || []).filter((item: any) => !["comment", "comment_updated", "updated", "mentioned"].includes(item.type));
+  const events = (props.ticket?.events || []).filter((item: any) => !["comment", "comment_updated", "updated"].includes(item.type));
   return [...comments, ...events].sort((a: any, b: any) => new Date(a?.created_at || 0).getTime() - new Date(b?.created_at || 0).getTime());
 });
 

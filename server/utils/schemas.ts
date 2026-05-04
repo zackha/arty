@@ -89,12 +89,10 @@ export const UpdateTicketSchema = z.object({
 export const CreateTicketCommentSchema = z.object({
   body: z.string().min(1),
   attachments: z.array(AttachmentSchema).optional(),
-  mentionedUserIds: z.array(z.string().uuid()).optional(),
 });
 
 export const UpdateTicketCommentSchema = z.object({
   body: z.string().trim().min(1).max(5000),
-  mentionedUserIds: z.array(z.string().uuid()).optional(),
 });
 
 export const CreateChatMessageSchema = z.object({

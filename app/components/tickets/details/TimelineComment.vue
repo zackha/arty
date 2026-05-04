@@ -6,7 +6,6 @@ const props = defineProps<{
 }>();
 
 const { me, users } = useWorkspace();
-const editEditor = ref<any | null>(null);
 const { patchActive, removeCommentAttachment } = useTickets();
 
 const editing = ref(false);
@@ -20,11 +19,7 @@ watchEffect(() => {
 });
 
 const startEdit = () => {
-  const nameToId = new Map(users.value.map((u) => [`${u.first_name ?? ""} ${u.last_name ?? ""}`.trim(), u.auth_user_id]));
-  body.value = (props.item?.data?.message ?? "").replace(/@([\p{L}\p{M}][\p{L}\p{M}\s']{0,48}[\p{L}\p{M}]|[\p{L}\p{M}]+)/gu, (_: string, name: string) => {
-    const id = nameToId.get(name);
-    return id ? `[@ id="${id}" label="${name}"]` : `@${name}`;
-  });
+  body.value = props.item?.data?.message ?? "";
   editing.value = true;
 };
 
@@ -37,7 +32,7 @@ const save = async () => {
   if (!props.ticket || !commentId.value) return;
 
   const from = props.item?.data?.message ?? "";
-  const to = body.value.replace(/\[@ id="[^"]*" label="([^"]*)"\]/g, "@$1");
+  const to = body.value;
 
   if (from === to) {
     editing.value = false;
@@ -78,13 +73,11 @@ const save = async () => {
     ],
   });
 
-  const mentionedUserIds = editEditor.value?.getMentionedUserIds?.() ?? [];
-
   editing.value = false;
 
   await $fetch(`/api/tickets/${props.ticket.id}/comment/${commentId.value}`, {
     method: "PATCH",
-    body: { body: to, mentionedUserIds },
+    body: { body: to },
   });
 };
 
@@ -138,7 +131,13 @@ const removeAttachment = async (attachment: any) => {
 
             <TicketsDetailsEditHistoryPopover v-if="updated?.length" :history="updated" :ticket="ticket" :created-at="item?.created_at" :created-by-id="item?.actor_id" />
 
-            <TicketsDetailsViewCount v-if="ticket?.views?.length" :views="ticket.views" :since="item?.created_at ?? ''" :user-map="ticket?.user_map" :exclude-user-id="item?.actor_id" separator />
+            <TicketsDetailsViewCount
+              v-if="ticket?.views?.length"
+              :views="ticket.views"
+              :since="item?.created_at ?? ''"
+              :user-map="ticket?.user_map"
+              :exclude-user-id="item?.actor_id"
+              separator />
           </div>
         </div>
 
@@ -161,7 +160,7 @@ const removeAttachment = async (attachment: any) => {
 
       <div class="flex w-full min-w-0 shrink-0 flex-col overflow-hidden rounded-t-xl border-t border-black/10 bg-white">
         <template v-if="editing">
-          <LazyUiEditor ref="editEditor" v-model="body" placeholder="Yorum yazın..." :users="users" :ui="{ base: 'p-4 sm:p-4' }" />
+          <LazyUiEditor v-model="body" placeholder="Yorum yazın..." :users="users" :ui="{ base: 'p-4 sm:p-4' }" />
 
           <div class="flex justify-end gap-2 p-3 pt-0">
             <button class="button bg-black/40 px-3.5" @click="cancelEdit">İptal</button>

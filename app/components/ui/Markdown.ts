@@ -16,12 +16,31 @@ export default defineComponent({
 
     return () => {
       const myName = me.value ? `${me.value.first_name ?? ""} ${me.value.last_name ?? ""}`.trim() : null;
-      const raw = props.value.trim() ? String(markedInstance.parse(props.value.trim())) : "";
-      // @İsim Soyisim kalıplarını stilli span'a çevir (HTML tag içine düşmemesi için lookbehind)
-      const html = raw.replace(
-        /(?<![="\w])@([\p{L}\p{M}][\p{L}\p{M}\s']{0,48}[\p{L}\p{M}]|[\p{L}\p{M}]+)/gu,
+      const rawText = props.value.trim();
+      if (!rawText) {
+        return h("div", { ...attrs, class: ["mark", attrs.class], innerHTML: "" });
+      }
+
+      // Extract [@ id="uuid" label="Name"] mentions before markdown parsing so
+      // marked.js cannot transform the brackets. Null-byte placeholders are safe
+      // because markdown never produces them.
+      const mentionSpans: string[] = [];
+      const safe = rawText.replace(/\[@ id="[^"]*" label="([^"]*)"\]/g, (_, name: string) => {
+        const cls = `mention${myName && name === myName ? " mention-self" : ""}`;
+        mentionSpans.push(`<span class="${cls}">@${name}</span>`);
+        return `\x00${mentionSpans.length - 1}\x00`;
+      });
+
+      let html = String(markedInstance.parse(safe));
+
+      html = html.replace(/\x00(\d+)\x00/g, (_, i) => mentionSpans[Number(i)]!);
+
+      // Backward compat: old data stored as @Name before UUID format.
+      html = html.replace(
+        /(?<![="\[>\w])@([\p{L}\p{M}]+(?:[ ][\p{L}\p{M}]+)?)/gu,
         (_, name) => `<span class="mention${myName && name === myName ? " mention-self" : ""}">@${name}</span>`,
       );
+
       return h("div", {
         ...attrs,
         class: ["mark", attrs.class],

@@ -911,6 +911,7 @@ export type Database = {
           p_limit?: number;
           p_priorities?: string[];
           p_search?: string;
+          p_sort_groups?: number[];
           p_statuses?: string[];
           p_team_ids?: string[];
         };

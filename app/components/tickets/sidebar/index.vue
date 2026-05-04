@@ -85,7 +85,6 @@ const allUsers = computed(() => {
 const creators = computed(() => allUsers.value);
 const assignees = computed(() => allUsers.value);
 
-
 const isFiltered = computed(
   () =>
     Boolean(query.value.trim()) ||

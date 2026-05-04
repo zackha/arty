@@ -153,13 +153,22 @@ create table public.ticket_events (
         'updated'::text,
         'priority_changed'::text,
         'assignee_changed'::text,
-        'status_changed'::text,
-        'mentioned'::text
+        'status_changed'::text
       ]
     )
   ),
   constraint ticket_events_ticket_fkey foreign key (org_id, ticket_id) references public.tickets (org_id, id) on delete cascade,
   constraint ticket_events_actor_fkey foreign key (org_id, actor_id) references public.users (org_id, auth_user_id) on delete restrict
+);
+
+create table public.ticket_views (
+  org_id uuid not null,
+  ticket_id uuid not null,
+  user_id uuid not null,
+  viewed_at timestamptz not null default now(),
+  constraint ticket_views_pkey primary key (ticket_id, user_id),
+  constraint ticket_views_org_ticket_fkey foreign key (org_id, ticket_id) references public.tickets (org_id, id) on delete cascade,
+  constraint ticket_views_org_user_fkey foreign key (org_id, user_id) references public.users (org_id, auth_user_id) on delete cascade
 );
 
 create table public.ticket_attachments (
@@ -1646,7 +1655,8 @@ create or replace function public.list_tickets (
   p_priorities text[] default null,
   p_creator_ids uuid[] default null,
   p_assignee_ids uuid[] default null,
-  p_team_ids uuid[] default null
+  p_team_ids uuid[] default null,
+  p_sort_groups int[] default null
 ) returns table (
   id uuid,
   number int,
@@ -1703,12 +1713,12 @@ set
           and u.auth_user_id = t.assigned_to
       ) as assigned_to_user,
       case
-        when t.created_by = auth.uid() and t.status = 'resolved'               then 1
-        when t.assigned_to = auth.uid() and t.status = 'open'                  then 2
-        when t.assigned_to = auth.uid() and t.status = 'in_progress'           then 3
-        when t.created_by = auth.uid() and t.status in ('open', 'in_progress') then 4
-        when t.assigned_to = auth.uid() and t.status = 'resolved'              then 5
-        when t.status = 'closed'                                                then 7
+        when t.created_by = auth.uid() and t.status = 'resolved'                                                 then 1
+        when t.assigned_to = auth.uid() and t.created_by != auth.uid() and t.status = 'open'                    then 2
+        when t.assigned_to = auth.uid() and t.created_by != auth.uid() and t.status = 'in_progress'             then 3
+        when (t.created_by = auth.uid() or t.assigned_to = auth.uid()) and t.status in ('open', 'in_progress')  then 4
+        when t.assigned_to = auth.uid() and t.status = 'resolved'                                               then 5
+        when t.status = 'closed'                                                                                 then 7
         else 6
       end as sort_group
     from public.tickets t
@@ -1772,6 +1782,7 @@ set
       )
     )
   )
+  and (p_sort_groups is null or sort_group = any(p_sort_groups))
   order by sort_group asc, updated_at desc, id desc
   limit p_limit;
 $$;
@@ -1790,7 +1801,8 @@ create or replace function public.get_ticket (p_ticket_id uuid) returns table (
   attachments jsonb,
   comment_attachments jsonb,
   comments jsonb,
-  events jsonb
+  events jsonb,
+  views jsonb
 ) language plpgsql security definer
 set
   search_path = public as $$
@@ -1809,6 +1821,10 @@ begin
   if not public.can_access_ticket(p_ticket_id) then
     raise exception 'Forbidden' using errcode = '42501';
   end if;
+
+  insert into public.ticket_views (org_id, ticket_id, user_id, viewed_at)
+  values (v_org, p_ticket_id, v_uid, now())
+  on conflict (ticket_id, user_id) do update set viewed_at = now();
 
   return query
   select
@@ -1907,7 +1923,21 @@ begin
           and ev.type <> 'comment'
       ),
       '[]'::jsonb
-    ) as events
+    ) as events,
+    coalesce(
+      (
+        select jsonb_agg(
+          jsonb_build_object(
+            'user_id', tv.user_id,
+            'viewed_at', tv.viewed_at
+          ) order by tv.viewed_at
+        )
+        from public.ticket_views tv
+        where tv.org_id = v_org
+          and tv.ticket_id = p_ticket_id
+      ),
+      '[]'::jsonb
+    ) as views
   from public.tickets t
   where t.org_id = v_org
     and t.id = p_ticket_id;
@@ -2083,11 +2113,7 @@ begin
 end;
 $$;
 
-create or replace function public.create_ticket_comment (
-  p_ticket_id uuid,
-  p_body text,
-  p_mention_ids uuid[] default '{}'
-) returns uuid language plpgsql security definer
+create or replace function public.create_ticket_comment (p_ticket_id uuid, p_body text) returns uuid language plpgsql security definer
 set
   search_path = public as $$
 declare
@@ -2123,16 +2149,6 @@ begin
   insert into public.ticket_comments (org_id, ticket_id, author_id, body)
   values (v_org_id, p_ticket_id, v_auth_uid, btrim(p_body))
   returning id into v_comment_id;
-
-  insert into public.ticket_events (org_id, ticket_id, actor_id, type, payload)
-  select
-    v_org_id,
-    p_ticket_id,
-    v_auth_uid,
-    'mentioned',
-    jsonb_build_object('mentionedUserId', mention_id::text, 'commentId', v_comment_id::text)
-  from unnest(p_mention_ids) as mention_id
-  where mention_id <> v_auth_uid;
 
   update public.tickets
   set updated_at = now()
@@ -2198,12 +2214,6 @@ begin
   where org_id = v_org_id
     and ticket_id = p_ticket_id
     and type = 'comment_updated'
-    and payload ->> 'commentId' = p_comment_id::text;
-
-  delete from public.ticket_events
-  where org_id = v_org_id
-    and ticket_id = p_ticket_id
-    and type = 'mentioned'
     and payload ->> 'commentId' = p_comment_id::text;
 
   update public.tickets
@@ -2523,12 +2533,7 @@ begin
 end;
 $$;
 
-create or replace function public.update_ticket_comment (
-  p_ticket_id uuid,
-  p_comment_id uuid,
-  p_body text,
-  p_mention_ids uuid[] default null
-) returns void language plpgsql security definer
+create or replace function public.update_ticket_comment (p_ticket_id uuid, p_comment_id uuid, p_body text) returns void language plpgsql security definer
 set
   search_path = public as $$
 declare
@@ -2590,24 +2595,6 @@ begin
     jsonb_build_object('commentId', p_comment_id, 'from', v_old_body, 'updatedAt', v_updated_at),
     v_updated_at
   );
-
-  if p_mention_ids is not null then
-    delete from public.ticket_events
-    where org_id = v_org_id
-      and ticket_id = p_ticket_id
-      and type = 'mentioned'
-      and payload ->> 'commentId' = p_comment_id::text;
-
-    insert into public.ticket_events (org_id, ticket_id, actor_id, type, payload)
-    select
-      v_org_id,
-      p_ticket_id,
-      v_auth_uid,
-      'mentioned',
-      jsonb_build_object('mentionedUserId', mention_id::text, 'commentId', p_comment_id::text)
-    from unnest(p_mention_ids) as mention_id
-    where mention_id <> v_auth_uid;
-  end if;
 
   update public.tickets
   set updated_at = v_updated_at
@@ -2738,6 +2725,7 @@ from
 
 revoke all on function public.list_tickets (
   int,
+  int,
   timestamptz,
   uuid,
   text,
@@ -2745,7 +2733,8 @@ revoke all on function public.list_tickets (
   text[],
   uuid[],
   uuid[],
-  uuid[]
+  uuid[],
+  int[]
 )
 from
   public;
@@ -2766,7 +2755,7 @@ revoke all on function public.update_ticket_status_by_ai (uuid, uuid, uuid, text
 from
   public;
 
-revoke all on function public.create_ticket_comment (uuid, text, uuid[])
+revoke all on function public.create_ticket_comment (uuid, text)
 from
   public;
 
@@ -2794,7 +2783,7 @@ revoke all on function public.delete_ticket_comment_attachment (uuid, uuid, uuid
 from
   public;
 
-revoke all on function public.update_ticket_comment (uuid, uuid, text, uuid[])
+revoke all on function public.update_ticket_comment (uuid, uuid, text)
 from
   public;
 
@@ -2891,6 +2880,7 @@ execute on function public.create_ticket (uuid, text, text, text) to authenticat
 grant
 execute on function public.list_tickets (
   int,
+  int,
   timestamptz,
   uuid,
   text,
@@ -2898,7 +2888,8 @@ execute on function public.list_tickets (
   text[],
   uuid[],
   uuid[],
-  uuid[]
+  uuid[],
+  int[]
 ) to authenticated;
 
 grant
@@ -2914,7 +2905,7 @@ grant
 execute on function public.update_ticket_status_by_ai (uuid, uuid, uuid, text) to service_role;
 
 grant
-execute on function public.create_ticket_comment (uuid, text, uuid[]) to authenticated;
+execute on function public.create_ticket_comment (uuid, text) to authenticated;
 
 grant
 execute on function public.delete_ticket_comment (uuid, uuid) to authenticated;
@@ -2935,7 +2926,7 @@ grant
 execute on function public.delete_ticket_comment_attachment (uuid, uuid, uuid) to authenticated;
 
 grant
-execute on function public.update_ticket_comment (uuid, uuid, text, uuid[]) to authenticated;
+execute on function public.update_ticket_comment (uuid, uuid, text) to authenticated;
 
 alter publication supabase_realtime
 add table public.chat_messages;
@@ -2965,6 +2956,8 @@ alter table public.tickets enable row level security;
 alter table public.ticket_comments enable row level security;
 
 alter table public.ticket_events enable row level security;
+
+alter table public.ticket_views enable row level security;
 
 alter table public.ticket_attachments enable row level security;
 

@@ -15,10 +15,6 @@ export const useTickets = () => {
 
   const list = useState<any[]>("tickets:list", () => []);
   const loaded = useState("tickets:loaded", () => false);
-  const hasMore = useState("tickets:hasMore", () => false);
-  type TicketCursor = { after_grp: string; after_updated_at: string; after_id: string };
-  const nextCursor = useState<TicketCursor | null>("tickets:nextCursor", () => null);
-  const loadingMore = useState("tickets:loadingMore", () => false);
   const searching = useState("tickets:searching", () => false);
   // default: "all" tab without search → exclude closed
   const fetchParams = useState<FetchParams>("tickets:fetchParams", () => ({ statuses: ["open", "in_progress", "resolved"] }));
@@ -59,9 +55,9 @@ export const useTickets = () => {
     if (cache.value[key]) cache.value[key] = { ...cache.value[key], ...data };
   };
 
-  type TicketsResponse = { tickets?: any[]; nextCursor?: TicketCursor | null };
+  type TicketsResponse = { tickets?: any[] };
 
-  const _buildQuery = (extra?: Record<string, string>) => {
+  const _buildQuery = () => {
     const p = fetchParams.value;
     const q: Record<string, string> = {};
     if (p.search?.trim()) q.search = p.search.trim();
@@ -71,37 +67,20 @@ export const useTickets = () => {
     if (p.assigneeIds?.length) q.assignee_ids = p.assigneeIds.join(",");
     if (p.teamIds?.length) q.team_ids = p.teamIds.join(",");
     if (p.sortGroups?.length) q.sort_groups = p.sortGroups.join(",");
-    return { ...q, ...extra };
+    return q;
   };
 
   const refreshList = async () => {
     const data = await $fetch<TicketsResponse>("/api/tickets", { query: _buildQuery() });
     if (data?.tickets) {
       list.value = data.tickets;
-      nextCursor.value = data.nextCursor ?? null;
-      hasMore.value = !!data.nextCursor;
       loaded.value = true;
-    }
-  };
-
-  const loadMore = async () => {
-    if (loadingMore.value || !hasMore.value || !nextCursor.value) return;
-    loadingMore.value = true;
-    try {
-      const data = await $fetch<TicketsResponse>("/api/tickets", { query: _buildQuery(nextCursor.value) });
-      if (data?.tickets?.length) list.value = [...list.value, ...data.tickets];
-      nextCursor.value = data?.nextCursor ?? null;
-      hasMore.value = !!data?.nextCursor;
-    } finally {
-      loadingMore.value = false;
     }
   };
 
   const reload = async (updates: Partial<FetchParams>) => {
     fetchParams.value = { ...fetchParams.value, ...updates };
     list.value = [];
-    nextCursor.value = null;
-    hasMore.value = false;
     searching.value = true;
     try {
       await refreshList();
@@ -429,8 +408,6 @@ export const useTickets = () => {
 
   return {
     list,
-    hasMore,
-    loadingMore,
     searching,
     selectedId,
     ticket,
@@ -442,7 +419,6 @@ export const useTickets = () => {
     update,
     create,
     refreshList,
-    loadMore,
     reload,
     syncList,
     optimisticResort,

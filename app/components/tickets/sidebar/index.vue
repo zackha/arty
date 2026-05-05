@@ -1,11 +1,6 @@
 <script setup lang="ts">
 const { me, users, teams } = useWorkspace();
-const { list, hasMore, loadingMore, searching, loadMore, reload, useList } = useTickets();
-
-const sentinel = ref<HTMLElement | null>(null);
-useIntersectionObserver(sentinel, ([entry]) => {
-  if (entry?.isIntersecting && hasMore.value && !loadingMore.value) loadMore();
-});
+const { list, searching, reload, useList } = useTickets();
 
 const { pending } = useList();
 
@@ -143,14 +138,6 @@ const clearAll = () => {
       <TicketsSidebarEmpty v-else-if="!list.length" :is-filtered="isFiltered" :on-clear="clearAll" />
 
       <TicketsSidebarList v-else :tickets="list" />
-
-      <div v-if="loadingMore" class="flex flex-col">
-        <div v-for="i in 3" :key="i" class="px-4 py-5 pe-4.5">
-          <TicketsSidebarCreatingSkeleton />
-        </div>
-      </div>
-
-      <div ref="sentinel" />
     </div>
   </aside>
 </template>

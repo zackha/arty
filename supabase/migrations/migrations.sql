@@ -1646,10 +1646,6 @@ end;
 $$;
 
 create or replace function public.list_tickets (
-  p_limit int default 30,
-  p_after_grp int default null,
-  p_after_updated_at timestamptz default null,
-  p_after_id uuid default null,
   p_search text default null,
   p_statuses text[] default null,
   p_priorities text[] default null,
@@ -1771,20 +1767,8 @@ set
   select id, number, title, description, priority, status, created_at, updated_at,
          created_by, assigned_to, created_by_user, assigned_to_user, sort_group
   from base
-  where (
-    p_after_grp is null
-    or sort_group > p_after_grp
-    or (
-      sort_group = p_after_grp
-      and (
-        updated_at < p_after_updated_at
-        or (updated_at = p_after_updated_at and id < p_after_id)
-      )
-    )
-  )
-  and (p_sort_groups is null or sort_group = any(p_sort_groups))
-  order by sort_group asc, updated_at desc, id desc
-  limit p_limit;
+  where (p_sort_groups is null or sort_group = any(p_sort_groups))
+  order by sort_group asc, updated_at desc, id desc;
 $$;
 
 create or replace function public.get_ticket (p_ticket_id uuid) returns table (
@@ -2724,10 +2708,6 @@ from
   public;
 
 revoke all on function public.list_tickets (
-  int,
-  int,
-  timestamptz,
-  uuid,
   text,
   text[],
   text[],
@@ -2879,10 +2859,6 @@ execute on function public.create_ticket (uuid, text, text, text) to authenticat
 
 grant
 execute on function public.list_tickets (
-  int,
-  int,
-  timestamptz,
-  uuid,
   text,
   text[],
   text[],

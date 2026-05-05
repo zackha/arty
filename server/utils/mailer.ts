@@ -28,7 +28,12 @@ const getResend = () => {
   return resend;
 };
 
-const renderMarkdown = (value?: string | null) => marked.parse((value ?? "").replace(/^\s+/, ""), { breaks: true, gfm: true }) as string;
+const renderMarkdown = (value?: string | null) => {
+  const text = (value ?? "")
+    .replace(/^\s+/, "")
+    .replace(/\[@ id="[^"]*" label="([^"]*)"\]/g, "@$1");
+  return marked.parse(text, { breaks: true, gfm: true }) as string;
+};
 
 const footerHtml = () => `<div style="margin-top:12px;font-size:12px;line-height:1.5;color:#666;">
         —<br>

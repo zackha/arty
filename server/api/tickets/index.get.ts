@@ -15,7 +15,6 @@ export default defineEventHandler(async (event) => {
     p_creator_ids: parseList(q.creator_ids) ?? undefined,
     p_assignee_ids: parseList(q.assignee_ids) ?? undefined,
     p_team_ids: parseList(q.team_ids) ?? undefined,
-    p_sort_groups: parseList(q.sort_groups)?.map(Number) ?? undefined,
   });
 
   if (error) throw bad(400, error.message);

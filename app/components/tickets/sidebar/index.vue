@@ -10,7 +10,6 @@ const query = ref("");
 const creatorIds = ref<string[]>([]);
 const teamIds = ref<string[]>([]);
 const assigneeIds = ref<string[]>([]);
-const activeGroups = ref<number[] | null>(null);
 
 const myId = computed(() => me.value?.auth_user_id ?? me.value?.id ?? null);
 
@@ -45,11 +44,10 @@ const buildParams = (q = query.value) => ({
   creatorIds: creatorIds.value.length ? creatorIds.value : undefined,
   assigneeIds: assigneeIds.value.length ? assigneeIds.value : undefined,
   teamIds: teamIds.value.length ? teamIds.value : undefined,
-  sortGroups: activeGroups.value?.length ? activeGroups.value : undefined,
 });
 
 // Filtre değişince anında reload — search de dahil, stale query kalmasın
-watch([statuses, priority, creatorIds, teamIds, assigneeIds, activeGroups], () => reload(buildParams()), { immediate: true });
+watch([statuses, priority, creatorIds, teamIds, assigneeIds], () => reload(buildParams()), { immediate: true });
 
 // Arama 300ms debounce — clearAll sırasında yeni timer açılmasını engeller
 let queryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -87,8 +85,7 @@ const isFiltered = computed(
     priority.value.length > 0 ||
     creatorIds.value.length > 0 ||
     teamIds.value.length > 0 ||
-    assigneeIds.value.length > 0 ||
-    !!activeGroups.value?.length,
+    assigneeIds.value.length > 0,
 );
 
 // Bekleyen debounce'u iptal eder, [statuses,...] watcher tek seferinde reload tetikler
@@ -103,7 +100,6 @@ const clearAll = () => {
   creatorIds.value = [];
   teamIds.value = [];
   assigneeIds.value = [];
-  activeGroups.value = null;
   query.value = "";
   nextTick(() => {
     clearing = false;
@@ -124,7 +120,6 @@ const clearAll = () => {
           v-model:creatorIds="creatorIds"
           v-model:teamIds="teamIds"
           v-model:assigneeIds="assigneeIds"
-          v-model:active-groups="activeGroups"
           :priorities="priorities"
           :creators="creators"
           :assignees="assignees"

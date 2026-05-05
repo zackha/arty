@@ -10,7 +10,6 @@ export const useTickets = () => {
     creatorIds?: string[];
     assigneeIds?: string[];
     teamIds?: string[];
-    sortGroups?: number[];
   };
 
   const list = useState<any[]>("tickets:list", () => []);
@@ -66,7 +65,6 @@ export const useTickets = () => {
     if (p.creatorIds?.length) q.creator_ids = p.creatorIds.join(",");
     if (p.assigneeIds?.length) q.assignee_ids = p.assigneeIds.join(",");
     if (p.teamIds?.length) q.team_ids = p.teamIds.join(",");
-    if (p.sortGroups?.length) q.sort_groups = p.sortGroups.join(",");
     return q;
   };
 
@@ -120,12 +118,6 @@ export const useTickets = () => {
 
     const ticket = list.value[idx];
     const newGroup = _sortGroup(ticket, newStatus, myId);
-
-    const allowedGroups = fetchParams.value.sortGroups;
-    if (allowedGroups?.length && !allowedGroups.includes(newGroup)) {
-      list.value = list.value.filter((t) => String(t.id) !== String(ticketId));
-      return rollback;
-    }
 
     list.value = list.value
       .map((t) => (String(t.id) === String(ticketId) ? { ...t, status: newStatus, sort_group: newGroup } : t))

@@ -1651,8 +1651,7 @@ create or replace function public.list_tickets (
   p_priorities text[] default null,
   p_creator_ids uuid[] default null,
   p_assignee_ids uuid[] default null,
-  p_team_ids uuid[] default null,
-  p_sort_groups int[] default null
+  p_team_ids uuid[] default null
 ) returns table (
   id uuid,
   number int,
@@ -1767,7 +1766,6 @@ set
   select id, number, title, description, priority, status, created_at, updated_at,
          created_by, assigned_to, created_by_user, assigned_to_user, sort_group
   from base
-  where (p_sort_groups is null or sort_group = any(p_sort_groups))
   order by sort_group asc, updated_at desc, id desc;
 $$;
 
@@ -2713,8 +2711,7 @@ revoke all on function public.list_tickets (
   text[],
   uuid[],
   uuid[],
-  uuid[],
-  int[]
+  uuid[]
 )
 from
   public;
@@ -2864,8 +2861,7 @@ execute on function public.list_tickets (
   text[],
   uuid[],
   uuid[],
-  uuid[],
-  int[]
+  uuid[]
 ) to authenticated;
 
 grant

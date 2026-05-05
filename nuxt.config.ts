@@ -5,7 +5,7 @@ export default defineNuxtConfig({
 
   devtools: { enabled: false },
 
-  modules: ["@nuxt/ui", "@nuxtjs/supabase", "notivue/nuxt", "@vueuse/nuxt"],
+  modules: ["@nuxt/ui", "@nuxtjs/supabase", "notivue/nuxt"],
 
   notivue: {
     limit: 3,

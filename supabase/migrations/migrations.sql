@@ -2705,14 +2705,7 @@ revoke all on function public.create_ticket (uuid, text, text, text)
 from
   public;
 
-revoke all on function public.list_tickets (
-  text,
-  text[],
-  text[],
-  uuid[],
-  uuid[],
-  uuid[]
-)
+revoke all on function public.list_tickets (text, text[], text[], uuid[], uuid[], uuid[])
 from
   public;
 
@@ -2855,14 +2848,7 @@ grant
 execute on function public.create_ticket (uuid, text, text, text) to authenticated;
 
 grant
-execute on function public.list_tickets (
-  text,
-  text[],
-  text[],
-  uuid[],
-  uuid[],
-  uuid[]
-) to authenticated;
+execute on function public.list_tickets (text, text[], text[], uuid[], uuid[], uuid[]) to authenticated;
 
 grant
 execute on function public.get_ticket (uuid) to authenticated;

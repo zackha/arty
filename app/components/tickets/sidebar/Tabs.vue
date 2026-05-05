@@ -66,7 +66,6 @@ const clearFilters = () => {
   teamIds.value = [];
   assigneeIds.value = [];
 };
-
 </script>
 
 <template>

@@ -12,12 +12,8 @@ const active = computed(() => String(selectedId.value ?? "") === String(props.ti
   <div
     class="hover:bg-desert-storm-50 flex w-full cursor-pointer gap-2.5 px-4 py-5 pe-4.5 transition"
     :class="active ? 'bg-desert-storm-50' : ''"
-    @click="select(String(ticket.id)), navigateTo(`/ticket/${ticket.number}`)">
-    <UiSystemIcon
-      :class="STATUS_META[ticket.status as TicketStatus].tone"
-      :name="STATUS_META[ticket.status as TicketStatus].icon"
-      weight="medium"
-      class="mt-px size-4.5" />
+    @click="(select(String(ticket.id)), navigateTo(`/ticket/${ticket.number}`))">
+    <UiSystemIcon :class="STATUS_META[ticket.status as TicketStatus].tone" :name="STATUS_META[ticket.status as TicketStatus].icon" weight="medium" class="mt-px size-4.5" />
 
     <div class="flex min-w-0 flex-1 flex-col space-y-1 text-left">
       <div class="flex items-start justify-between gap-4">

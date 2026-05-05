@@ -68,7 +68,7 @@ const create = async () => {
     await refreshList();
     await uploadAttachments(created.id, list);
     reset();
-    notification.resolve({ message: created.title, props: { number: created.number } });
+    notification.resolve({ message: created.title, duration: 8000, props: { number: created.number } });
   } catch {
     notification.reject("Talep oluşturulamadı.");
   } finally {

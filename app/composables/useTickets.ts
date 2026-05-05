@@ -87,48 +87,6 @@ export const useTickets = () => {
     }
   };
 
-  const _sortGroup = (ticket: any, status: string, myId: string): number => {
-    const mine = ticket.created_by === myId;
-    const assigned = ticket.assigned_to === myId;
-    if (mine && status === "resolved") return 1;
-    if (assigned && !mine && status === "open") return 2;
-    if (assigned && !mine && status === "in_progress") return 3;
-    if ((mine || assigned) && (status === "open" || status === "in_progress")) return 4;
-    if (assigned && status === "resolved") return 5;
-    if (status === "closed") return 7;
-    return 6;
-  };
-
-  const optimisticResort = (ticketId: string, newStatus: string): (() => void) => {
-    const myId = me.value?.auth_user_id;
-    const saved = [...list.value];
-    const rollback = () => {
-      list.value = saved;
-    };
-    if (!myId) return rollback;
-
-    const idx = list.value.findIndex((t) => String(t.id) === String(ticketId));
-    if (idx === -1) return rollback;
-
-    const allowedStatuses = fetchParams.value.statuses;
-    if (allowedStatuses?.length && !allowedStatuses.includes(newStatus)) {
-      list.value = list.value.filter((t) => String(t.id) !== String(ticketId));
-      return rollback;
-    }
-
-    const ticket = list.value[idx];
-    const newGroup = _sortGroup(ticket, newStatus, myId);
-
-    list.value = list.value
-      .map((t) => (String(t.id) === String(ticketId) ? { ...t, status: newStatus, sort_group: newGroup } : t))
-      .sort((a, b) => {
-        if (a.sort_group !== b.sort_group) return (a.sort_group ?? 6) - (b.sort_group ?? 6);
-        if (a.updated_at !== b.updated_at) return a.updated_at > b.updated_at ? -1 : 1;
-        return String(a.id) > String(b.id) ? -1 : 1;
-      });
-    return rollback;
-  };
-
   const removeFromList = (id: string) => {
     list.value = list.value.filter((t) => String(t.id) !== String(id));
     if (String(selectedId.value) === String(id)) selectedId.value = null;
@@ -413,7 +371,6 @@ export const useTickets = () => {
     refreshList,
     reload,
     syncList,
-    optimisticResort,
     removeFromList,
     mergeFiles,
     dropFile,

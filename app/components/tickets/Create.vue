@@ -5,7 +5,7 @@ const props = defineProps<{ modelValue: boolean; assignedTo?: string }>();
 const emit = defineEmits<{
   (e: "update:modelValue", v: boolean): void;
 }>();
-const { list: tickets, create: createTicket, refreshList, uploadAttachments, dropFile } = useTickets();
+const { create: createTicket, refreshList, uploadAttachments, dropFile } = useTickets();
 const { me, users: workspaceUsers } = useWorkspace();
 const users = computed(() => workspaceUsers.value);
 const dropzone = useTemplateRef<{ onFiles: (e: Event) => void }>("dropzone");
@@ -59,35 +59,14 @@ const create = async () => {
   };
 
   const list = [...files.value];
-  const tempId = `creating-${crypto.randomUUID()}`;
-  const now = new Date().toISOString();
-  const assigned = users.value.find((u: any) => u.auth_user_id === payload.assignedTo) ?? null;
-  const ticketBase = {
-    description: payload.description,
-    priority: payload.priority,
-    status: "open",
-    sort_group: 4,
-    created_at: now,
-    created_by: me.value?.auth_user_id ?? me.value?.id ?? null,
-    assigned_to: payload.assignedTo,
-    created_by_user: me.value ?? null,
-    assigned_to_user: assigned,
-  };
-
-  const temp = { ...ticketBase, id: tempId, __creating: true, title: "Talep oluşturuluyor...", updated_at: now };
-  const at = tickets.value.findIndex((t) => (t.sort_group ?? 6) >= 4);
-  tickets.value = at === -1 ? [...tickets.value, temp] : [...tickets.value.slice(0, at), temp, ...tickets.value.slice(at)];
-
   emit("update:modelValue", false);
 
   try {
     const created = await createTicket(payload);
-    tickets.value = tickets.value.filter((t) => t.id !== tempId);
     await refreshList();
     await uploadAttachments(created.id, list);
     reset();
   } catch {
-    tickets.value = tickets.value.filter((t) => t.id !== tempId);
   } finally {
     isSubmitting.value = false;
   }

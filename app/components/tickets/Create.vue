@@ -61,12 +61,16 @@ const create = async () => {
   const list = [...files.value];
   emit("update:modelValue", false);
 
+  const notification = push.promise("Talep oluşturuluyor...");
+
   try {
     const created = await createTicket(payload);
     await refreshList();
     await uploadAttachments(created.id, list);
     reset();
+    notification.resolve({ message: created.title, props: { number: created.number } });
   } catch {
+    notification.reject("Talep oluşturulamadı.");
   } finally {
     isSubmitting.value = false;
   }

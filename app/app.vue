@@ -3,7 +3,7 @@
   <UApp>
     <NuxtPage />
     <Notivue v-slot="item">
-      <Notification :item="item" />
+      <AppNotification :item="item" />
     </Notivue>
   </UApp>
 </template>

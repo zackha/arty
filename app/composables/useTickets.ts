@@ -16,7 +16,7 @@ export const useTickets = () => {
   const loaded = useState("tickets:loaded", () => false);
   const searching = useState("tickets:searching", () => false);
   // default: "all" tab without search → exclude closed
-  const fetchParams = useState<FetchParams>("tickets:fetchParams", () => ({ statuses: ["open", "in_progress", "resolved"] }));
+  const fetchParams = useState<FetchParams>("tickets:fetchParams", () => ({}));
   const active = useState<any | null>("tickets:active", () => null);
   const cache = useState<Record<string, any>>("tickets:cache", () => ({}));
   const selectedId = useState<string | number | null>("tickets:selectedId", () => null);

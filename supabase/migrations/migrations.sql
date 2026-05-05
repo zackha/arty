@@ -1748,7 +1748,7 @@ set
             )
         )
       )
-      and (p_statuses is null or t.status = any(p_statuses))
+      and (case when p_statuses is null then t.status != 'closed' else t.status = any(p_statuses) end)
       and (p_priorities is null or t.priority = any(p_priorities))
       and (p_creator_ids is null or t.created_by = any(p_creator_ids))
       and (p_assignee_ids is null or t.assigned_to = any(p_assignee_ids))

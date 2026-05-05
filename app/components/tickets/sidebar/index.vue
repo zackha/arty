@@ -32,14 +32,9 @@ const supervisedTeams = computed(() => {
   return teams.value.filter((t) => [...t.members, ...t.supervisors].some((m) => m.auth_user_id && ids.has(m.auth_user_id)));
 });
 
-const resolveStatuses = (s: TicketStatus[], q: string): string[] | null => {
-  if (s.length > 0) return s;
-  return q.trim() ? null : ["open", "in_progress", "resolved"];
-};
-
 const buildParams = (q = query.value) => ({
   search: q,
-  statuses: resolveStatuses(statuses.value, q),
+  statuses: statuses.value.length ? statuses.value : null,
   priorities: priority.value.length ? priority.value : undefined,
   creatorIds: creatorIds.value.length ? creatorIds.value : undefined,
   assigneeIds: assigneeIds.value.length ? assigneeIds.value : undefined,

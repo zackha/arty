@@ -526,6 +526,55 @@ export type Database = {
           },
         ];
       };
+      ticket_mentions: {
+        Row: {
+          comment_id: string | null;
+          created_at: string;
+          id: string;
+          org_id: string;
+          ticket_id: string;
+          user_id: string;
+        };
+        Insert: {
+          comment_id?: string | null;
+          created_at?: string;
+          id?: string;
+          org_id: string;
+          ticket_id: string;
+          user_id: string;
+        };
+        Update: {
+          comment_id?: string | null;
+          created_at?: string;
+          id?: string;
+          org_id?: string;
+          ticket_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ticket_mentions_comment_fkey";
+            columns: ["comment_id"];
+            isOneToOne: false;
+            referencedRelation: "ticket_comments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "ticket_mentions_ticket_fkey";
+            columns: ["org_id", "ticket_id"];
+            isOneToOne: false;
+            referencedRelation: "tickets";
+            referencedColumns: ["org_id", "id"];
+          },
+          {
+            foreignKeyName: "ticket_mentions_user_fkey";
+            columns: ["org_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["org_id", "auth_user_id"];
+          },
+        ];
+      };
       ticket_views: {
         Row: {
           org_id: string;
@@ -903,15 +952,10 @@ export type Database = {
       };
       list_tickets: {
         Args: {
-          p_after_grp?: number;
-          p_after_id?: string;
-          p_after_updated_at?: string;
           p_assignee_ids?: string[];
           p_creator_ids?: string[];
-          p_limit?: number;
           p_priorities?: string[];
           p_search?: string;
-          p_sort_groups?: number[];
           p_statuses?: string[];
           p_team_ids?: string[];
         };
@@ -923,6 +967,7 @@ export type Database = {
           created_by_user: Json;
           description: string;
           id: string;
+          last_event: Json;
           number: number;
           priority: string;
           sort_group: number;

@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { serverSupabaseClient, serverSupabaseServiceRole } from "#supabase/server";
 import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
 import {
   assertTicketAttachmentPaths,
@@ -6,7 +6,9 @@ import {
   getTicketMailRecipients,
   getUserAndSupervisorMailRecipients,
   hasTicketMailRecipients,
+  insertCommentMentions,
   mergeTicketMailRecipients,
+  sendMentionEmails,
 } from "~~/server/lib/ticket-access";
 import { sendTicketCommentEmail, sendTicketStatusUpdatedEmail } from "~~/server/utils/mailer";
 import { inferTicketStatus } from "~~/server/utils/ai";
@@ -35,6 +37,8 @@ export default defineEventHandler(async (event) => {
   if (!commentResult.data) throw bad(400, "Comment create failed");
 
   const commentId = commentResult.data;
+  const supaService = serverSupabaseServiceRole(event);
+  const mentionIds = await insertCommentMentions(supaService, me.org_id, id, commentId, b.body).catch(() => [] as string[]);
 
   if (b.attachments?.length) {
     assertTicketAttachmentPaths(me.org_id, id, b.attachments, commentId);
@@ -75,29 +79,31 @@ export default defineEventHandler(async (event) => {
         ticket.assigned_to ? getTicketMailRecipients(a, me.org_id, ticket.assigned_to, uid) : Promise.resolve(EMPTY_TICKET_MAIL_RECIPIENTS),
       ]);
       const recipients = mergeTicketMailRecipients(creatorRecipients, assigneeRecipients);
-      if (hasTicketMailRecipients(recipients)) {
-        const ticketPayload = {
-          ...recipients,
-          firstName: me.first_name,
-          lastName: me.last_name,
-          avatarPath: me.avatar_path,
-          ticket: {
-            id: ticket.id,
-            number: ticket.number,
-            title: ticket.title,
-            priority: ticket.priority as TicketPriority,
-            status: (aiStatus ?? ticket.status) as TicketStatus,
-            description: ticket.description,
-          },
-        };
+      const notifiedEmails = new Set([...recipients.to, ...recipients.cc, ...recipients.bcc]);
+      const ticketPayload = {
+        firstName: me.first_name,
+        lastName: me.last_name,
+        avatarPath: me.avatar_path,
+        ticket: {
+          id: ticket.id,
+          number: ticket.number,
+          title: ticket.title,
+          priority: ticket.priority as TicketPriority,
+          status: (aiStatus ?? ticket.status) as TicketStatus,
+          description: ticket.description,
+        },
+      };
 
-        await sendTicketCommentEmail(event, { ...ticketPayload, comment: b.body });
+      if (hasTicketMailRecipients(recipients)) {
+        await sendTicketCommentEmail(event, { ...ticketPayload, ...recipients, comment: b.body });
         if (aiStatus) {
-          await sendTicketStatusUpdatedEmail({ ...ticketPayload, statusFrom: ticket.status as TicketStatus, statusTo: aiStatus });
+          await sendTicketStatusUpdatedEmail({ ...ticketPayload, ...recipients, statusFrom: ticket.status as TicketStatus, statusTo: aiStatus });
         }
       }
+
+      await sendMentionEmails(event, a, me.org_id, mentionIds, uid, notifiedEmails, { ...ticketPayload, comment: b.body });
     } catch (e) {
-      console.error("sendTicketCommentEmail failed:", e);
+      console.error("ticket comment mail failed:", e);
     }
   }
 

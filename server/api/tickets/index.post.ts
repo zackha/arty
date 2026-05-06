@@ -1,4 +1,4 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { serverSupabaseClient, serverSupabaseServiceRole } from "#supabase/server";
 import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
 import {
   assertTicketAttachmentPaths,
@@ -6,6 +6,8 @@ import {
   getUserAndSupervisorMailRecipients,
   hasTicketMailRecipients,
   mergeTicketMailRecipients,
+  sendMentionEmails,
+  syncDescriptionMentions,
 } from "~~/server/lib/ticket-access";
 import { CreateTicketSchema } from "~~/server/utils/schemas";
 import { makeTicketTitle } from "~~/server/utils/ai";
@@ -48,30 +50,38 @@ export default defineEventHandler(async (event) => {
     }
   }
 
+  const supaService = serverSupabaseServiceRole(event);
+  const mentionIds = await syncDescriptionMentions(supaService, me.org_id, ticket.id, b.description).catch(() => [] as string[]);
+
   try {
     const [assigneeRecipients, creatorSupervisorRecipients] = await Promise.all([
       getTicketMailRecipients(a, me.org_id, b.assignedTo, uid),
       getUserAndSupervisorMailRecipients(a, me.org_id, uid, uid),
     ]);
     const recipients = mergeTicketMailRecipients(assigneeRecipients, creatorSupervisorRecipients);
+    const notifiedEmails = new Set([...recipients.to, ...recipients.cc, ...recipients.bcc]);
+
+    const ticketPayload = {
+      firstName: me.first_name,
+      lastName: me.last_name,
+      avatarPath: me.avatar_path,
+      ticket: {
+        id: ticket.id,
+        number: ticket.number,
+        title: ticket.title,
+        priority: ticket.priority as TicketPriority,
+        status: ticket.status as TicketStatus,
+        description: ticket.description,
+      },
+    };
+
     if (hasTicketMailRecipients(recipients)) {
-      await sendTicketAssignedEmail(event, {
-        ...recipients,
-        firstName: me.first_name,
-        lastName: me.last_name,
-        avatarPath: me.avatar_path,
-        ticket: {
-          id: ticket.id,
-          number: ticket.number,
-          title: ticket.title,
-          priority: ticket.priority as TicketPriority,
-          status: ticket.status as TicketStatus,
-          description: ticket.description,
-        },
-      });
+      await sendTicketAssignedEmail(event, { ...ticketPayload, ...recipients });
     }
+
+    await sendMentionEmails(event, a, me.org_id, mentionIds, uid, notifiedEmails, { ...ticketPayload, comment: b.description ?? "" });
   } catch (e) {
-    console.error("sendTicketAssignedEmail failed:", e);
+    console.error("ticket mail failed:", e);
   }
 
   return { ok: true, id: ticket.id, title: ticket.title, number: ticket.number };

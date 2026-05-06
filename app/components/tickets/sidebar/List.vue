@@ -4,11 +4,12 @@ const props = defineProps<{ tickets: any[] }>();
 const LABELS: Record<number, string> = {
   1: "ONAY BEKLİYOR",
   2: "İŞLEM BEKLİYOR",
-  3: "ÜZERİNDE ÇALIŞTIKLARIM",
-  4: "BENİM TALEPLERİM",
-  5: "TAMAMLADIKLARIM",
-  6: "EKİBİM",
-  7: "KAPALI",
+  3: "MENTION",
+  4: "ÜZERİNDE ÇALIŞTIKLARIM",
+  5: "BENİM TALEPLERİM",
+  6: "TAMAMLADIKLARIM",
+  7: "EKİBİM",
+  8: "KAPALI",
 };
 
 const collapsed = ref<Set<number>>(

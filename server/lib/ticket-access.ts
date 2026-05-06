@@ -2,6 +2,7 @@ import type { H3Event } from "h3";
 import { serverSupabaseClient } from "#supabase/server";
 import { bad } from "~~/server/lib/app";
 import { addSignedStorageUrls } from "~~/server/lib/storage";
+import { sendTicketMentionEmail } from "~~/server/utils/mailer";
 
 export const EMPTY_TICKET_MAIL_RECIPIENTS: TicketMailRecipients = {
   to: [],
@@ -138,4 +139,60 @@ export function assertTicketAttachmentPaths(orgId: string, ticketId: string, att
 
 export async function addSignedTicketAttachmentUrls<T extends { path?: string | null }>(supa: any, attachments: T[] = []): Promise<Array<T & { url: string | null }>> {
   return addSignedStorageUrls(supa.storage, "ticket-attachments", attachments);
+}
+
+function parseMentionIds(text: string | null | undefined): string[] {
+  if (!text) return [];
+  const matches = [...text.matchAll(/\[@ id="([^"]+)" label="[^"]*"\]/g)];
+  return [...new Set(matches.map((m) => m[1]!))];
+}
+
+export async function syncDescriptionMentions(supaService: any, orgId: string, ticketId: string, description: string | null | undefined): Promise<string[]> {
+  const mentionIds = parseMentionIds(description);
+
+  const { error: delErr } = await supaService.from("ticket_mentions").delete().eq("ticket_id", ticketId).is("comment_id", null);
+  if (delErr) throw bad(400, delErr.message);
+
+  if (!mentionIds.length) return [];
+
+  const { error: insErr } = await supaService.from("ticket_mentions").insert(mentionIds.map((userId) => ({ org_id: orgId, ticket_id: ticketId, user_id: userId })));
+  if (insErr) throw bad(400, insErr.message);
+
+  return mentionIds;
+}
+
+export async function insertCommentMentions(supaService: any, orgId: string, ticketId: string, commentId: string, body: string): Promise<string[]> {
+  const mentionIds = parseMentionIds(body);
+  if (!mentionIds.length) return [];
+
+  const { error } = await supaService.from("ticket_mentions").insert(mentionIds.map((userId) => ({ org_id: orgId, ticket_id: ticketId, user_id: userId, comment_id: commentId })));
+  if (error) throw bad(400, error.message);
+
+  return mentionIds;
+}
+
+export async function sendMentionEmails(
+  event: H3Event,
+  a: any,
+  orgId: string,
+  mentionIds: string[],
+  excludeUserId: string,
+  notifiedEmails: Set<string>,
+  ticketPayload: Omit<TicketCommentMailPayload, "to" | "cc" | "bcc">,
+): Promise<void> {
+  const filtered = mentionIds.filter((id) => id !== excludeUserId);
+  if (!filtered.length) return;
+
+  await Promise.all(
+    filtered.map(async (mentionedUserId) => {
+      const r = await getUserAndSupervisorMailRecipients(a, orgId, mentionedUserId, excludeUserId);
+      const deduped: TicketMailRecipients = {
+        to: r.to.filter((e) => !notifiedEmails.has(e)),
+        cc: r.cc.filter((e) => !notifiedEmails.has(e)),
+        bcc: r.bcc.filter((e) => !notifiedEmails.has(e)),
+      };
+      if (!hasTicketMailRecipients(deduped)) return;
+      await sendTicketMentionEmail(event, { ...ticketPayload, ...deduped });
+    }),
+  );
 }

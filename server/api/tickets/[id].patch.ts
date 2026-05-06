@@ -1,11 +1,11 @@
-import { serverSupabaseClient } from "#supabase/server";
+import { serverSupabaseClient, serverSupabaseServiceRole } from "#supabase/server";
 import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
 import {
-  EMPTY_TICKET_MAIL_RECIPIENTS,
   getTicketMailRecipients,
   getUserAndSupervisorMailRecipients,
   hasTicketMailRecipients,
   mergeTicketMailRecipients,
+  syncDescriptionMentions,
 } from "~~/server/lib/ticket-access";
 import { sendTicketAssigneeUpdatedEmail, sendTicketPriorityUpdatedEmail, sendTicketStatusUpdatedEmail } from "~~/server/utils/mailer";
 import { UpdateTicketSchema } from "~~/server/utils/schemas";
@@ -40,6 +40,11 @@ export default defineEventHandler(async (event) => {
   const old = Array.isArray(data) ? data[0] : data;
   if (!old) return { ok: true };
 
+  if (b.description !== undefined && b.description !== old.old_description) {
+    const supaService = serverSupabaseServiceRole(event);
+    await syncDescriptionMentions(supaService, me.org_id, id, b.description).catch(() => {});
+  }
+
   const priorityChanged = old.event_types.includes("priority_changed");
   const statusChanged = old.event_types.includes("status_changed");
   const assigneeChanged = old.event_types.includes("assignee_changed");
@@ -62,7 +67,7 @@ export default defineEventHandler(async (event) => {
     try {
       const [creatorRecipients, oldAssigneeRecipients] = await Promise.all([
         getUserAndSupervisorMailRecipients(a, me.org_id, old.created_by, uid),
-        old.old_assigned_to ? getTicketMailRecipients(a, me.org_id, old.old_assigned_to, uid) : Promise.resolve(EMPTY_TICKET_MAIL_RECIPIENTS),
+        getTicketMailRecipients(a, me.org_id, old.old_assigned_to, uid),
       ]);
 
       if (statusChanged || priorityChanged) {
@@ -80,9 +85,9 @@ export default defineEventHandler(async (event) => {
       if (assigneeChanged) {
         const newAssigneeId = b.assignedTo ?? old.old_assigned_to;
         const [newAssigneeRecipients, assigneeFromName, assigneeToName] = await Promise.all([
-          newAssigneeId ? getTicketMailRecipients(a, me.org_id, newAssigneeId, uid) : Promise.resolve(EMPTY_TICKET_MAIL_RECIPIENTS),
-          old.old_assigned_to ? getUserDisplayName(a, me.org_id, old.old_assigned_to) : Promise.resolve(null),
-          newAssigneeId ? getUserDisplayName(a, me.org_id, newAssigneeId) : Promise.resolve(null),
+          getTicketMailRecipients(a, me.org_id, newAssigneeId, uid),
+          getUserDisplayName(a, me.org_id, old.old_assigned_to),
+          getUserDisplayName(a, me.org_id, newAssigneeId),
         ]);
         const recipients = mergeTicketMailRecipients(creatorRecipients, oldAssigneeRecipients, newAssigneeRecipients);
         if (hasTicketMailRecipients(recipients)) {

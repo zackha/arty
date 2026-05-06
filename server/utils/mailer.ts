@@ -78,11 +78,10 @@ export const sendTicketAssignedEmail = (event: H3Event, payload: TicketMailPaylo
   });
 };
 
-export const sendTicketCommentEmail = (event: H3Event, payload: TicketCommentMailPayload) => {
+const sendWithComment = (event: H3Event, payload: TicketCommentMailPayload, action: string) => {
   const fullName = `${payload.firstName} ${payload.lastName}`;
-  const comment = renderMarkdown(payload.comment);
+  const content = renderMarkdown(payload.comment);
   const avatarUrl = payload.avatarPath ? serverSupabaseServiceRole(event).storage.from("user-avatars").getPublicUrl(payload.avatarPath).data.publicUrl : null;
-
   return getResend().emails.send({
     from: getMailFrom(),
     to: payload.to,
@@ -90,12 +89,16 @@ export const sendTicketCommentEmail = (event: H3Event, payload: TicketCommentMai
     bcc: payload.bcc,
     subject: `Re: ${payload.ticket.title} #${payload.ticket.number}`,
     html: `<div style="${BODY_STYLE}">
-      ${headerHtml(avatarUrl, fullName, "bu talebe yorum yaptı", payload.ticket.number)}
-      <div style="margin-top:12px;word-break:break-word;">${comment}</div>
+      ${headerHtml(avatarUrl, fullName, action, payload.ticket.number)}
+      <div style="margin-top:12px;word-break:break-word;">${content}</div>
       ${footerHtml()}
     </div>`,
   });
 };
+
+export const sendTicketCommentEmail = (event: H3Event, payload: TicketCommentMailPayload) => sendWithComment(event, payload, "bu talebe yorum yaptı");
+
+export const sendTicketMentionEmail = (event: H3Event, payload: TicketCommentMailPayload) => sendWithComment(event, payload, "seni mention etti");
 
 export const sendTicketStatusUpdatedEmail = (payload: TicketStatusUpdatedMailPayload) => {
   return getResend().emails.send({

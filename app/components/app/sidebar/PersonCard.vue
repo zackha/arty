@@ -47,8 +47,8 @@ const openDm = () => {
         <!-- Profile -->
         <div class="flex flex-col items-center p-4 text-center">
           <div class="relative mb-3">
-            <UiAvatar :name="user.name" :path="user.avatar_path" loading="lazy" size="xl" class="size-14 ring-1 ring-black/8" />
-            <span v-if="user.online" class="absolute right-0.5 bottom-0.5 size-2.5 rounded-full bg-emerald-500 ring-2 ring-white" />
+            <UiAvatar :name="user.name" :path="user.avatar_path" loading="lazy" size="3xl" class="size-18 ring-1 ring-black/8" />
+            <span v-if="user.online" class="absolute right-0.5 bottom-0.5 size-3.5 rounded-full bg-emerald-500 ring-2 ring-white" />
           </div>
           <p class="text-sm leading-tight font-semibold">{{ user.name }}</p>
           <p v-if="user.description" class="mt-0.5 text-[11px] text-black/40">{{ user.description }}</p>

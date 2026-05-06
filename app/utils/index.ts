@@ -44,14 +44,14 @@ export const STATUS_META = {
     label: "İşleniyor",
     icon: "clock.fill",
     tone: "text-amber-500 bg-amber-100",
-    tab: "bg-amber-600",
+    tab: "bg-orange-500",
     menuIconClass: "text-amber-500 group-data-highlighted:not-group-data-disabled:text-amber-600",
   },
   resolved: {
     label: "Tamamlandı",
     icon: "checkmark.circle.fill",
     tone: "text-blue-500 bg-blue-100",
-    tab: "bg-blue-600",
+    tab: "bg-blue-500",
     menuIconClass: "text-blue-600 group-data-highlighted:not-group-data-disabled:text-blue-700",
   },
   closed: {

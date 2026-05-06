@@ -11,16 +11,23 @@ const LABELS: Record<number, string> = {
   7: "KAPALI",
 };
 
-const collapsed = ref<Set<number>>((() => {
-  try { return new Set<number>(JSON.parse(localStorage.getItem("tickets:sidebar:collapsed") ?? "[]")); }
-  catch { return new Set<number>(); }
-})());
+const collapsed = ref<Set<number>>(
+  (() => {
+    try {
+      return new Set<number>(JSON.parse(localStorage.getItem("tickets:sidebar:collapsed") ?? "[]"));
+    } catch {
+      return new Set<number>();
+    }
+  })(),
+);
 
 const toggle = (g: number) => {
   const next = new Set(collapsed.value);
   next.has(g) ? next.delete(g) : next.add(g);
   collapsed.value = next;
-  try { localStorage.setItem("tickets:sidebar:collapsed", JSON.stringify([...next])); } catch {}
+  try {
+    localStorage.setItem("tickets:sidebar:collapsed", JSON.stringify([...next]));
+  } catch {}
 };
 
 const displayList = computed(() => {
@@ -28,7 +35,10 @@ const displayList = computed(() => {
   let last = -1;
   for (const ticket of props.tickets) {
     const g = ticket.sort_group as number;
-    if (g !== last) { items.push({ header: true, group: g }); last = g; }
+    if (g !== last) {
+      items.push({ header: true, group: g });
+      last = g;
+    }
     if (!collapsed.value.has(g)) items.push({ header: false, ticket });
   }
   return items;

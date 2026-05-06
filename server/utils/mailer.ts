@@ -29,9 +29,7 @@ const getResend = () => {
 };
 
 const renderMarkdown = (value?: string | null) => {
-  const text = (value ?? "")
-    .replace(/^\s+/, "")
-    .replace(/\[@ id="[^"]*" label="([^"]*)"\]/g, "@$1");
+  const text = (value ?? "").replace(/^\s+/, "").replace(/\[@ id="[^"]*" label="([^"]*)"\]/g, "@$1");
   return marked.parse(text, { breaks: true, gfm: true }) as string;
 };
 

@@ -1665,7 +1665,8 @@ create or replace function public.list_tickets (
   assigned_to uuid,
   created_by_user jsonb,
   assigned_to_user jsonb,
-  sort_group int
+  sort_group int,
+  last_event jsonb
 ) language sql stable security definer
 set
   search_path = public as $$
@@ -1715,8 +1716,40 @@ set
         when t.assigned_to = auth.uid() and t.status = 'resolved'                                               then 5
         when t.status = 'closed'                                                                                 then 7
         else 6
-      end as sort_group
+      end as sort_group,
+      le.last_event
     from public.tickets t
+    left join lateral (
+      select jsonb_build_object(
+        'type', combined.type,
+        'actor_id', combined.actor_id,
+        'payload', combined.payload,
+        'preview', combined.preview
+      ) as last_event
+      from (
+        select
+          'comment'::text      as type,
+          c.author_id          as actor_id,
+          null::jsonb          as payload,
+          left(c.body, 100)    as preview,
+          c.created_at
+        from public.ticket_comments c
+        where c.ticket_id = t.id
+          and c.org_id = public.get_current_org_id()
+        union all
+        select
+          ev.type,
+          ev.actor_id,
+          ev.payload,
+          null::text           as preview,
+          ev.created_at
+        from public.ticket_events ev
+        where ev.ticket_id = t.id
+          and ev.org_id = public.get_current_org_id()
+      ) combined
+      order by combined.created_at desc
+      limit 1
+    ) le on true
     where t.org_id = public.get_current_org_id()
       and (
         t.created_by = auth.uid()
@@ -1764,7 +1797,7 @@ set
       )
   )
   select id, number, title, description, priority, status, created_at, updated_at,
-         created_by, assigned_to, created_by_user, assigned_to_user, sort_group
+         created_by, assigned_to, created_by_user, assigned_to_user, sort_group, last_event
   from base
   order by sort_group asc, updated_at desc, id desc;
 $$;
@@ -2900,6 +2933,12 @@ add table public.chat_threads;
 
 alter publication supabase_realtime
 add table public.tickets;
+
+alter publication supabase_realtime
+add table public.ticket_events;
+
+alter publication supabase_realtime
+add table public.ticket_comments;
 
 alter table public.organizations enable row level security;
 

@@ -51,6 +51,12 @@ watch(
         const id = String(t.id ?? "");
         if (id) removeFromList(id);
       })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "ticket_events", filter: `org_id=eq.${org}` }, () => {
+        scheduleReconcile();
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "ticket_comments", filter: `org_id=eq.${org}` }, () => {
+        scheduleReconcile();
+      })
       .subscribe((status) => {
         if (status === "SUBSCRIBED") scheduleReconcile(0);
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") scheduleReconcile(1000);

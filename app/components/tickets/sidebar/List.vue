@@ -1,11 +1,9 @@
 <script setup lang="ts">
-const props = defineProps<{
-  tickets: any[];
-}>();
+const props = defineProps<{ tickets: any[] }>();
 
-const GROUP_LABELS: Record<number, string> = {
-  1: "SENİN ONAYINI BEKLEYENLER",
-  2: "YENİ GELEN",
+const LABELS: Record<number, string> = {
+  1: "ONAY BEKLİYOR",
+  2: "İŞLEM BEKLİYOR",
   3: "ÜZERİNDE ÇALIŞTIKLARIM",
   4: "BENİM TALEPLERİM",
   5: "TAMAMLADIKLARIM",
@@ -13,18 +11,25 @@ const GROUP_LABELS: Record<number, string> = {
   7: "KAPALI",
 };
 
-type DisplayItem = { type: "header"; label: string } | { type: "ticket"; ticket: any };
+const collapsed = ref<Set<number>>((() => {
+  try { return new Set<number>(JSON.parse(localStorage.getItem("tickets:sidebar:collapsed") ?? "[]")); }
+  catch { return new Set<number>(); }
+})());
 
-const displayList = computed<DisplayItem[]>(() => {
-  const items: DisplayItem[] = [];
-  let lastGroup = -1;
+const toggle = (g: number) => {
+  const next = new Set(collapsed.value);
+  next.has(g) ? next.delete(g) : next.add(g);
+  collapsed.value = next;
+  try { localStorage.setItem("tickets:sidebar:collapsed", JSON.stringify([...next])); } catch {}
+};
+
+const displayList = computed(() => {
+  const items: ({ header: true; group: number } | { header: false; ticket: any })[] = [];
+  let last = -1;
   for (const ticket of props.tickets) {
     const g = ticket.sort_group as number;
-    if (g !== lastGroup) {
-      items.push({ type: "header", label: GROUP_LABELS[g] ?? "" });
-      lastGroup = g;
-    }
-    items.push({ type: "ticket", ticket });
+    if (g !== last) { items.push({ header: true, group: g }); last = g; }
+    if (!collapsed.value.has(g)) items.push({ header: false, ticket });
   }
   return items;
 });
@@ -33,12 +38,17 @@ const displayList = computed<DisplayItem[]>(() => {
 <template>
   <div class="flex flex-col">
     <template v-for="(item, i) in displayList" :key="i">
-      <div
-        v-if="item.type === 'header'"
-        class="bg-desert-storm-50 sticky top-0 z-10 border-t border-b border-black/5 px-4 py-1.5 text-xs font-semibold tracking-wide text-black/40">
-        {{ item.label }}
+      <button
+        v-if="item.header"
+        class="flex w-full cursor-pointer items-center gap-1.5 px-5 py-1.5 text-left text-xs font-medium tracking-wide text-black/50 uppercase transition hover:text-black"
+        @click="toggle(item.group)">
+        <UiSystemIcon v-if="item.group === 1 || item.group === 2" name="exclamationmark.circle.fill" weight="bold" class="-mt-0.5 size-4 shrink-0 text-red-500" />
+        {{ LABELS[item.group] }}
+        <UiSystemIcon name="chevron.right" weight="bold" class="size-2.5 shrink-0 transition-transform" :class="collapsed.has(item.group) ? '' : 'rotate-90'" />
+      </button>
+      <div v-else class="flex flex-col p-2 pt-0">
+        <TicketsSidebarItem :ticket="item.ticket" />
       </div>
-      <TicketsSidebarItem v-else :ticket="item.ticket" />
     </template>
   </div>
 </template>

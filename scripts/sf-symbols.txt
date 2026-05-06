@@ -28,3 +28,6 @@ paperplane.fill
 plus
 peoplegroup
 sparkles.2
+bubble.circle.fill
+flag.circle.fill
+person.2.circle.fill

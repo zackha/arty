@@ -43,14 +43,14 @@ export const STATUS_META = {
   in_progress: {
     label: "İşleniyor",
     icon: "clock.fill",
-    tone: "text-[#ffa000] bg-amber-100",
+    tone: "text-amber-500 bg-amber-100",
     tab: "bg-amber-600",
     menuIconClass: "text-amber-500 group-data-highlighted:not-group-data-disabled:text-amber-600",
   },
   resolved: {
     label: "Tamamlandı",
-    icon: "checkmark.circle",
-    tone: "text-[#0075ff] bg-blue-100",
+    icon: "checkmark.circle.fill",
+    tone: "text-blue-500 bg-blue-100",
     tab: "bg-blue-600",
     menuIconClass: "text-blue-600 group-data-highlighted:not-group-data-disabled:text-blue-700",
   },
@@ -62,3 +62,16 @@ export const STATUS_META = {
     menuIconClass: "text-purple-600 group-data-highlighted:not-group-data-disabled:text-purple-700",
   },
 } as const satisfies Record<TicketWorkspaceTab, { label: string; icon: string; tone: string; tab: string; menuIconClass: string }>;
+
+export const stripMarkdown = (text: string): string =>
+  text
+    .replace(/\[@ id="[^"]*" label="([^"]*)"\]/g, "@$1")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/`{1,3}[^`]*`{1,3}/g, (m) => m.replace(/`/g, "").trim())
+    .replace(/^#{1,6}\s+/gm, "")
+    .replace(/(\*{1,2}|_{1,2})(.*?)\1/g, "$2")
+    .replace(/^>\s+/gm, "")
+    .replace(/\*+/g, "")
+    .replace(/\n{2,}/g, " ")
+    .replace(/\n/g, " ")
+    .trim();

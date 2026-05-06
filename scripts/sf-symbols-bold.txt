@@ -1,2 +1,4 @@
 arrow.left
 chevron.right
+exclamationmark.square.fill
+exclamationmark.circle.fill

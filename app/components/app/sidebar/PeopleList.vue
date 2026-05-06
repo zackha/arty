@@ -33,7 +33,12 @@ const users = computed<SidebarUser[]>(() =>
         last_seen_at: user.last_seen_at,
       };
     })
-    .sort((a, b) => Number(b.online) - Number(a.online) || a.name.localeCompare(b.name, "tr")),
+    .sort((a, b) => {
+      if (a.online !== b.online) return Number(b.online) - Number(a.online);
+      const aTime = a.last_seen_at ? new Date(a.last_seen_at).getTime() : 0;
+      const bTime = b.last_seen_at ? new Date(b.last_seen_at).getTime() : 0;
+      return a.online ? aTime - bTime : bTime - aTime;
+    }),
 );
 
 const rootEl = ref<HTMLElement | null>(null);

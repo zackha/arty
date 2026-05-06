@@ -37,7 +37,7 @@ const users = computed<SidebarUser[]>(() =>
       if (a.online !== b.online) return Number(b.online) - Number(a.online);
       const aTime = a.last_seen_at ? new Date(a.last_seen_at).getTime() : 0;
       const bTime = b.last_seen_at ? new Date(b.last_seen_at).getTime() : 0;
-      return a.online ? aTime - bTime : bTime - aTime;
+      return bTime - aTime;
     }),
 );
 

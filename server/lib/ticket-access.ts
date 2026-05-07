@@ -141,7 +141,7 @@ export async function addSignedTicketAttachmentUrls<T extends { path?: string | 
   return addSignedStorageUrls(supa.storage, "ticket-attachments", attachments);
 }
 
-function parseMentionIds(text: string | null | undefined): string[] {
+export function parseMentionIds(text: string | null | undefined): string[] {
   if (!text) return [];
   const matches = [...text.matchAll(/\[@ id="([^"]+)" label="[^"]*"\]/g)];
   return [...new Set(matches.map((m) => m[1]!))];
@@ -171,13 +171,19 @@ export async function insertCommentMentions(supaService: any, orgId: string, tic
   return mentionIds;
 }
 
+async function getMentionMailRecipient(supa: any, orgId: string, userId: string): Promise<TicketMailRecipients> {
+  const { data: user, error } = await supa.from("users").select("email, mention_notifications").eq("org_id", orgId).eq("auth_user_id", userId).maybeSingle();
+
+  if (error || !user?.email || user.mention_notifications === false) return { to: [], cc: [], bcc: [] };
+  return { to: [user.email], cc: [], bcc: [] };
+}
+
 export async function sendMentionEmails(
   event: H3Event,
   a: any,
   orgId: string,
   mentionIds: string[],
   excludeUserId: string,
-  notifiedEmails: Set<string>,
   ticketPayload: Omit<TicketCommentMailPayload, "to" | "cc" | "bcc">,
 ): Promise<void> {
   const filtered = mentionIds.filter((id) => id !== excludeUserId);
@@ -185,14 +191,9 @@ export async function sendMentionEmails(
 
   await Promise.all(
     filtered.map(async (mentionedUserId) => {
-      const r = await getUserAndSupervisorMailRecipients(a, orgId, mentionedUserId, excludeUserId);
-      const deduped: TicketMailRecipients = {
-        to: r.to.filter((e) => !notifiedEmails.has(e)),
-        cc: r.cc.filter((e) => !notifiedEmails.has(e)),
-        bcc: r.bcc.filter((e) => !notifiedEmails.has(e)),
-      };
-      if (!hasTicketMailRecipients(deduped)) return;
-      await sendTicketMentionEmail(event, { ...ticketPayload, ...deduped });
+      const r = await getMentionMailRecipient(a, orgId, mentionedUserId);
+      if (!hasTicketMailRecipients(r)) return;
+      await sendTicketMentionEmail(event, { ...ticketPayload, ...r });
     }),
   );
 }

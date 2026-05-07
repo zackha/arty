@@ -38,6 +38,11 @@ const footerHtml = () => `<div style="margin-top:12px;font-size:12px;line-height
   Bu bildirimi, talep size atandığı, sorumlusu olduğunuz takımın bir üyesine atandığı veya bu üyelerden biri tarafından oluşturulduğu için alıyorsunuz.
       </div>`;
 
+const mentionFooterHtml = () => `<div style="margin-top:12px;font-size:12px;line-height:1.5;color:#666;">
+        —<br>
+  Bu bildirimi, bu talep içinde sizden bahsedildiği için alıyorsunuz.
+      </div>`;
+
 const headerHtml = (avatarUrl: string | null, fullName: string, action: string, number: number) =>
   avatarUrl
     ? `<table cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;${HEADER_STYLE}">
@@ -78,7 +83,7 @@ export const sendTicketAssignedEmail = (event: H3Event, payload: TicketMailPaylo
   });
 };
 
-const sendWithComment = (event: H3Event, payload: TicketCommentMailPayload, action: string) => {
+const sendWithComment = (event: H3Event, payload: TicketCommentMailPayload, action: string, footer = footerHtml()) => {
   const fullName = `${payload.firstName} ${payload.lastName}`;
   const content = renderMarkdown(payload.comment);
   const avatarUrl = payload.avatarPath ? serverSupabaseServiceRole(event).storage.from("user-avatars").getPublicUrl(payload.avatarPath).data.publicUrl : null;
@@ -91,14 +96,14 @@ const sendWithComment = (event: H3Event, payload: TicketCommentMailPayload, acti
     html: `<div style="${BODY_STYLE}">
       ${headerHtml(avatarUrl, fullName, action, payload.ticket.number)}
       <div style="margin-top:12px;word-break:break-word;">${content}</div>
-      ${footerHtml()}
+      ${footer}
     </div>`,
   });
 };
 
 export const sendTicketCommentEmail = (event: H3Event, payload: TicketCommentMailPayload) => sendWithComment(event, payload, "bu talebe yorum yaptı");
 
-export const sendTicketMentionEmail = (event: H3Event, payload: TicketCommentMailPayload) => sendWithComment(event, payload, "seni mention etti");
+export const sendTicketMentionEmail = (event: H3Event, payload: TicketCommentMailPayload) => sendWithComment(event, payload, "seni mention etti", mentionFooterHtml());
 
 export const sendTicketStatusUpdatedEmail = (payload: TicketStatusUpdatedMailPayload) => {
   return getResend().emails.send({

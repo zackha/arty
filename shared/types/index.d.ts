@@ -30,6 +30,7 @@ export type WorkspaceUser = {
   created_at?: string;
   assigned_ticket_notifications?: boolean;
   supervised_team_notifications?: Record<string, boolean>;
+  mention_notifications?: boolean;
 };
 
 export type WorkspaceTeam = {
@@ -68,6 +69,7 @@ export type UpdateMeInput = {
 export type UpdateNotificationsInput = {
   assignedTicketNotifications: boolean;
   supervisedTeamNotifications: Record<string, boolean>;
+  mentionNotifications: boolean;
 };
 
 export type UpdateOrganizationInput = {

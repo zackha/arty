@@ -59,7 +59,6 @@ export default defineEventHandler(async (event) => {
       getUserAndSupervisorMailRecipients(a, me.org_id, uid, uid),
     ]);
     const recipients = mergeTicketMailRecipients(assigneeRecipients, creatorSupervisorRecipients);
-    const notifiedEmails = new Set([...recipients.to, ...recipients.cc, ...recipients.bcc]);
 
     const ticketPayload = {
       firstName: me.first_name,
@@ -79,7 +78,7 @@ export default defineEventHandler(async (event) => {
       await sendTicketAssignedEmail(event, { ...ticketPayload, ...recipients });
     }
 
-    await sendMentionEmails(event, a, me.org_id, mentionIds, uid, notifiedEmails, { ...ticketPayload, comment: b.description ?? "" });
+    await sendMentionEmails(event, a, me.org_id, mentionIds, uid, { ...ticketPayload, comment: b.description ?? "" });
   } catch (e) {
     console.error("ticket mail failed:", e);
   }

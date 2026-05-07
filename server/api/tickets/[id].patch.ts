@@ -5,6 +5,8 @@ import {
   getUserAndSupervisorMailRecipients,
   hasTicketMailRecipients,
   mergeTicketMailRecipients,
+  parseMentionIds,
+  sendMentionEmails,
   syncDescriptionMentions,
 } from "~~/server/lib/ticket-access";
 import { sendTicketAssigneeUpdatedEmail, sendTicketPriorityUpdatedEmail, sendTicketStatusUpdatedEmail } from "~~/server/utils/mailer";
@@ -42,7 +44,26 @@ export default defineEventHandler(async (event) => {
 
   if (b.description !== undefined && b.description !== old.old_description) {
     const supaService = serverSupabaseServiceRole(event);
-    await syncDescriptionMentions(supaService, me.org_id, id, b.description).catch(() => {});
+    const oldMentionIds = new Set(parseMentionIds(old.old_description));
+    const newMentionIds = await syncDescriptionMentions(supaService, me.org_id, id, b.description).catch(() => [] as string[]);
+    const trulyNewIds = newMentionIds.filter((mentionUserId) => !oldMentionIds.has(mentionUserId));
+
+    if (trulyNewIds.length) {
+      const ticketPayload = {
+        firstName: me.first_name,
+        lastName: me.last_name,
+        avatarPath: me.avatar_path,
+        ticket: {
+          id,
+          number: old.ticket_number,
+          title: b.title ?? old.old_title,
+          priority: (b.priority ?? old.old_priority) as TicketPriority,
+          status: (b.status ?? old.old_status) as TicketStatus,
+          description: b.description,
+        },
+      };
+      await sendMentionEmails(event, a, me.org_id, trulyNewIds, uid, { ...ticketPayload, comment: b.description }).catch(() => {});
+    }
   }
 
   const priorityChanged = old.event_types.includes("priority_changed");

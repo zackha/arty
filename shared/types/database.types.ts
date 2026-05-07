@@ -686,6 +686,7 @@ export type Database = {
           first_name: string;
           last_name: string;
           last_seen_at: string | null;
+          mention_notifications: boolean;
           org_id: string;
           role: string;
           supervised_team_notifications: Json;
@@ -700,6 +701,7 @@ export type Database = {
           first_name: string;
           last_name: string;
           last_seen_at?: string | null;
+          mention_notifications?: boolean;
           org_id: string;
           role?: string;
           supervised_team_notifications?: Json;
@@ -714,6 +716,7 @@ export type Database = {
           first_name?: string;
           last_name?: string;
           last_seen_at?: string | null;
+          mention_notifications?: boolean;
           org_id?: string;
           role?: string;
           supervised_team_notifications?: Json;
@@ -864,6 +867,7 @@ export type Database = {
           first_name: string;
           last_name: string;
           last_seen_at: string;
+          mention_notifications: boolean;
           org_id: string;
           organization: Json;
           role: string;
@@ -1040,6 +1044,7 @@ export type Database = {
       update_notifications: {
         Args: {
           p_assigned_ticket_notifications: boolean;
+          p_mention_notifications: boolean;
           p_supervised_team_notifications: Json;
         };
         Returns: undefined;

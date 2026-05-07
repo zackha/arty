@@ -8,6 +8,7 @@ export default defineEventHandler(async (event) => {
   const { error } = await supa.rpc("update_notifications", {
     p_assigned_ticket_notifications: b.assignedTicketNotifications,
     p_supervised_team_notifications: b.supervisedTeamNotifications,
+    p_mention_notifications: b.mentionNotifications,
   });
   if (error) throw bad(400, error.message);
   return { ok: true };

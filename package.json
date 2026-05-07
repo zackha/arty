@@ -31,6 +31,7 @@
     "marked": "18.0.3",
     "notivue": "2.4.5",
     "nuxt": "4.4.4",
+    "react-email": "6.1.1",
     "resend": "6.12.3",
     "tailwindcss": "4.2.4",
     "vue": "3.5.34",

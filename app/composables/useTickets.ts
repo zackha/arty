@@ -1,6 +1,7 @@
 export const useTickets = () => {
   const { users, me } = useWorkspace();
   const { prepareTicketAttachmentUploads, prepareTicketCommentAttachmentUploads, uploadPreparedTicketAttachments } = useFileStorage();
+  const apiFetch = useRequestFetch();
 
   // ── State ─────────────────────────────────────────────────────────────────
   type FetchParams = {
@@ -69,7 +70,8 @@ export const useTickets = () => {
   };
 
   const refreshList = async () => {
-    const data = await $fetch<TicketsResponse>("/api/tickets", { query: _buildQuery() });
+    if (import.meta.server) return;
+    const data = await apiFetch<TicketsResponse>("/api/tickets", { query: _buildQuery() });
     if (data?.tickets) {
       list.value = data.tickets;
       loaded.value = true;
@@ -137,7 +139,8 @@ export const useTickets = () => {
     if (_lastFetchedByNumber === number) return;
     _lastFetchedByNumber = number;
     try {
-      const data = (await $fetch<{ ticket?: any }>(`/api/tickets/${number}`))?.ticket;
+      if (import.meta.server) return;
+      const data = (await apiFetch<{ ticket?: any }>(`/api/tickets/${number}`))?.ticket;
       if (data?.id) {
         setActive(data);
         select(data.id);
@@ -173,7 +176,8 @@ export const useTickets = () => {
       const id = String(selectedId.value);
       pending.value = true;
       try {
-        const data = (await $fetch<{ ticket?: any }>(`/api/tickets/${id}`))?.ticket;
+        if (import.meta.server) return;
+        const data = (await apiFetch<{ ticket?: any }>(`/api/tickets/${id}`))?.ticket;
         if (data?.id && String(selectedId.value) === id) setActive(data);
       } finally {
         if (String(selectedId.value) === id) pending.value = false;
@@ -198,7 +202,7 @@ export const useTickets = () => {
   // ── Mutations ─────────────────────────────────────────────────────────────
   const update = async (body: Record<string, any>, id: string | number | null = ticket.value?.id ?? selectedId.value) => {
     if (id == null) return null;
-    const res = await $fetch<{ ticket?: any }>(`/api/tickets/${id}`, { method: "PATCH", body });
+    const res = await apiFetch<{ ticket?: any }>(`/api/tickets/${id}`, { method: "PATCH", body });
     if (res?.ticket?.id) setActive(res.ticket);
     else if (String(ticket.value?.id ?? "") === String(id)) patchActive(body);
     else syncList(String(id), body);
@@ -206,7 +210,7 @@ export const useTickets = () => {
   };
 
   const create = async ({ description, priority, assignedTo }: NewTicketPayload): Promise<NewTicket> => {
-    const res = await $fetch<{ ok: true; id: string; title: string; number: number }>("/api/tickets", { method: "POST", body: { description, priority, assignedTo } });
+    const res = await apiFetch<{ ok: true; id: string; title: string; number: number }>("/api/tickets", { method: "POST", body: { description, priority, assignedTo } });
     return { id: res.id, title: res.title, number: res.number };
   };
 
@@ -215,7 +219,7 @@ export const useTickets = () => {
     if (!files.length) return [] as TicketAttachmentUpload[];
     const prepared = prepareTicketAttachmentUploads(orgId(), ticketId, files);
     const uploaded = await uploadPreparedTicketAttachments(prepared);
-    if (uploaded.length) await $fetch(`/api/tickets/${ticketId}/attachments`, { method: "POST", body: { attachments: uploaded } });
+    if (uploaded.length) await apiFetch(`/api/tickets/${ticketId}/attachments`, { method: "POST", body: { attachments: uploaded } });
     return uploaded;
   };
 
@@ -242,7 +246,7 @@ export const useTickets = () => {
       });
     }
     await uploadPreparedTicketAttachments(prepared);
-    const res = await $fetch<{ ok: boolean; attachments: any[] }>(`/api/tickets/${ticketId}/attachments`, {
+    const res = await apiFetch<{ ok: boolean; attachments: any[] }>(`/api/tickets/${ticketId}/attachments`, {
       method: "POST",
       body: { attachments: prepared.map(({ file: _f, ...a }) => a) },
     });
@@ -259,7 +263,7 @@ export const useTickets = () => {
       const attachments = current.filter((a: any) => a.id !== attachmentId);
       patchActive({ attachments });
     }
-    await $fetch(`/api/tickets/${ticketId}/attachments/${attachmentId}`, { method: "DELETE" });
+    await apiFetch(`/api/tickets/${ticketId}/attachments/${attachmentId}`, { method: "DELETE" });
   };
 
   // ── Comments ──────────────────────────────────────────────────────────────
@@ -288,7 +292,7 @@ export const useTickets = () => {
       });
     }
 
-    const res = await $fetch<{ ok: boolean; commentId: string; aiStatus?: string | null }>(`/api/tickets/${ticketId}/comment`, {
+    const res = await apiFetch<{ ok: boolean; commentId: string; aiStatus?: string | null }>(`/api/tickets/${ticketId}/comment`, {
       method: "POST",
       body: { body: message, attachments: [] },
     });
@@ -328,7 +332,7 @@ export const useTickets = () => {
         try {
           const uploaded = await uploadPreparedTicketAttachments(prepareTicketCommentAttachmentUploads(orgId(), ticketId, res.commentId, files));
           if (!uploaded.length) return;
-          const attachmentRes = await $fetch<{ ok: boolean; attachments: any[] }>(`/api/tickets/${ticketId}/comment/${res.commentId}/attachments`, {
+          const attachmentRes = await apiFetch<{ ok: boolean; attachments: any[] }>(`/api/tickets/${ticketId}/comment/${res.commentId}/attachments`, {
             method: "POST",
             body: { attachments: uploaded },
           });
@@ -353,7 +357,7 @@ export const useTickets = () => {
       patchActive({ comment_attachments: commentAttachments });
     }
     if (!attachment?.path || String(attachment?.id || "").startsWith("local-")) return;
-    await $fetch(`/api/tickets/${ticketId}/comment/${commentId}/${attachment.id}`, { method: "DELETE" });
+    await apiFetch(`/api/tickets/${ticketId}/comment/${commentId}/${attachment.id}`, { method: "DELETE" });
   };
 
   return {

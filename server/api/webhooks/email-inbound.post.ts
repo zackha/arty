@@ -2,25 +2,18 @@ import { Resend } from "resend";
 import { readRawBody } from "h3";
 import { serverSupabaseServiceRole } from "#supabase/server";
 import { bad } from "~~/server/lib/app";
+import { convert } from "html-to-text";
 
 const extractEmail = (s: string) => s.match(/<([^>]+)>/)?.[1]?.trim() ?? s.trim();
 
 const htmlToText = (html: string) =>
-  html
-    .replace(/<a[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, (_, url, text) => {
-      const t = text.replace(/<[^>]+>/g, "").trim();
-      return t && t !== url ? `${t}: ${url}` : url;
-    })
-    .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/?(p|div|tr|li|h[1-6])[^>]*>/gi, "\n")
-    .replace(/<[^>]+>/g, "")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
+  convert(html, {
+    wordwrap: false,
+    selectors: [
+      { selector: "img", format: "skip" },
+      { selector: "a", options: { hideLinkHrefIfSameAsText: true } },
+    ],
+  }).trim();
 
 const originalTo = (headers: Record<string, string>) => headers["x-gm-original-to"] || headers["x-original-to"] || headers["delivered-to"] || headers["x-forwarded-to"] || "";
 

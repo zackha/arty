@@ -45,9 +45,7 @@ export default defineEventHandler(async (event) => {
   const token = parseEmail(Object.values(hdrs).find((v) => v.includes(`@${inboundMailDomain}`)) ?? toArr[0]).split("@")[0];
   if (!token) return { ok: true };
 
-  const toEmail =
-    parseEmail((toArr as string[]).find((a) => !a.endsWith(`@${inboundMailDomain}`)) ?? "") ||
-    parseEmail(hdrs["x-gm-original-to"] ?? hdrs["x-original-to"] ?? "");
+  const toEmail = parseEmail((toArr as string[]).find((a) => !a.endsWith(`@${inboundMailDomain}`)) ?? "") || parseEmail(hdrs["x-gm-original-to"] ?? hdrs["x-original-to"] ?? "");
 
   await serverSupabaseServiceRole(event).rpc("create_ticket_inbound", {
     p_token: token,

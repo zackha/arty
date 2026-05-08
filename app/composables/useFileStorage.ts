@@ -1,6 +1,5 @@
 export const useFileStorage = () => {
   const supabase = useSupabaseClient();
-  const ticketAttachmentMaxSize = 1024 * 1024;
   const ext = (file: File) => file.name.split(".").pop()?.toLowerCase() || "png";
   const fileKey = (file: File) => `${file.name}-${file.size}-${file.lastModified}`;
 
@@ -24,7 +23,7 @@ export const useFileStorage = () => {
     await $fetch("/api/storage/delete", { method: "POST", body: { bucket, paths: list } });
   };
 
-  const useAttachmentDropzone = (files: { value: File[] }, maxSize = ticketAttachmentMaxSize) => {
+  const useAttachmentDropzone = (files: { value: File[] }, maxSize = MAX_TICKET_ATTACHMENT_SIZE) => {
     const dragCounter = ref(0);
 
     const maxFiles = 10;
@@ -105,7 +104,7 @@ export const useFileStorage = () => {
 
   const prepareTicketAttachmentUploads = (orgId: string, ticketId: string, files: File[]) =>
     files.map((file) => {
-      if (file.size > ticketAttachmentMaxSize) throw new Error(`1MB üstü dosya: ${file.name}`);
+      if (file.size > MAX_TICKET_ATTACHMENT_SIZE) throw new Error(`1MB üstü dosya: ${file.name}`);
       return {
         file,
         path: `${orgId}/${ticketId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.\-() ]+/g, "_")}`,
@@ -117,7 +116,7 @@ export const useFileStorage = () => {
 
   const prepareTicketCommentAttachmentUploads = (orgId: string, ticketId: string, commentId: string, files: File[]) =>
     files.map((file) => {
-      if (file.size > ticketAttachmentMaxSize) throw new Error(`1MB üstü dosya: ${file.name}`);
+      if (file.size > MAX_TICKET_ATTACHMENT_SIZE) throw new Error(`1MB üstü dosya: ${file.name}`);
       return {
         file,
         path: `${orgId}/${ticketId}/comments/${commentId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.\-() ]+/g, "_")}`,
@@ -129,7 +128,7 @@ export const useFileStorage = () => {
 
   const prepareChatAttachmentUploads = (orgId: string, threadId: string, messageId: string, files: File[]) =>
     files.map((file) => {
-      if (file.size > ticketAttachmentMaxSize) throw new Error(`1MB üstü dosya: ${file.name}`);
+      if (file.size > MAX_TICKET_ATTACHMENT_SIZE) throw new Error(`1MB üstü dosya: ${file.name}`);
       return {
         file,
         path: `${orgId}/${threadId}/${messageId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.\-() ]+/g, "_")}`,

@@ -3,8 +3,6 @@ import { H3Event } from "h3";
 import { marked } from "marked";
 import { serverSupabaseServiceRole } from "#supabase/server";
 
-const STATUS_LABEL_TR: Record<TicketStatus, string> = { open: "Açık", in_progress: "İşleniyor", resolved: "Tamamlandı", closed: "Kapandı" };
-const PRIORITY_LABEL_TR: Record<TicketPriority, string> = { low: "Düşük", medium: "Normal", high: "Yüksek", urgent: "Acil" };
 const BASE_FONT = "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;";
 const BODY_STYLE = `${BASE_FONT}font-size:12px;line-height:1.5;color:#111;-webkit-text-size-adjust:100%;`;
 const HEADER_STYLE = `${BASE_FONT}font-size:12px;line-height:1.5;color:#111;`;
@@ -29,7 +27,7 @@ const getResend = () => {
 };
 
 const renderMarkdown = (value?: string | null) => {
-  const text = (value ?? "").replace(/^\s+/, "").replace(/\[@ id="[^"]*" label="([^"]*)"\]/g, "@$1");
+  const text = (value ?? "").replace(/^\s+/, "").replace(MENTION_REGEX, "@$2");
   return marked.parse(text, { breaks: true, gfm: true }) as string;
 };
 
@@ -113,7 +111,7 @@ export const sendTicketStatusUpdatedEmail = (payload: TicketStatusUpdatedMailPay
     bcc: payload.bcc,
     subject: `Re: ${payload.ticket.title} #${payload.ticket.number}`,
     html: `<div style="${BODY_STYLE}">
-      ${ticketLink(payload.ticket.number)} Talep durumu <strong>${STATUS_LABEL_TR[payload.statusTo] ?? payload.statusTo}</strong> olarak güncellendi.
+      ${ticketLink(payload.ticket.number)} Talep durumu <strong>${TICKET_STATUS_LABELS[payload.statusTo] ?? payload.statusTo}</strong> olarak güncellendi.
       ${footerHtml()}
     </div>`,
   });
@@ -127,7 +125,7 @@ export const sendTicketPriorityUpdatedEmail = (payload: TicketPriorityUpdatedMai
     bcc: payload.bcc,
     subject: `Re: ${payload.ticket.title} #${payload.ticket.number}`,
     html: `<div style="${BODY_STYLE}">
-      ${ticketLink(payload.ticket.number)} Talep önceliği <strong>${PRIORITY_LABEL_TR[payload.priorityTo] ?? payload.priorityTo}</strong> olarak güncellendi.
+      ${ticketLink(payload.ticket.number)} Talep önceliği <strong>${TICKET_PRIORITY_LABELS[payload.priorityTo] ?? payload.priorityTo}</strong> olarak güncellendi.
       ${footerHtml()}
     </div>`,
   });

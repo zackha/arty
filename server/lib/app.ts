@@ -6,6 +6,13 @@ import { serverSupabaseClient, serverSupabaseServiceRole, serverSupabaseUser } f
 const requestCache = (event: H3Event) => (event.context._app ??= {}) as AppRequestCache;
 
 export const bad = (statusCode: number, statusMessage: string) => createError({ statusCode, statusMessage });
+
+export const mapRpcError = (error: { message: string }): never => {
+  if (error.message === "Unauthorized") throw bad(401, error.message);
+  if (error.message === "Forbidden") throw bad(403, error.message);
+  if (error.message?.endsWith("not found")) throw bad(404, error.message);
+  throw bad(400, error.message);
+};
 export async function body<T>(event: H3Event, schema: ZodSchema<T>) {
   const parsed = schema.safeParse(await readBody(event));
   if (!parsed.success) throw bad(400, "Invalid request body");

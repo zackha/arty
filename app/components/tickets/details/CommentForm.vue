@@ -82,15 +82,16 @@ const updateStatus = async (targetStatus: string) => {
   if (!props.ticket || props.ticket.status === targetStatus) return;
   dropdownOpen.value = false;
 
+  const localId = crypto.randomUUID();
   patchActive({
     status: targetStatus,
     events: [
       ...(props.ticket.events || []),
       {
-        id: `local-${crypto.randomUUID()}`,
-        __key: `status-${crypto.randomUUID()}`,
+        id: `local-${localId}`,
+        __key: `status-${localId}`,
         type: "status_changed",
-        actor_id: me.value?.auth_user_id ?? me.value?.id ?? props.ticket.created_by_user?.auth_user_id ?? null,
+        actor_id: me.value?.auth_user_id ?? null,
         created_at: new Date().toISOString(),
         data: { from: props.ticket.status, to: targetStatus },
       },

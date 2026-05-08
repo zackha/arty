@@ -1,4 +1,7 @@
 import { z } from "zod";
+
+const TicketPrioritySchema = z.enum(["low", "medium", "high", "urgent"]);
+const TicketStatusSchema = z.enum(["open", "in_progress", "resolved", "closed"]);
 const OnboardingUserSchema = z.object({
   email: z.string().trim().email().max(255),
   firstName: z.string().trim().min(1).max(100),
@@ -64,7 +67,7 @@ export const AddTeamAssignmentSchema = z.object({
 export const AttachmentSchema = z.object({
   path: z.string().min(1),
   name: z.string().min(1),
-  size: z.number().int().positive().max(1048576), // 1MB
+  size: z.number().int().positive().max(MAX_TICKET_ATTACHMENT_SIZE),
   mime: z.string().optional(),
 });
 
@@ -74,17 +77,17 @@ export const AttachmentListSchema = z.object({
 
 export const CreateTicketSchema = z.object({
   assignedTo: z.string().uuid(),
-  description: z.string().min(1),
-  priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
+  description: z.string().min(1).max(5000),
+  priority: TicketPrioritySchema.optional(),
   attachments: z.array(AttachmentSchema).optional(),
 });
 
 export const UpdateTicketSchema = z.object({
   title: z.string().trim().min(1).max(200).optional(),
   description: z.string().trim().max(5000).optional(),
-  priority: z.enum(["low", "medium", "high", "urgent"]).optional(),
+  priority: TicketPrioritySchema.optional(),
   assignedTo: z.string().uuid().optional(),
-  status: z.enum(["open", "in_progress", "resolved", "closed"]).optional(),
+  status: TicketStatusSchema.optional(),
 });
 
 export const CreateTicketCommentSchema = z.object({

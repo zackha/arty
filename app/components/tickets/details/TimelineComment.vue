@@ -41,6 +41,7 @@ const save = async () => {
 
   const updatedAt = new Date().toISOString();
 
+  const localId = crypto.randomUUID();
   patchActive({
     comments: [
       ...(props.ticket.comments || []).map((entry: any) => {
@@ -59,10 +60,10 @@ const save = async () => {
     events: [
       ...(props.ticket.events || []),
       {
-        id: `local-${crypto.randomUUID()}`,
-        __key: `comment-updated-${crypto.randomUUID()}`,
+        id: `local-${localId}`,
+        __key: `comment-updated-${localId}`,
         type: "comment_updated",
-        actor_id: me.value?.auth_user_id ?? me.value?.id ?? props.item?.actor_id ?? null,
+        actor_id: me.value?.auth_user_id ?? null,
         created_at: updatedAt,
         data: {
           commentId: commentId.value,

@@ -1,5 +1,5 @@
 import { serverSupabaseClient } from "#supabase/server";
-import { bad, body } from "~~/server/lib/app";
+import { body, mapRpcError } from "~~/server/lib/app";
 import { UpdateTicketCommentSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {
@@ -14,10 +14,7 @@ export default defineEventHandler(async (event) => {
     p_comment_id: commentId,
     p_body: b.body,
   });
-  if (error) {
-    const statusCode = error.message === "Unauthorized" ? 401 : error.message === "Forbidden" ? 403 : error.message.endsWith("not found") ? 404 : 400;
-    throw bad(statusCode, error.message);
-  }
+  if (error) mapRpcError(error);
 
   return { ok: true };
 });

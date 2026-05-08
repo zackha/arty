@@ -42,15 +42,16 @@ const save = async () => {
     return;
   }
 
+  const localId = crypto.randomUUID();
   patchActive({
     description: to,
     events: [
       ...(props.ticket.events || []),
       {
-        id: `local-${crypto.randomUUID()}`,
-        __key: `description-${crypto.randomUUID()}`,
+        id: `local-${localId}`,
+        __key: `description-${localId}`,
         type: "updated",
-        actor_id: me.value?.auth_user_id ?? me.value?.id ?? props.ticket.created_by_user?.auth_user_id ?? null,
+        actor_id: me.value?.auth_user_id ?? null,
         created_at: new Date().toISOString(),
         data: { description: { from } },
       },

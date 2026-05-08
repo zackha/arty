@@ -1,7 +1,6 @@
 import { serverSupabaseClient, serverSupabaseServiceRole } from "#supabase/server";
-import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
+import { admin, body, mapRpcError, mustUid, meLite } from "~~/server/lib/app";
 import {
-  getTicketMailRecipients,
   getUserAndSupervisorMailRecipients,
   hasTicketMailRecipients,
   mergeTicketMailRecipients,
@@ -32,12 +31,7 @@ export default defineEventHandler(async (event) => {
     p_assigned_to: b.assignedTo ?? undefined,
   });
 
-  if (error) {
-    if (error.message === "Unauthorized") throw bad(401, error.message);
-    if (error.message === "Forbidden") throw bad(403, error.message);
-    if (error.message.endsWith("not found")) throw bad(404, error.message);
-    throw bad(400, error.message);
-  }
+  if (error) mapRpcError(error);
 
   const old = Array.isArray(data) ? data[0] : data;
   if (!old) return { ok: true };
@@ -88,7 +82,7 @@ export default defineEventHandler(async (event) => {
     try {
       const [creatorRecipients, oldAssigneeRecipients] = await Promise.all([
         getUserAndSupervisorMailRecipients(a, me.org_id, old.created_by, uid),
-        getTicketMailRecipients(a, me.org_id, old.old_assigned_to, uid),
+        getUserAndSupervisorMailRecipients(a, me.org_id, old.old_assigned_to, uid),
       ]);
 
       if (statusChanged || priorityChanged) {
@@ -106,7 +100,7 @@ export default defineEventHandler(async (event) => {
       if (assigneeChanged) {
         const newAssigneeId = b.assignedTo ?? old.old_assigned_to;
         const [newAssigneeRecipients, assigneeFromName, assigneeToName] = await Promise.all([
-          getTicketMailRecipients(a, me.org_id, newAssigneeId, uid),
+          getUserAndSupervisorMailRecipients(a, me.org_id, newAssigneeId, uid),
           getUserDisplayName(a, me.org_id, old.old_assigned_to),
           getUserDisplayName(a, me.org_id, newAssigneeId),
         ]);

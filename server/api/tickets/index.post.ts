@@ -1,8 +1,7 @@
 import { serverSupabaseClient, serverSupabaseServiceRole } from "#supabase/server";
-import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
+import { admin, bad, body, mapRpcError, mustUid, meLite } from "~~/server/lib/app";
 import {
   assertTicketAttachmentPaths,
-  getTicketMailRecipients,
   getUserAndSupervisorMailRecipients,
   hasTicketMailRecipients,
   mergeTicketMailRecipients,
@@ -28,11 +27,7 @@ export default defineEventHandler(async (event) => {
     p_priority: b.priority ?? "medium",
   });
   const ticket = Array.isArray(ticketResult) ? ticketResult[0] : ticketResult;
-  if (tErr) {
-    if (tErr.message === "Unauthorized") throw bad(401, tErr.message);
-    if (tErr.message === "Forbidden") throw bad(403, tErr.message);
-    throw bad(400, tErr.message);
-  }
+  if (tErr) mapRpcError(tErr);
   if (!ticket?.id) throw bad(400, "Ticket create failed");
 
   if (b.attachments?.length) {
@@ -42,12 +37,7 @@ export default defineEventHandler(async (event) => {
       p_ticket_id: ticket.id,
       p_attachments: b.attachments.map((f) => ({ path: f.path, name: f.name, size: f.size, mime: f.mime ?? null })),
     });
-    if (attErr) {
-      if (attErr.message === "Unauthorized") throw bad(401, attErr.message);
-      if (attErr.message === "Forbidden") throw bad(403, attErr.message);
-      if (attErr.message.endsWith("not found")) throw bad(404, attErr.message);
-      throw bad(400, attErr.message);
-    }
+    if (attErr) mapRpcError(attErr);
   }
 
   const supaService = serverSupabaseServiceRole(event);
@@ -55,7 +45,7 @@ export default defineEventHandler(async (event) => {
 
   try {
     const [assigneeRecipients, creatorSupervisorRecipients] = await Promise.all([
-      getTicketMailRecipients(a, me.org_id, b.assignedTo, uid),
+      getUserAndSupervisorMailRecipients(a, me.org_id, b.assignedTo, uid),
       getUserAndSupervisorMailRecipients(a, me.org_id, uid, uid),
     ]);
     const recipients = mergeTicketMailRecipients(assigneeRecipients, creatorSupervisorRecipients);

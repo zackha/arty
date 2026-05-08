@@ -1,9 +1,7 @@
 import { serverSupabaseClient, serverSupabaseServiceRole } from "#supabase/server";
-import { admin, bad, body, mustUid, meLite } from "~~/server/lib/app";
+import { admin, bad, body, mapRpcError, mustUid, meLite } from "~~/server/lib/app";
 import {
   assertTicketAttachmentPaths,
-  EMPTY_TICKET_MAIL_RECIPIENTS,
-  getTicketMailRecipients,
   getUserAndSupervisorMailRecipients,
   hasTicketMailRecipients,
   insertCommentMentions,
@@ -28,12 +26,7 @@ export default defineEventHandler(async (event) => {
     }),
   ]);
 
-  if (commentResult.error) {
-    if (commentResult.error.message === "Unauthorized") throw bad(401, commentResult.error.message);
-    if (commentResult.error.message === "Forbidden") throw bad(403, commentResult.error.message);
-    if (commentResult.error.message.endsWith("not found")) throw bad(404, commentResult.error.message);
-    throw bad(400, commentResult.error.message);
-  }
+  if (commentResult.error) mapRpcError(commentResult.error);
   if (!commentResult.data) throw bad(400, "Comment create failed");
 
   const commentId = commentResult.data;
@@ -48,12 +41,7 @@ export default defineEventHandler(async (event) => {
       p_comment_id: commentId,
       p_attachments: b.attachments.map((f) => ({ path: f.path, name: f.name, size: f.size, mime: f.mime ?? null })),
     });
-    if (attachmentErr) {
-      if (attachmentErr.message === "Unauthorized") throw bad(401, attachmentErr.message);
-      if (attachmentErr.message === "Forbidden") throw bad(403, attachmentErr.message);
-      if (attachmentErr.message.endsWith("not found")) throw bad(404, attachmentErr.message);
-      throw bad(400, attachmentErr.message);
-    }
+    if (attachmentErr) mapRpcError(attachmentErr);
   }
 
   const ticket = ticketResult.data;
@@ -76,7 +64,7 @@ export default defineEventHandler(async (event) => {
     try {
       const [creatorRecipients, assigneeRecipients] = await Promise.all([
         getUserAndSupervisorMailRecipients(a, me.org_id, ticket.created_by, uid),
-        ticket.assigned_to ? getTicketMailRecipients(a, me.org_id, ticket.assigned_to, uid) : Promise.resolve(EMPTY_TICKET_MAIL_RECIPIENTS),
+        ticket.assigned_to ? getUserAndSupervisorMailRecipients(a, me.org_id, ticket.assigned_to, uid) : Promise.resolve({ to: [], cc: [], bcc: [] } as TicketMailRecipients),
       ]);
       const recipients = mergeTicketMailRecipients(creatorRecipients, assigneeRecipients);
       const ticketPayload = {

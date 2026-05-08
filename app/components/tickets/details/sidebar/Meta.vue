@@ -40,6 +40,7 @@ const assignee = computed({
       userMap[assignedUser.auth_user_id] = assignedUser;
     }
 
+    const localId = crypto.randomUUID();
     patchActive({
       assigned_to: value,
       assigned_to_user: assignedUser,
@@ -47,10 +48,10 @@ const assignee = computed({
       events: [
         ...(props.ticket.events || []),
         {
-          id: `local-${crypto.randomUUID()}`,
-          __key: `assignee-${crypto.randomUUID()}`,
+          id: `local-${localId}`,
+          __key: `assignee-${localId}`,
           type: "assignee_changed",
-          actor_id: me.value?.auth_user_id ?? me.value?.id ?? props.ticket.created_by_user?.auth_user_id ?? null,
+          actor_id: me.value?.auth_user_id ?? null,
           created_at: new Date().toISOString(),
           data: {
             from: props.ticket.assigned_to,
@@ -69,15 +70,16 @@ const priority = computed({
   set: async (value) => {
     if (!props.ticket || props.ticket.priority === value) return;
 
+    const localId = crypto.randomUUID();
     patchActive({
       priority: value,
       events: [
         ...(props.ticket.events || []),
         {
-          id: `local-${crypto.randomUUID()}`,
-          __key: `priority-${crypto.randomUUID()}`,
+          id: `local-${localId}`,
+          __key: `priority-${localId}`,
           type: "priority_changed",
-          actor_id: me.value?.auth_user_id ?? me.value?.id ?? props.ticket.created_by_user?.auth_user_id ?? null,
+          actor_id: me.value?.auth_user_id ?? null,
           created_at: new Date().toISOString(),
           data: {
             from: props.ticket.priority,

@@ -3,7 +3,7 @@ const props = defineProps<{
   ticket?: any;
 }>();
 
-const { list, ticket, select } = useTickets();
+const { ticket, removeFromList } = useTickets();
 
 const sendFeedback = () => window.open("mailto:destek@arty.so?subject=Arty%20Geri%20Bildirim&body=Geri%20bildiriminizi%20buraya%20yazabilirsiniz.", "_blank");
 
@@ -11,8 +11,7 @@ const deleteTicket = async () => {
   if (!props.ticket?.id || !confirm("Talebi kalıcı olarak silmek istiyor musun?")) return;
   const id = String(props.ticket.id);
   await $fetch(`/api/tickets/${id}`, { method: "DELETE" });
-  list.value = list.value.filter((t) => t.id !== id);
-  select(null);
+  removeFromList(id);
 };
 </script>
 

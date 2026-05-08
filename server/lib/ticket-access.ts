@@ -4,12 +4,6 @@ import { bad } from "~~/server/lib/app";
 import { addSignedStorageUrls } from "~~/server/lib/storage";
 import { sendTicketMentionEmail } from "~~/server/utils/mailer";
 
-export const EMPTY_TICKET_MAIL_RECIPIENTS: TicketMailRecipients = {
-  to: [],
-  cc: [],
-  bcc: [],
-};
-
 export function mergeTicketMailRecipients(...groups: TicketMailRecipients[]): TicketMailRecipients {
   return {
     to: [...new Set(groups.flatMap((group) => group.to))],
@@ -20,37 +14,6 @@ export function mergeTicketMailRecipients(...groups: TicketMailRecipients[]): Ti
 
 export function hasTicketMailRecipients(group: TicketMailRecipients) {
   return group.to.length || group.cc.length || group.bcc.length;
-}
-
-export async function listUsersInSupervisedTeams(supa: any, orgId: string, supervisorId: string): Promise<string[]> {
-  const { data: supervisorTeams, error: supervisorErr } = await supa
-    .from("team_assignments")
-    .select("team_id")
-    .eq("org_id", orgId)
-    .eq("user_id", supervisorId)
-    .eq("relation", "supervisor");
-
-  if (supervisorErr) throw bad(400, supervisorErr.message);
-
-  const teamIds = [...new Set(((supervisorTeams ?? []) as Array<{ team_id: string | null }>).map((row) => row.team_id).filter(Boolean))] as string[];
-  if (!teamIds.length) return [];
-
-  const { data: users, error: usersErr } = await supa.from("team_assignments").select("user_id").eq("org_id", orgId).in("team_id", teamIds);
-
-  if (usersErr) throw bad(400, usersErr.message);
-
-  return [...new Set(((users ?? []) as Array<{ user_id: string | null }>).map((row) => row.user_id).filter(Boolean))] as string[];
-}
-
-export function buildTicketVisibilityOrFilter(userId: string, supervisedUserIds: string[]) {
-  const filters = [`created_by.eq.${userId}`, `assigned_to.eq.${userId}`];
-
-  if (supervisedUserIds.length) {
-    filters.push(`created_by.in.(${supervisedUserIds.join(",")})`);
-    filters.push(`assigned_to.in.(${supervisedUserIds.join(",")})`);
-  }
-
-  return filters.join(",");
 }
 
 export async function getUserAndSupervisorMailRecipients(supa: any, orgId: string, userId: string, excludeUserId?: string): Promise<TicketMailRecipients> {
@@ -112,10 +75,6 @@ export async function getUserAndSupervisorMailRecipients(supa: any, orgId: strin
   return { to: first ? [first] : [], cc: rest, bcc: [] };
 }
 
-export async function getTicketMailRecipients(supa: any, orgId: string, assignedTo: string, excludeUserId?: string): Promise<TicketMailRecipients> {
-  return getUserAndSupervisorMailRecipients(supa, orgId, assignedTo, excludeUserId);
-}
-
 export async function assertTicketAccess(event: H3Event, ticketId: string) {
   const supa = await serverSupabaseClient(event);
   const { data, error } = await supa.rpc("can_access_ticket", { p_ticket_id: ticketId });
@@ -143,7 +102,7 @@ export async function addSignedTicketAttachmentUrls<T extends { path?: string | 
 
 export function parseMentionIds(text: string | null | undefined): string[] {
   if (!text) return [];
-  const matches = [...text.matchAll(/\[@ id="([^"]+)" label="[^"]*"\]/g)];
+  const matches = [...text.matchAll(MENTION_REGEX)];
   return [...new Set(matches.map((m) => m[1]!))];
 }
 

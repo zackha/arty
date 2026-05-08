@@ -1,5 +1,5 @@
 import { serverSupabaseClient, serverSupabaseServiceRole } from "#supabase/server";
-import { bad, mustUid } from "~~/server/lib/app";
+import { bad, mapRpcError, mustUid } from "~~/server/lib/app";
 import { addSignedStorageUrls } from "~~/server/lib/storage";
 
 export default defineEventHandler(async (event) => {
@@ -16,11 +16,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const { data, error } = await supa.rpc("get_ticket", { p_ticket_id: id });
-  if (error) {
-    if (error.message === "Unauthorized") throw bad(401, error.message);
-    if (error.message === "Forbidden") throw bad(403, error.message);
-    throw bad(400, error.message);
-  }
+  if (error) mapRpcError(error);
 
   const ticket = (data as any[])?.[0];
   if (!ticket) throw bad(404, "Ticket not found");

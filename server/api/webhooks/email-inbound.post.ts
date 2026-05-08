@@ -5,6 +5,23 @@ import { bad } from "~~/server/lib/app";
 
 const extractEmail = (s: string) => s.match(/<([^>]+)>/)?.[1]?.trim() ?? s.trim();
 
+const htmlToText = (html: string) =>
+  html
+    .replace(/<a[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, (_, url, text) => {
+      const t = text.replace(/<[^>]+>/g, "").trim();
+      return t && t !== url ? `${t}: ${url}` : url;
+    })
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/?(p|div|tr|li|h[1-6])[^>]*>/gi, "\n")
+    .replace(/<[^>]+>/g, "")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
 const originalTo = (headers: Record<string, string>) => headers["x-gm-original-to"] || headers["x-original-to"] || headers["delivered-to"] || headers["x-forwarded-to"] || "";
 
 async function verifySvix(rawBody: string, headers: Record<string, string | undefined>, secret: string): Promise<boolean> {
@@ -48,7 +65,7 @@ export default defineEventHandler(async (event) => {
   const fromEmail = extractEmail(rawFrom);
   const toEmail = extractEmail(originalTo(email.headers ?? {}));
   const title = (email.subject ?? "").trim() || "(Konu yok)";
-  const description = (email.text ?? "").trim() || "(İçerik yok)";
+  const description = (email.html ? htmlToText(email.html) : (email.text ?? "")).trim() || "(İçerik yok)";
 
   const supa = serverSupabaseServiceRole(event);
   await supa.rpc("create_ticket_inbound", {

@@ -31,11 +31,11 @@ export default defineNuxtConfig({
     openaiModel: "",
     resendApiKey: "",
     resendWebhookSecret: "",
-    inboundMailDomain: "",
     mailFrom: "",
     appUrl: "",
     public: {
       version: pkg.version,
+      inboundMailDomain: "",
     },
   },
 

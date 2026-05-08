@@ -5,6 +5,8 @@ export default defineNuxtConfig({
 
   devtools: { enabled: false },
 
+  sourcemap: false,
+
   modules: ["@nuxt/ui", "@nuxtjs/supabase", "notivue/nuxt"],
 
   notivue: {
@@ -14,6 +16,7 @@ export default defineNuxtConfig({
 
   nitro: {
     preset: "cloudflare_module",
+    sourceMap: false,
     storage: {
       cache: {
         driver: "cloudflare-kv-binding",

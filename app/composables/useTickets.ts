@@ -1,5 +1,7 @@
+import { effectScope, type EffectScope } from "vue";
+
 const fetchByNumberInflight = new Map<string, Promise<void>>();
-let detailWatcherStarted = false;
+let detailScope: EffectScope | null = null;
 
 export const useTickets = () => {
   const { users, me } = useWorkspace();
@@ -167,34 +169,37 @@ export const useTickets = () => {
   const detailPending = useState<boolean>("tickets:detail:pending", () => false);
 
   const useDetail = () => {
-    if (detailWatcherStarted) return { pending: detailPending };
-    detailWatcherStarted = true;
+    if (!import.meta.client) return { pending: detailPending };
+    if (detailScope) return { pending: detailPending };
 
-    const load = async () => {
-      if (selectedId.value == null) return;
-      const id = selectedId.value;
-      detailPending.value = true;
-      try {
-        if (import.meta.server) return;
-        const data = (await apiFetch<{ ticket?: any }>(`/api/tickets/${id}`))?.ticket;
-        if (data?.id && selectedId.value === id) setActive(data);
-      } finally {
-        if (selectedId.value === id) detailPending.value = false;
-      }
-    };
-    watch(
-      selectedId,
-      (id) => {
-        if (id == null) {
-          active.value = null;
-          return;
+    detailScope = effectScope(true);
+    detailScope.run(() => {
+      const load = async () => {
+        if (selectedId.value == null) return;
+        const id = selectedId.value;
+        detailPending.value = true;
+        try {
+          const data = (await apiFetch<{ ticket?: any }>(`/api/tickets/${id}`))?.ticket;
+          if (data?.id && selectedId.value === id) setActive(data);
+        } finally {
+          if (selectedId.value === id) detailPending.value = false;
         }
-        const hit = cache.value[id];
-        active.value = hit ?? null;
-        void load();
-      },
-      { immediate: true },
-    );
+      };
+      watch(
+        selectedId,
+        (id) => {
+          if (id == null) {
+            active.value = null;
+            return;
+          }
+          const hit = cache.value[id];
+          active.value = hit ?? null;
+          void load();
+        },
+        { immediate: true },
+      );
+    });
+
     return { pending: detailPending };
   };
 

@@ -6,7 +6,8 @@ const token = computed(() => organization.value?.inbound_email_token ?? null);
 const { inboundMailDomain } = useRuntimeConfig().public;
 const address = computed(() => (token.value ? `${token.value}@${inboundMailDomain}` : null));
 
-const loading = ref(false);
+const generating = ref(false);
+const revoking = ref(false);
 const copied = ref(false);
 
 const copy = async () => {
@@ -17,23 +18,23 @@ const copy = async () => {
 };
 
 const generate = async () => {
-  loading.value = true;
+  generating.value = true;
   await $fetch<{ token: string }>("/api/org/inbound-token", { method: "POST" })
     .then(({ token: t }) => {
       if (organization.value) organization.value = { ...organization.value, inbound_email_token: t };
     })
     .catch((e: any) => push.error(e?.data?.statusMessage || "Bir hata oluştu."))
-    .finally(() => (loading.value = false));
+    .finally(() => (generating.value = false));
 };
 
 const revoke = async () => {
-  loading.value = true;
+  revoking.value = true;
   await $fetch("/api/org/inbound-token", { method: "DELETE" })
     .then(() => {
       if (organization.value) organization.value = { ...organization.value, inbound_email_token: null };
     })
     .catch((e: any) => push.error(e?.data?.statusMessage || "Bir hata oluştu."))
-    .finally(() => (loading.value = false));
+    .finally(() => (revoking.value = false));
 };
 </script>
 
@@ -63,21 +64,21 @@ const revoke = async () => {
           <p class="text-xs text-black/40">Gmail'de bu adresi forwarding olarak ekledikten sonra, doğrulama e-postası talepler arasında görünecektir.</p>
 
           <div v-if="isManager" class="flex gap-2">
-            <button type="button" class="button px-3" :disabled="loading" @click="generate">
-              <span class="btn-label" :class="{ loading }">Yenile</span>
-              <UiSpinner class="btn-loader size-4" :class="{ loading }" />
+            <button type="button" class="button bg-blue-500 px-3" :disabled="generating || revoking" @click="generate">
+              <span class="btn-label" :class="{ loading: generating }">Yenile</span>
+              <UiSpinner class="btn-loader size-4" :class="{ loading: generating }" />
             </button>
-            <button type="button" class="button px-3 text-red-600 hover:bg-red-500/10" :disabled="loading" @click="revoke">
-              <span class="btn-label" :class="{ loading }">Devre dışı bırak</span>
-              <UiSpinner class="btn-loader size-4" :class="{ loading }" />
+            <button type="button" class="button bg-red-500 px-3" :disabled="generating || revoking" @click="revoke">
+              <span class="btn-label" :class="{ loading: revoking }">Devre dışı bırak</span>
+              <UiSpinner class="btn-loader size-4" :class="{ loading: revoking }" />
             </button>
           </div>
         </template>
 
         <template v-else-if="isManager">
-          <button type="button" class="button bg-blue-500 px-3.5" :disabled="loading" @click="generate">
-            <span class="btn-label" :class="{ loading }">Aktif et</span>
-            <UiSpinner class="btn-loader size-4" :class="{ loading }" />
+          <button type="button" class="button bg-blue-500 px-3.5" :disabled="generating" @click="generate">
+            <span class="btn-label" :class="{ loading: generating }">Aktif et</span>
+            <UiSpinner class="btn-loader size-4" :class="{ loading: generating }" />
           </button>
         </template>
 

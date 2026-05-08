@@ -7,6 +7,8 @@ create table public.organizations (
   name text not null,
   logo_path text,
   created_at timestamptz not null default now(),
+  inbound_email_token text unique,
+  inbound_token_user_id uuid references auth.users (id) on delete set null,
   constraint organizations_name_not_blank check (btrim(name) <> ''),
   constraint organizations_logo_path_check check (
     logo_path is null
@@ -30,6 +32,7 @@ create table public.users (
   last_seen_at timestamptz,
   assigned_ticket_notifications boolean not null default true,
   supervised_team_notifications jsonb not null default '{}',
+  mention_notifications boolean not null default true,
   created_at timestamptz not null default now(),
   constraint users_first_name_not_blank check (btrim(first_name) <> ''),
   constraint users_last_name_not_blank check (btrim(last_name) <> ''),
@@ -135,6 +138,19 @@ create table public.ticket_comments (
   constraint ticket_comments_ticket_fkey foreign key (org_id, ticket_id) references public.tickets (org_id, id) on delete cascade,
   constraint ticket_comments_author_fkey foreign key (org_id, author_id) references public.users (org_id, auth_user_id) on delete restrict,
   constraint ticket_comments_org_ticket_id_unique unique (org_id, ticket_id, id)
+);
+
+create table public.ticket_mentions (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null,
+  ticket_id uuid not null,
+  user_id uuid not null,
+  comment_id uuid,
+  created_at timestamptz not null default now(),
+  constraint ticket_mentions_ticket_fkey foreign key (org_id, ticket_id) references public.tickets (org_id, id) on delete cascade,
+  constraint ticket_mentions_user_fkey foreign key (org_id, user_id) references public.users (org_id, auth_user_id) on delete cascade,
+  constraint ticket_mentions_comment_fkey foreign key (comment_id) references public.ticket_comments (id) on delete cascade,
+  constraint ticket_mentions_unique unique nulls not distinct (ticket_id, user_id, comment_id)
 );
 
 create table public.ticket_events (
@@ -326,6 +342,8 @@ create index idx_team_assignments_org_relation on public.team_assignments (org_i
 
 create index idx_ticket_comments_org_ticket_created_at on public.ticket_comments (org_id, ticket_id, created_at);
 
+create index ticket_mentions_ticket_user_idx on public.ticket_mentions (ticket_id, user_id);
+
 create index idx_ticket_events_org_ticket_created_at on public.ticket_events (org_id, ticket_id, created_at);
 
 create index idx_ticket_events_payload_comment_id on public.ticket_events ((payload ->> 'commentId'))
@@ -461,6 +479,10 @@ select
 
 grant
 select
+  on public.ticket_mentions to authenticated;
+
+grant
+select
   on public.ticket_events to authenticated;
 
 grant
@@ -531,13 +553,15 @@ $$;
 
 create or replace function public.update_notifications (
   p_assigned_ticket_notifications boolean,
-  p_supervised_team_notifications jsonb
+  p_supervised_team_notifications jsonb,
+  p_mention_notifications boolean
 ) returns void language sql security definer
 set
   search_path = public as $$
   update public.users
   set assigned_ticket_notifications = p_assigned_ticket_notifications,
-      supervised_team_notifications = p_supervised_team_notifications
+      supervised_team_notifications = p_supervised_team_notifications,
+      mention_notifications = p_mention_notifications
   where auth_user_id = auth.uid();
 $$;
 
@@ -662,6 +686,7 @@ create or replace function public.get_me () returns table (
   last_seen_at timestamptz,
   assigned_ticket_notifications boolean,
   supervised_team_notifications jsonb,
+  mention_notifications boolean,
   organization jsonb
 ) language sql stable security definer
 set
@@ -678,9 +703,21 @@ set
     u.last_seen_at,
     u.assigned_ticket_notifications,
     u.supervised_team_notifications,
+    u.mention_notifications,
     case
       when o.id is not null then
-        jsonb_build_object('id', o.id, 'name', o.name, 'logo_path', o.logo_path, 'created_at', o.created_at)
+        jsonb_build_object(
+          'id',
+          o.id,
+          'name',
+          o.name,
+          'logo_path',
+          o.logo_path,
+          'created_at',
+          o.created_at,
+          'inbound_email_token',
+          o.inbound_email_token
+        )
     end
   from public.users u
   left join public.organizations o on o.id = u.org_id
@@ -692,7 +729,18 @@ set
   search_path = public as $$
   select
     (
-      select jsonb_build_object('id', o.id, 'name', o.name, 'logo_path', o.logo_path, 'created_at', o.created_at)
+      select jsonb_build_object(
+        'id',
+        o.id,
+        'name',
+        o.name,
+        'logo_path',
+        o.logo_path,
+        'created_at',
+        o.created_at,
+        'inbound_email_token',
+        o.inbound_email_token
+      )
       from public.organizations o
       where o.id = public.get_current_org_id()
     ),
@@ -716,6 +764,68 @@ set
       ),
       '[]'::jsonb
     );
+$$;
+
+create or replace function public.create_ticket_inbound (
+  p_token text,
+  p_from_email text,
+  p_to_email text,
+  p_title text,
+  p_description text
+) returns uuid language plpgsql security definer
+set
+  search_path = public as $$
+declare
+  v_org_id uuid;
+  v_token_user_id uuid;
+  v_from_uid uuid;
+  v_to_uid uuid;
+  v_creator_uid uuid;
+  v_number bigint;
+  v_ticket_id uuid;
+begin
+  select id, inbound_token_user_id
+  into v_org_id, v_token_user_id
+  from public.organizations
+  where inbound_email_token = p_token;
+
+  if v_org_id is null then
+    raise exception 'Invalid token' using errcode = '28000';
+  end if;
+
+  select auth_user_id into v_to_uid
+  from public.users
+  where org_id = v_org_id and lower(email) = lower(p_to_email);
+
+  v_to_uid := coalesce(v_to_uid, v_token_user_id);
+
+  if v_to_uid is null then
+    raise exception 'Assignee not found' using errcode = '23503';
+  end if;
+
+  select auth_user_id into v_from_uid
+  from public.users
+  where org_id = v_org_id and lower(email) = lower(p_from_email);
+
+  v_creator_uid := coalesce(v_from_uid, v_to_uid);
+
+  perform pg_advisory_xact_lock(hashtextextended(v_org_id::text, 0));
+
+  select coalesce(max(t.number), 0) + 1
+  into v_number
+  from public.tickets t
+  where t.org_id = v_org_id;
+
+  insert into public.tickets (
+    org_id, number, created_by, assigned_to,
+    title, description, priority, status, created_at, updated_at
+  ) values (
+    v_org_id, v_number, v_creator_uid, v_to_uid,
+    btrim(p_title), btrim(p_description), 'medium', 'open', now(), now()
+  ) returning id into v_ticket_id;
+
+  return v_ticket_id;
+end;
 $$;
 
 create or replace function public.list_teams () returns table (
@@ -1670,135 +1780,135 @@ create or replace function public.list_tickets (
 ) language sql stable security definer
 set
   search_path = public as $$
-  with base as (
-    select
-      t.id,
-      t.number::int,
-      t.title,
-      t.description,
-      t.priority,
-      t.status,
-      t.created_at,
-      t.updated_at,
-      t.created_by,
-      t.assigned_to,
-      (
-        select jsonb_build_object(
-          'auth_user_id', u.auth_user_id,
-          'first_name', u.first_name,
-          'last_name', u.last_name,
-          'email', u.email,
-          'role', u.role,
-          'avatar_path', u.avatar_path
-        )
+  select
+    t.id,
+    t.number::int,
+    t.title,
+    t.description,
+    t.priority,
+    t.status,
+    t.created_at,
+    t.updated_at,
+    t.created_by,
+    t.assigned_to,
+    jsonb_build_object(
+      'auth_user_id', cu.auth_user_id,
+      'first_name', cu.first_name,
+      'last_name', cu.last_name,
+      'email', cu.email,
+      'role', cu.role,
+      'avatar_path', cu.avatar_path
+    ) as created_by_user,
+    jsonb_build_object(
+      'auth_user_id', au.auth_user_id,
+      'first_name', au.first_name,
+      'last_name', au.last_name,
+      'email', au.email,
+      'role', au.role,
+      'avatar_path', au.avatar_path
+    ) as assigned_to_user,
+    case
+      when t.created_by = auth.uid() and t.status = 'resolved'                                                then 1
+      when t.assigned_to = auth.uid() and t.created_by != auth.uid() and t.status = 'open'                    then 2
+      when t.created_by != auth.uid() and t.assigned_to != auth.uid()
+           and t.status != 'closed' and mc.is_mentioned                                                       then 3
+      when t.assigned_to = auth.uid() and t.created_by != auth.uid() and t.status = 'in_progress'             then 4
+      when (t.created_by = auth.uid() or t.assigned_to = auth.uid()) and t.status in ('open', 'in_progress')  then 5
+      when t.assigned_to = auth.uid() and t.status = 'resolved'                                               then 6
+      when t.status = 'closed'                                                                                then 8
+      else 7
+    end as sort_group,
+    le.last_event
+  from public.tickets t
+  left join public.users cu on cu.org_id = public.get_current_org_id() and cu.auth_user_id = t.created_by
+  left join public.users au on au.org_id = public.get_current_org_id() and au.auth_user_id = t.assigned_to
+  left join lateral (
+    select exists (
+      select 1
+      from public.ticket_mentions m
+      where m.ticket_id = t.id
+        and m.user_id = auth.uid()
+        and m.org_id = public.get_current_org_id()
+    ) as is_mentioned
+  ) mc on true
+  left join lateral (
+    select jsonb_build_object(
+      'type', combined.type,
+      'actor_id', combined.actor_id,
+      'payload', combined.payload,
+      'preview', combined.preview
+    ) as last_event
+    from (
+      select
+        'comment'::text as type,
+        c.author_id as actor_id,
+        null::jsonb as payload,
+        left(c.body, 100) as preview,
+        c.created_at
+      from public.ticket_comments c
+      where c.ticket_id = t.id
+        and c.org_id = public.get_current_org_id()
+      union all
+      select
+        ev.type,
+        ev.actor_id,
+        ev.payload,
+        null::text as preview,
+        ev.created_at
+      from public.ticket_events ev
+      where ev.ticket_id = t.id
+        and ev.org_id = public.get_current_org_id()
+    ) combined
+    order by combined.created_at desc
+    limit 1
+  ) le on true
+  where t.org_id = public.get_current_org_id()
+    and (
+      t.created_by = auth.uid()
+      or t.assigned_to = auth.uid()
+      or mc.is_mentioned
+      or exists (
+        select 1
+        from public.team_assignments supervisor
+        join public.team_assignments member
+          on member.org_id = supervisor.org_id
+          and member.team_id = supervisor.team_id
+          and member.user_id in (t.created_by, t.assigned_to)
+        where supervisor.org_id = public.get_current_org_id()
+          and supervisor.user_id = auth.uid()
+          and supervisor.relation = 'supervisor'
+      )
+    )
+    and (p_statuses is null or t.status = any(p_statuses))
+    and (p_statuses is not null or t.status != 'closed')
+    and (p_priorities is null or t.priority = any(p_priorities))
+    and (p_creator_ids is null or t.created_by = any(p_creator_ids))
+    and (p_assignee_ids is null or t.assigned_to = any(p_assignee_ids))
+    and (
+      p_team_ids is null
+      or exists (
+        select 1
+        from public.team_assignments ta
+        where ta.team_id = any(p_team_ids)
+          and ta.user_id = t.assigned_to
+          and ta.org_id = public.get_current_org_id()
+      )
+    )
+    and (
+      p_search is null
+      or t.title ilike '%' || p_search || '%'
+      or coalesce(t.description, '') ilike '%' || p_search || '%'
+      or exists (
+        select 1
         from public.users u
-        where u.org_id = public.get_current_org_id()
-          and u.auth_user_id = t.created_by
-      ) as created_by_user,
-      (
-        select jsonb_build_object(
-          'auth_user_id', u.auth_user_id,
-          'first_name', u.first_name,
-          'last_name', u.last_name,
-          'email', u.email,
-          'role', u.role,
-          'avatar_path', u.avatar_path
-        )
-        from public.users u
-        where u.org_id = public.get_current_org_id()
-          and u.auth_user_id = t.assigned_to
-      ) as assigned_to_user,
-      case
-        when t.created_by = auth.uid() and t.status = 'resolved'                                                 then 1
-        when t.assigned_to = auth.uid() and t.created_by != auth.uid() and t.status = 'open'                    then 2
-        when t.assigned_to = auth.uid() and t.created_by != auth.uid() and t.status = 'in_progress'             then 3
-        when (t.created_by = auth.uid() or t.assigned_to = auth.uid()) and t.status in ('open', 'in_progress')  then 4
-        when t.assigned_to = auth.uid() and t.status = 'resolved'                                               then 5
-        when t.status = 'closed'                                                                                 then 7
-        else 6
-      end as sort_group,
-      le.last_event
-    from public.tickets t
-    left join lateral (
-      select jsonb_build_object(
-        'type', combined.type,
-        'actor_id', combined.actor_id,
-        'payload', combined.payload,
-        'preview', combined.preview
-      ) as last_event
-      from (
-        select
-          'comment'::text      as type,
-          c.author_id          as actor_id,
-          null::jsonb          as payload,
-          left(c.body, 100)    as preview,
-          c.created_at
-        from public.ticket_comments c
-        where c.ticket_id = t.id
-          and c.org_id = public.get_current_org_id()
-        union all
-        select
-          ev.type,
-          ev.actor_id,
-          ev.payload,
-          null::text           as preview,
-          ev.created_at
-        from public.ticket_events ev
-        where ev.ticket_id = t.id
-          and ev.org_id = public.get_current_org_id()
-      ) combined
-      order by combined.created_at desc
-      limit 1
-    ) le on true
-    where t.org_id = public.get_current_org_id()
-      and (
-        t.created_by = auth.uid()
-        or t.assigned_to = auth.uid()
-        or exists (
-          select 1
-          from public.team_assignments supervisor
-          join public.team_assignments member
-            on member.org_id = supervisor.org_id
-           and member.team_id = supervisor.team_id
-           and member.user_id in (t.created_by, t.assigned_to)
-          where supervisor.org_id = public.get_current_org_id()
-            and supervisor.user_id = auth.uid()
-            and supervisor.relation = 'supervisor'
-        )
+        where u.auth_user_id = t.created_by
+          and u.org_id = public.get_current_org_id()
+          and (
+            coalesce(u.first_name || ' ' || u.last_name, '') ilike '%' || p_search || '%'
+            or coalesce(u.email, '') ilike '%' || p_search || '%'
+          )
       )
-      and (
-        p_search is null
-        or t.title ilike '%' || p_search || '%'
-        or coalesce(t.description, '') ilike '%' || p_search || '%'
-        or exists (
-          select 1
-          from public.users u
-          where u.auth_user_id = t.created_by
-            and u.org_id = public.get_current_org_id()
-            and (
-              coalesce(u.first_name || ' ' || u.last_name, '') ilike '%' || p_search || '%'
-              or coalesce(u.email, '') ilike '%' || p_search || '%'
-            )
-        )
-      )
-      and (case when p_statuses is null then t.status != 'closed' else t.status = any(p_statuses) end)
-      and (p_priorities is null or t.priority = any(p_priorities))
-      and (p_creator_ids is null or t.created_by = any(p_creator_ids))
-      and (p_assignee_ids is null or t.assigned_to = any(p_assignee_ids))
-      and (
-        p_team_ids is null
-        or exists (
-          select 1
-          from public.team_assignments ta
-          where ta.team_id = any(p_team_ids)
-            and ta.user_id = t.assigned_to
-            and ta.org_id = public.get_current_org_id()
-        )
-      )
-  )
-  select id, number, title, description, priority, status, created_at, updated_at,
-         created_by, assigned_to, created_by_user, assigned_to_user, sort_group, last_event
-  from base
+    )
   order by sort_group asc, updated_at desc, id desc;
 $$;
 
@@ -1979,6 +2089,13 @@ set
           where supervisor.org_id = public.get_current_org_id()
             and supervisor.user_id = auth.uid()
             and supervisor.relation = 'supervisor'
+        )
+        or exists (
+          select 1
+          from public.ticket_mentions m
+          where m.ticket_id = p_ticket_id
+            and m.user_id = auth.uid()
+            and m.org_id = public.get_current_org_id()
         )
       )
   );
@@ -2630,7 +2747,7 @@ revoke all on function public.touch_last_seen ()
 from
   public;
 
-revoke all on function public.update_notifications (boolean, jsonb)
+revoke all on function public.update_notifications (boolean, jsonb, boolean)
 from
   public;
 
@@ -2647,6 +2764,10 @@ from
   public;
 
 revoke all on function public.get_workspace ()
+from
+  public;
+
+revoke all on function public.create_ticket_inbound (text, text, text, text, text)
 from
   public;
 
@@ -2800,7 +2921,7 @@ grant
 execute on function public.touch_last_seen () to authenticated;
 
 grant
-execute on function public.update_notifications (boolean, jsonb) to authenticated;
+execute on function public.update_notifications (boolean, jsonb, boolean) to authenticated;
 
 grant
 execute on function public.is_current_user_manager () to authenticated;
@@ -2813,6 +2934,9 @@ execute on function public.get_me () to authenticated;
 
 grant
 execute on function public.get_workspace () to authenticated;
+
+grant
+execute on function public.create_ticket_inbound (text, text, text, text, text) to service_role;
 
 grant
 execute on function public.list_teams () to authenticated;
@@ -2952,6 +3076,8 @@ alter table public.tickets enable row level security;
 
 alter table public.ticket_comments enable row level security;
 
+alter table public.ticket_mentions enable row level security;
+
 alter table public.ticket_events enable row level security;
 
 alter table public.ticket_views enable row level security;
@@ -2995,6 +3121,10 @@ select
   to authenticated using (public.can_access_ticket (id));
 
 create policy ticket_comments_select_same_org on public.ticket_comments for
+select
+  to authenticated using (org_id = public.get_current_org_id ());
+
+create policy ticket_mentions_select_own on public.ticket_mentions for
 select
   to authenticated using (org_id = public.get_current_org_id ());
 

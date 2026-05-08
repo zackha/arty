@@ -2,20 +2,17 @@ import { Resend } from "resend";
 import { readRawBody } from "h3";
 import { serverSupabaseServiceRole } from "#supabase/server";
 import { bad } from "~~/server/lib/app";
-import { convert } from "html-to-text";
+import TurndownService from "turndown";
 
 const extractEmail = (s: string) => s.match(/<([^>]+)>/)?.[1]?.trim() ?? s.trim();
 
-const htmlToText = (html: string) =>
-  convert(html, {
-    wordwrap: false,
-    selectors: [
-      { selector: "img", format: "skip" },
-      { selector: "a", options: { hideLinkHrefIfSameAsText: true } },
-    ],
-  }).trim();
+const td = new TurndownService({ headingStyle: "atx", bulletListMarker: "-" });
+td.remove(["style", "script", "head"]);
 
-const originalTo = (headers: Record<string, string>) => headers["x-gm-original-to"] || headers["x-original-to"] || headers["delivered-to"] || headers["x-forwarded-to"] || "";
+const htmlToMarkdown = (html: string) => td.turndown(html).trim();
+
+const inboundAddress = (headers: Record<string, string>, domain: string) =>
+  Object.values(headers).find((v) => typeof v === "string" && v.includes(`@${domain}`)) ?? "";
 
 async function verifySvix(rawBody: string, headers: Record<string, string | undefined>, secret: string): Promise<boolean> {
   const msgId = headers["svix-id"];
@@ -48,17 +45,24 @@ export default defineEventHandler(async (event) => {
   const { email_id: emailId, from: rawFrom, to: toArr } = payload.data ?? {};
   if (!emailId || !rawFrom || !toArr?.[0]) return { ok: true };
 
-  const token = (toArr[0] as string).split("@")[0];
-  if (!token) return { ok: true };
-
   const resend = new Resend(resendApiKey);
   const { data: email, error } = await resend.emails.receiving.get(emailId);
   if (error || !email) return { ok: true };
 
+  const { inboundMailDomain } = useRuntimeConfig().public;
+
+  // Cloudflare Email Routing preserves original TO header — actual delivery address is in email headers
+  const inboundAddr = extractEmail(inboundAddress(email.headers ?? {}, inboundMailDomain) || toArr[0]);
+  const token = inboundAddr.split("@")[0];
+  if (!token) return { ok: true };
+
+  // Original recipient: first TO that is not our inbound domain, fallback to x-gm-original-to
   const fromEmail = extractEmail(rawFrom);
-  const toEmail = extractEmail(originalTo(email.headers ?? {}));
+  const toEmail =
+    extractEmail((toArr as string[]).find((a) => !a.endsWith(`@${inboundMailDomain}`)) ?? "") ||
+    extractEmail(email.headers?.["x-gm-original-to"] ?? email.headers?.["x-original-to"] ?? "");
   const title = (email.subject ?? "").trim() || "(Konu yok)";
-  const description = (email.html ? htmlToText(email.html) : (email.text ?? "")).trim() || "(İçerik yok)";
+  const description = (email.html ? htmlToMarkdown(email.html) : (email.text ?? "")).trim() || "(İçerik yok)";
 
   const supa = serverSupabaseServiceRole(event);
   await supa.rpc("create_ticket_inbound", {

@@ -50,8 +50,6 @@ export default defineEventHandler(async (event) => {
   const title = (email.subject ?? "").trim() || "(Konu yok)";
   const description = (email.text ?? "").trim() || "(İçerik yok)";
 
-  if (!toEmail) return { ok: true };
-
   const supa = serverSupabaseServiceRole(event);
   await supa.rpc("create_ticket_inbound", {
     p_token: token,

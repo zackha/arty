@@ -1,18 +1,18 @@
 <script setup lang="ts">
 defineProps<{
-  section: "organization" | "profile" | "notifications" | "users" | "teams" | "security" | "help";
+  section: "organization" | "profile" | "notifications" | "users" | "teams" | "security" | "integrations" | "help";
 }>();
 
 defineEmits<{
   (e: "close"): void;
-  (e: "update:section", value: "organization" | "profile" | "notifications" | "users" | "teams" | "security" | "help"): void;
+  (e: "update:section", value: "organization" | "profile" | "notifications" | "users" | "teams" | "security" | "integrations" | "help"): void;
 }>();
 
 const { signOut } = useAuth();
 const { me } = useWorkspace();
 const isStaff = computed(() => me.value?.role === "staff");
 
-type SectionKey = "organization" | "profile" | "notifications" | "users" | "teams" | "security" | "help";
+type SectionKey = "organization" | "profile" | "notifications" | "users" | "teams" | "security" | "integrations" | "help";
 
 const sections = computed(() => [
   { key: "profile" as SectionKey, label: "Profil", icon: "akar-icons-person" },
@@ -25,6 +25,7 @@ const sections = computed(() => [
       ]
     : []),
   { key: "security" as SectionKey, label: "Güvenlik", icon: "akar-icons-lock-on" },
+  { key: "integrations" as SectionKey, label: "Entegrasyonlar", icon: "akar-icons-link-chain" },
   { key: "help" as SectionKey, label: "Yardım", icon: "akar-icons-question" },
 ]);
 </script>

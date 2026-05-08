@@ -4,7 +4,7 @@ const props = defineProps<{ ticket: any }>();
 const { selectedId, select } = useTickets();
 const { users, me } = useWorkspace();
 
-const active = computed(() => String(selectedId.value ?? "") === String(props.ticket?.id ?? ""));
+const active = computed(() => selectedId.value !== null && selectedId.value === String(props.ticket?.id ?? ""));
 
 const shortDate = computed(() => {
   const d = new Date(props.ticket?.updated_at);

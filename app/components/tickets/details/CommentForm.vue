@@ -4,9 +4,8 @@ const props = defineProps<{
 }>();
 
 const { me, users } = useWorkspace();
-const { dropFile, addComment, patchActive, update } = useTickets();
+const { dropFile, addComment, patchActive, update, drafts } = useTickets();
 
-const drafts = useState<Record<string, { body: string; files: File[] }>>("tickets:commentDrafts", () => ({}));
 const ticketId = computed(() => String(props.ticket?.id ?? ""));
 const draft = computed(() => (drafts.value[ticketId.value] ??= { body: "", files: [] }));
 const draftFiles = computed({

@@ -14,6 +14,7 @@ export type WorkspaceOrganization = {
   name?: string;
   logo_path?: string | null;
   created_at?: string;
+  inbound_email_token?: string | null;
 };
 
 export type WorkspaceUser = {

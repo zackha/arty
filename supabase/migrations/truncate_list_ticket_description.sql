@@ -1,0 +1,162 @@
+begin;
+
+-- list_tickets: description listede sadece preview için kullanılıyor (Item.vue'da ilk 100 char).
+-- Tam description payload'ını taşımak yerine 200 char ile kırpıp gönder.
+-- Search hâlâ tam t.description sütunu üzerinde çalışıyor (WHERE değişmedi).
+create or replace function public.list_tickets (
+  p_search text default null,
+  p_statuses text[] default null,
+  p_priorities text[] default null,
+  p_creator_ids uuid[] default null,
+  p_assignee_ids uuid[] default null,
+  p_team_ids uuid[] default null
+) returns table (
+  id uuid,
+  number int,
+  title text,
+  description text,
+  priority text,
+  status text,
+  created_at timestamptz,
+  updated_at timestamptz,
+  created_by uuid,
+  assigned_to uuid,
+  created_by_user jsonb,
+  assigned_to_user jsonb,
+  sort_group int,
+  last_event jsonb
+) language sql stable security definer
+set
+  search_path = public as $$
+  select
+    t.id,
+    t.number::int,
+    t.title,
+    left(t.description, 200) as description,
+    t.priority,
+    t.status,
+    t.created_at,
+    t.updated_at,
+    t.created_by,
+    t.assigned_to,
+    jsonb_build_object(
+      'auth_user_id', cu.auth_user_id,
+      'first_name',   cu.first_name,
+      'last_name',    cu.last_name,
+      'email',        cu.email,
+      'role',         cu.role,
+      'avatar_path',  cu.avatar_path
+    ) as created_by_user,
+    jsonb_build_object(
+      'auth_user_id', au.auth_user_id,
+      'first_name',   au.first_name,
+      'last_name',    au.last_name,
+      'email',        au.email,
+      'role',         au.role,
+      'avatar_path',  au.avatar_path
+    ) as assigned_to_user,
+    case
+      when t.created_by   = auth.uid() and t.status = 'resolved'                                                then 1
+      when t.assigned_to  = auth.uid() and t.created_by != auth.uid() and t.status = 'open'                    then 2
+      when t.created_by  != auth.uid() and t.assigned_to != auth.uid()
+           and t.status  != 'closed'   and mc.is_mentioned                                                      then 3
+      when t.assigned_to  = auth.uid() and t.created_by != auth.uid() and t.status = 'in_progress'             then 4
+      when (t.created_by  = auth.uid() or t.assigned_to = auth.uid()) and t.status in ('open', 'in_progress')  then 5
+      when t.assigned_to  = auth.uid() and t.status = 'resolved'                                               then 6
+      when t.status = 'closed'                                                                                  then 8
+      else 7
+    end as sort_group,
+    le.last_event
+  from public.tickets t
+  left join public.users cu on cu.org_id = public.get_current_org_id() and cu.auth_user_id = t.created_by
+  left join public.users au on au.org_id = public.get_current_org_id() and au.auth_user_id = t.assigned_to
+  left join lateral (
+    select exists (
+      select 1 from public.ticket_mentions m
+      where m.ticket_id = t.id
+        and m.user_id   = auth.uid()
+        and m.org_id    = public.get_current_org_id()
+    ) as is_mentioned
+  ) mc on true
+  left join lateral (
+    select jsonb_build_object(
+      'type',     combined.type,
+      'actor_id', combined.actor_id,
+      'payload',  combined.payload,
+      'preview',  combined.preview
+    ) as last_event
+    from (
+      select
+        'comment'::text   as type,
+        c.author_id       as actor_id,
+        null::jsonb       as payload,
+        left(c.body, 100) as preview,
+        c.created_at
+      from public.ticket_comments c
+      where c.ticket_id = t.id
+        and c.org_id    = public.get_current_org_id()
+      union all
+      select
+        ev.type,
+        ev.actor_id,
+        ev.payload,
+        null::text as preview,
+        ev.created_at
+      from public.ticket_events ev
+      where ev.ticket_id = t.id
+        and ev.org_id    = public.get_current_org_id()
+    ) combined
+    order by combined.created_at desc
+    limit 1
+  ) le on true
+  where t.org_id = public.get_current_org_id()
+    and (
+      t.created_by    = auth.uid()
+      or t.assigned_to = auth.uid()
+      or mc.is_mentioned
+      or exists (
+        select 1
+        from public.team_assignments supervisor
+        join public.team_assignments member
+          on  member.org_id  = supervisor.org_id
+          and member.team_id = supervisor.team_id
+          and member.user_id in (t.created_by, t.assigned_to)
+        where supervisor.org_id   = public.get_current_org_id()
+          and supervisor.user_id  = auth.uid()
+          and supervisor.relation = 'supervisor'
+      )
+    )
+    and (p_statuses    is null or t.status      = any(p_statuses))
+    and (p_statuses    is not null or t.status  != 'closed')
+    and (p_priorities  is null or t.priority    = any(p_priorities))
+    and (p_creator_ids is null or t.created_by  = any(p_creator_ids))
+    and (p_assignee_ids is null or t.assigned_to = any(p_assignee_ids))
+    and (
+      p_team_ids is null
+      or exists (
+        select 1
+        from public.team_assignments ta
+        where ta.team_id = any(p_team_ids)
+          and ta.user_id = t.assigned_to
+          and ta.org_id  = public.get_current_org_id()
+      )
+    )
+    and (
+      p_search is null
+      or t.title ilike '%' || p_search || '%'
+      or coalesce(t.description, '') ilike '%' || p_search || '%'
+      or exists (
+        select 1
+        from public.users u
+        where u.auth_user_id = t.created_by
+          and u.org_id       = public.get_current_org_id()
+          and (
+            coalesce(u.first_name || ' ' || u.last_name, '') ilike '%' || p_search || '%'
+            or coalesce(u.email, '') ilike '%' || p_search || '%'
+          )
+      )
+    )
+  order by sort_group asc, updated_at desc, id desc;
+$$;
+
+commit;

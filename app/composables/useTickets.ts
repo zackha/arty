@@ -1,4 +1,5 @@
 const fetchByNumberInflight = new Map<string, Promise<void>>();
+let detailWatcherStarted = false;
 
 export const useTickets = () => {
   const { users, me } = useWorkspace();
@@ -22,12 +23,13 @@ export const useTickets = () => {
   const fetchParams = useState<FetchParams>("tickets:fetchParams", () => ({}));
   const active = useState<any | null>("tickets:active", () => null);
   const cache = useState<Record<string, any>>("tickets:cache", () => ({}));
-  const selectedId = useState<string | number | null>("tickets:selectedId", () => null);
+  const selectedId = useState<string | null>("tickets:selectedId", () => null);
+  const drafts = useState<Record<string, { body: string; files: File[] }>>("tickets:commentDrafts", () => ({}));
 
   // ── Computed ──────────────────────────────────────────────────────────────
   const ticket = computed(() => {
     if (selectedId.value == null) return null;
-    const source = active.value ?? list.value.find((t) => String(t.id) === String(selectedId.value)) ?? null;
+    const source = active.value ?? list.value.find((t) => String(t.id) === selectedId.value) ?? null;
     if (!source) return null;
 
     const allUsers = [...users.value, ...(me.value ? [me.value] : [])];
@@ -92,35 +94,37 @@ export const useTickets = () => {
   };
 
   const removeFromList = (id: string) => {
-    list.value = list.value.filter((t) => String(t.id) !== String(id));
-    if (String(selectedId.value) === String(id)) selectedId.value = null;
+    list.value = list.value.filter((t) => String(t.id) !== id);
+    if (selectedId.value === id) selectedId.value = null;
+    delete drafts.value[id];
   };
 
   const setActive = (data: any) => {
     active.value = data;
     cache.value[String(data.id)] = data;
-    syncList(data.id, data);
+    syncList(String(data.id), data);
   };
 
   const patchActive = (partial: Record<string, any>) => {
     if (!active.value?.id) return;
+    const key = String(active.value.id);
     active.value = { ...active.value, ...partial };
-    cache.value[String(active.value.id)] = active.value;
-    syncList(active.value.id, active.value);
+    cache.value[key] = active.value;
+    syncList(key, active.value);
   };
 
   // ── File helpers ──────────────────────────────────────────────────────────
   const dropFile = (current: File[], index: number) => current.filter((_, i) => i !== index);
 
   // ── Selection ─────────────────────────────────────────────────────────────
-  const select = (id: string | number | null) => {
+  const select = (id: string | null) => {
     selectedId.value = id;
   };
 
   const selectByNumber = async (number: string) => {
     const found = list.value.find((t) => String(t.number) === number);
     if (found) {
-      select(found.id);
+      select(String(found.id));
       return;
     }
     if (import.meta.server) return;
@@ -131,7 +135,7 @@ export const useTickets = () => {
         const data = (await apiFetch<{ ticket?: any }>(`/api/tickets/${number}`))?.ticket;
         if (data?.id) {
           setActive(data);
-          select(data.id);
+          select(String(data.id));
         }
       } finally {
         fetchByNumberInflight.delete(number);
@@ -160,18 +164,22 @@ export const useTickets = () => {
   };
 
   // ── Detail ────────────────────────────────────────────────────────────────
+  const detailPending = useState<boolean>("tickets:detail:pending", () => false);
+
   const useDetail = () => {
-    const pending = ref(false);
+    if (detailWatcherStarted) return { pending: detailPending };
+    detailWatcherStarted = true;
+
     const load = async () => {
       if (selectedId.value == null) return;
-      const id = String(selectedId.value);
-      pending.value = true;
+      const id = selectedId.value;
+      detailPending.value = true;
       try {
         if (import.meta.server) return;
         const data = (await apiFetch<{ ticket?: any }>(`/api/tickets/${id}`))?.ticket;
-        if (data?.id && String(selectedId.value) === id) setActive(data);
+        if (data?.id && selectedId.value === id) setActive(data);
       } finally {
-        if (String(selectedId.value) === id) pending.value = false;
+        if (selectedId.value === id) detailPending.value = false;
       }
     };
     watch(
@@ -181,22 +189,23 @@ export const useTickets = () => {
           active.value = null;
           return;
         }
-        const hit = cache.value[String(id)];
+        const hit = cache.value[id];
         active.value = hit ?? null;
         void load();
       },
       { immediate: true },
     );
-    return { pending };
+    return { pending: detailPending };
   };
 
   // ── Mutations ─────────────────────────────────────────────────────────────
-  const update = async (body: Record<string, any>, id: string | number | null = ticket.value?.id ?? selectedId.value) => {
-    if (id == null) return null;
+  const update = async (body: Record<string, any>, idIn: string | number | null = ticket.value?.id ?? selectedId.value) => {
+    if (idIn == null) return null;
+    const id = String(idIn);
     const res = await apiFetch<{ ticket?: any }>(`/api/tickets/${id}`, { method: "PATCH", body });
     if (res?.ticket?.id) setActive(res.ticket);
-    else if (String(ticket.value?.id ?? "") === String(id)) patchActive(body);
-    else syncList(String(id), body);
+    else if (String(ticket.value?.id ?? "") === id) patchActive(body);
+    else syncList(id, body);
     return res;
   };
 
@@ -329,6 +338,7 @@ export const useTickets = () => {
     searching,
     selectedId,
     ticket,
+    drafts,
     select,
     selectByNumber,
     patchActive,

@@ -243,18 +243,24 @@ export type Database = {
         Row: {
           created_at: string;
           id: string;
+          inbound_email_token: string | null;
+          inbound_token_user_id: string | null;
           logo_path: string | null;
           name: string;
         };
         Insert: {
           created_at?: string;
           id?: string;
+          inbound_email_token?: string | null;
+          inbound_token_user_id?: string | null;
           logo_path?: string | null;
           name: string;
         };
         Update: {
           created_at?: string;
           id?: string;
+          inbound_email_token?: string | null;
+          inbound_token_user_id?: string | null;
           logo_path?: string | null;
           name?: string;
         };
@@ -810,6 +816,16 @@ export type Database = {
       };
       create_ticket_comment: {
         Args: { p_body: string; p_ticket_id: string };
+        Returns: string;
+      };
+      create_ticket_inbound: {
+        Args: {
+          p_description: string;
+          p_from_email: string;
+          p_title: string;
+          p_to_email: string;
+          p_token: string;
+        };
         Returns: string;
       };
       delete_chat_message: {

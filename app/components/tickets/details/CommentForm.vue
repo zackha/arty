@@ -4,10 +4,19 @@ const props = defineProps<{
 }>();
 
 const { me, users } = useWorkspace();
-const { dropFile, addComment, patchActive, update, drafts } = useTickets();
+const { dropFile, addComment, patchActive, update, refreshActiveDetail, drafts } = useTickets();
 
 const ticketId = computed(() => String(props.ticket?.id ?? ""));
-const draft = computed(() => (drafts.value[ticketId.value] ??= { body: "", files: [] }));
+
+// Yan etki computed dışında: ticketId değiştiğinde draft entry yoksa oluştur.
+watch(
+  ticketId,
+  (id) => {
+    if (id && !drafts.value[id]) drafts.value[id] = { body: "", files: [] };
+  },
+  { immediate: true },
+);
+const draft = computed(() => drafts.value[ticketId.value] ?? { body: "", files: [] });
 const draftFiles = computed({
   get: () => draft.value.files,
   set: (files: File[]) => {
@@ -97,7 +106,12 @@ const updateStatus = async (targetStatus: string) => {
     ],
   });
 
-  await update({ status: targetStatus }, props.ticket.id);
+  try {
+    await update({ status: targetStatus }, props.ticket.id);
+  } catch {
+    push.error("Durum güncellenemedi");
+    await refreshActiveDetail();
+  }
 };
 </script>
 

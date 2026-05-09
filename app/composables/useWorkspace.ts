@@ -7,6 +7,15 @@ export const useWorkspace = () => {
   const users = useState<WorkspaceUser[]>("workspace:users", () => []);
   const teams = useState<WorkspaceTeam[]>("workspace:teams", () => []);
 
+  // ── Computed ──────────────────────────────────────────────────────────────
+  // Tüm kullanıcıların (me + workspace users) id → user map'i. Tek noktadan paylaşılır.
+  const userMap = computed(() => {
+    const map = new Map<string, WorkspaceUser>();
+    for (const u of users.value) if (u.auth_user_id) map.set(u.auth_user_id, u);
+    if (me.value?.auth_user_id) map.set(me.value.auth_user_id, me.value);
+    return map;
+  });
+
   // ── Helpers ───────────────────────────────────────────────────────────────
   const patchUser = (userId: string, patch: Partial<WorkspaceUser>) => {
     const i = users.value.findIndex((u) => u.auth_user_id === userId);
@@ -108,7 +117,7 @@ export const useWorkspace = () => {
     const result = await $fetch<{ id: string }>("/api/org/teams", { method: "POST", body });
     const memberUsers = users.value.filter((u) => body.memberIds.includes(u.auth_user_id));
     const supervisorUsers = users.value.filter((u) => body.supervisorIds.includes(u.auth_user_id));
-    teams.value = [...teams.value, { id: result.id, name: body.name, created_at: new Date().toISOString(), members: memberUsers, supervisors: supervisorUsers }];
+    teams.value = [...teams.value, { id: result.id, name: body.name, is_default: false, created_at: new Date().toISOString(), members: memberUsers, supervisors: supervisorUsers }];
   };
 
   const updateTeam = async (teamId: string, body: UpdateTeamInput) => {
@@ -178,6 +187,7 @@ export const useWorkspace = () => {
     organization,
     users,
     teams,
+    userMap,
     load,
     reset,
     updateMe,

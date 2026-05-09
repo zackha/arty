@@ -11,9 +11,13 @@ import {
 import { sendTicketAssigneeUpdatedEmail, sendTicketPriorityUpdatedEmail, sendTicketStatusUpdatedEmail } from "~~/server/utils/mailer";
 import { UpdateTicketSchema } from "~~/server/utils/schemas";
 
-async function getUserDisplayName(a: ReturnType<typeof admin>, orgId: string, userId: string) {
-  const { data } = await a.from("users").select("first_name, last_name").eq("org_id", orgId).eq("auth_user_id", userId).maybeSingle();
-  return data ? `${data.first_name} ${data.last_name}`.trim() : null;
+async function getUserDisplayNames(a: ReturnType<typeof admin>, orgId: string, userIds: string[]): Promise<Map<string, string>> {
+  const ids = [...new Set(userIds.filter(Boolean))];
+  if (!ids.length) return new Map();
+  const { data } = await a.from("users").select("auth_user_id, first_name, last_name").eq("org_id", orgId).in("auth_user_id", ids);
+  const map = new Map<string, string>();
+  for (const row of data ?? []) map.set(row.auth_user_id, `${row.first_name} ${row.last_name}`.trim());
+  return map;
 }
 
 export default defineEventHandler(async (event) => {
@@ -99,14 +103,18 @@ export default defineEventHandler(async (event) => {
 
       if (assigneeChanged) {
         const newAssigneeId = b.assignedTo ?? old.old_assigned_to;
-        const [newAssigneeRecipients, assigneeFromName, assigneeToName] = await Promise.all([
+        const [newAssigneeRecipients, names] = await Promise.all([
           getUserAndSupervisorMailRecipients(a, me.org_id, newAssigneeId, uid),
-          getUserDisplayName(a, me.org_id, old.old_assigned_to),
-          getUserDisplayName(a, me.org_id, newAssigneeId),
+          getUserDisplayNames(a, me.org_id, [old.old_assigned_to, newAssigneeId]),
         ]);
         const recipients = mergeTicketMailRecipients(creatorRecipients, oldAssigneeRecipients, newAssigneeRecipients);
         if (hasTicketMailRecipients(recipients)) {
-          await sendTicketAssigneeUpdatedEmail({ ...ticketPayload, ...recipients, assigneeFromName, assigneeToName });
+          await sendTicketAssigneeUpdatedEmail({
+            ...ticketPayload,
+            ...recipients,
+            assigneeFromName: old.old_assigned_to ? (names.get(old.old_assigned_to) ?? null) : null,
+            assigneeToName: newAssigneeId ? (names.get(newAssigneeId) ?? null) : null,
+          });
         }
       }
     } catch (e) {

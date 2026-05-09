@@ -2,9 +2,7 @@
 type FilterUser = { id: string; name: string; avatarPath?: string | null; isMe?: boolean };
 
 const props = defineProps<{
-  priorities: TicketPriority[];
-  creators: FilterUser[];
-  assignees: FilterUser[];
+  users: FilterUser[];
   supervisedTeams: { id: string; name: string }[];
 }>();
 
@@ -27,17 +25,19 @@ const statusItems = computed(() =>
 const selectedStatusItems = computed(() => statusItems.value.filter((s) => statuses.value.includes(s.value)));
 
 const priorityItems = computed(() =>
-  (Object.keys(PRIORITY_META) as TicketPriority[])
-    .filter((p) => props.priorities.includes(p))
-    .map((p) => ({ value: p, label: PRIORITY_META[p].label, icon: PRIORITY_META[p].icon, iconClass: PRIORITY_META[p].menuIconClass.split(" ")[0] })),
+  (Object.keys(PRIORITY_META) as TicketPriority[]).map((p) => ({
+    value: p,
+    label: PRIORITY_META[p].label,
+    icon: PRIORITY_META[p].icon,
+    iconClass: PRIORITY_META[p].menuIconClass.split(" ")[0],
+  })),
 );
 
-const creatorCommandItems = computed(() => props.creators.map((c) => ({ id: c.id, label: c.isMe ? `${c.name} (Ben)` : c.name, avatarPath: c.avatarPath ?? null })));
-const assigneeCommandItems = computed(() => props.assignees.map((a) => ({ id: a.id, label: a.isMe ? `${a.name} (Ben)` : a.name, avatarPath: a.avatarPath ?? null })));
+const userCommandItems = computed(() => props.users.map((u) => ({ id: u.id, label: u.isMe ? `${u.name} (Ben)` : u.name, avatarPath: u.avatarPath ?? null })));
 const teamCommandItems = computed(() => props.supervisedTeams.map((t) => ({ id: t.id, label: t.name })));
 
 const selectedCreators = computed({
-  get: () => creatorCommandItems.value.filter((i) => creatorIds.value.includes(i.id)),
+  get: () => userCommandItems.value.filter((i) => creatorIds.value.includes(i.id)),
   set: (items) => (creatorIds.value = items.map((i) => i.id)),
 });
 
@@ -47,7 +47,7 @@ const selectedTeams = computed({
 });
 
 const selectedAssignees = computed({
-  get: () => assigneeCommandItems.value.filter((i) => assigneeIds.value.includes(i.id)),
+  get: () => userCommandItems.value.filter((i) => assigneeIds.value.includes(i.id)),
   set: (items) => (assigneeIds.value = items.map((i) => i.id)),
 });
 
@@ -166,7 +166,7 @@ const clearFilters = () => {
             </template>
 
             <!-- Sorumlu -->
-            <template v-if="assignees.length > 1">
+            <template v-if="users.length > 1">
               <UPopover :portal="false" :content="{ side: 'right', align: 'start', sideOffset: 12 }" :ui="{ content: 'rounded-xl shadow-card overflow-hidden ring-0' }">
                 <button
                   type="button"
@@ -191,7 +191,7 @@ const clearFilters = () => {
                     selected-icon="i-akar-icons-circle-check-fill"
                     placeholder="Kullanıcı ara..."
                     :input="{ ui: { leading: 'hidden', base: 'ps-2.5' } }"
-                    :groups="[{ id: 'assignees', items: assigneeCommandItems }]"
+                    :groups="[{ id: 'assignees', items: userCommandItems }]"
                     :ui="{ input: '[&>input]:h-8', item: 'items-center p-2', itemTrailingIcon: 'size-3.5 text-blue-500' }">
                     <template #item-leading="{ item }">
                       <UiAvatar :path="item.avatarPath" :name="item.label" size="2xs" class="shrink-0" />
@@ -202,7 +202,7 @@ const clearFilters = () => {
             </template>
 
             <!-- Oluşturan -->
-            <template v-if="creators.length > 1">
+            <template v-if="users.length > 1">
               <UPopover :portal="false" :content="{ side: 'right', align: 'start', sideOffset: 12 }" :ui="{ content: 'rounded-xl shadow-card overflow-hidden ring-0' }">
                 <button
                   type="button"
@@ -227,7 +227,7 @@ const clearFilters = () => {
                     selected-icon="i-akar-icons-circle-check-fill"
                     placeholder="Kullanıcı ara..."
                     :input="{ ui: { leading: 'hidden', base: 'ps-2.5' } }"
-                    :groups="[{ id: 'creators', items: creatorCommandItems }]"
+                    :groups="[{ id: 'creators', items: userCommandItems }]"
                     :ui="{ input: '[&>input]:h-8', item: 'items-center p-2', itemTrailingIcon: 'size-3.5 text-blue-500' }">
                     <template #item-leading="{ item }">
                       <UiAvatar :path="item.avatarPath" :name="item.label" size="2xs" class="shrink-0" />

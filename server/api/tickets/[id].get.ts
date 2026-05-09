@@ -21,22 +21,26 @@ export default defineEventHandler(async (event) => {
   const ticket = (data as any[])?.[0];
   if (!ticket) throw bad(404, "Ticket not found");
 
+  // Tüm attachment'lar için tek batched signed-url isteği (eskiden ticket için 1 + her yorum için 1 ayrı çağrı vardı)
   const admin = serverSupabaseServiceRole(event);
-  const [attachments, commentAttachmentEntries] = await Promise.all([
-    addSignedStorageUrls(admin.storage, "ticket-attachments", ticket.attachments ?? []),
-    Promise.all(
-      Object.entries(ticket.comment_attachments ?? {}).map(async ([commentId, files]) => [
-        commentId,
-        await addSignedStorageUrls(admin.storage, "ticket-attachments", files as any[]),
-      ]),
-    ),
-  ]);
+  const ticketAttachments = (ticket.attachments ?? []) as any[];
+  const commentAttachmentMap = (ticket.comment_attachments ?? {}) as Record<string, any[]>;
+  const flatComments = Object.values(commentAttachmentMap).flat();
+  const allWithUrls = await addSignedStorageUrls(admin.storage, "ticket-attachments", [...ticketAttachments, ...flatComments]);
+
+  const attachments = allWithUrls.slice(0, ticketAttachments.length);
+  const commentAttachments: Record<string, any[]> = {};
+  let cursor = ticketAttachments.length;
+  for (const [commentId, files] of Object.entries(commentAttachmentMap)) {
+    commentAttachments[commentId] = allWithUrls.slice(cursor, cursor + files.length);
+    cursor += files.length;
+  }
 
   return {
     ticket: {
       ...ticket,
       attachments,
-      comment_attachments: Object.fromEntries(commentAttachmentEntries),
+      comment_attachments: commentAttachments,
     },
   };
 });

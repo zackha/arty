@@ -59,6 +59,10 @@ export const useTickets = () => {
     const i = list.value.findIndex((t) => String(t.id) === key);
     if (i > -1) list.value[i] = { ...list.value[i], ...data };
     if (cache.value[key]) cache.value[key] = { ...cache.value[key], ...data };
+    // Active ticket aynı kayıtsa onu da güncelle (realtime UPDATE'in detail'a yansıması için)
+    if (active.value && String(active.value.id) === key) {
+      active.value = { ...active.value, ...data };
+    }
   };
 
   type TicketsResponse = { tickets?: any[] };
@@ -204,19 +208,42 @@ export const useTickets = () => {
   };
 
   // ── Mutations ─────────────────────────────────────────────────────────────
-  const update = async (body: Record<string, any>, idIn: string | number | null = ticket.value?.id ?? selectedId.value) => {
-    if (idIn == null) return null;
-    const id = String(idIn);
-    const res = await apiFetch<{ ticket?: any }>(`/api/tickets/${id}`, { method: "PATCH", body });
-    if (res?.ticket?.id) setActive(res.ticket);
-    else if (String(ticket.value?.id ?? "") === id) patchActive(body);
-    else syncList(id, body);
-    return res;
+  // Caller'ın optimistic patchActive'i çağırması beklenir; bu sadece API wrapper.
+  const update = async (body: Record<string, any>, idIn?: string | null) => {
+    const id = idIn ?? (ticket.value?.id ? String(ticket.value.id) : null) ?? selectedId.value;
+    if (id == null) return null;
+    return await apiFetch<{ ok: true }>(`/api/tickets/${id}`, { method: "PATCH", body });
   };
 
   const create = async ({ description, priority, assignedTo }: NewTicketPayload): Promise<NewTicket> => {
     const res = await apiFetch<{ ok: true; id: string; title: string; number: number }>("/api/tickets", { method: "POST", body: { description, priority, assignedTo } });
     return { id: res.id, title: res.title, number: res.number };
+  };
+
+  const remove = async (idIn?: string | null) => {
+    const id = idIn ?? selectedId.value;
+    if (id == null) return null;
+    return await apiFetch<{ ok: true }>(`/api/tickets/${id}`, { method: "DELETE" });
+  };
+
+  const updateComment = async (ticketId: string, commentId: string, body: string) => {
+    return await apiFetch<{ ok: true }>(`/api/tickets/${ticketId}/comment/${commentId}`, { method: "PATCH", body: { body } });
+  };
+
+  const deleteComment = async (ticketId: string, commentId: string) => {
+    return await apiFetch<{ ok: true }>(`/api/tickets/${ticketId}/comment/${commentId}`, { method: "DELETE" });
+  };
+
+  // Active ticket'ı sunucudan yeniden çekip overwrite eder. Optimistic mutation hatasında revert için.
+  const refreshActiveDetail = async () => {
+    const id = selectedId.value;
+    if (id == null || import.meta.server) return;
+    try {
+      const data = (await apiFetch<{ ticket?: any }>(`/api/tickets/${id}`))?.ticket;
+      if (data?.id && selectedId.value === id) setActive(data);
+    } catch {
+      /* swallow */
+    }
   };
 
   // ── Attachments ───────────────────────────────────────────────────────────
@@ -264,7 +291,9 @@ export const useTickets = () => {
       });
     }
 
-    const res = await apiFetch<{ ok: boolean; commentId: string; aiStatus?: string | null }>(`/api/tickets/${ticketId}/comment`, {
+    // Not: AI status inference server'da background'da çalışıyor; status_changed event'i
+    // realtime üzerinden gelecek (tickets/index.vue'deki ticket_events INSERT handler'ı reconcile yapacak).
+    const res = await apiFetch<{ ok: boolean; commentId: string }>(`/api/tickets/${ticketId}/comment`, {
       method: "POST",
       body: { body: message, attachments: [] },
     });
@@ -280,23 +309,6 @@ export const useTickets = () => {
         commentAttachments[res.commentId] = commentAttachments[localId]!;
         delete commentAttachments[localId];
         patchActive({ comment_attachments: commentAttachments });
-      }
-      if (res.aiStatus && ticket.value?.status !== res.aiStatus) {
-        const aiEventId = crypto.randomUUID();
-        patchActive({
-          status: res.aiStatus,
-          events: [
-            ...(ticket.value?.events || []),
-            {
-              id: `local-${aiEventId}`,
-              __key: `status-${aiEventId}`,
-              type: "status_changed",
-              actor_id: actorId,
-              created_at: new Date().toISOString(),
-              data: { from: ticket.value?.status, to: res.aiStatus, ai: true },
-            },
-          ],
-        });
       }
     }
 
@@ -351,6 +363,10 @@ export const useTickets = () => {
     useDetail,
     update,
     create,
+    remove,
+    updateComment,
+    deleteComment,
+    refreshActiveDetail,
     refreshList,
     reload,
     syncList,

@@ -1,3 +1,15 @@
+const FILENAME_SAFE_REGEX = /[^\w.\-() ]+/g;
+const buildAttachmentEntry = (pathPrefix: string, file: File) => {
+  if (file.size > MAX_TICKET_ATTACHMENT_SIZE) throw new Error(`1MB üstü dosya: ${file.name}`);
+  return {
+    file,
+    path: `${pathPrefix}/${crypto.randomUUID()}-${file.name.replace(FILENAME_SAFE_REGEX, "_")}`,
+    name: file.name,
+    size: file.size,
+    mime: file.type || undefined,
+  };
+};
+
 export const useFileStorage = () => {
   const supabase = useSupabaseClient();
   const ext = (file: File) => file.name.split(".").pop()?.toLowerCase() || "png";
@@ -103,60 +115,26 @@ export const useFileStorage = () => {
   };
 
   const prepareTicketAttachmentUploads = (orgId: string, ticketId: string, files: File[]) =>
-    files.map((file) => {
-      if (file.size > MAX_TICKET_ATTACHMENT_SIZE) throw new Error(`1MB üstü dosya: ${file.name}`);
-      return {
-        file,
-        path: `${orgId}/${ticketId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.\-() ]+/g, "_")}`,
-        name: file.name,
-        size: file.size,
-        mime: file.type || undefined,
-      };
-    });
+    files.map((f) => buildAttachmentEntry(`${orgId}/${ticketId}`, f));
 
   const prepareTicketCommentAttachmentUploads = (orgId: string, ticketId: string, commentId: string, files: File[]) =>
-    files.map((file) => {
-      if (file.size > MAX_TICKET_ATTACHMENT_SIZE) throw new Error(`1MB üstü dosya: ${file.name}`);
-      return {
-        file,
-        path: `${orgId}/${ticketId}/comments/${commentId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.\-() ]+/g, "_")}`,
-        name: file.name,
-        size: file.size,
-        mime: file.type || undefined,
-      };
-    });
+    files.map((f) => buildAttachmentEntry(`${orgId}/${ticketId}/comments/${commentId}`, f));
 
   const prepareChatAttachmentUploads = (orgId: string, threadId: string, messageId: string, files: File[]) =>
-    files.map((file) => {
-      if (file.size > MAX_TICKET_ATTACHMENT_SIZE) throw new Error(`1MB üstü dosya: ${file.name}`);
-      return {
-        file,
-        path: `${orgId}/${threadId}/${messageId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.\-() ]+/g, "_")}`,
-        name: file.name,
-        size: file.size,
-        mime: file.type || undefined,
-      };
-    });
+    files.map((f) => buildAttachmentEntry(`${orgId}/${threadId}/${messageId}`, f));
 
-  const uploadPreparedTicketAttachments = async (files: Array<AttachmentUpload & { file: File }>) => {
+  const uploadPrepared = async (bucket: StorageBucket, files: Array<AttachmentUpload & { file: File }>) => {
     const attachments = files.map(({ file, ...item }) => item);
     await uploadFiles(
-      "ticket-attachments",
+      bucket,
       { attachments: JSON.stringify(attachments) },
       files.map((item) => item.file),
     );
     return attachments;
   };
 
-  const uploadPreparedChatAttachments = async (files: Array<AttachmentUpload & { file: File }>) => {
-    const attachments = files.map(({ file, ...item }) => item);
-    await uploadFiles(
-      "chat-attachments",
-      { attachments: JSON.stringify(attachments) },
-      files.map((item) => item.file),
-    );
-    return attachments;
-  };
+  const uploadPreparedTicketAttachments = (files: Array<AttachmentUpload & { file: File }>) => uploadPrepared("ticket-attachments", files);
+  const uploadPreparedChatAttachments = (files: Array<AttachmentUpload & { file: File }>) => uploadPrepared("chat-attachments", files);
 
   return {
     useAttachmentDropzone,

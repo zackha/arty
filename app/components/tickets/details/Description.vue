@@ -4,7 +4,7 @@ const props = defineProps<{
 }>();
 
 const { me } = useWorkspace();
-const { patchActive, removeAttachmentFromTicket, update } = useTickets();
+const { patchActive, removeAttachmentFromTicket, update, refreshActiveDetail } = useTickets();
 
 const body = ref("");
 const editing = ref(false);
@@ -22,13 +22,11 @@ const history = computed<Array<{ from: string; updatedAt: string; actorId: strin
 );
 
 const startEdit = () => {
-  body.value = props.ticket?.description ?? "";
   editing.value = true;
 };
 
 const cancelEdit = () => {
   editing.value = false;
-  body.value = props.ticket?.description ?? "";
 };
 
 const save = async () => {
@@ -59,7 +57,12 @@ const save = async () => {
   });
 
   editing.value = false;
-  await update({ description: to }, props.ticket.id);
+  try {
+    await update({ description: to }, props.ticket.id);
+  } catch {
+    push.error("Açıklama güncellenemedi");
+    await refreshActiveDetail();
+  }
 };
 
 const toggleTask = async (index: number, checked: boolean) => {

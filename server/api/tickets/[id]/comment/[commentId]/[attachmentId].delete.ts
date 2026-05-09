@@ -18,7 +18,7 @@ export default defineEventHandler(async (event) => {
 
   if (error) mapRpcError(error);
 
-  const paths = (data ?? []).map((r) => r.storage_path).filter(Boolean);
+  const paths = ((data ?? []) as Array<{ storage_path: string | null }>).map((r) => r.storage_path).filter(Boolean);
   if (paths.length) await removeStoragePaths(a.storage, "ticket-attachments", paths);
 
   return { ok: true };

@@ -6,7 +6,7 @@ const props = defineProps<{
 }>();
 
 const { me, users } = useWorkspace();
-const { patchActive, removeCommentAttachment } = useTickets();
+const { patchActive, removeCommentAttachment, updateComment, deleteComment, refreshActiveDetail } = useTickets();
 
 const editing = ref(false);
 const body = ref("");
@@ -19,13 +19,11 @@ watchEffect(() => {
 });
 
 const startEdit = () => {
-  body.value = props.item?.data?.message ?? "";
   editing.value = true;
 };
 
 const cancelEdit = () => {
   editing.value = false;
-  body.value = props.item?.data?.message ?? "";
 };
 
 const save = async () => {
@@ -76,10 +74,12 @@ const save = async () => {
 
   editing.value = false;
 
-  await $fetch(`/api/tickets/${props.ticket.id}/comment/${commentId.value}`, {
-    method: "PATCH",
-    body: { body: to },
-  });
+  try {
+    await updateComment(String(props.ticket.id), commentId.value, to);
+  } catch {
+    push.error("Yorum güncellenemedi");
+    await refreshActiveDetail();
+  }
 };
 
 const toggleTask = async (index: number, checked: boolean) => {
@@ -100,11 +100,16 @@ const removeComment = async () => {
     comments: (props.ticket.comments || []).filter((entry: any) => String(entry.data?.commentId ?? entry.id ?? "") !== commentId.value),
     events: (props.ticket.events || []).filter((entry: any) => !(entry.type === "comment_updated" && String(entry.data?.commentId ?? "") === commentId.value)),
     comment_attachments: Object.fromEntries(
-      Object.entries(props.ticket.comment_attachments || {}).filter(([key]) => key !== commentId.value && key !== String(props.item?.id ?? "")),
+      Object.entries(props.ticket.comment_attachments || {}).filter(([key]) => key !== commentId.value),
     ),
   });
 
-  await $fetch(`/api/tickets/${props.ticket.id}/comment/${commentId.value}`, { method: "DELETE" });
+  try {
+    await deleteComment(String(props.ticket.id), commentId.value);
+  } catch {
+    push.error("Yorum silinemedi");
+    await refreshActiveDetail();
+  }
 };
 
 const removeAttachment = async (attachment: any) => {

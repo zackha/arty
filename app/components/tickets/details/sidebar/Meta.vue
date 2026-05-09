@@ -5,8 +5,8 @@ const props = defineProps<{
   ticket?: any;
 }>();
 
-const { me, users: workspaceUsers } = useWorkspace();
-const { patchActive, update } = useTickets();
+const { me, users, userMap } = useWorkspace();
+const { patchActive, update, refreshActiveDetail } = useTickets();
 
 const priorityItems = Object.entries(PRIORITY_META).map(([value, meta]) => ({
   label: meta.label,
@@ -14,10 +14,9 @@ const priorityItems = Object.entries(PRIORITY_META).map(([value, meta]) => ({
   icon: meta.icon,
   ui: { itemLeadingIcon: meta.menuIconClass },
 })) satisfies SelectMenuItem[];
-const users = computed(() => workspaceUsers.value || []);
 const userName = (user?: any) => `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim();
-const assigneeUser = computed(() => users.value.find((user: any) => user.auth_user_id === assignee.value) ?? props.ticket?.assigned_to_user);
-const userById = (id: unknown) => users.value.find((user: any) => user.auth_user_id === id);
+const userById = (id: unknown) => userMap.value.get(id as string);
+const assigneeUser = computed(() => userById(assignee.value) ?? props.ticket?.assigned_to_user);
 const assigneeItems = computed(() =>
   users.value.map((u: any) => {
     const isSelf = u.auth_user_id === me.value?.auth_user_id;
@@ -33,7 +32,7 @@ const assignee = computed({
   set: async (value) => {
     if (!props.ticket || props.ticket.assigned_to === value) return;
 
-    const assignedUser = users.value.find((user: any) => user.auth_user_id === value) ?? props.ticket.assigned_to_user;
+    const assignedUser = userById(value) ?? props.ticket.assigned_to_user;
     const userMap = { ...(props.ticket.user_map || {}) };
 
     if (assignedUser?.auth_user_id && !userMap[assignedUser.auth_user_id]) {
@@ -61,7 +60,12 @@ const assignee = computed({
       ],
     });
 
-    await update({ assignedTo: value }, props.ticket.id);
+    try {
+      await update({ assignedTo: value }, props.ticket.id);
+    } catch {
+      push.error("Sorumlu güncellenemedi");
+      await refreshActiveDetail();
+    }
   },
 });
 
@@ -89,7 +93,12 @@ const priority = computed({
       ],
     });
 
-    await update({ priority: value }, props.ticket.id);
+    try {
+      await update({ priority: value }, props.ticket.id);
+    } catch {
+      push.error("Öncelik güncellenemedi");
+      await refreshActiveDetail();
+    }
   },
 });
 </script>

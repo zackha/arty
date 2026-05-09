@@ -11,25 +11,29 @@ const creatorIds = ref<string[]>([]);
 const teamIds = ref<string[]>([]);
 const assigneeIds = ref<string[]>([]);
 
-const myId = computed(() => me.value?.auth_user_id ?? me.value?.id ?? null);
+const myId = computed(() => me.value?.auth_user_id ?? null);
 
-const supervisedMemberIds = computed(() => {
-  if (!myId.value) return new Set<string>();
-  const ids = new Set<string>();
-  for (const team of teams.value) {
-    if (team.supervisors.some((s) => s.auth_user_id === myId.value)) {
-      for (const m of [...team.members, ...team.supervisors]) {
-        if (m.auth_user_id) ids.add(m.auth_user_id);
-      }
-    }
-  }
-  return ids;
-});
-
+// Filtre dropdown'unda gösterilecek takımlar.
+// "Sorumlu olduğum takımlardaki kullanıcıların" üyesi olduğu TÜM takımlar.
+// Sebep: ticket "p_team_ids" filtresi "o takımın üyesi olan kişilere atanmış talepler"
+// anlamına gelir. Sorumlu olduğum kişiler birden çok takımda olabileceği için
+// hepsi filtre seçeneği olmalı.
 const supervisedTeams = computed(() => {
-  const ids = supervisedMemberIds.value;
-  if (!ids.size) return [];
-  return teams.value.filter((t) => [...t.members, ...t.supervisors].some((m) => m.auth_user_id && ids.has(m.auth_user_id)));
+  if (!myId.value) return [];
+
+  const supervisedUserIds = new Set<string>();
+  for (const team of teams.value) {
+    if (!team.supervisors.some((s) => s.auth_user_id === myId.value)) continue;
+    for (const m of team.members) supervisedUserIds.add(m.auth_user_id);
+    for (const s of team.supervisors) supervisedUserIds.add(s.auth_user_id);
+  }
+  if (!supervisedUserIds.size) return [];
+
+  return teams.value.filter(
+    (t) =>
+      t.members.some((m) => supervisedUserIds.has(m.auth_user_id)) ||
+      t.supervisors.some((s) => supervisedUserIds.has(s.auth_user_id)),
+  );
 });
 
 const buildParams = (q = query.value) => ({
@@ -41,8 +45,9 @@ const buildParams = (q = query.value) => ({
   teamIds: teamIds.value.length ? teamIds.value : undefined,
 });
 
-// Filtre değişince anında reload — search de dahil, stale query kalmasın
-watch([statuses, priority, creatorIds, teamIds, assigneeIds], () => reload(buildParams()), { immediate: true });
+// Filtre değişince reload. Initial fetch zaten useList() tarafından yapılıyor;
+// immediate: true ikinci paralel fetch'e neden oluyordu.
+watch([statuses, priority, creatorIds, teamIds, assigneeIds], () => reload(buildParams()));
 
 // Arama 300ms debounce — clearAll sırasında yeni timer açılmasını engeller
 let queryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -56,22 +61,21 @@ watch(query, (q) => {
   }, 300);
 });
 
-const priorities = computed(() => Object.keys(PRIORITY_META) as TicketPriority[]);
-
 const allUsers = computed(() => {
   const seen = new Set<string>();
-  return [...users.value, ...(me.value ? [me.value] : [])]
-    .filter((u) => u.auth_user_id && !seen.has(u.auth_user_id) && seen.add(u.auth_user_id))
-    .map((u) => ({
+  const out: { id: string; name: string; avatarPath: string | null; isMe: boolean }[] = [];
+  for (const u of [...users.value, ...(me.value ? [me.value] : [])]) {
+    if (!u.auth_user_id || seen.has(u.auth_user_id)) continue;
+    seen.add(u.auth_user_id);
+    out.push({
       id: u.auth_user_id,
       name: `${u.first_name ?? ""} ${u.last_name ?? ""}`.trim() || u.auth_user_id,
       avatarPath: u.avatar_path ?? null,
       isMe: u.auth_user_id === myId.value,
-    }));
+    });
+  }
+  return out;
 });
-
-const creators = computed(() => allUsers.value);
-const assignees = computed(() => allUsers.value);
 
 const isFiltered = computed(
   () =>
@@ -115,9 +119,7 @@ const clearAll = () => {
           v-model:creatorIds="creatorIds"
           v-model:teamIds="teamIds"
           v-model:assigneeIds="assigneeIds"
-          :priorities="priorities"
-          :creators="creators"
-          :assignees="assignees"
+          :users="allUsers"
           :supervised-teams="supervisedTeams" />
       </div>
     </div>

@@ -2,7 +2,7 @@
 const props = defineProps<{ ticket: any }>();
 
 const { selectedId, select } = useTickets();
-const { users, me } = useWorkspace();
+const { userMap } = useWorkspace();
 
 const active = computed(() => selectedId.value !== null && selectedId.value === String(props.ticket?.id ?? ""));
 
@@ -33,8 +33,7 @@ const preview = computed(() => {
   const ev = props.ticket?.last_event;
   if (!ev) return stripMarkdown(props.ticket?.description ?? "").slice(0, 100);
 
-  const map = Object.fromEntries([...users.value, ...(me.value ? [me.value] : [])].filter((u) => u?.auth_user_id).map((u) => [u.auth_user_id, u]));
-  const by = map[ev.actor_id]?.first_name ?? "";
+  const by = userMap.value.get(ev.actor_id)?.first_name ?? "";
 
   if (ev.type === "comment") return `${by}: ${stripMarkdown(ev.preview ?? "")}`;
   if (ev.type === "status_changed") {
@@ -43,7 +42,7 @@ const preview = computed(() => {
   }
   if (ev.type === "priority_changed") return `${by} önceliği ${PRIORITY_META[ev.payload?.to as TicketPriority]?.label ?? ev.payload?.to} olarak güncelledi`;
   if (ev.type === "assignee_changed") {
-    const a = map[ev.payload?.to];
+    const a = userMap.value.get(ev.payload?.to);
     const n = a ? `${a.first_name ?? ""} ${a.last_name ?? ""}`.trim() : "";
     return n ? `${by} sorumluyu ${n} olarak güncelledi` : `${by} sorumluyu güncelledi`;
   }

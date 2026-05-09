@@ -2,7 +2,7 @@
 useAppTitle("Talepler");
 
 const route = useRoute();
-const { ticket, useDetail, selectByNumber, refreshList, syncList, removeFromList } = useTickets();
+const { ticket, selectedId, useDetail, selectByNumber, refreshList, syncList, removeFromList, refreshActiveDetail } = useTickets();
 const { me } = useWorkspace();
 const supabase = useSupabaseClient();
 
@@ -51,11 +51,21 @@ watch(
         const id = String(t.id ?? "");
         if (id) removeFromList(id);
       })
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "ticket_events", filter: `org_id=eq.${org}` }, () => {
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "ticket_events", filter: `org_id=eq.${org}` }, ({ new: ev }) => {
         scheduleReconcile();
+        // Active ticket'ta dış aktör veya AI bir event ekledi → detail'ı yenile (events array'i için).
+        // Self-fire'ı atla: kendi optimistic state zaten doğru, gereksiz re-fetch flicker yaratabilir.
+        const myUid = me.value?.auth_user_id;
+        if (selectedId.value && String((ev as any).ticket_id) === selectedId.value && ((ev as any).actor_id !== myUid || (ev as any).payload?.ai)) {
+          void refreshActiveDetail();
+        }
       })
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "ticket_comments", filter: `org_id=eq.${org}` }, () => {
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "ticket_comments", filter: `org_id=eq.${org}` }, ({ new: c }) => {
         scheduleReconcile();
+        const myUid = me.value?.auth_user_id;
+        if (selectedId.value && String((c as any).ticket_id) === selectedId.value && (c as any).author_id !== myUid) {
+          void refreshActiveDetail();
+        }
       })
       .subscribe((status) => {
         if (status === "SUBSCRIBED") scheduleReconcile(0);

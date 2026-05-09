@@ -1,13 +1,10 @@
-import { z } from "zod";
-
-const schema = z.object({
-  text: z.string().min(1).max(5000),
-  instruction: z.string().min(1).max(500),
-});
+import { bad, body, mustUid } from "~~/server/lib/app";
+import { EditTextSchema } from "~~/server/utils/schemas";
 
 export default defineEventHandler(async (event) => {
-  const body = await readValidatedBody(event, schema.parse);
-  const result = await editText(body.text, body.instruction);
-  if (!result) throw createError({ statusCode: 503, message: "AI servisi şu anda kullanılamıyor" });
+  await mustUid(event);
+  const b = await body(event, EditTextSchema);
+  const result = await editText(b.text, b.instruction);
+  if (!result) throw bad(503, "AI servisi şu anda kullanılamıyor");
   return { result };
 });

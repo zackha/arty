@@ -108,6 +108,11 @@ export const CreateChatMessageSchema = z.object({
 export const UpdateChatMessageSchema = z.object({
   body: z.string().trim().min(1).max(10000),
 });
+export const EditTextSchema = z.object({
+  text: z.string().min(1).max(5000),
+  instruction: z.string().min(1).max(500),
+});
+
 export const CreateNoteSchema = z.object({
   body: z.string().max(5000).optional(),
   color: z

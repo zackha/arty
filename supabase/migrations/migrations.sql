@@ -246,6 +246,7 @@ create table public.chat_threads (
   icon_path text,
   created_at timestamptz not null default now(),
   last_message_at timestamptz,
+  last_message_id uuid,
   constraint chat_threads_icon_path_check check (
     icon_path is null
     or (
@@ -381,7 +382,11 @@ set
 begin
   if tg_op = 'INSERT' then
     update public.chat_threads
-    set last_message_at = greatest(coalesce(last_message_at, new.created_at), new.created_at)
+    set last_message_at = greatest(coalesce(last_message_at, new.created_at), new.created_at),
+        last_message_id = case
+          when last_message_at is null or last_message_at <= new.created_at then new.id
+          else last_message_id
+        end
     where org_id = new.org_id
       and id = new.thread_id;
     return new;
@@ -389,15 +394,22 @@ begin
 
   if tg_op = 'DELETE' then
     update public.chat_threads t
-    set last_message_at = (
-      select max(m.created_at)
+    set last_message_at = sub.max_at,
+        last_message_id = sub.last_id
+    from (
+      select max(m.created_at) as max_at,
+             (select m2.id
+              from public.chat_messages m2
+              where m2.org_id = old.org_id and m2.thread_id = old.thread_id
+              order by m2.created_at desc
+              limit 1) as last_id
       from public.chat_messages m
       where m.org_id = old.org_id
         and m.thread_id = old.thread_id
-    )
+    ) sub
     where t.org_id = old.org_id
       and t.id = old.thread_id
-      and t.last_message_at is not distinct from old.created_at;
+      and t.last_message_id is not distinct from old.id;
     return old;
   end if;
 
@@ -1499,6 +1511,7 @@ declare
   v_uid uuid := auth.uid();
   v_org_id uuid := public.get_current_org_id();
   v_now timestamptz := now();
+  v_last_read timestamptz;
 begin
   if v_uid is null then
     raise exception 'Unauthorized' using errcode = '28000';
@@ -1512,6 +1525,13 @@ begin
     raise exception 'Not a participant' using errcode = '42501';
   end if;
 
+  -- Capture old last_read_at before bumping it so we can filter out already-read messages.
+  select last_read_at into v_last_read
+  from public.chat_participants
+  where org_id = v_org_id
+    and thread_id = p_thread_id
+    and user_id = v_uid;
+
   update public.chat_participants
   set last_read_at = v_now
   where org_id = v_org_id
@@ -1523,6 +1543,7 @@ begin
   where org_id = v_org_id
     and thread_id = p_thread_id
     and author_id <> v_uid
+    and created_at > coalesce(v_last_read, '-infinity'::timestamptz)
     and not (read_by @> jsonb_build_array(jsonb_build_object('user_id', v_uid)));
 end;
 $$;
@@ -1585,29 +1606,28 @@ set
         and m.author_id <> auth.uid()
         and m.created_at > coalesce(mt.last_read_at, '-infinity'::timestamptz)
     ), 0) as unread_count,
-    coalesce((
-      select
-        case
-          when btrim(m.body) <> '' then btrim(m.body)
-          when exists (
-            select 1
-            from public.chat_message_attachments a
-            where a.org_id = m.org_id
-              and a.thread_id = m.thread_id
-              and a.message_id = m.id
-          ) then 'Ekli mesaj'
-          else ''
-        end
-      from public.chat_messages m
-      where m.org_id = t.org_id
-        and m.thread_id = t.id
-      order by m.created_at desc
-      limit 1
-    ), '') as last_message_body,
+    coalesce(
+      case
+        when lm.id is null then ''
+        when btrim(coalesce(lm.body, '')) <> '' then btrim(lm.body)
+        when la.message_id is not null then 'Ekli mesaj'
+        else ''
+      end,
+      ''
+    ) as last_message_body,
     coalesce(p.participant_user_ids, '{}'::uuid[]) as participant_user_ids
   from my_threads mt
   join public.chat_threads t on t.org_id = mt.org_id and t.id = mt.thread_id
   left join participants p on p.org_id = t.org_id and p.thread_id = t.id
+  left join public.chat_messages lm on lm.id = t.last_message_id
+  left join lateral (
+    select a.message_id
+    from public.chat_message_attachments a
+    where a.org_id = t.org_id
+      and a.thread_id = t.id
+      and a.message_id = t.last_message_id
+    limit 1
+  ) la on true
   order by coalesce(t.last_message_at, t.created_at) desc;
 $$;
 

@@ -29,11 +29,7 @@ const supervisedTeams = computed(() => {
   }
   if (!supervisedUserIds.size) return [];
 
-  return teams.value.filter(
-    (t) =>
-      t.members.some((m) => supervisedUserIds.has(m.auth_user_id)) ||
-      t.supervisors.some((s) => supervisedUserIds.has(s.auth_user_id)),
-  );
+  return teams.value.filter((t) => t.members.some((m) => supervisedUserIds.has(m.auth_user_id)) || t.supervisors.some((s) => supervisedUserIds.has(s.auth_user_id)));
 });
 
 const buildParams = (q = query.value) => ({

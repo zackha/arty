@@ -163,6 +163,7 @@ export type Database = {
           icon_path: string | null;
           id: string;
           last_message_at: string | null;
+          last_message_id: string | null;
           org_id: string;
           title: string | null;
         };
@@ -172,6 +173,7 @@ export type Database = {
           icon_path?: string | null;
           id?: string;
           last_message_at?: string | null;
+          last_message_id?: string | null;
           org_id: string;
           title?: string | null;
         };
@@ -181,6 +183,7 @@ export type Database = {
           icon_path?: string | null;
           id?: string;
           last_message_at?: string | null;
+          last_message_id?: string | null;
           org_id?: string;
           title?: string | null;
         };
@@ -770,10 +773,7 @@ export type Database = {
       };
       can_access_ticket: { Args: { p_ticket_id: string }; Returns: boolean };
       create_chat_thread: {
-        Args: {
-          p_participant_ids: string[];
-          p_title?: string;
-        };
+        Args: { p_participant_ids: string[]; p_title?: string };
         Returns: {
           reused: boolean;
           thread_id: string;

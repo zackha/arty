@@ -135,7 +135,10 @@ export const startChatRealtime = () => {
           const next = { ...typingByThread.value };
           next[payload.threadId] = { ...(next[payload.threadId] ?? {}), [payload.userId]: true };
           typingByThread.value = next;
-          typingTimers.set(tk, setTimeout(() => expireTyping(payload.threadId, payload.userId), 1200));
+          typingTimers.set(
+            tk,
+            setTimeout(() => expireTyping(payload.threadId, payload.userId), 1200),
+          );
         })
         .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_threads", filter: `org_id=eq.${org}` }, ({ old }) => {
           const id = String(old.id ?? "");

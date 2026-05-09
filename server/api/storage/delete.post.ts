@@ -13,6 +13,8 @@ export default defineEventHandler(async (event) => {
   if (!bucket || !paths.length) return { ok: true };
   if (!["user-avatars", "org-logos", "chat-thread-icons", "chat-attachments", "ticket-attachments"].includes(bucket)) throw bad(400, "Invalid bucket");
 
+  const chatChecks = new Map<string, ReturnType<typeof requireChatThread>>();
+
   for (const path of paths) {
     const [, id] = path.split("/");
 
@@ -29,7 +31,9 @@ export default defineEventHandler(async (event) => {
     }
 
     if (bucket === "chat-thread-icons" || bucket === "chat-attachments") {
-      const { uid: threadUid, thread } = await requireChatThread(event, id || "");
+      const threadId = id || "";
+      chatChecks.set(threadId, chatChecks.get(threadId) ?? requireChatThread(event, threadId));
+      const { uid: threadUid, thread } = await chatChecks.get(threadId)!;
       if (bucket === "chat-thread-icons" && thread.created_by !== threadUid) throw bad(403, "Forbidden");
       continue;
     }

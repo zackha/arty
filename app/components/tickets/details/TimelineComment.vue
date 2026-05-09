@@ -99,9 +99,7 @@ const removeComment = async () => {
   patchActive({
     comments: (props.ticket.comments || []).filter((entry: any) => String(entry.data?.commentId ?? entry.id ?? "") !== commentId.value),
     events: (props.ticket.events || []).filter((entry: any) => !(entry.type === "comment_updated" && String(entry.data?.commentId ?? "") === commentId.value)),
-    comment_attachments: Object.fromEntries(
-      Object.entries(props.ticket.comment_attachments || {}).filter(([key]) => key !== commentId.value),
-    ),
+    comment_attachments: Object.fromEntries(Object.entries(props.ticket.comment_attachments || {}).filter(([key]) => key !== commentId.value)),
   });
 
   try {

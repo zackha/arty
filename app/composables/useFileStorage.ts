@@ -114,8 +114,7 @@ export const useFileStorage = () => {
     return path;
   };
 
-  const prepareTicketAttachmentUploads = (orgId: string, ticketId: string, files: File[]) =>
-    files.map((f) => buildAttachmentEntry(`${orgId}/${ticketId}`, f));
+  const prepareTicketAttachmentUploads = (orgId: string, ticketId: string, files: File[]) => files.map((f) => buildAttachmentEntry(`${orgId}/${ticketId}`, f));
 
   const prepareTicketCommentAttachmentUploads = (orgId: string, ticketId: string, commentId: string, files: File[]) =>
     files.map((f) => buildAttachmentEntry(`${orgId}/${ticketId}/comments/${commentId}`, f));

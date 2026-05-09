@@ -771,7 +771,6 @@ export type Database = {
       can_access_ticket: { Args: { p_ticket_id: string }; Returns: boolean };
       create_chat_thread: {
         Args: {
-          p_icon_path?: string;
           p_participant_ids: string[];
           p_title?: string;
         };

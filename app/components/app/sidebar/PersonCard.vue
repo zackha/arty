@@ -2,7 +2,7 @@
 const props = defineProps<{ user: SidebarUser; isMe?: boolean }>();
 const emit = defineEmits<{ "open-ticket": [userId: string] }>();
 
-const { threads, pending, activeId, PENDING_ID, clearPending } = useMessages();
+const { threads, pending, activeId, clearPending } = useMessages();
 const pane = useState("pane");
 const openDmRequest = useState<string>("chat:open-dm", () => "");
 const popoverOpen = ref(false);

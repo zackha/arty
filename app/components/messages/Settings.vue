@@ -4,7 +4,7 @@ const emit = defineEmits<{ "update:modelValue": [value: boolean] }>();
 
 const { me, users } = useWorkspace();
 const { removeFromBucket, uploadChatThreadIcon, getPublicUrl } = useFileStorage();
-const { activeId, activeThread, meId, ICON_BUCKET, threadTitle, userName, threadIconSrc, isGroup, patchThread, removeThread } = useMessages();
+const { activeId, activeThread, meId, threads, threadTitle, userName, threadIconSrc, isGroup, patchThread, removeThread } = useMessages();
 
 // ── State ──────────────────────────────────────────────────────────────
 const title = ref("");
@@ -64,21 +64,35 @@ const onIconRemove = () => {
   iconRemoved.value = true;
 };
 
+// Sequence counter so a fast re-pick supersedes the in-flight save.
+// On supersede we delete the now-orphan upload so storage doesn't leak.
+let iconSeq = 0;
+
 watch([iconFile, iconRemoved], async () => {
   const threadId = activeId.value;
   if (!props.modelValue || !threadId || !isGroup(activeThread.value)) return;
   if (!iconFile.value && !iconRemoved.value) return;
+
+  const seq = ++iconSeq;
   const prevIcon = activeThread.value?.icon_path ?? null;
-  const nextIcon = iconFile.value && me.value?.org_id ? await uploadChatThreadIcon(me.value.org_id, iconFile.value, threadId) : null;
-  patchThread(threadId, { icon_path: nextIcon });
-  const url = `/api/chat/threads/${threadId}` as string;
+  const fileToUpload = iconFile.value;
+  let nextIcon: string | null = null;
+
   try {
-    await $fetch(url, { method: "PATCH", body: { iconPath: nextIcon } });
+    nextIcon = fileToUpload && me.value?.org_id ? await uploadChatThreadIcon(me.value.org_id, fileToUpload, threadId) : null;
+    if (seq !== iconSeq) {
+      // Superseded by a newer pick — drop our just-uploaded file
+      if (nextIcon) await removeFromBucket(ICON_BUCKET, [nextIcon]).catch(() => {});
+      return;
+    }
+    patchThread(threadId, { icon_path: nextIcon });
+    await $fetch(`/api/chat/threads/${threadId}`, { method: "PATCH", body: { iconPath: nextIcon } });
     if (prevIcon && prevIcon !== nextIcon) await removeFromBucket(ICON_BUCKET, [prevIcon]).catch(() => {});
-    iconFile.value = null;
+    if (iconFile.value === fileToUpload) iconFile.value = null;
     iconRemoved.value = false;
   } catch (error) {
-    patchThread(threadId, { icon_path: prevIcon });
+    if (seq === iconSeq) patchThread(threadId, { icon_path: prevIcon });
+    if (nextIcon && nextIcon !== prevIcon) await removeFromBucket(ICON_BUCKET, [nextIcon]).catch(() => {});
     fail(error);
   }
 });
@@ -92,9 +106,8 @@ const saveTitle = async () => {
   const prevDisplay = activeThread.value?.display_title ?? "Sohbet";
   if (next === prev) return;
   patchThread(threadId, { title: next, display_title: next ?? "Sohbet" });
-  const url = `/api/chat/threads/${threadId}` as string;
   try {
-    await $fetch(url, { method: "PATCH", body: { title: next } });
+    await $fetch(`/api/chat/threads/${threadId}`, { method: "PATCH", body: { title: next } });
   } catch (error) {
     patchThread(threadId, { title: prev, display_title: prevDisplay });
     title.value = prev ?? "";
@@ -125,28 +138,32 @@ const updateParticipants = async (next: string[], request: () => Promise<void>) 
 
 const addUser = (userId: string) => {
   if (idSet.value.has(userId)) return;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const url: any = `/api/chat/threads/${activeId.value}/participants`;
-  void updateParticipants([...ids.value, userId], () => $fetch(url, { method: "POST", body: { userId } }));
+  void updateParticipants([...ids.value, userId], () => $fetch(`/api/chat/threads/${activeId.value}/participants`, { method: "POST", body: { userId } }));
 };
 
 const removeUser = (userId: string) => {
   if (!canManage.value || userId === meId.value) return;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const url: any = `/api/chat/threads/${activeId.value}/participants/${userId}`;
   void updateParticipants(
     ids.value.filter((id) => id !== userId),
-    () => $fetch(url, { method: "DELETE" }),
+    () => $fetch(`/api/chat/threads/${activeId.value}/participants/${userId}`, { method: "DELETE" }),
   );
 };
 
-const leaveGroup = () => {
+const leaveGroup = async () => {
   const threadId = activeId.value;
   if (!threadId || !confirm("Gruptan ayrılmak istiyor musun?")) return;
+  const prevThread = threads.value.find((t) => t.id === threadId);
   removeThread(threadId);
   emit("update:modelValue", false);
-  const url = `/api/chat/threads/${threadId}/participants/${meId.value}` as string;
-  void $fetch(url, { method: "DELETE" }).catch(fail);
+  try {
+    await $fetch(`/api/chat/threads/${threadId}/participants/${meId.value}`, { method: "DELETE" });
+  } catch (error) {
+    if (prevThread) {
+      threads.value = [...threads.value, prevThread];
+      activeId.value = threadId;
+    }
+    fail(error);
+  }
 };
 
 onBeforeUnmount(() => {

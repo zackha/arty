@@ -11,7 +11,7 @@ export async function removeStoragePaths(storage: any, bucket: string, paths: Ar
   }
 }
 
-export async function addSignedStorageUrls<T extends { path?: string | null }>(storage: any, bucket: string, attachments: T[] = [], expiresIn = 60 * 60) {
+export async function addSignedStorageUrls<T extends { path?: string | null }>(storage: any, bucket: string, attachments: T[] = [], expiresIn = 24 * 60 * 60) {
   const paths = attachments.map((attachment) => attachment.path).filter((path): path is string => Boolean(path));
   if (!paths.length) return attachments.map((attachment) => ({ ...attachment, url: null }));
 

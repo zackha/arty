@@ -5,7 +5,7 @@ const emit = defineEmits<{
   open: [id: string];
 }>();
 
-const { PENDING_ID, DEFAULT_GROUP_ICON, pending, threads, activeId, otherUsers, userName, clearPending } = useMessages();
+const { pending, threads, activeId, otherUsers, userName, clearPending } = useMessages();
 
 const selectedIds = ref<string[]>([]);
 const title = ref("");

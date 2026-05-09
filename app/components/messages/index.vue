@@ -5,7 +5,6 @@ const { me } = useWorkspace();
 const { removeFromBucket, uploadChatThreadIcon, prepareChatAttachmentUploads, uploadPreparedChatAttachments } = useFileStorage();
 const supabase = useSupabaseClient();
 const {
-  PENDING_ID,
   threads,
   messageMap,
   activeId,
@@ -85,10 +84,18 @@ watch(input, (value) => {
   }, 1200);
 });
 
-watch(activeId, (_val, prev) => {
+// Per-thread draft cache: switching threads should not discard typed text/attachments
+const drafts = new Map<string, { input: string; files: File[] }>();
+
+watch(activeId, (next, prev) => {
   stopTyping(prev);
-  input.value = "";
-  files.value = [];
+  if (prev) {
+    if (input.value || files.value.length) drafts.set(prev, { input: input.value, files: [...files.value] });
+    else drafts.delete(prev);
+  }
+  const restored = next ? drafts.get(next) : undefined;
+  input.value = restored?.input ?? "";
+  files.value = restored?.files ?? [];
 });
 
 // ── Read receipt ──────────────────────────────────────────────────────────
@@ -261,6 +268,7 @@ const deleteThread = async () => {
   }
   try {
     await $fetch(`/api/chat/threads/${id}`, { method: "DELETE" });
+    drafts.delete(id);
     removeThread(id);
     if (activeId.value) await openThread(activeId.value);
   } catch {
@@ -354,7 +362,10 @@ watch(
       })
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_threads" }, ({ old }) => {
         const id = String(old.id ?? "");
-        if (id && hasThread(id)) removeThread(id);
+        if (id && hasThread(id)) {
+          drafts.delete(id);
+          removeThread(id);
+        }
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chat_threads", filter: `org_id=eq.${org}` }, ({ new: t }) => {
         const id = String(t.id ?? "");
@@ -410,21 +421,17 @@ watch(
           await loadMessages(threadId);
           syncPreview(threadId, activeId.value === threadId ? { unread_count: 0 } : {});
           if (activeId.value === threadId) detailEl.value?.scrollToBottom();
+        } else if (hasThread(threadId)) {
+          // Thread is known but not loaded — chat_messages INSERT couldn't tell this was an attachment-only
+          // message and patched last_message_body to "". Bump it to "Ekli mesaj" now.
+          const t = threads.value.find((x) => x.id === threadId);
+          if (t && !t.last_message_body) patchThread(threadId, { last_message_body: "Ekli mesaj" });
         }
       })
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_messages", filter: `org_id=eq.${org}` }, ({ old: m }) => {
         const msgId = String(m.id ?? "");
         if (msgId && localDeletes.delete(msgId)) return;
-        // thread_id may be absent when table uses REPLICA IDENTITY DEFAULT (only PK in payload)
-        let threadId = String(m.thread_id ?? "");
-        if (!threadId && msgId) {
-          for (const [tid, msgs] of Object.entries(messageMap.value)) {
-            if (msgs.some((x) => x.id === msgId)) {
-              threadId = tid;
-              break;
-            }
-          }
-        }
+        const threadId = String(m.thread_id ?? "");
         if (msgId && threadId) dropMessage(threadId, msgId);
         if (threadId) syncPreview(threadId, threadId === activeId.value ? { unread_count: 0 } : {});
         scheduleRefresh();

@@ -145,9 +145,6 @@ export const useMessages = () => {
   };
 
   return {
-    PENDING_ID,
-    ICON_BUCKET,
-    DEFAULT_GROUP_ICON,
     threads,
     messageMap,
     activeId,

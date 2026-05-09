@@ -507,9 +507,7 @@ select
 
 grant
 select
-,
-  insert,
-  delete on public.chat_message_attachments to authenticated;
+  on public.chat_message_attachments to authenticated;
 
 grant
 select
@@ -1078,8 +1076,7 @@ $$;
 
 create or replace function public.create_chat_thread (
   p_participant_ids uuid[],
-  p_title text default null,
-  p_icon_path text default null
+  p_title text default null
 ) returns table (thread_id uuid, reused boolean) language plpgsql security definer
 set
   search_path = public as $$
@@ -1136,8 +1133,8 @@ begin
     end if;
   end if;
 
-  insert into public.chat_threads (org_id, created_by, title, icon_path)
-  values (v_org, v_uid, v_title, p_icon_path)
+  insert into public.chat_threads (org_id, created_by, title)
+  values (v_org, v_uid, v_title)
   returning id into v_tid;
 
   insert into public.chat_participants (org_id, thread_id, user_id)
@@ -2799,7 +2796,7 @@ revoke all on function public.is_thread_participant (uuid, uuid)
 from
   public;
 
-revoke all on function public.create_chat_thread (uuid[], text, text)
+revoke all on function public.create_chat_thread (uuid[], text)
 from
   public;
 
@@ -3170,20 +3167,6 @@ select
     org_id = public.get_current_org_id ()
     and public.is_thread_participant (thread_id)
   );
-
-create policy chat_message_attachments_insert_participant on public.chat_message_attachments for insert to authenticated
-with
-  check (
-    org_id = public.get_current_org_id ()
-    and uploader_id = auth.uid ()
-    and public.is_thread_participant (thread_id)
-  );
-
-create policy chat_message_attachments_delete_own on public.chat_message_attachments for delete to authenticated using (
-  org_id = public.get_current_org_id ()
-  and uploader_id = auth.uid ()
-  and public.is_thread_participant (thread_id)
-);
 
 create policy notes_select_own on public.notes for
 select

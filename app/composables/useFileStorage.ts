@@ -108,8 +108,8 @@ export const useFileStorage = () => {
     return path;
   };
 
-  const uploadChatThreadIcon = async (orgId: string, file: File, key: string = crypto.randomUUID()) => {
-    const path = `${orgId}/${key}/icon-${Date.now()}.${ext(file)}`;
+  const uploadChatThreadIcon = async (orgId: string, file: File, threadId: string) => {
+    const path = `${orgId}/${threadId}/icon-${Date.now()}.${ext(file)}`;
     await uploadFiles("chat-thread-icons", { path }, [file]);
     return path;
   };

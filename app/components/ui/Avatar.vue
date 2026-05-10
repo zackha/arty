@@ -1,6 +1,4 @@
 <script setup lang="ts">
-defineOptions({ inheritAttrs: false });
-
 const avatarPalettes = [
   ["bg-rose-300", "text-rose-700"],
   ["bg-orange-300", "text-orange-700"],
@@ -40,7 +38,6 @@ const props = withDefaults(
   },
 );
 
-const attrs = useAttrs();
 const supabase = useSupabaseClient();
 const avatarFrameClass = "avatar-frame";
 
@@ -65,7 +62,7 @@ const resolvedUi = computed(() => {
 </script>
 
 <template>
-  <UAvatar v-bind="attrs" :src="resolvedSrc" :alt="resolvedAlt" :chip="resolvedChip" :ui="resolvedUi" />
+  <UAvatar :src="resolvedSrc" :alt="resolvedAlt" :chip="resolvedChip" :ui="resolvedUi" />
 </template>
 
 <style scoped>

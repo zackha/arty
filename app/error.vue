@@ -13,7 +13,7 @@ const message = computed(() => props.error?.statusMessage || props.error?.messag
     <div class="z-10 font-mono">
       <pre class="text-lg">
 hata {{ statusCode }}
-{{ message }}: {{ route.fullPath }}
+{{ message }}: {{ route.path }}
 
 <span class="animate-pulse">></span> geri donmek icin:
 </pre>

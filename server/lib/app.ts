@@ -13,6 +13,7 @@ export const mapRpcError = (error: { message: string }): never => {
   if (error.message?.endsWith("not found")) throw bad(404, error.message);
   throw bad(400, error.message);
 };
+
 export async function body<T>(event: H3Event, schema: ZodSchema<T>) {
   const parsed = schema.safeParse(await readBody(event));
   if (!parsed.success) throw bad(400, "Invalid request body");

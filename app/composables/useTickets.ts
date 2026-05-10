@@ -248,7 +248,7 @@ export const useTickets = () => {
 
   // ── Attachments ───────────────────────────────────────────────────────────
   const uploadAttachments = async (ticketId: string, files: File[]) => {
-    if (!files.length) return [] as TicketAttachmentUpload[];
+    if (!files.length) return [] as AttachmentUpload[];
     const prepared = prepareTicketAttachmentUploads(orgId(), ticketId, files);
     const uploaded = await uploadPreparedTicketAttachments(prepared);
     if (uploaded.length) await apiFetch(`/api/tickets/${ticketId}/attachments`, { method: "POST", body: { attachments: uploaded } });

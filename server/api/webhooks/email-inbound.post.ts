@@ -9,6 +9,14 @@ td.remove(["style", "script", "head"]);
 
 const parseEmail = (s: string) => s.match(/<([^>]+)>/)?.[1]?.trim() ?? s.trim();
 
+// Length check leaks size, but Svix signatures are fixed-length base64 so this is safe.
+const timingSafeEqual = (a: string, b: string) => {
+  if (a.length !== b.length) return false;
+  let result = 0;
+  for (let i = 0; i < a.length; i++) result |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return result === 0;
+};
+
 async function verifySvix(body: string, headers: Record<string, string | undefined>, secret: string) {
   const id = headers["svix-id"];
   const ts = headers["svix-timestamp"];
@@ -22,7 +30,7 @@ async function verifySvix(body: string, headers: Record<string, string | undefin
     ["sign"],
   );
   const computed = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${id}.${ts}.${body}`)))));
-  return sig.split(" ").some((s) => s.split(",")[1] === computed);
+  return sig.split(" ").some((s) => timingSafeEqual(s.split(",")[1] ?? "", computed));
 }
 
 export default defineEventHandler(async (event) => {

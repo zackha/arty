@@ -181,7 +181,7 @@ const sendMessage = async () => {
   detailEl.value?.scrollToBottom();
   pendingOptimisticIds.value.add(msgId);
 
-  let uploaded: ChatAttachmentUpload[] = [];
+  let uploaded: AttachmentUpload[] = [];
   try {
     const draft = isPending(id) ? pending.value : null;
     const resolved = draft ? await ensurePendingThread(draft) : null;

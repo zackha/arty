@@ -20,9 +20,16 @@ export default defineEventHandler(async (event) => {
       .trim() || "";
   const bucket = field("bucket") as StorageBucket;
   const attachments = field("attachments");
-  const items = (attachments ? (JSON.parse(attachments) as AttachmentUpload[]) : null) ?? [
-    { path: field("path"), name: files[0]?.filename ?? "", size: files[0]?.data.length ?? 0, mime: files[0]?.type },
-  ];
+  let items: AttachmentUpload[];
+  if (attachments) {
+    try {
+      items = JSON.parse(attachments) as AttachmentUpload[];
+    } catch {
+      throw bad(400, "Invalid attachments payload");
+    }
+  } else {
+    items = [{ path: field("path"), name: files[0]?.filename ?? "", size: files[0]?.data.length ?? 0, mime: files[0]?.type }];
+  }
 
   const chatChecks = new Map<string, ReturnType<typeof requireChatThread>>();
   const ticketChecks = new Map<string, Promise<void>>();

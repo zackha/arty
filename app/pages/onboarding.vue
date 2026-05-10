@@ -97,11 +97,7 @@ const fillInviteName = (invite: OnboardingInvite) => {
   invite.lastName = "";
 };
 
-const addInvite = () => {
-  return addInviteAsync();
-};
-
-const addInviteAsync = async () => {
+const addInvite = async () => {
   const email = state.inviteEmail.trim().toLowerCase();
   if (!emailPattern.test(email)) return push.error("Lütfen geçerli bir e-posta adresi girin.");
   if (email === authEmail.toLowerCase() || state.invites.some((invite) => invite.email.trim().toLowerCase() === email)) {
@@ -118,7 +114,6 @@ const addInviteAsync = async () => {
       firstName: inferName(email),
       lastName: "",
       email,
-      description: "",
       role: state.inviteRole,
       avatarFile: null,
       avatarPreview: "",
@@ -163,7 +158,6 @@ const submit = async () => {
         firstName: user.firstName,
         lastName: user.lastName,
         email: invite.email.trim(),
-        description: undefined,
         role: invite.role,
       };
     })

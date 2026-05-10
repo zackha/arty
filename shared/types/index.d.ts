@@ -1,3 +1,5 @@
+import type { Tables } from "./database.types";
+
 export type AvatarUi = {
   root?: string;
   fallback?: string;
@@ -19,7 +21,6 @@ export type WorkspaceOrganization = {
 
 export type WorkspaceUser = {
   auth_user_id: string;
-  id?: string;
   first_name?: string;
   last_name?: string;
   email?: string;
@@ -141,7 +142,6 @@ export type OnboardingInvite = {
   firstName: string;
   lastName: string;
   email: string;
-  description: string;
   role: AppRole;
   avatarFile: File | null;
   avatarPreview: string;
@@ -174,9 +174,6 @@ export type AttachmentUpload = {
   size: number;
   mime?: string;
 };
-
-export type TicketAttachmentUpload = AttachmentUpload;
-export type ChatAttachmentUpload = AttachmentUpload;
 
 export type NewTicketPayload = {
   description: string;
@@ -299,11 +296,5 @@ export type TicketAssigneeUpdatedMailPayload = TicketMailPayload & {
   assigneeFromName?: string | null;
   assigneeToName?: string | null;
 };
-
-export type TeamRow = Pick<Tables<"teams">, "id" | "name" | "created_at">;
-
-export type TeamAssignmentRow = Pick<Tables<"team_assignments">, "team_id" | "user_id" | "relation" | "created_at">;
-
-export type TeamUserRow = Pick<Tables<"users">, "auth_user_id" | "first_name" | "last_name" | "email" | "role" | "created_at" | "avatar_path" | "description">;
 
 export type StickyNote = Pick<Tables<"notes">, "id" | "body" | "color" | "updated_at"> & { key?: string };

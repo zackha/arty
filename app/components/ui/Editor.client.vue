@@ -51,7 +51,7 @@ const mentionItems = computed(() =>
   }),
 );
 
-const appendToBody = import.meta.client ? () => document.body : undefined;
+const appendToBody = () => document.body;
 
 const items: EditorToolbarItem[][] = [
   [

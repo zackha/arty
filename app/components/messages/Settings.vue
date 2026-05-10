@@ -121,7 +121,7 @@ const queueSaveTitle = () => {
 };
 
 // ── Participants ───────────────────────────────────────────────────────
-const updateParticipants = async (next: string[], request: () => Promise<void>) => {
+const updateParticipants = async (next: string[], request: () => Promise<unknown>) => {
   const threadId = activeId.value;
   if (!threadId) return;
   const prev = [...ids.value];

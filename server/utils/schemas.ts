@@ -114,7 +114,7 @@ export const EditTextSchema = z.object({
 });
 
 export const CreateNoteSchema = z.object({
-  body: z.string().max(5000).optional(),
+  body: z.string().trim().min(1).max(5000),
   color: z
     .string()
     .regex(/^#[0-9A-Fa-f]{6}$/)

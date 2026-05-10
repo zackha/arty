@@ -16,6 +16,8 @@ export const useNotes = () => {
       try {
         notes.value = await apiFetch<StickyNote[]>("/api/notes");
         loaded.value = true;
+      } catch {
+        push.error("Notlar yüklenemedi.");
       } finally {
         pending.value = false;
       }
@@ -45,21 +47,51 @@ export const useNotes = () => {
     );
   };
 
+  const flush = (note: StickyNote) => {
+    const t = timers.get(note.id);
+    if (!t) return;
+    clearTimeout(t);
+    timers.delete(note.id);
+    persist(note);
+  };
+
   // ── Mutations ─────────────────────────────────────────────────────────────
-  const create = async (body: string, color: string) => {
+  const create = async (body: string, color: string): Promise<boolean> => {
     const text = body.trim();
-    if (!text) return;
+    if (!text) return false;
 
     const tempId = `temp:${crypto.randomUUID()}`;
     notes.value.unshift({ id: tempId, key: tempId, body: text, color, updated_at: new Date().toISOString() });
 
     try {
-      const note = await apiFetch<StickyNote>("/api/notes", { method: "POST", body: { body: text, color } });
+      const created = await apiFetch<StickyNote>("/api/notes", { method: "POST", body: { body: text, color } });
       const current = notes.value.find((n) => n.id === tempId);
-      if (current) Object.assign(current, note, { key: tempId });
+
+      if (!current) {
+        // User removed the temp note while POST was in-flight; clean up server-side
+        apiFetch(`/api/notes/${created.id}`, { method: "DELETE" }).catch(() => {});
+        return true;
+      }
+
+      // Preserve any local edits made while POST was in-flight
+      const localBody = current.body;
+      const localColor = current.color;
+      Object.assign(current, created, { key: tempId });
+
+      if (localBody !== text || localColor !== color) {
+        current.body = localBody;
+        current.color = localColor;
+        clearTimeout(timers.get(tempId));
+        timers.delete(tempId);
+        persist(current);
+      }
+      return true;
     } catch {
-      notes.value = notes.value.filter((n) => n.id !== tempId);
-      push.error("Yeni not oluşturulamadı.");
+      if (notes.value.some((n) => n.id === tempId)) {
+        notes.value = notes.value.filter((n) => n.id !== tempId);
+        push.error("Yeni not oluşturulamadı.");
+      }
+      return false;
     }
   };
 
@@ -91,5 +123,5 @@ export const useNotes = () => {
     });
   };
 
-  return { notes, useList, create, update, persist, setColor, remove };
+  return { notes, useList, create, update, flush, setColor, remove };
 };

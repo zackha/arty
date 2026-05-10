@@ -3,12 +3,35 @@ const props = defineProps<{
   note: StickyNote;
 }>();
 
-const { update, persist, setColor, remove } = useNotes();
+const { update, flush, setColor, remove } = useNotes();
 
 const paletteOpen = ref(false);
 const editor = ref<any | null>(null);
 
-onBeforeUnmount(() => persist(props.note));
+const isFreshUpdate = ref(false);
+let freshTimer: ReturnType<typeof setTimeout> | null = null;
+
+const refreshFreshness = () => {
+  if (freshTimer) clearTimeout(freshTimer);
+  const elapsed = Date.now() - new Date(props.note.updated_at).getTime();
+  if (elapsed >= 5000) {
+    isFreshUpdate.value = false;
+    freshTimer = null;
+    return;
+  }
+  isFreshUpdate.value = true;
+  freshTimer = setTimeout(() => {
+    isFreshUpdate.value = false;
+    freshTimer = null;
+  }, 5000 - elapsed);
+};
+
+watch(() => props.note.updated_at, refreshFreshness, { immediate: true });
+
+onBeforeUnmount(() => {
+  if (freshTimer) clearTimeout(freshTimer);
+  flush(props.note);
+});
 </script>
 
 <template>
@@ -18,8 +41,8 @@ onBeforeUnmount(() => persist(props.note));
       :model-value="note.body"
       content-type="markdown"
       placeholder="Not yaz..."
-      :ui="{ base: 'min-h-65 max-h-130 overflow-y-auto  font-medium p-0 sm:p-0' }"
-      @update:model-value="update(note, String($event ?? ''))" />
+      :ui="{ base: 'min-h-65 max-h-130 overflow-y-auto font-medium p-0 sm:p-0' }"
+      @update:model-value="update(note, $event ?? '')" />
 
     <div class="note-actions mt-2 flex items-center justify-between select-none" :class="{ 'is-active': paletteOpen }">
       <NuxtTime
@@ -27,7 +50,7 @@ onBeforeUnmount(() => persist(props.note));
         :datetime="note.updated_at"
         relative
         class="text-black/40 transition-opacity duration-200"
-        :class="Date.now() - new Date(note.updated_at).getTime() < 5000 ? 'opacity-0' : 'opacity-100'" />
+        :class="isFreshUpdate ? 'opacity-0' : 'opacity-100'" />
 
       <div class="flex items-center justify-center gap-2">
         <button
@@ -35,7 +58,7 @@ onBeforeUnmount(() => persist(props.note));
           :class="['inline-flex cursor-pointer rounded-lg p-1.5 transition hover:text-black', editor?.isTaskListActive ? 'bg-black/5 text-black' : 'text-black/40']"
           title="Görev listesi"
           @mousedown.prevent
-          @click="editor?.toggleTaskList?.()">
+          @click="editor?.toggleTaskList()">
           <UIcon name="i-lucide-list-checks" class="size-4.5" />
         </button>
 
@@ -50,7 +73,7 @@ onBeforeUnmount(() => persist(props.note));
             <div class="flex flex-wrap gap-1 px-2 py-2">
               <button
                 v-for="color in NOTE_COLORS"
-                :key="`${note.id}-${color}`"
+                :key="color"
                 type="button"
                 class="size-5 cursor-pointer rounded-full border border-black/10 transition hover:opacity-50"
                 :style="{ backgroundColor: color }"
@@ -66,18 +89,3 @@ onBeforeUnmount(() => persist(props.note));
     </div>
   </div>
 </template>
-
-<style scoped>
-.note-card .note-actions {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 300ms ease;
-}
-
-.note-card:hover .note-actions,
-.note-card:focus-within .note-actions,
-.note-card .note-actions.is-active {
-  opacity: 1;
-  pointer-events: auto;
-}
-</style>

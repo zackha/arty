@@ -12,9 +12,11 @@ const editor = ref<any | null>(null);
 const submit = async () => {
   if (submitting.value) return;
   submitting.value = true;
-  await create(draft.value, color.value);
-  draft.value = "";
-  color.value = randomColor();
+  const ok = await create(draft.value, color.value);
+  if (ok) {
+    draft.value = "";
+    color.value = randomColor();
+  }
   submitting.value = false;
 };
 </script>
@@ -22,7 +24,7 @@ const submit = async () => {
 <template>
   <div class="mb-4 inline-block w-full break-inside-avoid align-top">
     <div class="note-card rounded-lg border border-black/10 p-4 shadow" :style="{ backgroundColor: color }">
-      <LazyUiEditor ref="editor" v-model="draft" content-type="markdown" placeholder="Not yaz..." :ui="{ base: 'min-h-65 max-h-130 overflow-y-auto  font-medium p-0 sm:p-0' }" />
+      <LazyUiEditor ref="editor" v-model="draft" content-type="markdown" placeholder="Not yaz..." :ui="{ base: 'min-h-65 max-h-130 overflow-y-auto font-medium p-0 sm:p-0' }" />
 
       <div class="note-actions mt-2 flex items-center justify-between" :class="{ 'is-active': !!draft.trim() || paletteOpen }">
         <div class="flex items-center gap-2">
@@ -37,7 +39,7 @@ const submit = async () => {
               <div class="flex flex-wrap gap-1 px-2 py-2">
                 <button
                   v-for="c in NOTE_COLORS"
-                  :key="`draft-${c}`"
+                  :key="c"
                   type="button"
                   class="size-5 cursor-pointer rounded-full border border-black/10 transition hover:opacity-50"
                   :style="{ backgroundColor: c }"
@@ -50,7 +52,7 @@ const submit = async () => {
             :class="['inline-flex cursor-pointer rounded-lg p-1.5 transition hover:text-black', editor?.isTaskListActive ? 'bg-black/5 text-black' : 'text-black/40']"
             title="Görev listesi"
             @mousedown.prevent
-            @click="editor?.toggleTaskList?.()">
+            @click="editor?.toggleTaskList()">
             <UIcon name="i-lucide-list-checks" class="size-4.5" />
           </button>
         </div>
@@ -69,19 +71,6 @@ const submit = async () => {
 </template>
 
 <style scoped>
-.note-card .note-actions {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 300ms ease;
-}
-
-.note-card:hover .note-actions,
-.note-card:focus-within .note-actions,
-.note-card .note-actions.is-active {
-  opacity: 1;
-  pointer-events: auto;
-}
-
 .note-save {
   opacity: 0;
   transition: all 150ms ease;

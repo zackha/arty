@@ -171,6 +171,19 @@ body {
   width: 100%;
 }
 
+.note-card .note-actions {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 300ms ease;
+}
+
+.note-card:hover .note-actions,
+.note-card:focus-within .note-actions,
+.note-card .note-actions.is-active {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 .note-list-enter-active,
 .note-list-leave-active {
   will-change: opacity, transform, filter;

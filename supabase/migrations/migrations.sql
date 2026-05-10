@@ -630,7 +630,7 @@ begin
   return query
   update public.notes
   set
-    body = coalesce(p_body, notes.body),
+    body = coalesce(btrim(p_body), notes.body),
     color = coalesce(p_color, notes.color)
   where notes.id = p_id
     and notes.org_id = public.get_current_org_id()

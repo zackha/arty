@@ -177,17 +177,20 @@ export const useWorkspacePresence = () => {
     void stop();
   };
 
+  // restart() is async; addEventListener doesn't await, so wrap to swallow rejections
+  const onPageShowOrOnline = () => void restart();
+
   if (import.meta.client) {
-    window.addEventListener("pageshow", restart);
-    window.addEventListener("online", restart);
+    window.addEventListener("pageshow", onPageShowOrOnline);
+    window.addEventListener("online", onPageShowOrOnline);
     window.addEventListener("pagehide", onPageHide);
     document.addEventListener("visibilitychange", onVisibilityChange);
   }
 
   onScopeDispose(() => {
     if (import.meta.server) return;
-    window.removeEventListener("pageshow", restart);
-    window.removeEventListener("online", restart);
+    window.removeEventListener("pageshow", onPageShowOrOnline);
+    window.removeEventListener("online", onPageShowOrOnline);
     window.removeEventListener("pagehide", onPageHide);
     document.removeEventListener("visibilitychange", onVisibilityChange);
     void stop();

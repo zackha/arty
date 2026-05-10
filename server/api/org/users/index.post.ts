@@ -6,10 +6,11 @@ export default defineEventHandler(async (event) => {
   const b = await body(event, CreateOrgUserSchema);
   const a = admin(event);
   const avatarPath = b.avatarPath?.trim() || null;
+  const email = b.email.trim().toLowerCase();
 
   const redirectTo = `${getRequestURL(event).origin}/confirm`;
 
-  const { data: created, error: createErr } = await a.auth.admin.inviteUserByEmail(b.email, {
+  const { data: created, error: createErr } = await a.auth.admin.inviteUserByEmail(email, {
     redirectTo,
     data: { first_name: b.firstName, last_name: b.lastName, onboarding_done: true, onboarding_done_at: new Date().toISOString() },
   });
@@ -25,7 +26,7 @@ export default defineEventHandler(async (event) => {
     org_id: me.org_id,
     first_name: b.firstName,
     last_name: b.lastName,
-    email: b.email,
+    email,
     role: b.role ?? "staff",
     avatar_path: avatarPath,
     description: b.description ?? null,

@@ -131,7 +131,7 @@ const addInvite = async () => {
 
 const deleteAccount = async () => {
   if (busy.value) return;
-  if (process.client && !window.confirm("Hesabın kalıcı olarak silinecek ve çıkış yapılacak. Devam etmek istiyor musun?")) return;
+  if (import.meta.client && !window.confirm("Hesabın kalıcı olarak silinecek ve çıkış yapılacak. Devam etmek istiyor musun?")) return;
 
   state.deleting = true;
 

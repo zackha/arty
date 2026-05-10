@@ -42,7 +42,7 @@ const closeForm = () => {
         <span class="font-semibold">Henüz takım yok</span>
       </div>
 
-      <AppSettingsTeamsTable v-else @select="openEdit" />
+      <AppSettingsTeamsTable v-else :teams="teams" @select="openEdit" />
 
       <p class="flex items-start gap-1.5 text-xs text-black/45">
         <UIcon name="i-akar-icons-light-bulb" class="mt-px size-3.5 shrink-0" />

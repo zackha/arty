@@ -7,9 +7,10 @@ defineEmits<{
   (e: "select", team: WorkspaceTeam): void;
 }>();
 
+const MAX_VISIBLE = 5;
 const allMembers = computed(() => [...props.team.supervisors, ...props.team.members]);
-const visibleMembers = computed(() => allMembers.value.slice(0, 7));
-const extraCount = computed(() => Math.max(0, allMembers.value.length - 5));
+const visibleMembers = computed(() => allMembers.value.slice(0, MAX_VISIBLE));
+const extraCount = computed(() => Math.max(0, allMembers.value.length - MAX_VISIBLE));
 </script>
 
 <template>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { teams } = useWorkspace();
+defineProps<{ teams: WorkspaceTeam[] }>();
 
 defineEmits<{
   (e: "select", team: WorkspaceTeam): void;

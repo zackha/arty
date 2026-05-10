@@ -1,10 +1,13 @@
+const PROTECTED_PATHS = new Set(["/messages", "/notes", "/onboarding"]);
+const isProtected = (path: string) => PROTECTED_PATHS.has(path) || path.startsWith("/ticket/");
+
 export default defineNuxtRouteMiddleware((to) => {
   const user = useSupabaseUser();
   const isRecovery = String(to.query.mode || "").toLowerCase() === "recovery";
   const onboardingDone = Boolean(user.value?.user_metadata?.onboarding_done);
 
   if (!user.value) {
-    if (to.path === "/onboarding") return navigateTo("/login");
+    if (isProtected(to.path)) return navigateTo("/login");
     return;
   }
 

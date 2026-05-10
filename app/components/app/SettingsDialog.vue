@@ -18,6 +18,7 @@ watch(
   () => props.modelValue,
   (isOpen) => {
     if (isOpen) activeSection.value = "profile";
+    else releaseNotesOpen.value = false;
   },
 );
 </script>

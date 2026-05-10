@@ -12,7 +12,7 @@ const pane = useState("pane", () => (route.path.startsWith("/messages") ? "messa
         <Transition name="page" mode="out-in">
           <Tickets v-if="pane === 'tickets'" />
           <Messages v-else-if="pane === 'messages'" />
-          <Notes v-else />
+          <Notes v-else-if="pane === 'notes'" />
         </Transition>
       </section>
     </main>

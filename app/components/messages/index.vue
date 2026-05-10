@@ -7,6 +7,7 @@ const {
   threads,
   activeId,
   pending,
+  pendingOptimisticIds,
   meId,
   usersById,
   activeThread,
@@ -28,6 +29,7 @@ const {
   loadMessages,
 } = useMessages();
 const { typingByThread, scrollRequest, sendTyping: rtSendTyping, markRead, suppressIncomingDelete } = useChatRealtime();
+const { confirm } = useConfirm();
 
 const createOpen = ref(false);
 const settingsOpen = ref(false);
@@ -162,7 +164,7 @@ const sendMessage = async () => {
     url: f.type.startsWith("image/") ? URL.createObjectURL(f) : "",
   }));
   const optimistic: ChatMessage = {
-    id: `optimistic:${msgId}`,
+    id: msgId,
     author_id: meId.value,
     body,
     attachments: localAttachments,
@@ -177,6 +179,7 @@ const sendMessage = async () => {
   setMessages(id, [...messagesOf(id), optimistic]);
   if (!isPending(id)) syncPreview(id, { unread_count: 0 });
   detailEl.value?.scrollToBottom();
+  pendingOptimisticIds.value.add(msgId);
 
   let uploaded: ChatAttachmentUpload[] = [];
   try {
@@ -225,13 +228,16 @@ const sendMessage = async () => {
     revokeLocal();
     dropMessage(id, optimistic.id);
     if (!isPending(id)) syncPreview(id, { unread_count: 0 });
+  } finally {
+    pendingOptimisticIds.value.delete(msgId);
   }
 };
 
 // ── Delete thread ─────────────────────────────────────────────────────────
 const deleteThread = async () => {
   const id = activeId.value;
-  if (!id || !confirm("Bu sohbet silinsin mi?")) return;
+  if (!id) return;
+  if (!(await confirm({ title: "Bu sohbet silinsin mi?", confirmText: "Sil", tone: "danger" }))) return;
   if (isPending(id)) {
     clearPending();
     const next = sortedThreads.value[0]?.id ?? "";
@@ -251,7 +257,8 @@ const deleteThread = async () => {
 // ── Delete message ────────────────────────────────────────────────────────
 const deleteMessage = async (messageId: string) => {
   const threadId = activeId.value;
-  if (!threadId || !confirm("Bu mesaj silinsin mi?")) return;
+  if (!threadId) return;
+  if (!(await confirm({ title: "Bu mesaj silinsin mi?", confirmText: "Sil", tone: "danger" }))) return;
   if (isPending(threadId)) return void dropMessage(threadId, messageId);
   const saved = messagesOf(threadId).find((m) => m.id === messageId);
   dropMessage(threadId, messageId);

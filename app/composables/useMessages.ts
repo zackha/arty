@@ -13,6 +13,9 @@ export const useMessages = () => {
   const messageMap = useState<Record<string, ChatMessage[]>>("chat:messages", () => ({}));
   const activeId = useState<string>("chat:activeId", () => "");
   const pending = useState<PendingMessageThread | null>("chat:pending", () => null);
+  // IDs of optimistic messages currently in flight (waiting on server response).
+  // Used by reconcile logic to avoid stomping mid-flight sends.
+  const pendingOptimisticIds = useState<Set<string>>("chat:pendingOptimisticIds", () => new Set());
 
   // ── Computed ───────────────────────────────────────────────────────────────
   const meId = computed(() => me.value?.auth_user_id ?? "");
@@ -37,6 +40,7 @@ export const useMessages = () => {
   // ── Pending thread as ChatThread shape ────────────────────────────────────
   const pendingAsThread = (draft: PendingMessageThread): ChatThread => ({
     id: PENDING_ID,
+    created_by: meId.value,
     title: draft.title,
     display_title: draft.display_title,
     icon_path: null,
@@ -70,15 +74,7 @@ export const useMessages = () => {
     messageMap.value[id] = items;
   };
 
-  const pushMessage = (threadId: string, msg: ChatMessage) =>
-    setMessages(threadId, [
-      ...messagesOf(threadId).filter(
-        (m) =>
-          m.id !== msg.id &&
-          !(m.id.startsWith("optimistic:") && m.author_id === msg.author_id && m.body === msg.body && (m.attachments?.length ?? 0) === (msg.attachments?.length ?? 0)),
-      ),
-      msg,
-    ]);
+  const pushMessage = (threadId: string, msg: ChatMessage) => setMessages(threadId, [...messagesOf(threadId).filter((m) => m.id !== msg.id), msg]);
 
   const dropMessage = (threadId: string, messageId: string) =>
     setMessages(
@@ -149,6 +145,7 @@ export const useMessages = () => {
     messageMap,
     activeId,
     pending,
+    pendingOptimisticIds,
     meId,
     otherUsers,
     usersById,

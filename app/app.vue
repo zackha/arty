@@ -5,5 +5,6 @@
     <Notivue v-slot="item">
       <AppNotification :item="item" />
     </Notivue>
+    <UiConfirmDialog />
   </UApp>
 </template>

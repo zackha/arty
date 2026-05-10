@@ -1,6 +1,6 @@
 const FILENAME_SAFE_REGEX = /[^\w.\-() ]+/g;
 const buildAttachmentEntry = (pathPrefix: string, file: File) => {
-  if (file.size > MAX_TICKET_ATTACHMENT_SIZE) throw new Error(`1MB üstü dosya: ${file.name}`);
+  if (file.size > MAX_ATTACHMENT_SIZE) throw new Error(`1MB üstü dosya: ${file.name}`);
   return {
     file,
     path: `${pathPrefix}/${crypto.randomUUID()}-${file.name.replace(FILENAME_SAFE_REGEX, "_")}`,
@@ -35,7 +35,7 @@ export const useFileStorage = () => {
     await $fetch("/api/storage/delete", { method: "POST", body: { bucket, paths: list } });
   };
 
-  const useAttachmentDropzone = (files: { value: File[] }, maxSize = MAX_TICKET_ATTACHMENT_SIZE) => {
+  const useAttachmentDropzone = (files: { value: File[] }, maxSize = MAX_ATTACHMENT_SIZE) => {
     const dragCounter = ref(0);
 
     const maxFiles = 10;

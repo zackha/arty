@@ -79,7 +79,7 @@ export const startChatRealtime = () => {
       const reconcileChat = async () => {
         await messages.loadThreads(true);
         const id = messages.activeId.value;
-        if (!id || messages.isPending(id) || messages.messagesOf(id).some((m) => m.id.startsWith("optimistic:"))) return;
+        if (!id || messages.isPending(id) || messages.pendingOptimisticIds.value.size) return;
         await messages.loadMessages(id);
         if (messages.activeId.value !== id) return;
         messages.syncPreview(id, { unread_count: 0 });
@@ -154,12 +154,10 @@ export const startChatRealtime = () => {
           const threadId = String(m.thread_id ?? "");
           const msgId = String(m.id ?? "");
           if (!threadId || !msgId || !messages.messageMap.value[threadId]) return;
-          const idx = messages.messageMap.value[threadId].findIndex((x) => x.id === msgId);
-          if (idx === -1) return;
           const patch: Partial<ChatMessage> = { read_by: m.read_by ?? [] };
           if (m.body !== undefined) patch.body = m.body;
           if (m.edited_at !== undefined) patch.edited_at = m.edited_at ?? undefined;
-          messages.messageMap.value[threadId][idx] = { ...messages.messageMap.value[threadId][idx]!, ...patch };
+          messages.patchMessage(threadId, msgId, patch);
           if (m.body !== undefined) messages.syncPreview(threadId);
         })
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_participants", filter: `org_id=eq.${org}` }, ({ new: p }) => {

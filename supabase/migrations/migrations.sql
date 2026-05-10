@@ -1550,7 +1550,6 @@ $$;
 
 create or replace function public.list_threads () returns table (
   id uuid,
-  org_id uuid,
   created_by uuid,
   title text,
   icon_path text,
@@ -1586,7 +1585,6 @@ set
   )
   select
     t.id,
-    t.org_id,
     t.created_by,
     t.title,
     t.icon_path,

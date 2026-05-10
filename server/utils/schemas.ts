@@ -67,7 +67,7 @@ export const AddTeamAssignmentSchema = z.object({
 export const AttachmentSchema = z.object({
   path: z.string().min(1),
   name: z.string().min(1),
-  size: z.number().int().positive().max(MAX_TICKET_ATTACHMENT_SIZE),
+  size: z.number().int().positive().max(MAX_ATTACHMENT_SIZE),
   mime: z.string().optional(),
 });
 

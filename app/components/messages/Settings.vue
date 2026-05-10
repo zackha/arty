@@ -149,9 +149,12 @@ const removeUser = (userId: string) => {
   );
 };
 
+const { confirm } = useConfirm();
+
 const leaveGroup = async () => {
   const threadId = activeId.value;
-  if (!threadId || !confirm("Gruptan ayrılmak istiyor musun?")) return;
+  if (!threadId) return;
+  if (!(await confirm({ title: "Gruptan ayrılmak istiyor musun?", confirmText: "Ayrıl", tone: "danger" }))) return;
   const prevThread = threads.value.find((t) => t.id === threadId);
   removeThread(threadId);
   emit("update:modelValue", false);
@@ -182,20 +185,30 @@ onBeforeUnmount(() => {
         </header>
 
         <div class="flex shrink-0 flex-col items-center">
-          <UiImageUploadField :preview-url="iconSrc" preview-alt="Grup ikonu" select-label="İkon seç" remove-label="İkonu kaldır" @select="onIconSelect" @remove="onIconRemove">
+          <UiImageUploadField
+            v-if="canManage"
+            :preview-url="iconSrc"
+            preview-alt="Grup ikonu"
+            select-label="İkon seç"
+            remove-label="İkonu kaldır"
+            @select="onIconSelect"
+            @remove="onIconRemove">
             <template #preview>
               <UiAvatar :src="iconSrc" :name="threadTitle(activeThread)" size="xl" class="size-20 shadow-xl" />
             </template>
           </UiImageUploadField>
+          <UiAvatar v-else :src="iconSrc" :name="threadTitle(activeThread)" size="xl" class="size-20 shadow-xl" />
         </div>
 
         <input
+          v-if="canManage"
           v-model="title"
           class="h-11 w-full shrink-0 rounded-full border border-black/10 bg-white px-3 transition outline-none focus:border-black/20 focus:shadow"
           placeholder="Grup adı"
           @input="queueSaveTitle"
           @blur="saveTitle"
           @keydown.enter.prevent="saveTitle" />
+        <p v-else class="shrink-0 text-center text-base">{{ threadTitle(activeThread) }}</p>
 
         <div class="flex min-h-0 flex-1 flex-col gap-2 rounded-2xl bg-black/5 p-2">
           <div v-if="canManage" class="relative shrink-0">

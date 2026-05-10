@@ -963,7 +963,6 @@ export type Database = {
           id: string;
           last_message_at: string;
           last_message_body: string;
-          org_id: string;
           participant_user_ids: string[];
           title: string;
           unread_count: number;

@@ -192,7 +192,7 @@ export type NewTicket = {
 
 export type ChatThread = {
   id: string;
-  created_by?: string;
+  created_by: string;
   display_title?: string | null;
   title?: string | null;
   icon_path?: string | null;

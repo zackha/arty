@@ -1,6 +1,7 @@
 import type { TicketPriority, TicketStatus } from "../types";
 
-export const MAX_TICKET_ATTACHMENT_SIZE = 1024 * 1024;
+// Shared by ticket comments and chat messages
+export const MAX_ATTACHMENT_SIZE = 1024 * 1024;
 
 export const MENTION_REGEX = /\[@ id="([^"]+)" label="([^"]*)"\]/g;
 

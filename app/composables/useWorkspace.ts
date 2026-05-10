@@ -130,7 +130,7 @@ export const useWorkspace = () => {
     teams.value = teams.value.filter((t) => t.id !== teamId);
   };
 
-  const addTeamMember = async (teamId: string, body: AddTeamMemberInput) => {
+  const addTeamMember = async (teamId: string, body: TeamAssignmentInput) => {
     const prev = [...teams.value];
     const user = users.value.find((u) => u.auth_user_id === body.userId);
     if (user) {
@@ -145,7 +145,7 @@ export const useWorkspace = () => {
     }
   };
 
-  const addTeamSupervisor = async (teamId: string, body: AddTeamSupervisorInput) => {
+  const addTeamSupervisor = async (teamId: string, body: TeamAssignmentInput) => {
     const prev = [...teams.value];
     const user = users.value.find((u) => u.auth_user_id === body.userId);
     if (user) {

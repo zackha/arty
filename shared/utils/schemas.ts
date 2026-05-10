@@ -77,7 +77,7 @@ export const AttachmentListSchema = z.object({
 
 export const CreateTicketSchema = z.object({
   assignedTo: z.string().uuid(),
-  description: z.string().min(1).max(5000),
+  description: z.string().trim().min(1).max(5000),
   priority: TicketPrioritySchema.optional(),
   attachments: z.array(AttachmentSchema).optional(),
 });

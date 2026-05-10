@@ -1,6 +1,6 @@
 import { serverSupabaseClient } from "#supabase/server";
 import { body, bad, mustUid } from "~~/server/lib/app";
-import { UpdateChatMessageSchema } from "~~/server/utils/schemas";
+import { UpdateChatMessageSchema } from "~~/shared/utils/schemas";
 
 export default defineEventHandler(async (event) => {
   const threadId = event.context.params?.id;

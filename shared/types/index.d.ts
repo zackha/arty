@@ -1,4 +1,15 @@
+import type { z } from "zod";
 import type { Tables } from "./database.types";
+import type {
+  AddTeamAssignmentSchema,
+  CreateOrgUserSchema,
+  CreateTeamSchema,
+  UpdateMeSchema,
+  UpdateNotificationsSchema,
+  UpdateOrgSchema,
+  UpdateOrgUserSchema,
+  UpdateTeamSchema,
+} from "../utils/schemas";
 
 export type AvatarUi = {
   root?: string;
@@ -49,6 +60,7 @@ export type WorkspaceMe = WorkspaceUser & {
 };
 
 export type AppMeLite = {
+  auth_user_id: string;
   org_id: string;
   role: AppRole;
   avatar_path: string | null;
@@ -61,52 +73,17 @@ export type AppRequestCache = {
   meLite?: Record<string, Promise<AppMeLite>>;
 };
 
-export type UpdateMeInput = {
-  firstName: string;
-  lastName: string;
-  avatarPath?: string;
-  description?: string;
-};
-
-export type UpdateNotificationsInput = {
-  assignedTicketNotifications: boolean;
-  supervisedTeamNotifications: Record<string, boolean>;
-  mentionNotifications: boolean;
-};
-
-export type UpdateOrganizationInput = {
-  name: string;
-  logoPath?: string;
-};
-
-export type CreateOrgUserInput = {
-  firstName: string;
-  lastName: string;
-  email: string;
-  description?: string;
-  role?: AppRole;
-};
+export type UpdateMeInput = z.infer<typeof UpdateMeSchema>;
+export type UpdateNotificationsInput = z.infer<typeof UpdateNotificationsSchema>;
+export type UpdateOrganizationInput = z.infer<typeof UpdateOrgSchema>;
+export type CreateOrgUserInput = z.infer<typeof CreateOrgUserSchema>;
+export type UpdateOrgUserInput = z.infer<typeof UpdateOrgUserSchema>;
+export type CreateTeamInput = z.infer<typeof CreateTeamSchema>;
+export type UpdateTeamInput = z.infer<typeof UpdateTeamSchema>;
+export type TeamAssignmentInput = Pick<z.infer<typeof AddTeamAssignmentSchema>, "userId">;
 
 export type CreateOrgUserResult = {
   ok: boolean;
-  userId: string;
-};
-
-export type CreateTeamInput = {
-  name: string;
-  supervisorIds: string[];
-  memberIds: string[];
-};
-
-export type UpdateTeamInput = {
-  name: string;
-};
-
-export type AddTeamMemberInput = {
-  userId: string;
-};
-
-export type AddTeamSupervisorInput = {
   userId: string;
 };
 
@@ -115,16 +92,6 @@ export type GitHubRelease = {
   name: string | null;
   published_at: string | null;
   tag_name: string;
-};
-
-export type UpdateOrgUserInput = {
-  firstName: string;
-  lastName: string;
-  email: string;
-  role: AppRole;
-  avatarPath?: string;
-  description?: string;
-  newPassword?: string;
 };
 
 export type AppProfileMode = "self" | "edit" | "create";

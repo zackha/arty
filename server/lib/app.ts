@@ -41,7 +41,7 @@ export async function meLite(event: H3Event, id = "") {
     const { data, error } = await supa.from("users").select("org_id, role, avatar_path, first_name, last_name").eq("auth_user_id", resolvedId).maybeSingle();
     if (error) throw bad(400, error.message);
     if (!data) throw bad(404, "User not found");
-    return data as AppMeLite;
+    return { ...data, auth_user_id: resolvedId } as AppMeLite;
   })();
   return await cache.meLite[resolvedId]!;
 }

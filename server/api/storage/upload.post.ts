@@ -1,4 +1,4 @@
-import { admin, bad, meLite, mustUid } from "~~/server/lib/app";
+import { admin, bad, meLite } from "~~/server/lib/app";
 import { requireChatThread } from "~~/server/lib/chat";
 import { assertTicketAccess, assertTicketAttachmentPaths } from "~~/server/lib/ticket-access";
 
@@ -9,7 +9,6 @@ const imageTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"
 
 export default defineEventHandler(async (event) => {
   const me = await meLite(event);
-  const uid = await mustUid(event);
   const a = admin(event);
   const form = ((await readMultipartFormData(event)) ?? []) as UploadPart[];
   const files = form.filter((part) => part.filename);
@@ -48,7 +47,7 @@ export default defineEventHandler(async (event) => {
     if (parts[0] !== me.org_id) throw bad(403, "Forbidden");
 
     if (bucket === "user-avatars") {
-      if ((parts.length !== 3 || parts[1] !== uid) && me.role !== "manager") throw bad(403, "Forbidden");
+      if ((parts.length !== 3 || parts[1] !== me.auth_user_id) && me.role !== "manager") throw bad(403, "Forbidden");
       const { data: user, error } = await a.from("users").select("auth_user_id").eq("org_id", me.org_id).eq("auth_user_id", parts[1]!).maybeSingle();
       if (error) throw bad(400, error.message);
       if (!user) throw bad(404, "User not found");

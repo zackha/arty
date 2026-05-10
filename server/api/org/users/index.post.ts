@@ -1,5 +1,5 @@
 import { admin, bad, body, mustManager } from "~~/server/lib/app";
-import { CreateOrgUserSchema } from "~~/server/utils/schemas";
+import { CreateOrgUserSchema } from "~~/shared/utils/schemas";
 
 export default defineEventHandler(async (event) => {
   const me = await mustManager(event);

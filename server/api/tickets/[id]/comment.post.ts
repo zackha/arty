@@ -10,7 +10,7 @@ import {
 } from "~~/server/lib/ticket-access";
 import { sendTicketCommentEmail, sendTicketStatusUpdatedEmail } from "~~/server/utils/mailer";
 import { inferTicketStatus } from "~~/server/utils/ai";
-import { CreateTicketCommentSchema } from "~~/server/utils/schemas";
+import { CreateTicketCommentSchema } from "~~/shared/utils/schemas";
 
 export default defineEventHandler(async (event) => {
   const id = event.context.params?.id as string;

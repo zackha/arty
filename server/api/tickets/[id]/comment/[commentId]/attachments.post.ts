@@ -1,7 +1,7 @@
 import { serverSupabaseClient } from "#supabase/server";
 import { admin, body, mapRpcError, meLite } from "~~/server/lib/app";
 import { addSignedTicketAttachmentUrls, assertTicketAttachmentPaths } from "~~/server/lib/ticket-access";
-import { AttachmentListSchema } from "~~/server/utils/schemas";
+import { AttachmentListSchema } from "~~/shared/utils/schemas";
 
 export default defineEventHandler(async (event) => {
   const ticketId = String(event.context.params?.id || "");

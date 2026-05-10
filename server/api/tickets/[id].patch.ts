@@ -9,7 +9,7 @@ import {
   syncDescriptionMentions,
 } from "~~/server/lib/ticket-access";
 import { sendTicketAssigneeUpdatedEmail, sendTicketPriorityUpdatedEmail, sendTicketStatusUpdatedEmail } from "~~/server/utils/mailer";
-import { UpdateTicketSchema } from "~~/server/utils/schemas";
+import { UpdateTicketSchema } from "~~/shared/utils/schemas";
 
 async function getUserDisplayNames(a: ReturnType<typeof admin>, orgId: string, userIds: string[]): Promise<Map<string, string>> {
   const ids = [...new Set(userIds.filter(Boolean))];

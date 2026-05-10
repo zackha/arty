@@ -1,6 +1,6 @@
 import { serverSupabaseClient } from "#supabase/server";
 import { bad, body } from "~~/server/lib/app";
-import { CreateNoteSchema } from "~~/server/utils/schemas";
+import { CreateNoteSchema } from "~~/shared/utils/schemas";
 
 export default defineEventHandler(async (event) => {
   const b = await body(event, CreateNoteSchema);

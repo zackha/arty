@@ -1,5 +1,5 @@
 import { admin, bad, body, mustUid } from "~~/server/lib/app";
-import { CompleteOnboardingSchema } from "~~/server/utils/schemas";
+import { CompleteOnboardingSchema } from "~~/shared/utils/schemas";
 
 export default defineEventHandler(async (event) => {
   const uid = await mustUid(event);

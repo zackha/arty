@@ -8,7 +8,7 @@ import {
   sendMentionEmails,
   syncDescriptionMentions,
 } from "~~/server/lib/ticket-access";
-import { CreateTicketSchema } from "~~/server/utils/schemas";
+import { CreateTicketSchema } from "~~/shared/utils/schemas";
 import { makeTicketTitle } from "~~/server/utils/ai";
 import { sendTicketAssignedEmail } from "~~/server/utils/mailer";
 

@@ -1,6 +1,6 @@
 import { serverSupabaseClient } from "#supabase/server";
 import { bad, body, mustManager } from "~~/server/lib/app";
-import { UpdateTeamSchema } from "~~/server/utils/schemas";
+import { UpdateTeamSchema } from "~~/shared/utils/schemas";
 
 export default defineEventHandler(async (event) => {
   await mustManager(event);

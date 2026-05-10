@@ -1,6 +1,6 @@
 import { serverSupabaseClient } from "#supabase/server";
 import { bad, body } from "~~/server/lib/app";
-import { UpdateOrgSchema } from "~~/server/utils/schemas";
+import { UpdateOrgSchema } from "~~/shared/utils/schemas";
 
 export default defineEventHandler(async (event) => {
   const b = await body(event, UpdateOrgSchema);

@@ -1,5 +1,5 @@
 import { bad, body, mustUid } from "~~/server/lib/app";
-import { EditTextSchema } from "~~/server/utils/schemas";
+import { EditTextSchema } from "~~/shared/utils/schemas";
 
 export default defineEventHandler(async (event) => {
   await mustUid(event);

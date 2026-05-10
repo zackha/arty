@@ -1,11 +1,10 @@
-import { admin, bad, meLite, mustUid } from "~~/server/lib/app";
+import { admin, bad, meLite } from "~~/server/lib/app";
 import { requireChatThread } from "~~/server/lib/chat";
 import { assertTicketAccess } from "~~/server/lib/ticket-access";
 import { removeStoragePaths } from "~~/server/lib/storage";
 
 export default defineEventHandler(async (event) => {
   const me = await meLite(event);
-  const uid = await mustUid(event);
   const a = admin(event);
   const { bucket, paths: input } = await readBody<{ bucket?: StorageBucket; paths?: string[] }>(event);
   const paths = [...new Set(input?.filter(Boolean) ?? [])];
@@ -21,7 +20,7 @@ export default defineEventHandler(async (event) => {
     if (!path.startsWith(`${me.org_id}/`)) throw bad(403, "Forbidden");
 
     if (bucket === "user-avatars") {
-      if (id !== uid && me.role !== "manager") throw bad(403, "Forbidden");
+      if (id !== me.auth_user_id && me.role !== "manager") throw bad(403, "Forbidden");
       continue;
     }
 

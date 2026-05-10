@@ -1,6 +1,6 @@
 import { serverSupabaseClient } from "#supabase/server";
 import { body, mapRpcError } from "~~/server/lib/app";
-import { UpdateTicketCommentSchema } from "~~/server/utils/schemas";
+import { UpdateTicketCommentSchema } from "~~/shared/utils/schemas";
 
 export default defineEventHandler(async (event) => {
   const b = await body(event, UpdateTicketCommentSchema);

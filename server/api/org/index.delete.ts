@@ -43,12 +43,8 @@ export default defineEventHandler(async (event) => {
   if (deleteOrgErr) throw bad(400, deleteOrgErr.message);
 
   const authUserIds = [...new Set((users ?? []).map((user) => user.auth_user_id).filter(Boolean))];
-  const failedAuthDeletes: string[] = [];
-
-  for (const authUserId of authUserIds) {
-    const { error } = await a.auth.admin.deleteUser(authUserId);
-    if (error) failedAuthDeletes.push(authUserId);
-  }
+  const results = await Promise.all(authUserIds.map((id) => a.auth.admin.deleteUser(id).then((r) => ({ id, error: r.error }))));
+  const failedAuthDeletes = results.filter((r) => r.error).map((r) => r.id);
 
   if (failedAuthDeletes.length) {
     throw bad(500, `Organization deleted but some auth users could not be removed: ${failedAuthDeletes.join(", ")}`);

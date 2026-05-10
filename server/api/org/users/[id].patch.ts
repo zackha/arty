@@ -20,13 +20,11 @@ export default defineEventHandler(async (event) => {
 
   const isEmailChanged = (existing.email || "").trim().toLowerCase() !== nextEmail;
 
-  if (isEmailChanged) {
-    const { error: authErr } = await a.auth.admin.updateUserById(id, { email: nextEmail });
-    if (authErr) throw bad(400, authErr.message);
-  }
-
-  if (b.newPassword) {
-    const { error: authErr } = await a.auth.admin.updateUserById(id, { password: b.newPassword });
+  const authPatch: { email?: string; password?: string } = {};
+  if (isEmailChanged) authPatch.email = nextEmail;
+  if (b.newPassword) authPatch.password = b.newPassword;
+  if (Object.keys(authPatch).length) {
+    const { error: authErr } = await a.auth.admin.updateUserById(id, authPatch);
     if (authErr) throw bad(400, authErr.message);
   }
 

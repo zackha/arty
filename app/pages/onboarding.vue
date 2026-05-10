@@ -192,20 +192,26 @@ const submit = async () => {
 
     const createdByEmail = new Map(result.createdUsers.map((user) => [user.email.toLowerCase(), user]));
 
-    for (const invite of state.invites) {
-      if (!invite.avatarFile) continue;
-      const created = createdByEmail.get(invite.email.trim().toLowerCase());
-      if (!created) continue;
-
-      await updateUser(created.auth_user_id, {
-        firstName: created.first_name,
-        lastName: created.last_name,
-        email: created.email,
-        role: created.role,
-        description: created.description ?? undefined,
-        avatarPath: await uploadUserAvatar(result.orgId, created.auth_user_id, invite.avatarFile),
-      });
-    }
+    await Promise.all(
+      state.invites.flatMap((invite) => {
+        if (!invite.avatarFile) return [];
+        const created = createdByEmail.get(invite.email.trim().toLowerCase());
+        if (!created) return [];
+        const file = invite.avatarFile;
+        return [
+          (async () => {
+            await updateUser(created.auth_user_id, {
+              firstName: created.first_name,
+              lastName: created.last_name,
+              email: created.email,
+              role: created.role,
+              description: created.description ?? undefined,
+              avatarPath: await uploadUserAvatar(result.orgId, created.auth_user_id, file),
+            });
+          })(),
+        ];
+      }),
+    );
 
     await supabase.auth.refreshSession();
     await navigateTo("/");

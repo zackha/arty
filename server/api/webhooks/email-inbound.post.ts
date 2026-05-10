@@ -17,18 +17,22 @@ const timingSafeEqual = (a: string, b: string) => {
   return result === 0;
 };
 
+let cachedKey: CryptoKey | null = null;
+let cachedSecret = "";
+const getSvixKey = async (secret: string) => {
+  if (cachedKey && cachedSecret === secret) return cachedKey;
+  const raw = secret.startsWith("whsec_") ? secret.slice(6) : secret;
+  cachedKey = await crypto.subtle.importKey("raw", Uint8Array.from(atob(raw), (c) => c.charCodeAt(0)), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  cachedSecret = secret;
+  return cachedKey;
+};
+
 async function verifySvix(body: string, headers: Record<string, string | undefined>, secret: string) {
   const id = headers["svix-id"];
   const ts = headers["svix-timestamp"];
   const sig = headers["svix-signature"];
   if (!id || !ts || !sig || Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false;
-  const key = await crypto.subtle.importKey(
-    "raw",
-    Uint8Array.from(atob(secret.startsWith("whsec_") ? secret.slice(6) : secret), (c) => c.charCodeAt(0)),
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
+  const key = await getSvixKey(secret);
   const computed = btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(`${id}.${ts}.${body}`)))));
   return sig.split(" ").some((s) => timingSafeEqual(s.split(",")[1] ?? "", computed));
 }

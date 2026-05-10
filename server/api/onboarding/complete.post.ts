@@ -59,42 +59,47 @@ export default defineEventHandler(async (event) => {
 
   await a.from("team_assignments").insert({ org_id: org.id, team_id: defaultTeam.id, user_id: uid, relation: "member" });
 
-  const createdUsers: OnboardingCreatedUser[] = [];
+  // Dedup before parallel invite — keeps owner email and first occurrence of each invite email.
   const seen = new Set([ownerEmail]);
-
-  for (const row of b.users ?? []) {
+  const uniqueRows = (b.users ?? []).flatMap((row) => {
     const email = row.email.trim().toLowerCase();
-    if (seen.has(email)) continue;
+    if (seen.has(email)) return [];
     seen.add(email);
+    return [{ ...row, email }];
+  });
 
-    const { data: created, error: createErr } = await a.auth.admin.inviteUserByEmail(email, {
-      redirectTo,
-      data: { first_name: row.firstName, last_name: row.lastName, onboarding_done: true, onboarding_done_at: now },
-    });
-    const userId = created?.user?.id;
-    if (createErr || !userId) continue;
+  const inviteResults = await Promise.all(
+    uniqueRows.map(async (row): Promise<OnboardingCreatedUser | null> => {
+      const { data: created, error: createErr } = await a.auth.admin.inviteUserByEmail(row.email, {
+        redirectTo,
+        data: { first_name: row.firstName, last_name: row.lastName, onboarding_done: true, onboarding_done_at: now },
+      });
+      const userId = created?.user?.id;
+      if (createErr || !userId) return null;
 
-    const role: AppRole = row.role ?? "staff";
-    const description = row.description ?? null;
+      const role: AppRole = row.role ?? "staff";
+      const description = row.description ?? null;
 
-    const { error: insertErr } = await a.from("users").insert({
-      auth_user_id: userId,
-      org_id: org.id,
-      first_name: row.firstName,
-      last_name: row.lastName,
-      email,
-      role,
-      description,
-    });
-    if (insertErr) {
-      await a.auth.admin.deleteUser(userId);
-      continue;
-    }
+      const { error: insertErr } = await a.from("users").insert({
+        auth_user_id: userId,
+        org_id: org.id,
+        first_name: row.firstName,
+        last_name: row.lastName,
+        email: row.email,
+        role,
+        description,
+      });
+      if (insertErr) {
+        await a.auth.admin.deleteUser(userId);
+        return null;
+      }
 
-    await a.from("team_assignments").insert({ org_id: org.id, team_id: defaultTeam.id, user_id: userId, relation: "member" });
+      await a.from("team_assignments").insert({ org_id: org.id, team_id: defaultTeam.id, user_id: userId, relation: "member" });
 
-    createdUsers.push({ auth_user_id: userId, email, first_name: row.firstName, last_name: row.lastName, role, description });
-  }
+      return { auth_user_id: userId, email: row.email, first_name: row.firstName, last_name: row.lastName, role, description };
+    }),
+  );
+  const createdUsers = inviteResults.filter((r): r is OnboardingCreatedUser => r !== null);
 
   const { error: metaErr } = await a.auth.admin.updateUserById(uid, {
     user_metadata: {

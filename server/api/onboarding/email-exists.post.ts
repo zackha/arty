@@ -8,13 +8,7 @@ export default defineEventHandler(async (event) => {
     .toLowerCase();
   if (!email) throw bad(400, "Email required");
 
-  const a = admin(event);
-  let page = 1;
-  while (true) {
-    const { data, error } = await a.auth.admin.listUsers({ page, perPage: 1000 });
-    if (error) throw bad(400, error.message);
-    if (data.users.some((u) => u.email?.trim().toLowerCase() === email)) return { exists: true };
-    if (data.users.length < 1000) return { exists: false };
-    page++;
-  }
+  const { data, error } = await admin(event).from("users").select("auth_user_id").eq("email", email).limit(1).maybeSingle();
+  if (error) throw bad(400, error.message);
+  return { exists: Boolean(data) };
 });

@@ -62,25 +62,7 @@ onBeforeUnmount(() => {
           <UIcon name="i-lucide-list-checks" class="size-4.5" />
         </button>
 
-        <UPopover arrow v-model:open="paletteOpen" :ui="{ content: 'rounded-full ring-0', arrow: 'stroke-0' }" :content="{ side: 'bottom', sideOffset: 0 }">
-          <UiSystemIcon
-            name="paintpalette"
-            weight="medium"
-            class="mr-1 size-5.5 cursor-pointer transition hover:text-black"
-            :class="{ 'text-black': paletteOpen, 'text-black/40': !paletteOpen }" />
-
-          <template #content>
-            <div class="flex flex-wrap gap-1 px-2 py-2">
-              <button
-                v-for="color in NOTE_COLORS"
-                :key="color"
-                type="button"
-                class="size-5 cursor-pointer rounded-full border border-black/10 transition hover:opacity-50"
-                :style="{ backgroundColor: color }"
-                @click="setColor(note, color)" />
-            </div>
-          </template>
-        </UPopover>
+        <NotesPalette v-model:open="paletteOpen" arrow icon-class="mr-1" @pick="setColor(note, $event)" />
 
         <button type="button" class="inline-flex cursor-pointer text-black/40 transition hover:text-black" @click="remove(note.id)">
           <UiSystemIcon name="trash" weight="medium" class="size-4.5" />

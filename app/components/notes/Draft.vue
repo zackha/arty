@@ -28,25 +28,7 @@ const submit = async () => {
 
       <div class="note-actions mt-2 flex items-center justify-between" :class="{ 'is-active': !!draft.trim() || paletteOpen }">
         <div class="flex items-center gap-2">
-          <UPopover v-model:open="paletteOpen" :ui="{ content: 'rounded-full ring-0 ' }" :content="{ align: 'start' }">
-            <UiSystemIcon
-              name="paintpalette"
-              weight="medium"
-              class="size-5.5 cursor-pointer transition hover:text-black"
-              :class="{ 'text-black': paletteOpen, 'text-black/40': !paletteOpen }" />
-
-            <template #content>
-              <div class="flex flex-wrap gap-1 px-2 py-2">
-                <button
-                  v-for="c in NOTE_COLORS"
-                  :key="c"
-                  type="button"
-                  class="size-5 cursor-pointer rounded-full border border-black/10 transition hover:opacity-50"
-                  :style="{ backgroundColor: c }"
-                  @click="color = c" />
-              </div>
-            </template>
-          </UPopover>
+          <NotesPalette v-model:open="paletteOpen" @pick="color = $event" />
           <button
             type="button"
             :class="['inline-flex cursor-pointer rounded-lg p-1.5 transition hover:text-black', editor?.isTaskListActive ? 'bg-black/5 text-black' : 'text-black/40']"

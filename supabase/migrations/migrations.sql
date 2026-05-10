@@ -587,7 +587,7 @@ set
   from public.notes
   where org_id = public.get_current_org_id()
     and user_id = auth.uid()
-  order by created_at desc;
+  order by updated_at desc;
 $$;
 
 create or replace function public.create_note (p_body text, p_color text default '#d6d6d8') returns table (

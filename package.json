@@ -26,13 +26,13 @@
   "dependencies": {
     "@nuxt/ui": "4.7.1",
     "@nuxtjs/supabase": "2.0.6",
-    "@tiptap/extension-task-item": "3.22.5",
-    "@tiptap/extension-task-list": "3.22.5",
+    "@tiptap/extension-task-item": "3.23.1",
+    "@tiptap/extension-task-list": "3.23.1",
     "marked": "18.0.3",
     "notivue": "2.4.5",
-    "nuxt": "4.4.4",
+    "nuxt": "4.4.5",
     "resend": "6.12.3",
-    "tailwindcss": "4.2.4",
+    "tailwindcss": "4.3.0",
     "turndown": "7.2.4",
     "vue": "3.5.34",
     "vue-router": "5.0.6",
@@ -42,7 +42,7 @@
     "@iconify-json/akar-icons": "1.2.7",
     "@types/turndown": "5.0.6",
     "@vue/language-core": "3.2.8",
-    "electron": "42.0.0",
+    "electron": "42.0.1",
     "electron-builder": "26.8.1",
     "prettier": "3.8.3",
     "prettier-plugin-sql": "0.20.0",
@@ -50,7 +50,7 @@
     "sf-symbols-svg": "7.2.0",
     "typescript": "6.0.3",
     "vue-tsc": "3.2.8",
-    "wrangler": "4.88.0"
+    "wrangler": "4.90.0"
   },
   "packageManager": "pnpm@10.33.2+sha512.a90faf6feeab71ad6c6e57f94e0fe1a12f5dcc22cd754db40ae9593eb6a3e0b6b12e3540218bb37ae083404b1f2ce6db2a4121e979829b4aff94b99f49da1cf8",
   "pnpm": {

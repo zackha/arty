@@ -14,9 +14,7 @@ const seatCount = computed(() => users.value.length || 1);
 const unitPrice = computed(() => PRICE[billing.value]);
 const total = computed(() => (seatCount.value * unitPrice.value).toFixed(2));
 const yearlyTotal = computed(() => (seatCount.value * PRICE.yearly * 12).toFixed(2));
-const priceId = computed(() =>
-  billing.value === "yearly" ? config.public.paddlePriceYearly : config.public.paddlePriceMonthly,
-);
+const priceId = computed(() => (billing.value === "yearly" ? config.public.paddlePriceYearly : config.public.paddlePriceMonthly));
 
 let _paddleLoaded = false;
 
@@ -41,7 +39,10 @@ const ensurePaddle = () =>
       _paddleLoaded = true;
       resolve();
     };
-    if ((window as any).Paddle) { init(); return; }
+    if ((window as any).Paddle) {
+      init();
+      return;
+    }
     const s = document.createElement("script");
     s.src = "https://cdn.paddle.com/paddle/v2/paddle.js";
     s.onload = init;
@@ -76,20 +77,14 @@ const startCheckout = async () => {
 </script>
 
 <template>
-  <UModal
-    :open="modelValue"
-    fullscreen
-    :dismissible="false"
-    :ui="{ header: 'hidden', body: 'p-0 sm:p-0', footer: 'hidden' }"
-    @update:open="close">
+  <UModal :open="modelValue" fullscreen :dismissible="false" :ui="{ header: 'hidden', body: 'p-0 sm:p-0', footer: 'hidden' }" @update:open="close">
     <template #content>
       <div class="relative flex h-full flex-col bg-white">
-
         <!-- Floating close button -->
         <button
           type="button"
           aria-label="Kapat"
-          class="absolute right-4 top-4 z-10 inline-flex size-8 items-center justify-center rounded-lg text-black/35 transition hover:bg-black/5 hover:text-black"
+          class="absolute top-4 right-4 z-10 inline-flex size-8 items-center justify-center rounded-lg text-black/35 transition hover:bg-black/5 hover:text-black"
           @click="close">
           <UIcon name="i-akar-icons-cross" class="size-4" />
         </button>
@@ -97,7 +92,6 @@ const startCheckout = async () => {
         <!-- Step: plan selection -->
         <main v-if="step === 'plan'" class="flex flex-1 flex-col items-center justify-center px-6 py-16">
           <div class="w-full max-w-md space-y-8">
-
             <div class="space-y-1.5 text-center">
               <h1 class="text-2xl font-semibold tracking-tight">Pro'ya Geçin</h1>
               <p class="text-sm text-black/40">{{ seatCount }} kullanıcı için fatura dönemini seçin.</p>
@@ -106,25 +100,20 @@ const startCheckout = async () => {
             <fieldset>
               <legend class="sr-only">Fatura dönemi</legend>
               <div class="grid grid-cols-2 gap-3">
-
                 <label
                   :class="billing === 'yearly' ? 'border-black' : 'border-black/10 hover:border-black/25'"
                   class="relative cursor-pointer rounded-2xl border-2 p-5 transition-colors">
                   <input type="radio" name="billing" value="yearly" v-model="billing" class="sr-only" />
                   <div class="mb-5 flex items-start justify-between gap-2">
                     <span class="text-sm font-semibold">Yıllık</span>
-                    <span class="shrink-0 rounded-full bg-black px-2 py-0.5 text-[11px] font-medium leading-5 text-white">
-                      2 ay ücretsiz
-                    </span>
+                    <span class="shrink-0 rounded-full bg-black px-2 py-0.5 text-[11px] leading-5 font-medium text-white"> 2 ay ücretsiz </span>
                   </div>
                   <p class="text-3xl font-bold tracking-tight">$6.90</p>
                   <p class="mt-1 text-xs text-black/40">koltuk / ay</p>
                   <p class="mt-4 text-xs text-black/30">Yıllık faturalandırılır</p>
                 </label>
 
-                <label
-                  :class="billing === 'monthly' ? 'border-black' : 'border-black/10 hover:border-black/25'"
-                  class="cursor-pointer rounded-2xl border-2 p-5 transition-colors">
+                <label :class="billing === 'monthly' ? 'border-black' : 'border-black/10 hover:border-black/25'" class="cursor-pointer rounded-2xl border-2 p-5 transition-colors">
                   <input type="radio" name="billing" value="monthly" v-model="billing" class="sr-only" />
                   <div class="mb-5">
                     <span class="text-sm font-semibold">Aylık</span>
@@ -133,7 +122,6 @@ const startCheckout = async () => {
                   <p class="mt-1 text-xs text-black/40">koltuk / ay</p>
                   <p class="mt-4 text-xs text-black/30">Aylık faturalandırılır</p>
                 </label>
-
               </div>
             </fieldset>
 
@@ -142,18 +130,14 @@ const startCheckout = async () => {
                 <span class="text-black/50">{{ seatCount }} koltuk × ${{ unitPrice }}/ay</span>
                 <span class="font-semibold">${{ total }}/ay</span>
               </div>
-              <UButton size="lg" color="neutral" class="w-full justify-center" :loading="loading" @click="startCheckout">
-                Ödemeye Geç
-              </UButton>
+              <UButton size="lg" color="neutral" class="w-full justify-center" :loading="loading" @click="startCheckout"> Ödemeye Geç </UButton>
               <p class="text-center text-xs text-black/30">Güvenli ödeme · İstediğinde iptal</p>
             </div>
-
           </div>
         </main>
 
         <!-- Step: inline checkout -->
         <div v-else class="flex flex-1 overflow-hidden">
-
           <!-- Left: branding + Paddle form -->
           <section aria-label="Ödeme formu" class="flex w-120 shrink-0 flex-col overflow-y-auto border-r border-black/6">
             <div class="flex items-center justify-between px-8 pt-7 pb-2">
@@ -161,10 +145,7 @@ const startCheckout = async () => {
                 <img src="/logo.svg" class="size-5" alt="" aria-hidden="true" />
                 <span class="text-sm font-semibold">Arty</span>
               </div>
-              <button
-                type="button"
-                class="flex items-center gap-1 text-xs text-black/35 transition hover:text-black"
-                @click="step = 'plan'">
+              <button type="button" class="flex items-center gap-1 text-xs text-black/35 transition hover:text-black" @click="step = 'plan'">
                 <UIcon name="i-akar-icons-arrow-left" class="size-3" />
                 Geri
               </button>
@@ -175,11 +156,10 @@ const startCheckout = async () => {
           <!-- Right: order summary -->
           <aside aria-label="Sipariş özeti" class="hidden flex-1 flex-col items-center justify-center px-8 md:flex">
             <div class="w-full max-w-xl space-y-9">
-
               <div>
                 <div class="flex items-center gap-2">
                   <span class="text-sm font-semibold">Arty Pro</span>
-                  <span class="rounded border border-black/12 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-black/40">
+                  <span class="rounded border border-black/12 px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-black/40 uppercase">
                     {{ billing === "yearly" ? "Yıllık" : "Aylık" }}
                   </span>
                 </div>
@@ -231,12 +211,9 @@ const startCheckout = async () => {
                   <strong class="font-medium text-black/55">Paddle</strong> tarafından güvenle işlenir.
                 </p>
               </div>
-
             </div>
           </aside>
-
         </div>
-
       </div>
     </template>
   </UModal>

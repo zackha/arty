@@ -13,7 +13,10 @@ const PRICE = { monthly: 8.9, yearly: 6.9 } as const;
 const seatCount = computed(() => users.value.length || 1);
 const unitPrice = computed(() => PRICE[billing.value]);
 const total = computed(() => (seatCount.value * unitPrice.value).toFixed(2));
+
+const yearlyMonthlyTotal = computed(() => (seatCount.value * PRICE.yearly).toFixed(2));
 const yearlyTotal = computed(() => (seatCount.value * PRICE.yearly * 12).toFixed(2));
+const monthlyTotal = computed(() => (seatCount.value * PRICE.monthly).toFixed(2));
 const priceId = computed(() => (billing.value === "yearly" ? config.public.paddlePriceYearly : config.public.paddlePriceMonthly));
 
 let _paddleLoaded = false;
@@ -106,10 +109,10 @@ const startCheckout = async () => {
                   <input type="radio" name="billing" value="yearly" v-model="billing" class="sr-only" />
                   <div class="mb-5 flex items-start justify-between gap-2">
                     <span class="text-sm font-semibold">Yıllık</span>
-                    <span class="shrink-0 rounded-full bg-black px-2 py-0.5 text-[11px] leading-5 font-medium text-white"> 2 ay ücretsiz </span>
+                    <span class="shrink-0 rounded-full bg-black px-2 py-0.5 text-[11px] leading-5 font-medium text-white">2 ay ücretsiz</span>
                   </div>
-                  <p class="text-3xl font-bold tracking-tight">$6.90</p>
-                  <p class="mt-1 text-xs text-black/40">koltuk / ay</p>
+                  <p class="text-3xl font-bold tracking-tight">${{ yearlyMonthlyTotal }}<span class="text-base font-normal text-black/40">/ay</span></p>
+                  <p class="mt-1 text-xs text-black/40">{{ seatCount }} koltuk × $6.90</p>
                   <p class="mt-4 text-xs text-black/30">Yıllık faturalandırılır</p>
                 </label>
 
@@ -118,9 +121,9 @@ const startCheckout = async () => {
                   <div class="mb-5">
                     <span class="text-sm font-semibold">Aylık</span>
                   </div>
-                  <p class="text-3xl font-bold tracking-tight">$8.90</p>
-                  <p class="mt-1 text-xs text-black/40">koltuk / ay</p>
-                  <p class="mt-4 text-xs text-black/30">Aylık faturalandırılır</p>
+                  <p class="text-3xl font-bold tracking-tight">${{ monthlyTotal }}<span class="text-base font-normal text-black/40">/ay</span></p>
+                  <p class="mt-1 text-xs text-black/40">{{ seatCount }} koltuk × $8.90</p>
+                  <p class="mt-4 text-xs text-black/30">Her ay faturalandırılır</p>
                 </label>
               </div>
             </fieldset>
@@ -166,13 +169,12 @@ const startCheckout = async () => {
                   </span>
                 </div>
 
-                <p class="mt-5 text-5xl font-bold tracking-tight">${{ total }}</p>
-                <p class="mt-1.5 text-sm text-black/40">ay başına · Tüm fiyatlar USD cinsindendir</p>
+                <p class="mt-5 text-5xl font-bold tracking-tight">${{ total }}<span class="text-base font-normal text-black/40">/ay</span></p>
+                <p class="mt-1.5 text-sm text-black/40">Tüm fiyatlar USD cinsindendir</p>
 
                 <p class="mt-5 text-sm leading-relaxed text-black/50">
                   {{ seatCount }} kullanıcınız için Pro Plan.
-                  <template v-if="billing === 'yearly'">Yıllık ${{ yearlyTotal }} olarak faturalandırılır.</template>
-                  <template v-else>Her ay yenilenir.</template>
+                  {{ billing === "yearly" ? "Yıllık faturalandırılır." : "Her ay yenilenir." }}
                 </p>
               </div>
 
@@ -187,7 +189,10 @@ const startCheckout = async () => {
                 </div>
                 <div class="flex items-center justify-between py-3.5">
                   <dt class="font-semibold">Toplam</dt>
-                  <dd class="font-semibold">${{ total }}/ay</dd>
+                  <dd class="font-semibold">
+                    <template v-if="billing === 'yearly'">${{ yearlyTotal }}/yıl</template>
+                    <template v-else>${{ total }}/ay</template>
+                  </dd>
                 </div>
               </dl>
 

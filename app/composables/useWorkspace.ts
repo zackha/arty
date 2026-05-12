@@ -190,6 +190,7 @@ export const useWorkspace = () => {
     userMap,
     load,
     reset,
+    refreshOrganization,
     updateMe,
     updateNotifications,
     updateOrganization,

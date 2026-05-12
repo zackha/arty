@@ -45,12 +45,7 @@ onBeforeUnmount(() => {
       @update:model-value="update(note, $event ?? '')" />
 
     <div class="note-actions mt-2 flex items-center justify-between select-none" :class="{ 'is-active': paletteOpen }">
-      <NuxtTime
-        locale="tr-TR"
-        :datetime="note.updated_at"
-        relative
-        class="text-black/40 transition-opacity duration-200"
-        :class="isFreshUpdate ? 'opacity-0' : 'opacity-100'" />
+      <NuxtTime locale="tr-TR" :datetime="note.updated_at" relative class="text-black/40 transition-opacity duration-200" :class="isFreshUpdate ? 'opacity-0' : 'opacity-100'" />
 
       <div class="flex items-center justify-center gap-2">
         <button

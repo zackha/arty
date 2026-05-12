@@ -22,7 +22,13 @@ let cachedSecret = "";
 const getSvixKey = async (secret: string) => {
   if (cachedKey && cachedSecret === secret) return cachedKey;
   const raw = secret.startsWith("whsec_") ? secret.slice(6) : secret;
-  cachedKey = await crypto.subtle.importKey("raw", Uint8Array.from(atob(raw), (c) => c.charCodeAt(0)), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  cachedKey = await crypto.subtle.importKey(
+    "raw",
+    Uint8Array.from(atob(raw), (c) => c.charCodeAt(0)),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
   cachedSecret = secret;
   return cachedKey;
 };

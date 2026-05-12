@@ -22,12 +22,20 @@ export type AppRole = "staff" | "manager";
 
 export type AuthResult = { ok: true; message?: string } | { ok: false; message: string };
 
+export type PaddleSubscriptionStatus = "active" | "trialing" | "past_due" | "paused" | "canceled";
+
 export type WorkspaceOrganization = {
   id?: string;
   name?: string;
   logo_path?: string | null;
   created_at?: string;
   inbound_email_token?: string | null;
+  paddle_customer_id?: string | null;
+  paddle_subscription_id?: string | null;
+  paddle_subscription_status?: PaddleSubscriptionStatus | null;
+  paddle_plan?: "monthly" | "yearly" | null;
+  paddle_seats?: number | null;
+  paddle_next_billed_at?: string | null;
 };
 
 export type WorkspaceUser = {

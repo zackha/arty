@@ -10,11 +10,7 @@ const open = defineModel<boolean>("open", { default: false });
     v-model:open="open"
     :ui="{ content: 'rounded-full ring-0', arrow: 'stroke-0' }"
     :content="arrow ? { side: 'bottom', sideOffset: 0 } : { align: 'start' }">
-    <UiSystemIcon
-      name="paintpalette"
-      weight="medium"
-      class="size-5.5 cursor-pointer transition hover:text-black"
-      :class="[iconClass, open ? 'text-black' : 'text-black/40']" />
+    <UiSystemIcon name="paintpalette" weight="medium" class="size-5.5 cursor-pointer transition hover:text-black" :class="[iconClass, open ? 'text-black' : 'text-black/40']" />
 
     <template #content>
       <div class="flex flex-wrap gap-1 px-2 py-2">

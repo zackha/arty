@@ -36,9 +36,15 @@ export default defineNuxtConfig({
     resendWebhookSecret: "",
     mailFrom: "",
     appUrl: "",
+    paddleApiKey: "",
+    paddleWebhookSecret: "",
     public: {
       version: pkg.version,
       inboundMailDomain: "",
+      paddleClientToken: "",
+      paddleSandbox: "",
+      paddlePriceMonthly: "",
+      paddlePriceYearly: "",
     },
   },
 

@@ -250,6 +250,13 @@ export type Database = {
           inbound_token_user_id: string | null;
           logo_path: string | null;
           name: string;
+          paddle_customer_id: string | null;
+          paddle_next_billed_at: string | null;
+          paddle_plan: string | null;
+          paddle_price_id: string | null;
+          paddle_seats: number | null;
+          paddle_subscription_id: string | null;
+          paddle_subscription_status: string | null;
         };
         Insert: {
           created_at?: string;
@@ -258,6 +265,13 @@ export type Database = {
           inbound_token_user_id?: string | null;
           logo_path?: string | null;
           name: string;
+          paddle_customer_id?: string | null;
+          paddle_next_billed_at?: string | null;
+          paddle_plan?: string | null;
+          paddle_price_id?: string | null;
+          paddle_seats?: number | null;
+          paddle_subscription_id?: string | null;
+          paddle_subscription_status?: string | null;
         };
         Update: {
           created_at?: string;
@@ -266,6 +280,13 @@ export type Database = {
           inbound_token_user_id?: string | null;
           logo_path?: string | null;
           name?: string;
+          paddle_customer_id?: string | null;
+          paddle_next_billed_at?: string | null;
+          paddle_plan?: string | null;
+          paddle_price_id?: string | null;
+          paddle_seats?: number | null;
+          paddle_subscription_id?: string | null;
+          paddle_subscription_status?: string | null;
         };
         Relationships: [];
       };

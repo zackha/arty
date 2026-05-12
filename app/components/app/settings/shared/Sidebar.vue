@@ -1,18 +1,18 @@
 <script setup lang="ts">
 defineProps<{
-  section: "organization" | "profile" | "notifications" | "users" | "teams" | "security" | "integrations" | "help";
+  section: "organization" | "profile" | "notifications" | "users" | "teams" | "security" | "integrations" | "billing" | "help";
 }>();
 
 defineEmits<{
   (e: "close"): void;
-  (e: "update:section", value: "organization" | "profile" | "notifications" | "users" | "teams" | "security" | "integrations" | "help"): void;
+  (e: "update:section", value: "organization" | "profile" | "notifications" | "users" | "teams" | "security" | "integrations" | "billing" | "help"): void;
 }>();
 
 const { signOut } = useAuth();
 const { me } = useWorkspace();
 const isStaff = computed(() => me.value?.role === "staff");
 
-type SectionKey = "organization" | "profile" | "notifications" | "users" | "teams" | "security" | "integrations" | "help";
+type SectionKey = "organization" | "profile" | "notifications" | "users" | "teams" | "security" | "integrations" | "billing" | "help";
 
 const sections = computed(() => [
   { key: "profile" as SectionKey, label: "Profil", icon: "akar-icons-person" },
@@ -22,6 +22,7 @@ const sections = computed(() => [
         { key: "organization" as SectionKey, label: "Hesap Ayarları", icon: "akar-icons-gear" },
         { key: "users" as SectionKey, label: "Kullanıcılar", icon: "akar-icons-people-group" },
         { key: "teams" as SectionKey, label: "Takımlar", icon: "akar-icons-people-multiple" },
+        { key: "billing" as SectionKey, label: "Faturalama", icon: "akar-icons-credit-card" },
       ]
     : []),
   { key: "security" as SectionKey, label: "Güvenlik", icon: "akar-icons-lock-on" },

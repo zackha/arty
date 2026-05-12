@@ -139,24 +139,24 @@ const startCheckout = async () => {
         <!-- Step: inline checkout -->
         <div v-else class="flex flex-1 overflow-hidden">
           <!-- Left: branding + Paddle form -->
-          <section aria-label="Ödeme formu" class="flex w-120 shrink-0 flex-col overflow-y-auto border-r border-black/6">
-            <div class="flex items-center justify-between px-8 pt-7 pb-2">
+          <section aria-label="Ödeme formu" class="flex w-130 shrink-0 flex-col overflow-y-auto border-r border-black/6">
+            <div class="row-start-1 flex items-center justify-between pt-10 max-lg:col-start-3 sm:px-16 sm:pt-16 lg:col-start-1">
               <div class="flex items-center gap-2">
-                <img src="/logo.svg" class="size-5" alt="" aria-hidden="true" />
-                <span class="text-sm font-semibold">Arty</span>
+                <img src="/logo.svg" class="size-9" alt="" aria-hidden="true" />
+                <span class="text-xl font-semibold">Arty</span>
               </div>
-              <button type="button" class="flex items-center gap-1 text-xs text-black/35 transition hover:text-black" @click="step = 'plan'">
-                <UIcon name="i-akar-icons-arrow-left" class="size-3" />
+              <button type="button" class="flex cursor-pointer items-center gap-1.5 text-black/35 transition hover:text-black" @click="step = 'plan'">
+                <UIcon name="i-akar-icons-arrow-left" class="size-3.5" />
                 Geri
               </button>
             </div>
-            <div class="px-8 py-4">
+            <div class="max-lg:line-t pt-7 pb-28 max-lg:col-start-3 max-lg:row-start-3 sm:px-16 sm:pt-10 lg:col-start-1 lg:row-start-2">
               <div class="checkout-frame" />
             </div>
           </section>
 
           <!-- Right: order summary -->
-          <aside aria-label="Sipariş özeti" class="hidden flex-1 flex-col items-center justify-center px-8 md:flex">
+          <aside aria-label="Sipariş özeti" class="bg-desert-storm-50 hidden flex-1 flex-col items-center justify-center px-8 md:flex">
             <div class="w-full max-w-xl space-y-9">
               <div>
                 <div class="flex items-center gap-2">

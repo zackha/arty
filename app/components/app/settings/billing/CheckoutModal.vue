@@ -150,7 +150,9 @@ const startCheckout = async () => {
                 Geri
               </button>
             </div>
-            <div class="checkout-frame" />
+            <div class="px-8 py-4">
+              <div class="checkout-frame" />
+            </div>
           </section>
 
           <!-- Right: order summary -->

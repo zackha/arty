@@ -1,22 +1,19 @@
 <script setup lang="ts">
-const props = defineProps<{ modelValue: boolean }>();
+defineProps<{ modelValue: boolean }>();
 const emit = defineEmits<{ (e: "update:modelValue", v: boolean): void }>();
 
 const config = useRuntimeConfig();
 const { organization, users, me, refreshOrganization } = useWorkspace();
 
 const billing = ref<"monthly" | "yearly">("yearly");
-const loading = ref(false);
+const checkoutLoading = ref(false);
 const step = ref<"plan" | "checkout">("plan");
 
 const PRICE = { monthly: 8.9, yearly: 6.9 } as const;
 const seatCount = computed(() => users.value.length || 1);
 const unitPrice = computed(() => PRICE[billing.value]);
 const total = computed(() => (seatCount.value * unitPrice.value).toFixed(2));
-
-const yearlyMonthlyTotal = computed(() => (seatCount.value * PRICE.yearly).toFixed(2));
 const yearlyTotal = computed(() => (seatCount.value * PRICE.yearly * 12).toFixed(2));
-const monthlyTotal = computed(() => (seatCount.value * PRICE.monthly).toFixed(2));
 const priceId = computed(() => (billing.value === "yearly" ? config.public.paddlePriceYearly : config.public.paddlePriceMonthly));
 
 let _paddleLoaded = false;
@@ -58,7 +55,7 @@ const close = () => {
 };
 
 const startCheckout = async () => {
-  loading.value = true;
+  checkoutLoading.value = true;
   await ensurePaddle();
   step.value = "checkout";
   await nextTick();
@@ -77,7 +74,7 @@ const startCheckout = async () => {
       frameStyle: "width: 100%;",
     },
   });
-  loading.value = false;
+  checkoutLoading.value = false;
 };
 </script>
 
@@ -85,7 +82,6 @@ const startCheckout = async () => {
   <UModal :open="modelValue" fullscreen :dismissible="false" :ui="{ header: 'hidden', body: 'p-0 sm:p-0', footer: 'hidden' }" @update:open="close">
     <template #content>
       <div class="relative flex h-full flex-col bg-white">
-        <!-- Floating close button -->
         <button
           type="button"
           aria-label="Kapat"
@@ -94,91 +90,108 @@ const startCheckout = async () => {
           <UIcon name="i-akar-icons-cross" class="size-4" />
         </button>
 
-        <!-- Step: plan selection -->
-        <main v-if="step === 'plan'" class="flex flex-1 flex-col items-center justify-center px-6 py-16">
-          <div class="w-full max-w-md space-y-8">
-            <div class="space-y-1.5 text-center">
-              <h1 class="text-2xl font-semibold tracking-tight">Pro'ya Geçin</h1>
-              <p class="text-sm text-black/40">{{ seatCount }} kullanıcı için fatura dönemini seçin.</p>
+        <!-- Step 1: plan selection -->
+        <main v-if="step === 'plan'" class="bg-desert-storm-50 flex flex-1 flex-col items-center justify-center px-6 py-12">
+          <div class="w-full max-w-sm space-y-6">
+            <hgroup class="space-y-1.5 text-center">
+              <h1 class="text-2xl font-semibold tracking-tight text-black">Pro'ya Geçin</h1>
+              <p class="text-sm text-black/45">{{ seatCount }} kullanıcı için fatura dönemini seçin.</p>
+            </hgroup>
+
+            <div role="group" aria-label="Fatura dönemi" class="flex rounded-xl bg-black/6 p-1">
+              <button
+                type="button"
+                :aria-pressed="billing === 'yearly'"
+                :class="billing === 'yearly' ? 'bg-white text-black shadow-sm' : 'text-black/40 hover:text-black/65'"
+                class="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-medium transition-all duration-150 focus-visible:outline-none"
+                @click="billing = 'yearly'">
+                Yıllık
+                <span class="rounded-full bg-green-500 px-2 py-0.5 text-[10px] font-semibold text-white">2 ay ücretsiz</span>
+              </button>
+              <button
+                type="button"
+                :aria-pressed="billing === 'monthly'"
+                :class="billing === 'monthly' ? 'bg-white text-black shadow-sm' : 'text-black/40 hover:text-black/65'"
+                class="flex flex-1 cursor-pointer items-center justify-center rounded-lg py-2.5 text-sm font-medium transition-all duration-150 focus-visible:outline-none"
+                @click="billing = 'monthly'">
+                Aylık
+              </button>
             </div>
 
-            <fieldset>
-              <legend class="sr-only">Fatura dönemi</legend>
-              <div class="grid grid-cols-2 gap-3">
-                <label
-                  :class="billing === 'yearly' ? 'border-black' : 'border-black/10 hover:border-black/25'"
-                  class="relative cursor-pointer rounded-2xl border-2 p-5 transition-colors">
-                  <input type="radio" name="billing" value="yearly" v-model="billing" class="sr-only" />
-                  <div class="mb-5 flex items-start justify-between gap-2">
-                    <span class="text-sm font-semibold">Yıllık</span>
-                    <span class="shrink-0 rounded-full bg-black px-2 py-0.5 text-[11px] leading-5 font-medium text-white">2 ay ücretsiz</span>
-                  </div>
-                  <p class="text-3xl font-bold tracking-tight">${{ yearlyMonthlyTotal }}<span class="text-base font-normal text-black/40">/ay</span></p>
-                  <p class="mt-1 text-xs text-black/40">{{ seatCount }} koltuk × $6.90</p>
-                  <p class="mt-4 text-xs text-black/30">Yıllık faturalandırılır</p>
-                </label>
+            <section aria-label="Seçili plan" class="shadow-di rounded-2xl bg-white px-7 py-7">
+              <p class="text-5xl font-bold tracking-tight text-black tabular-nums">${{ total }}<span class="text-lg font-normal text-black/35">/ay</span></p>
+              <p class="mt-2 text-sm text-black/45">{{ seatCount }} koltuk × ${{ billing === "yearly" ? "6.90" : "8.90" }}</p>
+              <p class="mt-1 text-xs text-black/30">
+                {{ billing === "yearly" ? "Yıllık faturalandırılır" : "Her ay yenilenir" }}
+              </p>
 
-                <label :class="billing === 'monthly' ? 'border-black' : 'border-black/10 hover:border-black/25'" class="cursor-pointer rounded-2xl border-2 p-5 transition-colors">
-                  <input type="radio" name="billing" value="monthly" v-model="billing" class="sr-only" />
-                  <div class="mb-5">
-                    <span class="text-sm font-semibold">Aylık</span>
-                  </div>
-                  <p class="text-3xl font-bold tracking-tight">${{ monthlyTotal }}<span class="text-base font-normal text-black/40">/ay</span></p>
-                  <p class="mt-1 text-xs text-black/40">{{ seatCount }} koltuk × $8.90</p>
-                  <p class="mt-4 text-xs text-black/30">Her ay faturalandırılır</p>
-                </label>
-              </div>
-            </fieldset>
+              <ul class="mt-5 space-y-2 border-t border-black/6 pt-5 text-sm text-black/50">
+                <li class="flex items-center gap-2">
+                  <UIcon name="i-heroicons-check-circle-solid" class="size-4 shrink-0 text-black/20" />
+                  İstediğiniz zaman iptal
+                </li>
+                <li class="flex items-center gap-2">
+                  <UIcon name="i-heroicons-check-circle-solid" class="size-4 shrink-0 text-black/20" />
+                  Ödeme sonrası anında erişim
+                </li>
+                <li class="flex items-center gap-2">
+                  <UIcon name="i-heroicons-check-circle-solid" class="size-4 shrink-0 text-black/20" />
+                  Yeni üye eklenince otomatik güncelleme
+                </li>
+              </ul>
+            </section>
 
-            <div class="space-y-3">
-              <div class="flex items-center justify-between rounded-xl bg-black/4 px-4 py-3 text-sm">
-                <span class="text-black/50">{{ seatCount }} koltuk × ${{ unitPrice }}/ay</span>
-                <span class="font-semibold">${{ total }}/ay</span>
-              </div>
-              <UButton size="lg" color="neutral" class="w-full justify-center" :loading="loading" @click="startCheckout"> Ödemeye Geç </UButton>
-              <p class="text-center text-xs text-black/30">Güvenli ödeme · İstediğinde iptal</p>
-            </div>
+            <button
+              type="button"
+              :disabled="checkoutLoading"
+              class="flex w-full cursor-pointer items-center justify-center rounded-xl bg-black py-4 text-sm font-semibold text-white transition-all duration-150 hover:bg-neutral-800 focus-visible:ring-2 focus-visible:ring-black/40 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98] active:bg-neutral-900 disabled:cursor-not-allowed disabled:opacity-40"
+              @click="startCheckout">
+              <UIcon v-if="checkoutLoading" name="i-heroicons-arrow-path" class="mr-2 size-4 animate-spin" />
+              Ödemeye Geç
+            </button>
+
+            <p class="flex items-center justify-center gap-2 text-xs text-black/30">
+              <span>Güvenli ödeme</span>
+              <span aria-hidden="true">·</span>
+              <span>İstediğinde iptal</span>
+              <span aria-hidden="true">·</span>
+              <span>Anında erişim</span>
+            </p>
           </div>
         </main>
 
-        <!-- Step: inline checkout -->
+        <!-- Step 2: inline checkout -->
         <div v-else class="flex flex-1 overflow-hidden">
-          <!-- Left: branding + Paddle form -->
           <section aria-label="Ödeme formu" class="flex w-130 shrink-0 flex-col overflow-y-auto border-r border-black/6">
-            <div class="row-start-1 flex items-center justify-between pt-10 max-lg:col-start-3 sm:px-16 sm:pt-16 lg:col-start-1">
+            <div class="flex items-center justify-between px-16 pt-16">
               <div class="flex items-center gap-2">
                 <img src="/logo.svg" class="size-9" alt="" aria-hidden="true" />
                 <span class="text-xl font-semibold">Arty</span>
               </div>
-              <button type="button" class="flex cursor-pointer items-center gap-1.5 text-black/35 transition hover:text-black" @click="step = 'plan'">
+              <button type="button" class="flex cursor-pointer items-center gap-1.5 text-sm text-black/35 transition hover:text-black" @click="step = 'plan'">
                 <UIcon name="i-akar-icons-arrow-left" class="size-3.5" />
                 Geri
               </button>
             </div>
-            <div class="max-lg:line-t pt-7 pb-28 max-lg:col-start-3 max-lg:row-start-3 sm:px-16 sm:pt-10 lg:col-start-1 lg:row-start-2">
-              <div class="checkout-frame" />
-            </div>
+            <div class="checkout-frame px-16 pt-10 pb-28" />
           </section>
 
-          <!-- Right: order summary -->
           <aside aria-label="Sipariş özeti" class="bg-desert-storm-50 hidden flex-1 flex-col items-center justify-center px-8 md:flex">
             <div class="w-full max-w-xl space-y-9">
-              <div>
+              <hgroup>
                 <div class="flex items-center gap-2">
-                  <span class="text-sm font-semibold">Arty Pro</span>
+                  <span class="font-semibold">Arty Pro</span>
                   <span class="rounded border border-black/12 px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-black/40 uppercase">
                     {{ billing === "yearly" ? "Yıllık" : "Aylık" }}
                   </span>
                 </div>
-
-                <p class="mt-5 text-5xl font-bold tracking-tight">${{ total }}<span class="text-base font-normal text-black/40">/ay</span></p>
+                <p class="mt-5 text-5xl font-bold tracking-tight tabular-nums">${{ total }}<span class="text-base font-normal text-black/40">/ay</span></p>
                 <p class="mt-1.5 text-sm text-black/40">Tüm fiyatlar USD cinsindendir</p>
-
                 <p class="mt-5 text-sm leading-relaxed text-black/50">
                   {{ seatCount }} kullanıcınız için Pro Plan.
                   {{ billing === "yearly" ? "Yıllık faturalandırılır." : "Her ay yenilenir." }}
                 </p>
-              </div>
+              </hgroup>
 
               <dl class="divide-y divide-black/6 border-y border-black/6 text-sm">
                 <div class="flex items-center justify-between py-3.5">

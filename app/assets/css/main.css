@@ -457,6 +457,20 @@ body {
     0 24px 24px 2px rgba(0, 0, 0, 0.1);
 }
 
+.shadow-di,
+.shadow-dropdown {
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
+}
+
+.shadow-di {
+  --tw-shadow:
+    0 0px 0px 1px rgba(0, 0, 0, 0.06), 0 1px 1px -0.5px rgba(0, 0, 0, 0.06), 0 3px 3px -1.5px rgba(0, 0, 0, 0.06), 0 6px 6px -3px rgba(0, 0, 0, 0.06),
+    0 12px 12px -6px rgba(0, 0, 0, 0.04), 0 24px 24px -12px rgba(0, 0, 0, 0.04);
+  --tw-shadow-colored:
+    0 0px 0px 1px var(--tw-shadow-color), 0 1px 1px -0.5px var(--tw-shadow-color), 0 3px 3px -1.5px var(--tw-shadow-color), 0 6px 6px -3px var(--tw-shadow-color),
+    0 12px 12px -6px var(--tw-shadow-color), 0 24px 24px -12px var(--tw-shadow-color);
+}
+
 .landing-reveal,
 [data-reveal] {
   opacity: 0;

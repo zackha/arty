@@ -103,7 +103,7 @@ const clearAll = () => {
 </script>
 
 <template>
-  <aside class="flex w-[clamp(20rem,27vw,27rem)] shrink-0 flex-col overflow-hidden border-r border-black/15">
+  <aside class="flex w-[clamp(20rem,30vw,30rem)] shrink-0 flex-col overflow-hidden border-r border-black/15">
     <div class="shrink-0 p-4">
       <TicketsSidebarHeader />
 

@@ -125,6 +125,10 @@ export const useTickets = () => {
   // ── Selection ─────────────────────────────────────────────────────────────
   const select = (id: string | null) => {
     selectedId.value = id;
+    if (id) {
+      const i = list.value.findIndex((t) => String(t.id) === id);
+      if (i > -1) list.value[i] = { ...list.value[i], my_viewed_at: new Date().toISOString() };
+    }
   };
 
   const selectByNumber = async (number: string) => {

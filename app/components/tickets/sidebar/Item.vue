@@ -2,7 +2,7 @@
 const props = defineProps<{ ticket: any }>();
 
 const { selectedId, select } = useTickets();
-const { userMap } = useWorkspace();
+const { userMap, me } = useWorkspace();
 
 const active = computed(() => selectedId.value !== null && selectedId.value === String(props.ticket?.id ?? ""));
 
@@ -27,6 +27,20 @@ const eventBadge = computed(() => {
   }
   if (ev.type === "assignee_changed") return { icon: "person.2.circle.fill", cls: "text-black/40" };
   return null;
+});
+
+const isUnread = computed(() => {
+  const myId = me.value?.auth_user_id;
+  const viewedAt = props.ticket?.my_viewed_at;
+  const ev = props.ticket?.last_event;
+
+  if (!viewedAt && props.ticket?.created_by !== myId) return true;
+
+  if (ev?.created_at && ev.actor_id !== myId) {
+    return !viewedAt || new Date(ev.created_at) > new Date(viewedAt);
+  }
+
+  return false;
 });
 
 const preview = computed(() => {
@@ -68,10 +82,13 @@ const preview = computed(() => {
 
     <div class="flex min-w-0 flex-1 items-center gap-2 text-left">
       <div class="flex min-w-0 flex-1 flex-col gap-1 font-medium">
-        <span class="min-w-0 truncate"
-          ><span class="opacity-55">#{{ ticket.number }}</span> {{ ticket.title }}</span
-        >
-        <span v-if="preview" class="min-w-0 truncate text-xs text-black/50">{{ preview }}</span>
+        <span class="flex min-w-0 items-center gap-1.5 truncate" :class="isUnread ? 'font-semibold' : 'text-black/50'">
+          <span v-if="isUnread" class="size-2 shrink-0 rounded-full bg-blue-500" />
+          <span class="truncate"
+            ><span class="opacity-55">#{{ ticket.number }}</span> {{ ticket.title }}</span
+          >
+        </span>
+        <span v-if="preview" class="min-w-0 truncate text-xs" :class="isUnread ? 'text-black/60' : 'text-black/40'">{{ preview }}</span>
       </div>
       <div class="flex shrink-0 flex-col items-end gap-2">
         <UiSystemIcon :name="STATUS_META[ticket.status as TicketStatus].icon" :class="STATUS_META[ticket.status as TicketStatus].tone" weight="medium" class="size-4" />

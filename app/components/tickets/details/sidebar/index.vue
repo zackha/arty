@@ -11,6 +11,7 @@ const deleteTicket = async () => {
   if (!props.ticket?.id || !confirm("Talebi kalıcı olarak silmek istiyor musun?")) return;
   const id = String(props.ticket.id);
   removeFromList(id);
+  await navigateTo("/");
   try {
     await remove(id);
   } catch {

@@ -1,6 +1,7 @@
 export default defineNuxtPlugin(() => {
   const user = useSupabaseUser();
   const { load, reset } = useWorkspace();
+  useWorkspacePresence();
 
   watch(
     user,

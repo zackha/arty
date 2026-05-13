@@ -7,20 +7,18 @@ const props = defineProps<{
 const { readCursor } = useTickets();
 const { me } = useWorkspace();
 
-const separatorEl = shallowRef<HTMLElement | null>(null);
-const lastItemEl = shallowRef<HTMLElement | null>(null);
-
-function setSeparatorRef(el: Element | ComponentPublicInstance | null) {
-  separatorEl.value = el as HTMLElement | null;
-}
-function setLastItemRef(el: Element | ComponentPublicInstance | null) {
-  lastItemEl.value = el as HTMLElement | null;
+const scrollTargetEl = shallowRef<HTMLElement | null>(null);
+function setScrollTargetRef(el: Element | ComponentPublicInstance | null) {
+  scrollTargetEl.value = el as HTMLElement | null;
 }
 
-watch([separatorEl, lastItemEl], ([sep, last]) => {
-  const target = sep ?? last;
-  if (target) target.scrollIntoView({ behavior: "instant", block: "start" });
-}, { flush: "post" });
+watch(
+  scrollTargetEl,
+  (el) => {
+    if (el) el.scrollIntoView({ behavior: "instant", block: "start" });
+  },
+  { flush: "post" },
+);
 
 const items = computed(() => {
   const comments = props.ticket?.comments || [];
@@ -56,11 +54,13 @@ const firstUnreadIdx = computed(() => {
   const cursor = readCursor.value;
   if (!cursor) return -1;
   const myId = me.value?.auth_user_id;
-  const idx = items.value.findIndex(
-    (item) => item.actor_id !== myId && new Date(item.created_at) > new Date(cursor),
-  );
+  const idx = items.value.findIndex((item) => item.actor_id !== myId && new Date(item.created_at) > new Date(cursor));
   return idx;
 });
+
+const scrollTargetIdx = computed(() => (firstUnreadIdx.value !== -1 ? firstUnreadIdx.value : items.value.length - 1));
+
+const isNew = (idx: number) => firstUnreadIdx.value !== -1 && idx >= firstUnreadIdx.value;
 </script>
 
 <template>
@@ -70,17 +70,21 @@ const firstUnreadIdx = computed(() => {
     </div>
 
     <template v-for="(item, idx) in items" :key="timelineKey(item)">
-      <div v-if="idx === firstUnreadIdx" :ref="setSeparatorRef" class="flex items-center gap-2 py-2 scroll-mt-7">
-        <div class="h-px flex-1 bg-blue-200" />
-        <span class="text-[11px] font-medium text-blue-400">yeni</span>
-        <div class="h-px flex-1 bg-blue-200" />
-      </div>
+      <div
+        :ref="firstUnreadIdx === -1 && idx === scrollTargetIdx ? setScrollTargetRef : undefined"
+        class="h-5.5 w-px scroll-mt-7 pl-21"
+        :class="firstUnreadIdx !== -1 && idx > firstUnreadIdx ? 'border-r border-blue-400' : 'border-r border-[#d0d7de]'" />
 
-      <div :ref="idx === items.length - 1 ? setLastItemRef : undefined" class="h-5.5 w-px border-r border-[#d0d7de] pl-21 scroll-mt-7"></div>
+      <template v-if="idx === firstUnreadIdx">
+        <div :ref="setScrollTargetRef" class="flex scroll-mt-7 items-center pl-20">
+          <div class="size-2 rounded-full bg-blue-400" />
+        </div>
+        <div class="h-5.5 w-px border-r border-blue-400 pl-21" />
+      </template>
 
-      <TicketsDetailsTimelineComment v-if="item.type === 'comment'" :ticket="ticket" :item="item" :updated="commentUpdatedMap[item.data?.commentId]" />
+      <TicketsDetailsTimelineComment v-if="item.type === 'comment'" :ticket="ticket" :item="item" :updated="commentUpdatedMap[item.data?.commentId]" :is-new="isNew(idx)" />
 
-      <TicketsDetailsTimelineEvent v-else :ticket="ticket" :item="item" />
+      <TicketsDetailsTimelineEvent v-else :ticket="ticket" :item="item" :is-new="isNew(idx)" />
     </template>
   </div>
 </template>

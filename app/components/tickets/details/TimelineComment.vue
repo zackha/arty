@@ -3,6 +3,7 @@ const props = defineProps<{
   ticket?: any;
   item?: any;
   updated?: Array<{ from: string; updatedAt: string; actorId: string }>;
+  isNew?: boolean;
 }>();
 
 const { me, users } = useWorkspace();
@@ -123,7 +124,7 @@ const removeAttachment = async (attachment: any) => {
       :path="ticket?.user_map?.[item?.actor_id]?.avatar_path"
       :name="`${ticket?.user_map?.[item?.actor_id]?.first_name ?? ''} ${ticket?.user_map?.[item?.actor_id]?.last_name ?? ''}`.trim()" />
 
-    <div class="ticket-comment min-w-0 flex-1 overflow-hidden">
+    <div class="ticket-comment min-w-0 flex-1 overflow-hidden" :class="isNew ? 'border border-blue-400' : ''">
       <header class="flex items-center justify-between gap-2 px-4 py-2">
         <div class="flex items-center space-x-2">
           <span class="font-semibold">{{ ticket?.user_map?.[item?.actor_id]?.first_name }} {{ ticket?.user_map?.[item?.actor_id]?.last_name }}</span>

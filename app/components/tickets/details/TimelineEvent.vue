@@ -2,6 +2,7 @@
 const props = defineProps<{
   ticket?: any;
   item?: any;
+  isNew?: boolean;
 }>();
 
 const actor = computed(() => props.ticket?.user_map?.[props.item?.actor_id]);
@@ -10,7 +11,9 @@ const assignee = computed(() => props.ticket?.user_map?.[props.item?.data?.to]);
 
 <template>
   <div v-if="item?.type === 'status_changed'" class="flex items-center gap-1.5 py-0.5 pl-17 text-black/50">
-    <div class="mr-1 flex size-8 shrink-0 items-center justify-center rounded-full text-white" :class="STATUS_META[item.data?.to as TicketStatus]?.tab ?? STATUS_META.open.tab">
+    <div
+      class="mr-1 flex size-8 shrink-0 items-center justify-center rounded-full text-white"
+      :class="[STATUS_META[item.data?.to as TicketStatus]?.tab ?? STATUS_META.open.tab, isNew ? 'ring-1 ring-blue-400 ring-offset-1' : '']">
       <UiSystemIcon :name="STATUS_META[item.data?.to as TicketStatus]?.icon ?? STATUS_META.open.icon" weight="medium" class="size-4" />
     </div>
 
@@ -45,7 +48,7 @@ const assignee = computed(() => props.ticket?.user_map?.[props.item?.data?.to]);
   </div>
 
   <div v-else-if="item?.type === 'assignee_changed'" class="flex items-center gap-1.5 py-0.5 pl-17 text-black/50">
-    <div class="mr-1 flex size-8 shrink-0 items-center justify-center rounded-full bg-black/5">
+    <div class="mr-1 flex size-8 shrink-0 items-center justify-center rounded-full bg-black/5" :class="isNew ? 'ring-1 ring-blue-400 ring-offset-1' : ''">
       <UiSystemIcon name="person.2" weight="medium" class="size-6" />
     </div>
 
@@ -70,7 +73,7 @@ const assignee = computed(() => props.ticket?.user_map?.[props.item?.data?.to]);
   </div>
 
   <div v-else-if="item?.type === 'priority_changed'" class="flex items-center gap-1.5 py-0.5 pl-17 text-black/50">
-    <div class="mr-1 flex size-8 shrink-0 items-center justify-center rounded-full bg-black/5">
+    <div class="mr-1 flex size-8 shrink-0 items-center justify-center rounded-full bg-black/5" :class="isNew ? 'ring-1 ring-blue-400 ring-offset-1' : ''">
       <UiSystemIcon name="tag" weight="medium" class="size-4.5" />
     </div>
 

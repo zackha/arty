@@ -10,14 +10,9 @@ defineProps<{
 }>();
 
 const ticketCreateOpen = useState<boolean>("ticket-create-open", () => false);
-const ticketCreateAssignee = ref("");
+const ticketCreateAssignee = useState<string>("ticket-create-assignee", () => "");
 
 const settingsOpen = ref(false);
-
-const openTicketDialog = (userId = "") => {
-  ticketCreateAssignee.value = userId;
-  ticketCreateOpen.value = true;
-};
 const openSettingsDialog = () => (settingsOpen.value = true);
 </script>
 
@@ -27,7 +22,7 @@ const openSettingsDialog = () => (settingsOpen.value = true);
       <div class="flex min-h-0 flex-1 flex-col gap-2">
         <AppSidebarNavigation />
         <div class="h-px w-full shrink-0 bg-zinc-800/10"></div>
-        <AppSidebarPeopleList class="min-h-0 flex-1 overflow-y-auto" @open-ticket="openTicketDialog" />
+        <AppSidebarPeopleList class="min-h-0 flex-1 overflow-y-auto" />
       </div>
     </div>
 

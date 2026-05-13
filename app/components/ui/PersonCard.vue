@@ -1,11 +1,15 @@
 <script setup lang="ts">
-const props = defineProps<{ userId: string; isMe?: boolean }>();
-const emit = defineEmits<{ "open-ticket": [userId: string]; close: [] }>();
+const props = defineProps<{ userId: string }>();
+const emit = defineEmits<{ close: [] }>();
 
 const { user, name, online, userTeams } = useWorkspaceUser(() => props.userId);
+const { me } = useWorkspace();
+const isMe = computed(() => me.value?.auth_user_id === props.userId);
 const { threads, pending, activeId, clearPending } = useMessages();
 const pane = useState("pane");
 const openDmRequest = useState<string>("chat:open-dm", () => "");
+const ticketCreateOpen = useState<boolean>("ticket-create-open", () => false);
+const ticketCreateAssignee = useState<string>("ticket-create-assignee", () => "");
 
 const openDm = () => {
   const existing = threads.value.find(
@@ -33,6 +37,12 @@ const openDm = () => {
     activeId.value = PENDING_ID;
     openDmRequest.value = PENDING_ID;
   }
+};
+
+const openTicket = () => {
+  emit("close");
+  ticketCreateAssignee.value = props.userId;
+  ticketCreateOpen.value = true;
 };
 </script>
 
@@ -65,7 +75,7 @@ const openDm = () => {
       <button
         type="button"
         class="flex cursor-pointer items-center justify-center py-3 text-[11px] font-semibold text-black/50 transition hover:bg-black/4 hover:text-black/90"
-        @click="emit('open-ticket', userId)">
+        @click="openTicket">
         Yeni Talep
       </button>
     </div>

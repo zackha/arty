@@ -1,8 +1,7 @@
 <script setup lang="ts">
-const { users: workspaceUsers, me } = useWorkspace();
+const { users: workspaceUsers } = useWorkspace();
 const onlineUserIds = useState<string[]>("workspace:online-user-ids", () => []);
 
-defineEmits<{ "open-ticket": [userId: string] }>();
 
 const sortedUserIds = computed(() =>
   [...workspaceUsers.value]
@@ -35,9 +34,7 @@ watch(sortedUserIds, () => nextTick(checkScroll));
     <AppSidebarPersonCard
       v-for="userId in sortedUserIds"
       :key="userId"
-      :user-id="userId"
-      :is-me="userId === me?.auth_user_id"
-      @open-ticket="$emit('open-ticket', $event)" />
+      :user-id="userId" />
 
     <Transition name="fade">
       <div

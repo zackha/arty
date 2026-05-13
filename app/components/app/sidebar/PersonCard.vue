@@ -1,6 +1,5 @@
 <script setup lang="ts">
-const props = defineProps<{ userId: string; isMe?: boolean }>();
-const emit = defineEmits<{ "open-ticket": [userId: string] }>();
+const props = defineProps<{ userId: string }>();
 
 const { name, online, user } = useWorkspaceUser(() => props.userId);
 const popoverOpen = ref(false);
@@ -15,7 +14,7 @@ const popoverOpen = ref(false);
     </UTooltip>
 
     <template #content>
-      <UiPersonCard :user-id="userId" :is-me="isMe" @close="popoverOpen = false" @open-ticket="emit('open-ticket', $event)" />
+      <UiPersonCard :user-id="userId" @close="popoverOpen = false" />
     </template>
   </UPopover>
 </template>

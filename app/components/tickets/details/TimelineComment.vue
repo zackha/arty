@@ -119,10 +119,16 @@ const removeAttachment = async (attachment: any) => {
 
 <template>
   <article class="flex min-w-0 space-x-4">
-    <UiAvatar
-      size="xl"
-      :path="ticket?.user_map?.[item?.actor_id]?.avatar_path"
-      :name="`${ticket?.user_map?.[item?.actor_id]?.first_name ?? ''} ${ticket?.user_map?.[item?.actor_id]?.last_name ?? ''}`.trim()" />
+    <UPopover v-if="item?.actor_id" mode="hover" :content="{ side: 'right', align: 'start' }" :ui="{ content: 'shadow-card w-46 ring-0 rounded-3xl overflow-hidden' }">
+      <UiAvatar
+        class="cursor-pointer"
+        size="xl"
+        :path="ticket?.user_map?.[item?.actor_id]?.avatar_path"
+        :name="`${ticket?.user_map?.[item?.actor_id]?.first_name ?? ''} ${ticket?.user_map?.[item?.actor_id]?.last_name ?? ''}`.trim()" />
+      <template #content>
+        <UiPersonCard :user-id="item.actor_id" />
+      </template>
+    </UPopover>
 
     <div class="ticket-comment min-w-0 flex-1 overflow-hidden" :class="isNew ? 'border border-blue-400' : ''">
       <header class="flex items-center justify-between gap-2 px-4 py-2">

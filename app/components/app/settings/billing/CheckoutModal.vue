@@ -70,9 +70,11 @@ const startCheckout = async () => {
       displayMode: "inline",
       theme: "light",
       allowLogout: false,
+      locale: navigator.language,
+      variant: "one-page",
       frameTarget: "checkout-frame",
-      frameInitialHeight: 450,
-      frameStyle: "width: 100%; min-width: 312px; background-color: transparent; border: none;",
+      frameInitialHeight: 639,
+      frameStyle: "width: 100%;",
     },
   });
   loading.value = false;

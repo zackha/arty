@@ -8,10 +8,13 @@ const supabase = useSupabaseClient();
 
 const detail = useDetail();
 
-watchEffect(() => {
-  const number = route.params.number as string | undefined;
-  if (number) void selectByNumber(number);
-});
+watch(
+  () => route.params.number as string | undefined,
+  (number) => {
+    if (number) void selectByNumber(number);
+  },
+  { immediate: true },
+);
 
 const orgId = computed(() => me.value?.org_id ?? "");
 const meId = computed(() => me.value?.auth_user_id ?? "");

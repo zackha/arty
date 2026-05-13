@@ -1,10 +1,10 @@
 <script setup lang="ts">
 const props = defineProps<{ ticket: any }>();
 
-const { selectedId, select } = useTickets();
 const { userMap, me } = useWorkspace();
+const route = useRoute();
 
-const active = computed(() => selectedId.value !== null && selectedId.value === String(props.ticket?.id ?? ""));
+const active = computed(() => route.params.number === String(props.ticket?.number ?? ""));
 
 const shortDate = computed(() => {
   const d = new Date(props.ticket?.updated_at);
@@ -69,7 +69,7 @@ const preview = computed(() => {
   <div
     class="hover:bg-desert-storm-50 flex w-full cursor-pointer gap-2.5 rounded-xl p-3.5 transition"
     :class="active ? 'bg-desert-storm-50' : ''"
-    @click="(select(String(ticket.id)), navigateTo(`/ticket/${ticket.number}`))">
+    @click="navigateTo(`/ticket/${ticket.number}`)">
     <div class="relative shrink-0">
       <UiAvatar
         :path="ticket.created_by_user?.avatar_path ?? null"

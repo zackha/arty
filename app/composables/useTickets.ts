@@ -27,6 +27,7 @@ export const useTickets = () => {
   const cache = useState<Record<string, any>>("tickets:cache", () => ({}));
   const selectedId = useState<string | null>("tickets:selectedId", () => null);
   const drafts = useState<Record<string, { body: string; files: File[] }>>("tickets:commentDrafts", () => ({}));
+  const readCursor = useState<string | null>("tickets:readCursor", () => null);
 
   // ── Computed ──────────────────────────────────────────────────────────────
   const ticket = computed(() => {
@@ -124,10 +125,18 @@ export const useTickets = () => {
 
   // ── Selection ─────────────────────────────────────────────────────────────
   const select = (id: string | null) => {
+    if (selectedId.value === id) return;
     selectedId.value = id;
-    if (id) {
-      const i = list.value.findIndex((t) => String(t.id) === id);
-      if (i > -1) list.value[i] = { ...list.value[i], my_viewed_at: new Date().toISOString() };
+    if (!id) {
+      readCursor.value = null;
+      return;
+    }
+    const i = list.value.findIndex((t) => String(t.id) === id);
+    if (i > -1) {
+      readCursor.value = list.value[i].my_viewed_at ?? null;
+      list.value[i] = { ...list.value[i], my_viewed_at: new Date().toISOString() };
+    } else {
+      readCursor.value = null;
     }
   };
 
@@ -360,6 +369,7 @@ export const useTickets = () => {
     selectedId,
     ticket,
     drafts,
+    readCursor,
     select,
     selectByNumber,
     patchActive,

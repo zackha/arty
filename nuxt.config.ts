@@ -42,7 +42,7 @@ export default defineNuxtConfig({
       version: pkg.version,
       inboundMailDomain: "",
       paddleClientToken: "",
-      paddleSandbox: "",
+      paddleSandbox: false,
       paddlePriceMonthly: "",
       paddlePriceYearly: "",
     },
@@ -105,5 +105,8 @@ export default defineNuxtConfig({
     optimizeDeps: {
       include: ["marked", "@tiptap/extension-task-list", "@tiptap/extension-task-item"],
     },
+    //server: {
+    //  allowedHosts: true,
+    //},
   },
 });

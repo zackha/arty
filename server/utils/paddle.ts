@@ -2,7 +2,7 @@ const PADDLE_API = (sandbox: boolean) => (sandbox ? "https://sandbox-api.paddle.
 
 async function paddleFetch(path: string, options: RequestInit = {}) {
   const config = useRuntimeConfig();
-  const base = PADDLE_API(config.public.paddleSandbox === "true");
+  const base = PADDLE_API(!!config.public.paddleSandbox);
   const res = await fetch(`${base}${path}`, {
     ...options,
     headers: {

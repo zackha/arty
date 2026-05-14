@@ -1,4 +1,6 @@
 <script setup lang="ts">
+const emit = defineEmits<{ (e: "upgrade"): void }>();
+
 const proFeatures = [
   "Ücretsiz plandaki tüm özellikler",
   "Sınırsız talep oluştur",
@@ -17,7 +19,7 @@ const proFeatures = [
         <p class="text-black/45">$12 kullanıcı/ay</p>
       </div>
 
-      <button type="button" class="premium-button cursor-pointer rounded-full px-4 py-2 font-semibold text-white">
+      <button type="button" class="premium-button cursor-pointer rounded-full px-4 py-2 font-semibold text-white" @click="emit('upgrade')">
         <p>Şimdi yükselt</p>
       </button>
     </header>

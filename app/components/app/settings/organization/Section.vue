@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const { getPublicUrl, uploadOrgLogo, removeFromBucket } = useFileStorage();
-const { organization, users, updateOrganization } = useWorkspace();
+const { organization, updateOrganization } = useWorkspace();
 
 const saving = ref(false);
 const saveQueued = ref(false);
@@ -129,8 +129,6 @@ onBeforeUnmount(() => {
         " />
     </label>
 
-    <AppSettingsOrganizationOverviewCard :user-count="users.length" />
-    <AppSettingsOrganizationUpgradeCard />
     <AppSettingsOrganizationDangerZone @delete="deleteOpen = true" />
 
     <AppSettingsOrganizationDeleteDialog :model-value="deleteOpen" :organization-name="form.name || organization?.name || ''" @update:model-value="deleteOpen = $event" />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { organization } = useWorkspace();
+const { organization, users } = useWorkspace();
 
 const checkoutOpen = ref(false);
 const portalLoading = ref(false);
@@ -70,10 +70,8 @@ const openPortal = async () => {
 
     <!-- Not subscribed -->
     <template v-else>
-      <div class="rounded-2xl border border-black/8 bg-white p-5">
-        <p class="text-sm text-black/45">Henüz aktif bir aboneliğiniz yok.</p>
-        <UButton class="mt-4" color="neutral" @click="checkoutOpen = true">Abone Ol</UButton>
-      </div>
+      <AppSettingsOrganizationOverviewCard :user-count="users.length" />
+      <AppSettingsOrganizationUpgradeCard @upgrade="checkoutOpen = true" />
     </template>
 
     <AppSettingsBillingCheckoutModal v-model="checkoutOpen" />

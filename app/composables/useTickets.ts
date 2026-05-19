@@ -11,6 +11,7 @@ export const useTickets = () => {
   // ── State ─────────────────────────────────────────────────────────────────
   type FetchParams = {
     search?: string;
+    number?: number;
     statuses?: string[] | null;
     priorities?: string[];
     creatorIds?: string[];
@@ -72,6 +73,7 @@ export const useTickets = () => {
     const p = fetchParams.value;
     const q: Record<string, string> = {};
     if (p.search?.trim()) q.search = p.search.trim();
+    if (p.number) q.number = String(p.number);
     if (p.statuses?.length) q.statuses = p.statuses.join(",");
     if (p.priorities?.length) q.priorities = p.priorities.join(",");
     if (p.creatorIds?.length) q.creator_ids = p.creatorIds.join(",");

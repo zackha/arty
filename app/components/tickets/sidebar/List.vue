@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const props = defineProps<{ tickets: any[] }>();
+const props = defineProps<{ tickets: any[]; query?: string }>();
 
 const LABELS: Record<number, string> = {
   1: "ONAY BEKLİYOR",
@@ -58,7 +58,7 @@ const displayList = computed(() => {
         <UiSystemIcon name="chevron.right" weight="bold" class="size-2.5 shrink-0 transition-transform" :class="collapsed.has(item.group) ? '' : 'rotate-90'" />
       </button>
       <div v-else class="flex flex-col p-2 pt-0">
-        <TicketsSidebarItem :ticket="item.ticket" />
+        <TicketsSidebarItem :ticket="item.ticket" :query="props.query" />
       </div>
     </template>
   </div>

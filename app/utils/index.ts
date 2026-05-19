@@ -63,6 +63,13 @@ export const STATUS_META = {
   },
 } as const satisfies Record<TicketWorkspaceTab, { label: string; icon: string; tone: string; tab: string; menuIconClass: string }>;
 
+export const highlight = (text: string, query: string): { text: string; match: boolean }[] => {
+  const q = query.trim();
+  if (!q) return [{ text, match: false }];
+  const escaped = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return text.split(new RegExp(`(${escaped})`, "gi")).map((part, i) => ({ text: part, match: i % 2 === 1 }));
+};
+
 export const stripMarkdown = (text: string): string =>
   text
     .replace(MENTION_REGEX, "@$2")

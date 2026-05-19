@@ -10,6 +10,7 @@ export default defineEventHandler(async (event) => {
   const supa = await serverSupabaseClient(event);
   const { data, error } = await supa.rpc("list_tickets", {
     p_search: q.search ? String(q.search).trim() || undefined : undefined,
+    p_number: q.number ? parseInt(String(q.number)) || undefined : undefined,
     p_statuses: parseList(q.statuses) ?? undefined,
     p_priorities: parseList(q.priorities) ?? undefined,
     p_creator_ids: parseList(q.creator_ids) ?? undefined,

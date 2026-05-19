@@ -7,7 +7,7 @@ const clear = () => (query.value = "");
 <template>
   <UInput
     v-model="query"
-    placeholder="Talep ara ya da yeni talep oluştur"
+    placeholder="Talep ara veya #numara ile git"
     class="bg-desert-storm-50 w-full rounded-full"
     :ui="{ trailing: 'pe-1', leading: 'ps-4', base: 'py-2 pe-9 placeholder:text-black/60 placeholder:text-sm' }"
     size="xl"

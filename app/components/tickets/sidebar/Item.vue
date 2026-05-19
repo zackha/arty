@@ -1,5 +1,7 @@
 <script setup lang="ts">
-const props = defineProps<{ ticket: any }>();
+const props = defineProps<{ ticket: any; query?: string }>();
+
+const titleParts = computed(() => highlight(props.ticket.title ?? "", props.query ?? ""));
 
 const { userMap, me } = useWorkspace();
 const route = useRoute();
@@ -84,8 +86,12 @@ const preview = computed(() => {
       <div class="flex min-w-0 flex-1 flex-col gap-1 font-medium">
         <span class="flex min-w-0 items-center gap-1.5 truncate" :class="isUnread ? 'font-semibold' : 'text-black/50'">
           <span v-if="isUnread" class="size-2 shrink-0 rounded-full bg-blue-500" />
-          <span class="truncate"
-            ><span class="opacity-55">#{{ ticket.number }}</span> {{ ticket.title }}</span
+          <span class="space-x-1 truncate"
+            ><span class="opacity-55">#{{ ticket.number }}</span>
+            <template v-for="(seg, i) in titleParts" :key="i"
+              ><mark v-if="seg.match" class="rounded-[2px] bg-yellow-200/80">{{ seg.text }}</mark
+              ><span v-else>{{ seg.text }}</span></template
+            ></span
           >
         </span>
         <span v-if="preview" class="min-w-0 truncate text-xs" :class="isUnread ? 'text-black/60' : 'text-black/40'">{{ preview }}</span>

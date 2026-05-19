@@ -32,14 +32,19 @@ const supervisedTeams = computed(() => {
   return teams.value.filter((t) => t.members.some((m) => supervisedUserIds.has(m.auth_user_id)) || t.supervisors.some((s) => supervisedUserIds.has(s.auth_user_id)));
 });
 
-const buildParams = (q = query.value) => ({
-  search: q,
-  statuses: statuses.value.length ? statuses.value : null,
-  priorities: priority.value.length ? priority.value : undefined,
-  creatorIds: creatorIds.value.length ? creatorIds.value : undefined,
-  assigneeIds: assigneeIds.value.length ? assigneeIds.value : undefined,
-  teamIds: teamIds.value.length ? teamIds.value : undefined,
-});
+const buildParams = (q = query.value) => {
+  const trimmed = q.trim();
+  const numMatch = trimmed.match(/^#(\d+)$/);
+  return {
+    search: numMatch ? "" : trimmed.startsWith("#") ? trimmed.slice(1) : q,
+    number: numMatch ? parseInt(numMatch[1]!) : undefined,
+    statuses: statuses.value.length ? statuses.value : null,
+    priorities: priority.value.length ? priority.value : undefined,
+    creatorIds: creatorIds.value.length ? creatorIds.value : undefined,
+    assigneeIds: assigneeIds.value.length ? assigneeIds.value : undefined,
+    teamIds: teamIds.value.length ? teamIds.value : undefined,
+  };
+};
 
 // Filtre değişince reload. Initial fetch zaten useList() tarafından yapılıyor;
 // immediate: true ikinci paralel fetch'e neden oluyordu.
@@ -125,7 +130,7 @@ const clearAll = () => {
 
       <TicketsSidebarEmpty v-else-if="!list.length" :is-filtered="isFiltered" :on-clear="clearAll" />
 
-      <TicketsSidebarList v-else :tickets="list" />
+      <TicketsSidebarList v-else :tickets="list" :query="query.trim()" />
     </div>
   </aside>
 </template>

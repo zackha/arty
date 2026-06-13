@@ -6,11 +6,7 @@ const portalLoading = ref(false);
 
 const PRICE = { monthly: 8.9, yearly: 6.9 } as const;
 
-const isActive = computed(
-  () =>
-    organization.value?.paddle_subscription_status === "active" ||
-    organization.value?.paddle_subscription_status === "trialing",
-);
+const isActive = computed(() => organization.value?.paddle_subscription_status === "active" || organization.value?.paddle_subscription_status === "trialing");
 
 const nextBilledAt = computed(() => {
   const raw = organization.value?.paddle_next_billed_at;
@@ -61,9 +57,7 @@ const openPortal = async () => {
             <span v-if="nextBilledAt">Sonraki fatura {{ nextBilledAt }}</span>
             <span class="ml-2 font-medium text-black">${{ monthlyTotal }}/ay</span>
           </div>
-          <UButton variant="ghost" size="sm" trailing-icon="i-akar-icons-arrow-up-right" :loading="portalLoading" @click="openPortal">
-            Ödeme yönetimi
-          </UButton>
+          <UButton variant="ghost" size="sm" trailing-icon="i-akar-icons-arrow-up-right" :loading="portalLoading" @click="openPortal"> Ödeme yönetimi </UButton>
         </div>
       </div>
     </template>

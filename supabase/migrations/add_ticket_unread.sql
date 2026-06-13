@@ -168,7 +168,11 @@ set
   order by sort_group asc, updated_at desc, id desc;
 $$;
 
-revoke all on function public.list_tickets (text, text[], text[], uuid[], uuid[], uuid[]) from public;
-grant execute on function public.list_tickets (text, text[], text[], uuid[], uuid[], uuid[]) to authenticated;
+revoke all on function public.list_tickets (text, text[], text[], uuid[], uuid[], uuid[])
+from
+  public;
+
+grant
+execute on function public.list_tickets (text, text[], text[], uuid[], uuid[], uuid[]) to authenticated;
 
 commit;

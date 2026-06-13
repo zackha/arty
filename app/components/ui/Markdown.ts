@@ -21,14 +21,26 @@ export default defineComponent({
     let closeTimer: ReturnType<typeof setTimeout> | null = null;
 
     const open = (userId: string, el: HTMLElement) => {
-      if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+      if (closeTimer) {
+        clearTimeout(closeTimer);
+        closeTimer = null;
+      }
       const r = el.getBoundingClientRect();
       hoveredUserId.value = userId;
       popoverPos.value = { top: r.bottom + 6, left: r.left };
     };
 
-    const close = () => { closeTimer = setTimeout(() => { hoveredUserId.value = null; }, 120); };
-    const keep = () => { if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; } };
+    const close = () => {
+      closeTimer = setTimeout(() => {
+        hoveredUserId.value = null;
+      }, 120);
+    };
+    const keep = () => {
+      if (closeTimer) {
+        clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+    };
 
     return () => {
       const myName = me.value ? `${me.value.first_name ?? ""} ${me.value.last_name ?? ""}`.trim() : null;
@@ -71,28 +83,40 @@ export default defineComponent({
             if (root) emit("checklist-change", [...root.querySelectorAll('input[type="checkbox"]')].indexOf(input), input.checked);
           },
         }),
-        h(Transition, {
-          onEnter: (el: Element) => {
-            const s = (el as HTMLElement).style;
-            s.opacity = "0"; s.transform = "scale(0.95)";
-            (el as HTMLElement).getBoundingClientRect();
-            s.transition = "opacity 150ms, transform 150ms";
-            s.opacity = "1"; s.transform = "scale(1)";
+        h(
+          Transition,
+          {
+            onEnter: (el: Element) => {
+              const s = (el as HTMLElement).style;
+              s.opacity = "0";
+              s.transform = "scale(0.95)";
+              (el as HTMLElement).getBoundingClientRect();
+              s.transition = "opacity 150ms, transform 150ms";
+              s.opacity = "1";
+              s.transform = "scale(1)";
+            },
+            onLeave: (el: Element, done: () => void) => {
+              const s = (el as HTMLElement).style;
+              s.transition = "opacity 100ms, transform 100ms";
+              s.opacity = "0";
+              s.transform = "scale(0.95)";
+              el.addEventListener("transitionend", done, { once: true });
+            },
           },
-          onLeave: (el: Element, done: () => void) => {
-            const s = (el as HTMLElement).style;
-            s.transition = "opacity 100ms, transform 100ms";
-            s.opacity = "0"; s.transform = "scale(0.95)";
-            el.addEventListener("transitionend", done, { once: true });
-          },
-        }, () => uid
-          ? h("div", {
-              style: { position: "fixed", top: `${popoverPos.value.top}px`, left: `${popoverPos.value.left}px`, zIndex: 9999 },
-              class: "w-46 rounded-3xl overflow-hidden shadow-card",
-              onMouseenter: keep,
-              onMouseleave: close,
-            }, [h(PersonCard, { userId: uid })])
-          : null),
+          () =>
+            uid
+              ? h(
+                  "div",
+                  {
+                    style: { position: "fixed", top: `${popoverPos.value.top}px`, left: `${popoverPos.value.left}px`, zIndex: 9999 },
+                    class: "w-46 rounded-3xl overflow-hidden shadow-card",
+                    onMouseenter: keep,
+                    onMouseleave: close,
+                  },
+                  [h(PersonCard, { userId: uid })],
+                )
+              : null,
+        ),
       ];
     };
   },

@@ -417,8 +417,8 @@ begin
 end;
 $$;
 
-create trigger set_tickets_updated_at before
-update on public.tickets for each row when (
+create trigger set_tickets_updated_at
+before update on public.tickets for each row when (
   new.title is distinct from old.title
   or new.description is distinct from old.description
   or new.priority is distinct from old.priority
@@ -427,17 +427,16 @@ update on public.tickets for each row when (
 )
 execute function public.set_updated_at ();
 
-create trigger set_ticket_comments_updated_at before
-update on public.ticket_comments for each row
+create trigger set_ticket_comments_updated_at
+before update on public.ticket_comments for each row
 execute function public.set_updated_at ();
 
-create trigger set_notes_updated_at before
-update on public.notes for each row
+create trigger set_notes_updated_at
+before update on public.notes for each row
 execute function public.set_updated_at ();
 
 create trigger sync_thread_last_message_at
-after insert
-or delete on public.chat_messages for each row
+after insert or delete on public.chat_messages for each row
 execute function public.sync_thread_last_message_at ();
 
 grant usage on schema public to authenticated;

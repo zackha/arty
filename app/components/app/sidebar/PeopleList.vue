@@ -2,7 +2,6 @@
 const { users: workspaceUsers } = useWorkspace();
 const onlineUserIds = useState<string[]>("workspace:online-user-ids", () => []);
 
-
 const sortedUserIds = computed(() =>
   [...workspaceUsers.value]
     .sort((a, b) => {
@@ -31,10 +30,7 @@ watch(sortedUserIds, () => nextTick(checkScroll));
 
 <template>
   <div ref="rootEl" class="min-h-0 space-y-1" @scroll="checkScroll">
-    <AppSidebarPersonCard
-      v-for="userId in sortedUserIds"
-      :key="userId"
-      :user-id="userId" />
+    <AppSidebarPersonCard v-for="userId in sortedUserIds" :key="userId" :user-id="userId" />
 
     <Transition name="fade">
       <div

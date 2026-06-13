@@ -3,10 +3,20 @@ begin;
 create extension if not exists pg_trgm;
 
 create index if not exists idx_tickets_title_trgm on public.tickets using gin (title gin_trgm_ops);
+
 create index if not exists idx_tickets_description_trgm on public.tickets using gin (description gin_trgm_ops);
 
 drop function if exists public.list_tickets (text, text[], text[], uuid[], uuid[], uuid[]);
-drop function if exists public.list_tickets (text, bigint, text[], text[], uuid[], uuid[], uuid[]);
+
+drop function if exists public.list_tickets (
+  text,
+  bigint,
+  text[],
+  text[],
+  uuid[],
+  uuid[],
+  uuid[]
+);
 
 create function public.list_tickets (
   p_search text default null,
@@ -171,7 +181,27 @@ set
   order by sort_group asc, updated_at desc, id desc;
 $$;
 
-revoke all on function public.list_tickets (text, bigint, text[], text[], uuid[], uuid[], uuid[]) from public;
-grant execute on function public.list_tickets (text, bigint, text[], text[], uuid[], uuid[], uuid[]) to authenticated;
+revoke all on function public.list_tickets (
+  text,
+  bigint,
+  text[],
+  text[],
+  uuid[],
+  uuid[],
+  uuid[]
+)
+from
+  public;
+
+grant
+execute on function public.list_tickets (
+  text,
+  bigint,
+  text[],
+  text[],
+  uuid[],
+  uuid[],
+  uuid[]
+) to authenticated;
 
 commit;

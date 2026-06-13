@@ -12,9 +12,7 @@ const ticketCreateOpen = useState<boolean>("ticket-create-open", () => false);
 const ticketCreateAssignee = useState<string>("ticket-create-assignee", () => "");
 
 const openDm = () => {
-  const existing = threads.value.find(
-    (t) => !t.title?.trim() && t.participant_user_ids?.length === 1 && t.participant_user_ids[0] === props.userId,
-  )?.id;
+  const existing = threads.value.find((t) => !t.title?.trim() && t.participant_user_ids?.length === 1 && t.participant_user_ids[0] === props.userId)?.id;
 
   emit("close");
   clearPending();

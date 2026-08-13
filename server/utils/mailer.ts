@@ -31,14 +31,30 @@ const renderMarkdown = (value?: string | null) => {
   return marked.parse(text, { breaks: true, gfm: true }) as string;
 };
 
-const footerHtml = () => `<div style="margin-top:12px;font-size:12px;line-height:1.5;color:#666;">
+const escapeHtml = (value: string) =>
+  value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+
+const recipientInfoHtml = (payload: TicketMailRecipients) => {
+  const visibleRecipients = [...new Set([...payload.to, ...payload.cc])];
+  if (!visibleRecipients.length) return "";
+  return `<br>Arty bu e-postayı şu adrese gönderdi: ${visibleRecipients.map(escapeHtml).join(", ")}.`;
+};
+
+const footerHtml = (payload: TicketMailRecipients) => `<div style="margin-top:12px;font-size:12px;line-height:1.5;color:#666;">
         —<br>
   Bu bildirimi, talep size atandığı, sorumlusu olduğunuz takımın bir üyesine atandığı veya bu üyelerden biri tarafından oluşturulduğu için alıyorsunuz.
+  ${recipientInfoHtml(payload)}
       </div>`;
 
-const mentionFooterHtml = () => `<div style="margin-top:12px;font-size:12px;line-height:1.5;color:#666;">
+const mentionFooterHtml = (payload: TicketMailRecipients) => `<div style="margin-top:12px;font-size:12px;line-height:1.5;color:#666;">
         —<br>
   Bu bildirimi, bu talep içinde sizden bahsedildiği için alıyorsunuz.
+  ${recipientInfoHtml(payload)}
       </div>`;
 
 const headerHtml = (avatarUrl: string | null, fullName: string, action: string, number: number) =>
@@ -76,12 +92,12 @@ export const sendTicketAssignedEmail = (event: H3Event, payload: TicketMailPaylo
     html: `<div style="${BODY_STYLE}">
       ${headerHtml(avatarUrl, fullName, "bir talep oluşturdu", payload.ticket.number)}
       <div style="margin-top:12px;word-break:break-word;">${description}</div>
-      ${footerHtml()}
+      ${footerHtml(payload)}
     </div>`,
   });
 };
 
-const sendWithComment = (event: H3Event, payload: TicketCommentMailPayload, action: string, footer = footerHtml()) => {
+const sendWithComment = (event: H3Event, payload: TicketCommentMailPayload, action: string, footer = footerHtml(payload)) => {
   const fullName = `${payload.firstName} ${payload.lastName}`;
   const content = renderMarkdown(payload.comment);
   const avatarUrl = payload.avatarPath ? serverSupabaseServiceRole(event).storage.from("user-avatars").getPublicUrl(payload.avatarPath).data.publicUrl : null;
@@ -101,7 +117,7 @@ const sendWithComment = (event: H3Event, payload: TicketCommentMailPayload, acti
 
 export const sendTicketCommentEmail = (event: H3Event, payload: TicketCommentMailPayload) => sendWithComment(event, payload, "bu talebe yorum yaptı");
 
-export const sendTicketMentionEmail = (event: H3Event, payload: TicketCommentMailPayload) => sendWithComment(event, payload, "seni mention etti", mentionFooterHtml());
+export const sendTicketMentionEmail = (event: H3Event, payload: TicketCommentMailPayload) => sendWithComment(event, payload, "seni mention etti", mentionFooterHtml(payload));
 
 export const sendTicketStatusUpdatedEmail = (payload: TicketStatusUpdatedMailPayload) => {
   return getResend().emails.send({
@@ -112,7 +128,7 @@ export const sendTicketStatusUpdatedEmail = (payload: TicketStatusUpdatedMailPay
     subject: `Re: ${payload.ticket.title} #${payload.ticket.number}`,
     html: `<div style="${BODY_STYLE}">
       ${ticketLink(payload.ticket.number)} Talep durumu <strong>${TICKET_STATUS_LABELS[payload.statusTo] ?? payload.statusTo}</strong> olarak güncellendi.
-      ${footerHtml()}
+      ${footerHtml(payload)}
     </div>`,
   });
 };
@@ -126,7 +142,7 @@ export const sendTicketPriorityUpdatedEmail = (payload: TicketPriorityUpdatedMai
     subject: `Re: ${payload.ticket.title} #${payload.ticket.number}`,
     html: `<div style="${BODY_STYLE}">
       ${ticketLink(payload.ticket.number)} Talep önceliği <strong>${TICKET_PRIORITY_LABELS[payload.priorityTo] ?? payload.priorityTo}</strong> olarak güncellendi.
-      ${footerHtml()}
+      ${footerHtml(payload)}
     </div>`,
   });
 };
@@ -143,7 +159,7 @@ export const sendTicketAssigneeUpdatedEmail = (payload: TicketAssigneeUpdatedMai
     subject: `Re: ${payload.ticket.title} #${payload.ticket.number}`,
     html: `<div style="${BODY_STYLE}">
       ${ticketLink(payload.ticket.number)} Talep sorumlusu ${assigneeFrom} kullanıcısından ${assigneeTo} kullanıcısına güncellendi.
-      ${footerHtml()}
+      ${footerHtml(payload)}
     </div>`,
   });
 };

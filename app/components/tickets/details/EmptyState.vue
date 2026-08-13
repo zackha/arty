@@ -7,7 +7,7 @@ const runtimeLabel = useRuntimeLabel();
     <div />
 
     <div class="flex flex-col items-center">
-      <img src="/logo.svg" alt="Arty" class="size-40" />
+      <UiOrbLogo class="size-44" />
 
       <p class="mt-4 text-4xl font-light">{{ runtimeLabel }}</p>
       <p class="mt-4 text-black/70">Talepleri yönetin, öncelikleri belirleyin, ilerlemeyi tek yerden takip edin.</p>

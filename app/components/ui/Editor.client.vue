@@ -51,7 +51,7 @@ const mentionItems = computed(() =>
   }),
 );
 
-const appendToBody = () => document.body;
+const appendToContainer = () => editorInstance.value?.view.dom.closest('[role="dialog"]') ?? document.body;
 
 const items: EditorToolbarItem[][] = [
   [
@@ -133,6 +133,6 @@ defineExpose({ isTaskListActive, toggleTaskList, insertMention });
 <template>
   <UEditor v-slot="{ editor }" v-model="model" content-type="markdown" :placeholder="placeholder" :ui="ui" :extensions="extensions" :mention="mentionConfig">
     <UEditorToolbar :editor="editor" :items="items" layout="bubble" :should-show="shouldShowToolbar" @vue:mounted="setEditor(editor)" />
-    <UEditorMentionMenu v-if="mentionItems.length" :editor="editor" :items="mentionItems" plugin-key="mentionMenu" :append-to="appendToBody" />
+    <UEditorMentionMenu v-if="mentionItems.length" :editor="editor" :items="mentionItems" plugin-key="mentionMenu" :append-to="appendToContainer" />
   </UEditor>
 </template>

@@ -3,7 +3,7 @@ const props = defineProps<{
   ticket?: any;
 }>();
 
-const { me } = useWorkspace();
+const { me, users } = useWorkspace();
 const { patchActive, removeAttachmentFromTicket, update, refreshActiveDetail } = useTickets();
 
 const body = ref("");
@@ -143,7 +143,7 @@ const removeAttachment = async (attachment: any) => {
 
       <div class="flex w-full shrink-0 flex-col overflow-hidden rounded-t-xl border-t border-black/10 bg-white">
         <template v-if="editing">
-          <LazyUiEditor v-model="body" placeholder="Açıklama yazın..." :ui="{ base: 'p-4 sm:p-4' }" />
+          <LazyUiEditor v-model="body" :users="users" placeholder="Açıklama yazın..." :ui="{ base: 'p-4 sm:p-4' }" />
 
           <div v-if="ticket?.attachments?.length" class="p-3 pt-0">
             <UiAttachmentList :items="ticket.attachments" @remove="removeAttachment($event.item)" />

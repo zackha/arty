@@ -78,13 +78,13 @@ const create = async () => {
 </script>
 
 <template>
-  <UModal :open="modelValue" title="Yeni Talep Oluştur" description="Yeni bir destek talebi oluşturun" @update:open="emit('update:modelValue', $event)">
+  <UModal :open="modelValue" title="Yeni Talep Oluştur" description="Yeni bir destek talebi oluşturun" :ui="{ content: 'overflow-visible' }" @update:open="emit('update:modelValue', $event)">
     <template #content>
       <div class="relative flex max-h-screen flex-col overflow-hidden">
         <div class="min-h-0 flex-1 overflow-y-auto">
           <div class="flex w-full flex-col">
             <UiAttachmentList :items="files" modal @remove="files = dropFile(files, $event.index)" />
-            <LazyUiEditor v-model="form.description" :autofocus="modelValue" placeholder="Açıklama yazın..." :ui="{ base: 'min-h-36 pt-3 p-4 sm:p-4 sm:pt-3' }" />
+            <LazyUiEditor v-model="form.description" :autofocus="modelValue" :users="users" placeholder="Açıklama yazın..." :ui="{ base: 'min-h-36 pt-3 p-4 sm:p-4 sm:pt-3' }" />
           </div>
         </div>
 

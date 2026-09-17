@@ -31,13 +31,7 @@ const renderMarkdown = (value?: string | null) => {
   return marked.parse(text, { breaks: true, gfm: true }) as string;
 };
 
-const escapeHtml = (value: string) =>
-  value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+const escapeHtml = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 const recipientInfoHtml = (payload: TicketMailRecipients) => {
   const visibleRecipients = [...new Set([...payload.to, ...payload.cc])];

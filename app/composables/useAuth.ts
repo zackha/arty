@@ -1,7 +1,10 @@
 const getOrigin = () => (import.meta.client ? window.location.origin : useRequestURL().origin);
 
 const buildRedirectUrl = (mode?: string) => {
-  const url = new URL("/confirm", getOrigin());
+  // Electron registers the `arty://` scheme and forwards it back to the
+  // local Nuxt `/confirm` route. Browser sessions continue to use their
+  // current web origin.
+  const url = import.meta.client && window.electron ? new URL("arty://confirm") : new URL("/confirm", getOrigin());
   if (mode) url.searchParams.set("mode", mode);
   return url.toString();
 };

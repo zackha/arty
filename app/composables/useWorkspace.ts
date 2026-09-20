@@ -6,6 +6,7 @@ export const useWorkspace = () => {
   const organization = useState<WorkspaceOrganization | null>("workspace:organization", () => null);
   const users = useState<WorkspaceUser[]>("workspace:users", () => []);
   const teams = useState<WorkspaceTeam[]>("workspace:teams", () => []);
+  const activeUsers = computed(() => users.value.filter((user) => !user.deactivated_at));
 
   // ── Computed ──────────────────────────────────────────────────────────────
   // Tüm kullanıcıların (me + workspace users) id → user map'i. Tek noktadan paylaşılır.
@@ -112,11 +113,21 @@ export const useWorkspace = () => {
     if (me.value?.auth_user_id === userId) me.value = { ...me.value, ...patch };
   };
 
+  const deactivateUser = async (userId: string, reassignTo?: string) => {
+    await $fetch("/api/org/users/" + userId + "/deactivate", { method: "POST", body: { reassignTo } });
+    await Promise.all([refreshOrganization(), refreshTeams()]);
+  };
+
+  const reactivateUser = async (userId: string) => {
+    await $fetch("/api/org/users/" + userId + "/reactivate", { method: "POST" });
+    await Promise.all([refreshOrganization(), refreshTeams()]);
+  };
+
   // ── Teams ─────────────────────────────────────────────────────────────────
   const createTeam = async (body: CreateTeamInput) => {
     const result = await $fetch<{ id: string }>("/api/org/teams", { method: "POST", body });
-    const memberUsers = users.value.filter((u) => body.memberIds.includes(u.auth_user_id));
-    const supervisorUsers = users.value.filter((u) => body.supervisorIds.includes(u.auth_user_id));
+    const memberUsers = activeUsers.value.filter((u) => body.memberIds.includes(u.auth_user_id));
+    const supervisorUsers = activeUsers.value.filter((u) => body.supervisorIds.includes(u.auth_user_id));
     teams.value = [...teams.value, { id: result.id, name: body.name, is_default: false, created_at: new Date().toISOString(), members: memberUsers, supervisors: supervisorUsers }];
   };
 
@@ -132,7 +143,7 @@ export const useWorkspace = () => {
 
   const addTeamMember = async (teamId: string, body: TeamAssignmentInput) => {
     const prev = [...teams.value];
-    const user = users.value.find((u) => u.auth_user_id === body.userId);
+    const user = activeUsers.value.find((u) => u.auth_user_id === body.userId);
     if (user) {
       teams.value = teams.value.map((t) => (t.id !== teamId || t.members.some((m) => m.auth_user_id === body.userId) ? t : { ...t, members: [...t.members, user] }));
     }
@@ -147,7 +158,7 @@ export const useWorkspace = () => {
 
   const addTeamSupervisor = async (teamId: string, body: TeamAssignmentInput) => {
     const prev = [...teams.value];
-    const user = users.value.find((u) => u.auth_user_id === body.userId);
+    const user = activeUsers.value.find((u) => u.auth_user_id === body.userId);
     if (user) {
       teams.value = teams.value.map((t) => (t.id !== teamId || t.supervisors.some((s) => s.auth_user_id === body.userId) ? t : { ...t, supervisors: [...t.supervisors, user] }));
     }
@@ -186,6 +197,7 @@ export const useWorkspace = () => {
     me,
     organization,
     users,
+    activeUsers,
     teams,
     userMap,
     load,
@@ -197,6 +209,8 @@ export const useWorkspace = () => {
     deleteOrganization,
     createUser,
     updateUser,
+    deactivateUser,
+    reactivateUser,
     createTeam,
     updateTeam,
     deleteTeam,

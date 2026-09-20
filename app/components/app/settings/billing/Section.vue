@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { organization, users } = useWorkspace();
+const { organization, activeUsers } = useWorkspace();
 
 const checkoutOpen = ref(false);
 const portalLoading = ref(false);
@@ -64,7 +64,7 @@ const openPortal = async () => {
 
     <!-- Not subscribed -->
     <template v-else>
-      <AppSettingsOrganizationOverviewCard :user-count="users.length" />
+      <AppSettingsOrganizationOverviewCard :user-count="activeUsers.length" />
       <AppSettingsOrganizationUpgradeCard @upgrade="checkoutOpen = true" />
     </template>
 

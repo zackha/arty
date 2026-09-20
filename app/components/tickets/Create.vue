@@ -6,8 +6,7 @@ const emit = defineEmits<{
   (e: "update:modelValue", v: boolean): void;
 }>();
 const { create: createTicket, refreshList, uploadAttachments, dropFile } = useTickets();
-const { me, users: workspaceUsers } = useWorkspace();
-const users = computed(() => workspaceUsers.value);
+const { me, activeUsers: users } = useWorkspace();
 const dropzone = useTemplateRef<{ onFiles: (e: Event) => void }>("dropzone");
 
 const form = reactive({
@@ -26,13 +25,13 @@ const priorityItems = Object.entries(PRIORITY_META).map(([value, meta]) => ({
 })) satisfies SelectMenuItem[];
 
 const assigneeItems = computed(() =>
-  (users.value ?? []).map((u: any) => {
+  users.value.map((u: any) => {
     const isSelf = u.auth_user_id === me.value?.auth_user_id;
     return { label: isSelf ? `${u.first_name} ${u.last_name}`.trim() + " (Ben)" : `${u.first_name} ${u.last_name}`.trim(), value: u.auth_user_id } satisfies SelectMenuItem;
   }),
 );
 
-const assigneeUser = computed(() => (users.value ?? []).find((u: any) => u.auth_user_id === form.assignedTo));
+const assigneeUser = computed(() => users.value.find((u: any) => u.auth_user_id === form.assignedTo));
 
 const reset = () => {
   Object.assign(form, { description: "", priority: "", assignedTo: props.assignedTo ?? "" });

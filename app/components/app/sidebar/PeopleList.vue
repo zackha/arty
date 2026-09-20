@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { users: workspaceUsers } = useWorkspace();
+const { activeUsers: workspaceUsers } = useWorkspace();
 const onlineUserIds = useState<string[]>("workspace:online-user-ids", () => []);
 
 const sortedUserIds = computed(() =>

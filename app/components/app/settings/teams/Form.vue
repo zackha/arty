@@ -7,7 +7,7 @@ const emit = defineEmits<{
   (e: "back"): void;
 }>();
 
-const { users, createTeam, updateTeam, deleteTeam, addTeamMember, addTeamSupervisor, removeTeamMember, removeTeamSupervisor } = useWorkspace();
+const { activeUsers, createTeam, updateTeam, deleteTeam, addTeamMember, addTeamSupervisor, removeTeamMember, removeTeamSupervisor } = useWorkspace();
 
 const saving = ref(false);
 const deleting = ref(false);
@@ -44,12 +44,12 @@ watch(
 
 const teamUsers = computed(() => {
   const roles = new Map(state.users.map((item) => [item.userId, item.role]));
-  return users.value.filter((user) => roles.has(user.auth_user_id)).map((user) => ({ ...user, teamRole: roles.get(user.auth_user_id)! }));
+  return activeUsers.value.filter((user) => roles.has(user.auth_user_id)).map((user) => ({ ...user, teamRole: roles.get(user.auth_user_id)! }));
 });
 
 const availableUsers = computed(() => {
   const ids = new Set(teamUsers.value.map((user) => user.auth_user_id));
-  return users.value.filter((user) => !ids.has(user.auth_user_id));
+  return activeUsers.value.filter((user) => !ids.has(user.auth_user_id));
 });
 
 const save = () => {

@@ -1,8 +1,13 @@
 <script setup lang="ts">
-const { users } = useWorkspace();
+defineProps<{
+  users: WorkspaceUser[];
+  inactive?: boolean;
+  reactivatingUserId?: string;
+}>();
 
 defineEmits<{
   (e: "edit", userId: string): void;
+  (e: "reactivate", userId: string): void;
 }>();
 </script>
 
@@ -14,7 +19,15 @@ defineEmits<{
     </div>
 
     <div class="m-2 divide-y divide-black/5 overflow-hidden rounded-xl bg-white shadow">
-      <AppSettingsUsersRow v-for="user in users" :key="user.auth_user_id" :user="user" @edit="$emit('edit', $event)" />
+      <AppSettingsUsersRow
+        v-for="user in users"
+        :key="user.auth_user_id"
+        :user="user"
+        :inactive="inactive"
+        :reactivating="reactivatingUserId === user.auth_user_id"
+        @edit="$emit('edit', $event)"
+        @reactivate="$emit('reactivate', $event)" />
+      <p v-if="!users.length" class="px-4 py-6 text-center text-sm text-black/40">Kullanıcı bulunamadı.</p>
     </div>
   </div>
 </template>

@@ -2,7 +2,7 @@
 const props = defineProps<{ modelValue: boolean }>();
 const emit = defineEmits<{ "update:modelValue": [value: boolean] }>();
 
-const { me, users } = useWorkspace();
+const { me, activeUsers: users } = useWorkspace();
 const { removeFromBucket, uploadChatThreadIcon, getPublicUrl } = useFileStorage();
 const { activeId, activeThread, meId, threads, threadTitle, userName, threadIconSrc, isGroup, patchThread, removeThread } = useMessages();
 

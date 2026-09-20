@@ -711,6 +711,7 @@ export type Database = {
           auth_user_id: string;
           avatar_path: string | null;
           created_at: string;
+          deactivated_at: string | null;
           description: string | null;
           email: string;
           first_name: string;
@@ -726,6 +727,7 @@ export type Database = {
           auth_user_id: string;
           avatar_path?: string | null;
           created_at?: string;
+          deactivated_at?: string | null;
           description?: string | null;
           email: string;
           first_name: string;
@@ -741,6 +743,7 @@ export type Database = {
           auth_user_id?: string;
           avatar_path?: string | null;
           created_at?: string;
+          deactivated_at?: string | null;
           description?: string | null;
           email?: string;
           first_name?: string;
@@ -847,6 +850,12 @@ export type Database = {
           p_token: string;
         };
         Returns: string;
+      };
+      deactivate_org_user: {
+        Args: { p_reassign_to?: string; p_user_id: string };
+        Returns: {
+          active_ticket_count: number;
+        }[];
       };
       delete_chat_message: {
         Args: { p_message_id: string; p_thread_id: string };
@@ -993,6 +1002,7 @@ export type Database = {
         Args: {
           p_assignee_ids?: string[];
           p_creator_ids?: string[];
+          p_number?: number;
           p_priorities?: string[];
           p_search?: string;
           p_statuses?: string[];
@@ -1007,6 +1017,7 @@ export type Database = {
           description: string;
           id: string;
           last_event: Json;
+          my_viewed_at: string;
           number: number;
           priority: string;
           sort_group: number;
@@ -1019,6 +1030,7 @@ export type Database = {
         Args: { p_thread_id: string };
         Returns: undefined;
       };
+      reactivate_org_user: { Args: { p_user_id: string }; Returns: undefined };
       remove_chat_participant: {
         Args: { p_thread_id: string; p_user_id: string };
         Returns: {
@@ -1046,6 +1058,8 @@ export type Database = {
           read_by: Json;
         }[];
       };
+      show_limit: { Args: never; Returns: number };
+      show_trgm: { Args: { "": string }; Returns: string[] };
       touch_last_seen: { Args: never; Returns: undefined };
       update_chat_message: {
         Args: { p_body: string; p_message_id: string; p_thread_id: string };

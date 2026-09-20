@@ -45,6 +45,7 @@ export type WorkspaceUser = {
   email?: string;
   role?: AppRole;
   org_id?: string;
+  deactivated_at?: string | null;
   avatar_path?: string | null;
   description?: string | null;
   last_seen_at?: string | null;

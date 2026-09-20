@@ -3,14 +3,14 @@ defineProps<{ modelValue: boolean }>();
 const emit = defineEmits<{ (e: "update:modelValue", v: boolean): void }>();
 
 const config = useRuntimeConfig();
-const { organization, users, me, refreshOrganization } = useWorkspace();
+const { organization, activeUsers, me, refreshOrganization } = useWorkspace();
 
 const billing = ref<"monthly" | "yearly">("yearly");
 const checkoutLoading = ref(false);
 const step = ref<"plan" | "checkout" | "success">("plan");
 
 const PRICE = { monthly: 8.9, yearly: 6.9 } as const;
-const seatCount = computed(() => users.value.length || 1);
+const seatCount = computed(() => activeUsers.value.length || 1);
 const unitPrice = computed(() => PRICE[billing.value]);
 const total = computed(() => (seatCount.value * unitPrice.value).toFixed(2));
 const yearlyTotal = computed(() => (seatCount.value * PRICE.yearly * 12).toFixed(2));

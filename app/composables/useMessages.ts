@@ -6,7 +6,7 @@ export const DEFAULT_GROUP_ICON = `data:image/svg+xml;utf8,${encodeURIComponent(
 )}`;
 
 export const useMessages = () => {
-  const { me, users } = useWorkspace();
+  const { me, users, activeUsers } = useWorkspace();
 
   // ── Shared state (useState = SSR-safe singleton across all callers) ────────
   const threads = useState<ChatThread[]>("chat:threads", () => []);
@@ -19,7 +19,7 @@ export const useMessages = () => {
 
   // ── Computed ───────────────────────────────────────────────────────────────
   const meId = computed(() => me.value?.auth_user_id ?? "");
-  const otherUsers = computed(() => users.value.filter((u) => u.auth_user_id !== meId.value));
+  const otherUsers = computed(() => activeUsers.value.filter((u) => u.auth_user_id !== meId.value));
   const usersById = computed(() => new Map(users.value.map((u) => [u.auth_user_id, u])));
 
   // ── Pure helpers ───────────────────────────────────────────────────────────

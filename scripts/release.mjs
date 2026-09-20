@@ -34,6 +34,7 @@ const distDir = join(root, "dist-electron");
 const builderArgs = ["exec", "electron-builder", "--config", "electron-builder.config.cjs", "--publish", "never"];
 
 rmSync(distDir, { recursive: true, force: true });
+process.env.NITRO_PRESET = "node-server";
 run("pnpm", ["build"]);
 run("pnpm", [...builderArgs, "--mac", "dmg", "--arm64"]);
 run("pnpm", [...builderArgs, "--win", "nsis", "--x64"]);

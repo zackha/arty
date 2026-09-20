@@ -1,14 +1,13 @@
 <script setup lang="ts">
 useSeoMeta({ title: "Arty - Ekip operasyonları için talep ve proje yönetimi" });
 
-const config = useRuntimeConfig();
 const ua = import.meta.server ? (useRequestHeaders(["user-agent"])["user-agent"] ?? "") : navigator.userAgent;
 const platform = /Windows/i.test(ua) ? "win" : /Macintosh|MacIntel|MacPPC|Mac68K/i.test(ua) ? "mac" : "";
 const download =
   platform === "win"
-    ? { href: `/downloads/Arty-${config.public.version}-win-x64-setup.exe`, label: "Windows için indir", icon: "/windows-logo.svg" }
+    ? { href: "/downloads/win", label: "Windows için indir", icon: "/windows-logo.svg" }
     : {
-        href: `/downloads/Arty-${config.public.version}-mac-arm64.dmg`,
+        href: "/downloads/mac",
         label: platform === "mac" ? "Mac için indir" : "İndir",
         icon: platform === "mac" ? "/apple-logo.svg" : "",
       };

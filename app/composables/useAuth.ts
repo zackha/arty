@@ -4,7 +4,12 @@ const buildRedirectUrl = (mode?: string) => {
   // Electron registers the `arty://` scheme and forwards it back to the
   // local Nuxt `/confirm` route. Browser sessions continue to use their
   // current web origin.
-  const url = import.meta.client && window.electron ? new URL("arty://confirm") : new URL("/confirm", getOrigin());
+  const isElectron =
+    import.meta.client &&
+    (Boolean(window.electron) ||
+      (window.location.hostname === "127.0.0.1" && window.location.port !== "3000") ||
+      (window.location.hostname === "localhost" && window.location.port !== "3000"));
+  const url = isElectron ? new URL("arty://confirm") : new URL("/confirm", getOrigin());
   if (mode) url.searchParams.set("mode", mode);
   return url.toString();
 };

@@ -1,5 +1,7 @@
 import pkg from "./package.json";
 
+const nitroPreset = process.env.NITRO_PRESET || "cloudflare_module";
+
 export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
 
@@ -15,14 +17,18 @@ export default defineNuxtConfig({
   },
 
   nitro: {
-    preset: "cloudflare_module",
+    preset: nitroPreset,
     //sourceMap: false,
-    storage: {
-      cache: {
-        driver: "cloudflare-kv-binding",
-        binding: "CACHE",
-      },
-    },
+    ...(nitroPreset === "cloudflare_module"
+      ? {
+          storage: {
+            cache: {
+              driver: "cloudflare-kv-binding",
+              binding: "CACHE",
+            },
+          },
+        }
+      : {}),
   },
 
   css: ["~/assets/css/main.css"],

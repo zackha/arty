@@ -1,9 +1,10 @@
 import { admin, bad, body, mustManager } from "~~/server/lib/app";
 import { UpdateOrgUserSchema } from "~~/shared/utils/schemas";
+import { getAuthRedirectUrl } from "~~/server/utils/auth-redirect";
 
 export default defineEventHandler(async (event) => {
   const me = await mustManager(event);
-  const redirectTo = `${getRequestURL(event).origin}/confirm`;
+  const redirectTo = getAuthRedirectUrl(event);
 
   const id = event.context.params?.id;
   if (!id) throw bad(400, "Missing user id");

@@ -8,6 +8,16 @@ const PROTOCOL_SCHEME = "arty";
 const DEV_URL = process.env.ELECTRON_START_URL || null;
 const WINDOW_ICON_PATH = app.isPackaged ? path.join(process.resourcesPath, "icon.png") : path.join(app.getAppPath(), "build", "icon.png");
 
+function loadRuntimeEnv() {
+  const envPath = app.isPackaged ? path.join(process.resourcesPath, ".env") : path.join(app.getAppPath(), ".env");
+
+  try {
+    process.loadEnvFile(envPath);
+  } catch (error) {
+    if (error?.code !== "ENOENT") console.error(`Could not load ${envPath}`, error);
+  }
+}
+
 const state = {
   window: null,
   serverBaseUrl: null,
@@ -267,6 +277,7 @@ async function openProtocolUrl(protocolUrl) {
 }
 
 registerProtocolClient();
+loadRuntimeEnv();
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
 

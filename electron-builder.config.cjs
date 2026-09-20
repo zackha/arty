@@ -20,6 +20,11 @@ module.exports = {
       from: "build/icon.png",
       to: "icon.png",
     },
+    {
+      from: ".env",
+      to: ".env",
+      filter: [".env"],
+    },
   ],
   protocols: [
     {

@@ -1,11 +1,12 @@
 import { admin, bad, body, mustUid } from "~~/server/lib/app";
 import { CompleteOnboardingSchema } from "~~/shared/utils/schemas";
+import { getAuthRedirectUrl } from "~~/server/utils/auth-redirect";
 
 export default defineEventHandler(async (event) => {
   const uid = await mustUid(event);
   const b = await body(event, CompleteOnboardingSchema);
   const a = admin(event);
-  const redirectTo = `${getRequestURL(event).origin}/confirm`;
+  const redirectTo = getAuthRedirectUrl(event);
 
   const now = new Date().toISOString();
 

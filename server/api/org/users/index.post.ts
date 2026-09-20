@@ -1,6 +1,7 @@
 import { admin, bad, body, mustManager } from "~~/server/lib/app";
 import { CreateOrgUserSchema } from "~~/shared/utils/schemas";
 import { syncPaddleSeats } from "~~/server/utils/paddle";
+import { getAuthRedirectUrl } from "~~/server/utils/auth-redirect";
 
 export default defineEventHandler(async (event) => {
   const me = await mustManager(event);
@@ -9,7 +10,7 @@ export default defineEventHandler(async (event) => {
   const avatarPath = b.avatarPath?.trim() || null;
   const email = b.email.trim().toLowerCase();
 
-  const redirectTo = `${getRequestURL(event).origin}/confirm`;
+  const redirectTo = getAuthRedirectUrl(event);
 
   const { data: created, error: createErr } = await a.auth.admin.inviteUserByEmail(email, {
     redirectTo,

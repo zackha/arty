@@ -58,7 +58,7 @@ const changelogArgs = ["dlx", "changelogithub", "--token", token, "--github", re
 
 if (previousTag) changelogArgs.push("--from", previousTag);
 if (prerelease) changelogArgs.push("--prerelease");
-changelogArgs.push("--assets", ...assets);
+changelogArgs.push("--assets", assets.join(","));
 
 run("pnpm", changelogArgs);
 run("git", ["fetch", "--tags", "origin"]);

@@ -104,7 +104,12 @@ const removeAttachment = async (attachment: any) => {
         <div class="flex items-center space-x-2">
           <span class="font-semibold">{{ ticket?.created_by_user?.first_name }} {{ ticket?.created_by_user?.last_name }}</span>
           <div class="flex items-center space-x-1.5 text-black/40">
-            <NuxtTime locale="tr-TR" :datetime="ticket?.created_at" relative />
+            <UTooltip :delay-duration="0" :content="{ side: 'top' }">
+              <NuxtTime locale="tr-TR" :datetime="ticket?.created_at" relative class="cursor-pointer" />
+              <template #content>
+                <NuxtTime locale="tr-TR" :datetime="ticket?.created_at" year="numeric" month="long" day="numeric" hour="2-digit" minute="2-digit" />
+              </template>
+            </UTooltip>
 
             <span v-if="history.length" class="text-[10px]"> • </span>
 

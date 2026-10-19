@@ -13,11 +13,12 @@ const state = ref<"waiting" | "live" | "declined" | "unanswered" | "ended" | "fa
 const expanded = ref(false);
 // The desktop app has no mic or camera permission set up yet; there it only watches and listens.
 const canUseDevices = import.meta.client && !window.electron && Boolean(navigator.mediaDevices?.getUserMedia);
+const devices = SCREEN_DEVICES.filter((device) => !device.sharerOnly);
 
 const messages = computed<Record<string, string>>(() => ({
   declined: `${name.value} isteği kabul etmedi.`,
   unanswered: `${name.value} yanıt vermedi.`,
-  ended: "Ekran paylaşımı sona erdi.",
+  ended: "Görüşme sona erdi.",
   failed: "Bağlantı kurulamadı.",
 }));
 
@@ -94,7 +95,7 @@ watch(watching, (sharerId, _, onCleanup) => {
         <header class="flex items-center gap-2 py-1.5 pr-1.5 pl-2 text-white">
           <UiAvatar :name="name" :path="user?.avatar_path" size="2xs" />
           <p class="min-w-0 truncate text-xs font-semibold">{{ name }}</p>
-          <UIcon v-if="peer?.media.theirs.mic" name="i-akar-icons-microphone" class="size-3 shrink-0 text-emerald-400" />
+          <UIcon v-if="peer?.media.theirs.mic" name="i-heroicons-microphone-solid" class="size-3 shrink-0 text-emerald-400" />
           <span class="flex-1" />
           <span v-if="state === 'live'" class="flex items-center gap-1 rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold">
             <span class="size-1.5 animate-pulse rounded-full bg-red-500" />
@@ -102,7 +103,7 @@ watch(watching, (sharerId, _, onCleanup) => {
           </span>
           <template v-if="state === 'live' && canUseDevices && peer">
             <button
-              v-for="device in SCREEN_DEVICES"
+              v-for="device in devices"
               :key="device.id"
               type="button"
               :aria-label="peer.media.mine[device.id] ? device.turnOff : device.turnOn"
@@ -129,14 +130,22 @@ watch(watching, (sharerId, _, onCleanup) => {
         </header>
 
         <div class="relative flex items-center justify-center bg-black" :class="expanded ? 'min-h-0 flex-1' : 'aspect-video'">
-          <video v-show="state === 'live'" :srcObject="peer?.media.screen" autoplay muted playsinline class="size-full object-contain" />
+          <video v-show="state === 'live' && peer?.media.theirs.screen" :srcObject="peer?.media.screen" autoplay muted playsinline class="size-full object-contain" />
+          <!-- Their camera sits in the corner while the screen is on, and takes the whole frame once it's off. -->
           <video
             v-if="state === 'live' && peer?.media.theirs.camera"
             :srcObject="peer.media.face"
             autoplay
             muted
             playsinline
-            class="absolute right-2 bottom-2 aspect-video w-1/4 rounded-lg bg-zinc-900 object-cover ring-1 ring-white/15" />
+            class="bg-zinc-900"
+            :class="
+              peer.media.theirs.screen ? 'absolute right-2 bottom-2 aspect-video w-1/4 rounded-lg object-cover ring-1 ring-white/15' : 'absolute inset-0 size-full object-contain'
+            " />
+          <div v-if="state === 'live' && peer && !peer.media.theirs.screen && !peer.media.theirs.camera" class="flex flex-col items-center gap-2 text-xs font-medium text-white/60">
+            <UiAvatar :name="name" :path="user?.avatar_path" size="xl" />
+            {{ name }} ekranını kapattı.
+          </div>
           <audio :srcObject="peer?.media.voice" autoplay />
 
           <div v-if="state === 'waiting'" class="flex items-center gap-2 px-6 text-center text-xs font-medium text-white/60">

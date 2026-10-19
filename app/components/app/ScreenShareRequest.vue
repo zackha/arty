@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Screen share, sharer side. Requests arrive on `screen:<my id>`; nothing is shared until I accept and pick
-// what to share in the browser's own picker, and I can stop at any time.
+// what to share in the browser's own picker. I can turn the screen off and carry on over camera and mic,
+// or end the call, at any time.
 type Session = { viewerId: string; stop: () => void; peer: ReturnType<typeof screenPeer> };
 
 const supabase = useSupabaseClient();
@@ -58,10 +59,10 @@ const accept = async () => {
   const viewerId = request.value;
   request.value = "";
 
-  let media: MediaStream;
+  let screen: MediaStreamTrack;
   try {
     // Must run straight from the click, before anything else is awaited.
-    media = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 } });
+    screen = (await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 } })).getVideoTracks()[0]!;
   } catch {
     return decline(viewerId);
   }
@@ -73,7 +74,6 @@ const accept = async () => {
   const stop = (notify = true) => {
     if (session.value !== current) return;
     session.value = null;
-    media.getTracks().forEach((track) => track.stop());
     peer.close();
     const told = notify && channel.state === "joined" ? send("stop") : Promise.resolve();
     void told.finally(() => supabase.removeChannel(channel));
@@ -81,10 +81,7 @@ const accept = async () => {
   const current: Session = { viewerId, stop: () => stop(), peer };
   session.value = current;
 
-  const track = media.getVideoTracks()[0]!;
-  track.contentHint = "detail"; // keep text sharp: drop frames rather than resolution
-  track.onended = () => stop(); // the browser's own "Stop sharing" button
-  pc.addTrack(track, media);
+  peer.addScreen(screen);
   peer.openDevices();
   pc.onconnectionstatechange = () => pc.connectionState === "failed" && stop();
 
@@ -112,7 +109,7 @@ const accept = async () => {
             ekranını görmek istiyor.
           </p>
         </div>
-        <p class="text-xs text-black/50">İzin verirsen neyi paylaşacağını sen seçersin ve istediğin an durdurabilirsin.</p>
+        <p class="text-xs text-black/50">İzin verirsen neyi paylaşacağını sen seçersin; ekranı istediğin an kapatabilir ya da görüşmeyi bitirebilirsin.</p>
         <div class="flex justify-end gap-2">
           <button type="button" class="button bg-black/40 px-3.5" @click="reject">Reddet</button>
           <button type="button" class="button bg-black px-3.5" @click="accept">İzin ver</button>
@@ -122,10 +119,13 @@ const accept = async () => {
       <div v-else-if="session" key="session" class="flex flex-col items-center gap-2">
         <div class="shadow-card pointer-events-auto flex items-center gap-2.5 rounded-full bg-white py-1.5 pr-1.5 pl-3.5">
           <span class="size-2 animate-pulse rounded-full bg-red-500" />
-          <p class="text-xs font-medium">
+          <p v-if="session.peer.media.mine.screen" class="text-xs font-medium">
             Ekranın <span class="font-semibold">{{ viewerName }}</span> ile paylaşılıyor
           </p>
-          <UIcon v-if="session.peer.media.theirs.mic" name="i-akar-icons-microphone" class="size-3.5 text-emerald-500" />
+          <p v-else class="text-xs font-medium">
+            <span class="font-semibold">{{ viewerName }}</span> ile görüşüyorsun
+          </p>
+          <UIcon v-if="session.peer.media.theirs.mic" name="i-heroicons-microphone-solid" class="size-3.5 text-emerald-500" />
           <button
             v-for="device in SCREEN_DEVICES"
             :key="device.id"
@@ -136,7 +136,7 @@ const accept = async () => {
             @click="session.peer.toggle(device.id)">
             <UIcon :name="device.icon" class="size-3.5" />
           </button>
-          <button type="button" class="button bg-red-600 px-3 text-xs" @click="session.stop()">Durdur</button>
+          <button type="button" class="button bg-red-600 px-3 text-xs" @click="session.stop()">Bitir</button>
         </div>
         <video
           v-if="session.peer.media.theirs.camera"

@@ -86,23 +86,28 @@ export const stripMarkdown = (text: string): string =>
 // Screen share runs over WebRTC, signalled on a private Realtime channel.
 export const getScreenIceServers = () => $fetch<RTCIceServer[]>("/api/screen/ice-servers").catch(() => []);
 
-export type ScreenDevice = "mic" | "camera";
+export type ScreenDevice = "screen" | "mic" | "camera";
+// Only the sharer has a screen to turn on and off; both sides have a mic and a camera.
 export const SCREEN_DEVICES = [
-  { id: "mic", icon: "i-akar-icons-microphone", turnOn: "Mikrofonu aç", turnOff: "Mikrofonu kapat" },
-  { id: "camera", icon: "i-akar-icons-video", turnOn: "Kamerayı aç", turnOff: "Kamerayı kapat" },
+  { id: "screen", icon: "i-heroicons-tv-solid", turnOn: "Ekranı paylaş", turnOff: "Ekranı kapat", sharerOnly: true },
+  { id: "mic", icon: "i-heroicons-microphone-solid", turnOn: "Mikrofonu aç", turnOff: "Mikrofonu kapat", sharerOnly: false },
+  { id: "camera", icon: "i-heroicons-video-camera-solid", turnOn: "Kamerayı aç", turnOff: "Kamerayı kapat", sharerOnly: false },
 ] as const;
 
-// One screen share session. Besides the screen, both sides can turn on their mic and camera: those lines are
-// opened up front so they come and go without renegotiating, in the same order on both ends (screen, mic, camera).
+// Which transceiver carries each device: the m-line order is the same on both ends (screen, mic, camera).
+const SCREEN_LINES = { screen: ["video", 0], mic: ["audio", 0], camera: ["video", 1] } as const;
+
+// One screen share session. The screen, mics and cameras each have a line opened up front, so any of them can
+// come and go without renegotiating; turning the screen off keeps the call going on camera and mic.
 export const screenPeer = (channel: ReturnType<ReturnType<typeof useSupabaseClient>["channel"]>, iceServers?: RTCIceServer[]) => {
   const pc = new RTCPeerConnection({ iceServers });
   const send = (event: string, payload: object = {}) => channel.send({ type: "broadcast", event, payload });
   const media = reactive({
-    screen: null as MediaStream | null,
+    screen: null as MediaStream | null, // the sharer's screen, on the viewer's side
     voice: null as MediaStream | null, // the other side's mic
     face: null as MediaStream | null, // the other side's camera
-    mine: { mic: false, camera: false },
-    theirs: { mic: false, camera: false },
+    mine: { screen: false, mic: false, camera: false },
+    theirs: { screen: true, mic: false, camera: false }, // a session starts with the sharer's screen
   });
 
   // ICE candidates can arrive before the offer or answer they belong to; they wait until it is applied.
@@ -116,7 +121,24 @@ export const screenPeer = (channel: ReturnType<ReturnType<typeof useSupabaseClie
     held.splice(0).forEach(add);
   };
 
-  const line = (device: ScreenDevice) => pc.getTransceivers().filter((t) => t.receiver.track.kind === (device === "mic" ? "audio" : "video"))[device === "mic" ? 0 : 1];
+  const line = (device: ScreenDevice) => {
+    const [kind, index] = SCREEN_LINES[device];
+    return pc.getTransceivers().filter((t) => t.receiver.track.kind === kind)[index];
+  };
+
+  // Text stays sharp on a weak connection (frames drop instead of resolution), and the browser's own
+  // "Stop sharing" button turns the screen off without ending the call.
+  const prepareScreen = (track: MediaStreamTrack) => {
+    track.contentHint = "detail";
+    track.onended = () => media.mine.screen && void toggle("screen");
+    return track;
+  };
+  // The sharer starts with the screen picked on accept.
+  const addScreen = (track: MediaStreamTrack) => {
+    pc.addTrack(prepareScreen(track));
+    media.mine.screen = true;
+  };
+
   // The sharer calls this after adding the screen; the viewer after applying the offer.
   const openDevices = () => {
     if (!line("mic")) pc.addTransceiver("audio");
@@ -132,7 +154,12 @@ export const screenPeer = (channel: ReturnType<ReturnType<typeof useSupabaseClie
   };
   channel.on("broadcast", { event: "devices" }, ({ payload }) => Object.assign(media.theirs, payload));
 
-  // One switch at a time per device, so a double click can't open a second mic or camera that never gets released.
+  const capture = (device: ScreenDevice) => {
+    if (device === "screen") return navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 } });
+    return navigator.mediaDevices.getUserMedia(device === "mic" ? { audio: true } : { video: true });
+  };
+
+  // One switch at a time per device, so a double click can't open a second one that never gets released.
   const switching = new Set<ScreenDevice>();
   const toggle = async (device: ScreenDevice) => {
     if (switching.has(device)) return;
@@ -140,13 +167,16 @@ export const screenPeer = (channel: ReturnType<ReturnType<typeof useSupabaseClie
     const on = !media.mine[device];
     try {
       line(device)?.sender.track?.stop();
-      const track = on ? (await navigator.mediaDevices.getUserMedia(device === "mic" ? { audio: true } : { video: true })).getTracks()[0]! : null;
+      let track = on ? (await capture(device)).getTracks()[0]! : null;
       if (pc.signalingState === "closed") return track?.stop();
+      if (track && device === "screen") track = prepareScreen(track);
       await line(device)?.sender.replaceTrack(track);
       media.mine[device] = on;
       void send("devices", { ...media.mine });
     } catch {
-      push.error(device === "mic" ? "Mikrofona erişilemedi." : "Kameraya erişilemedi.");
+      // Closing the screen picker is a normal "never mind"; a blocked mic or camera needs saying.
+      if (device === "mic") push.error("Mikrofona erişilemedi.");
+      if (device === "camera") push.error("Kameraya erişilemedi.");
     } finally {
       switching.delete(device);
     }
@@ -157,5 +187,5 @@ export const screenPeer = (channel: ReturnType<ReturnType<typeof useSupabaseClie
     pc.close();
   };
 
-  return { pc, send, setRemote, openDevices, toggle, media, close };
+  return { pc, send, setRemote, addScreen, openDevices, toggle, media, close };
 };

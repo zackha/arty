@@ -156,14 +156,7 @@ The project database schema lives in one first-install migration. When setting u
 
 - `supabase/migrations/migrations.sql`
 
-Then apply the incremental migrations in this order:
-
-1. `supabase/migrations/add_paddle_billing.sql`
-2. `supabase/migrations/add_ticket_unread.sql`
-3. `supabase/migrations/improve_ticket_search.sql`
-4. `supabase/migrations/deactivate_org_user.sql`
-
-After applying all migrations to your Supabase project, regenerate the database types.
+After applying it to your Supabase project, regenerate the database types.
 
 ### 4. Generate database types
 

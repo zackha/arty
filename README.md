@@ -156,7 +156,11 @@ The project database schema lives in one first-install migration. When setting u
 
 - `supabase/migrations/migrations.sql`
 
-After applying it to your Supabase project, regenerate the database types.
+Then apply the incremental migrations in this order:
+
+1. `supabase/migrations/add_screen_share.sql`
+
+After applying all migrations to your Supabase project, regenerate the database types.
 
 ### 4. Generate database types
 

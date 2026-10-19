@@ -1,0 +1,129 @@
+<script setup lang="ts">
+// Screen share, sharer side. Requests arrive on `screen:<my id>`; nothing is shared until I accept and pick
+// what to share in the browser's own picker, and I can stop at any time.
+type Session = { viewerId: string; stop: () => void };
+
+const supabase = useSupabaseClient();
+const { me } = useWorkspace();
+
+const request = ref("");
+const session = shallowRef<Session | null>(null);
+const { name: requesterName, user: requesterUser } = useWorkspaceUser(request);
+const { name: viewerName } = useWorkspaceUser(() => session.value?.viewerId ?? "");
+// The desktop app can't capture yet and phones have no getDisplayMedia, so only browsers listen.
+const canShare = import.meta.client && !window.electron && Boolean(navigator.mediaDevices?.getDisplayMedia);
+
+const sessionChannel = (viewerId: string) => supabase.channel(`screen:${me.value!.auth_user_id}:${viewerId}`, { config: { private: true } });
+
+const decline = (viewerId: string) => {
+  const channel = sessionChannel(viewerId);
+  void channel
+    .httpSend("declined", {})
+    .catch(() => {})
+    .finally(() => supabase.removeChannel(channel));
+};
+
+watch(
+  () => me.value?.auth_user_id,
+  (myId, _, onCleanup) => {
+    if (!myId || !canShare) return;
+
+    const inbox = supabase
+      .channel(`screen:${myId}`, { config: { private: true } })
+      .on("broadcast", { event: "request" }, ({ payload }) => {
+        if (!payload.viewerId) return;
+        if (request.value || session.value) return decline(payload.viewerId);
+        request.value = payload.viewerId;
+      })
+      .on("broadcast", { event: "close" }, ({ payload }) => {
+        if (request.value === payload.viewerId) request.value = "";
+      })
+      .subscribe();
+
+    onCleanup(() => {
+      session.value?.stop();
+      request.value = "";
+      void supabase.removeChannel(inbox);
+    });
+  },
+  { immediate: true },
+);
+
+const reject = () => {
+  decline(request.value);
+  request.value = "";
+};
+
+const accept = async () => {
+  const viewerId = request.value;
+  request.value = "";
+
+  let media: MediaStream;
+  try {
+    // Must run straight from the click, before anything else is awaited.
+    media = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 } });
+  } catch {
+    return decline(viewerId);
+  }
+
+  const channel = sessionChannel(viewerId);
+  const { pc, send, setRemote } = screenPeer(channel, await getScreenIceServers());
+
+  const stop = (notify = true) => {
+    if (session.value !== current) return;
+    session.value = null;
+    media.getTracks().forEach((track) => track.stop());
+    pc.close();
+    const told = notify && channel.state === "joined" ? send("stop") : Promise.resolve();
+    void told.finally(() => supabase.removeChannel(channel));
+  };
+  const current: Session = { viewerId, stop: () => stop() };
+  session.value = current;
+
+  const track = media.getVideoTracks()[0]!;
+  track.contentHint = "detail"; // keep text sharp: drop frames rather than resolution
+  track.onended = () => stop(); // the browser's own "Stop sharing" button
+  pc.addTrack(track, media);
+  pc.onconnectionstatechange = () => pc.connectionState === "failed" && stop();
+
+  channel
+    .on("broadcast", { event: "answer" }, ({ payload }) => void setRemote(payload.sdp).catch(() => stop()))
+    .on("broadcast", { event: "stop" }, () => stop(false))
+    .subscribe(async (status) => {
+      // Once connected, video flows peer to peer; a channel hiccup (it rejoins by itself) no longer matters.
+      if (status === "CHANNEL_ERROR" && pc.connectionState !== "connected") return stop(false);
+      if (status !== "SUBSCRIBED" || pc.localDescription) return;
+      await pc.setLocalDescription();
+      await send("offer", { sdp: pc.localDescription });
+    });
+};
+</script>
+
+<template>
+  <div class="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center">
+    <Transition name="fade" mode="out-in">
+      <div v-if="request" key="request" class="shadow-card pointer-events-auto flex w-80 flex-col gap-3 rounded-2xl bg-white p-4">
+        <div class="flex items-center gap-3">
+          <UiAvatar :name="requesterName" :path="requesterUser?.avatar_path" size="md" />
+          <p class="text-sm leading-snug">
+            <span class="font-semibold">{{ requesterName }}</span>
+            ekranını görmek istiyor.
+          </p>
+        </div>
+        <p class="text-xs text-black/50">İzin verirsen neyi paylaşacağını sen seçersin ve istediğin an durdurabilirsin.</p>
+        <div class="flex justify-end gap-2">
+          <button type="button" class="button bg-black/40 px-3.5" @click="reject">Reddet</button>
+          <button type="button" class="button bg-black px-3.5" @click="accept">İzin ver</button>
+        </div>
+      </div>
+
+      <div v-else-if="session" key="session" class="shadow-card pointer-events-auto flex items-center gap-2.5 rounded-full bg-white py-1.5 pr-1.5 pl-3.5">
+        <span class="size-2 animate-pulse rounded-full bg-red-500" />
+        <p class="text-xs font-medium">
+          Ekranın <span class="font-semibold">{{ viewerName }}</span> ile paylaşılıyor
+        </p>
+        <button type="button" class="button bg-red-600 px-3 text-xs" @click="session.stop()">Durdur</button>
+      </div>
+    </Transition>
+  </div>
+</template>

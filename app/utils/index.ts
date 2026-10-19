@@ -82,3 +82,23 @@ export const stripMarkdown = (text: string): string =>
     .replace(/\n{2,}/g, " ")
     .replace(/\n/g, " ")
     .trim();
+
+// Screen share runs over WebRTC, signalled on a private Realtime channel.
+export const getScreenIceServers = () => $fetch<RTCIceServer[]>("/api/screen/ice-servers").catch(() => []);
+
+// ICE candidates can arrive before the offer or answer they belong to; they wait until it is applied.
+export const screenPeer = (channel: ReturnType<ReturnType<typeof useSupabaseClient>["channel"]>, iceServers?: RTCIceServer[]) => {
+  const pc = new RTCPeerConnection({ iceServers });
+  const held: RTCIceCandidateInit[] = [];
+  const add = (candidate: RTCIceCandidateInit) => void pc.addIceCandidate(candidate).catch(() => {});
+  const send = (event: string, payload: object = {}) => channel.send({ type: "broadcast", event, payload });
+
+  pc.onicecandidate = ({ candidate }) => candidate && void send("ice", { candidate });
+  channel.on("broadcast", { event: "ice" }, ({ payload }) => (pc.remoteDescription ? add(payload.candidate) : held.push(payload.candidate)));
+
+  const setRemote = async (sdp: RTCSessionDescriptionInit) => {
+    await pc.setRemoteDescription(sdp);
+    held.splice(0).forEach(add);
+  };
+  return { pc, send, setRemote };
+};

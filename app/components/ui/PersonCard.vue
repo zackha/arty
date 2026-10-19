@@ -5,6 +5,7 @@ const emit = defineEmits<{ close: [] }>();
 const { user, name, status, online, userTeams } = useWorkspaceUser(() => props.userId);
 const { me } = useWorkspace();
 const isMe = computed(() => me.value?.auth_user_id === props.userId);
+const watchingScreen = useState<string>("screen:watch", () => "");
 const { threads, pending, activeId, clearPending } = useMessages();
 const pane = useState("pane");
 const openDmRequest = useState<string>("chat:open-dm", () => "");
@@ -37,6 +38,11 @@ const openDm = () => {
   }
 };
 
+const requestScreen = () => {
+  emit("close");
+  watchingScreen.value = props.userId;
+};
+
 const openTicket = () => {
   emit("close");
   ticketCreateAssignee.value = props.userId;
@@ -47,7 +53,18 @@ const openTicket = () => {
 <template>
   <div class="flex flex-col bg-white text-black">
     <div class="flex flex-col items-center p-4 text-center">
-      <UiAvatar :name="name" :path="user?.avatar_path" :status="status" loading="lazy" size="3xl" class="mb-3 size-18 ring-1 ring-black/8" />
+      <div class="relative mb-3">
+        <UiAvatar :name="name" :path="user?.avatar_path" :status="status" loading="lazy" size="3xl" class="size-18 ring-1 ring-black/8" />
+        <UTooltip v-if="!isMe && online" :delay-duration="0" text="Ekranını görmek iste" :ui="{ content: 'font-medium bg-black text-white ring-black' }">
+          <button
+            type="button"
+            aria-label="Ekranını görmek iste"
+            class="absolute -top-1 -right-1.5 z-20 flex size-6.5 cursor-pointer items-center justify-center rounded-full bg-black text-white ring-3 ring-white transition hover:scale-110 active:scale-95"
+            @click="requestScreen">
+            <UIcon name="i-akar-icons-desktop-device" class="size-3.5" />
+          </button>
+        </UTooltip>
+      </div>
       <p class="text-sm leading-tight font-semibold">{{ name }}</p>
       <p v-if="user?.description" class="mt-0.5 text-[11px] text-black/40">{{ user.description }}</p>
       <p v-if="!online && user?.last_seen_at" class="mt-0.5 text-[11px] text-black/30">

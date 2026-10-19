@@ -44,6 +44,8 @@ export default defineNuxtConfig({
     appUrl: "",
     paddleApiKey: "",
     paddleWebhookSecret: "",
+    turnKeyId: "",
+    turnKeyApiToken: "",
     public: {
       version: pkg.version,
       inboundMailDomain: "",

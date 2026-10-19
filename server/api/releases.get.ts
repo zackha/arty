@@ -2,7 +2,7 @@ export default defineCachedEventHandler(
   async () => {
     const { githubRepo, githubToken } = useRuntimeConfig();
 
-    return await $fetch<GitHubRelease[]>(`https://api.github.com/repos/${githubRepo}/releases`, {
+    const releases = await $fetch<GitHubRelease[]>(`https://api.github.com/repos/${githubRepo}/releases`, {
       headers: {
         ...(githubToken ? { Authorization: `Bearer ${githubToken}` } : {}),
         Accept: "application/vnd.github+json",
@@ -11,6 +11,9 @@ export default defineCachedEventHandler(
       },
       query: { per_page: 20 },
     });
+
+    // GitHub returns assets, authors and URLs we never render; keep the payload small.
+    return releases.map(({ body, name, published_at, tag_name }): GitHubRelease => ({ body, name, published_at, tag_name }));
   },
   {
     maxAge: 60 * 15,

@@ -1,4 +1,4 @@
-import pkg from "./package.json";
+import pkg from "./package.json" with { type: "json" };
 
 const nitroPreset = process.env.NITRO_PRESET || "cloudflare_module";
 

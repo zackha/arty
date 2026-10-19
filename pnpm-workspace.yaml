@@ -3,3 +3,6 @@ allowBuilds:
   esbuild: true
   vue-demi: true
   workerd: true
+
+overrides:
+  sf-symbols-svg>opentype.js: 1.3.4

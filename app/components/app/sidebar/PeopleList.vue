@@ -1,45 +1,38 @@
 <script setup lang="ts">
-const { activeUsers: workspaceUsers } = useWorkspace();
-const onlineUserIds = useState<string[]>("workspace:online-user-ids", () => []);
+const { activeUsers, presence } = useWorkspace();
 
-const sortedUserIds = computed(() =>
-  [...workspaceUsers.value]
-    .sort((a, b) => {
-      const aOnline = onlineUserIds.value.includes(a.auth_user_id);
-      const bOnline = onlineUserIds.value.includes(b.auth_user_id);
-      if (aOnline !== bOnline) return Number(bOnline) - Number(aOnline);
-      const aTime = a.last_seen_at ? new Date(a.last_seen_at).getTime() : 0;
-      const bTime = b.last_seen_at ? new Date(b.last_seen_at).getTime() : 0;
-      return bTime - aTime;
-    })
-    .map((u) => u.auth_user_id),
-);
+const statusRank = { active: 0, idle: 1, offline: 2 };
+const rank = (user: WorkspaceUser) => statusRank[presence.value[user.auth_user_id] ?? "offline"];
+const lastSeen = (user: WorkspaceUser) => (user.last_seen_at ? Date.parse(user.last_seen_at) : 0);
 
-const rootEl = ref<HTMLElement | null>(null);
-const isScrolledToBottom = ref(true);
+// Active, then idle, then offline by most recently seen.
+const people = computed(() => [...activeUsers.value].sort((a, b) => rank(a) - rank(b) || lastSeen(b) - lastSeen(a)));
 
-const checkScroll = () => {
-  if (!rootEl.value) return;
-  const { scrollTop, scrollHeight, clientHeight } = rootEl.value;
-  isScrolledToBottom.value = scrollHeight - scrollTop - clientHeight < 8;
+const list = ref<HTMLElement>();
+const atBottom = ref(true);
+
+const updateAtBottom = () => {
+  const el = list.value;
+  if (el) atBottom.value = el.scrollHeight - el.scrollTop - el.clientHeight < 8;
 };
 
-onMounted(() => nextTick(checkScroll));
-watch(sortedUserIds, () => nextTick(checkScroll));
+onMounted(updateAtBottom);
+watch(people, () => nextTick(updateAtBottom));
 </script>
 
 <template>
-  <div ref="rootEl" class="min-h-0 space-y-1" @scroll="checkScroll">
-    <AppSidebarPersonCard v-for="userId in sortedUserIds" :key="userId" :user-id="userId" />
+  <div ref="list" class="min-h-0 space-y-1" @scroll="updateAtBottom">
+    <AppSidebarPersonCard v-for="user in people" :key="user.auth_user_id" :user-id="user.auth_user_id" />
 
     <Transition name="fade">
-      <div
-        v-if="!isScrolledToBottom"
-        class="sticky bottom-0 flex cursor-pointer flex-col items-center justify-end pb-1"
-        style="height: 56px; margin-top: -56px; background: linear-gradient(to bottom, transparent, #f7f5f3)"
-        @click="rootEl?.scrollTo({ top: rootEl.scrollHeight, behavior: 'smooth' })">
+      <button
+        v-if="!atBottom"
+        type="button"
+        aria-label="Aşağı kaydır"
+        class="to-desert-storm-50 sticky bottom-0 -mt-14 flex h-14 w-full cursor-pointer items-end justify-center bg-linear-to-b from-transparent pb-1"
+        @click="list?.scrollTo({ top: list.scrollHeight, behavior: 'smooth' })">
         <UIcon name="i-akar-icons-chevron-down" class="size-3.5 text-black/30" />
-      </div>
+      </button>
     </Transition>
   </div>
 </template>

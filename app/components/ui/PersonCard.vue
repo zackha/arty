@@ -2,7 +2,7 @@
 const props = defineProps<{ userId: string }>();
 const emit = defineEmits<{ close: [] }>();
 
-const { user, name, online, userTeams } = useWorkspaceUser(() => props.userId);
+const { user, name, status, online, userTeams } = useWorkspaceUser(() => props.userId);
 const { me } = useWorkspace();
 const isMe = computed(() => me.value?.auth_user_id === props.userId);
 const { threads, pending, activeId, clearPending } = useMessages();
@@ -47,10 +47,7 @@ const openTicket = () => {
 <template>
   <div class="flex flex-col bg-white text-black">
     <div class="flex flex-col items-center p-4 text-center">
-      <div class="relative mb-3">
-        <UiAvatar :name="name" :path="user?.avatar_path" loading="lazy" size="3xl" class="size-18 ring-1 ring-black/8" />
-        <span v-if="online" class="absolute right-0.5 bottom-0.5 size-3.5 rounded-full bg-emerald-500 ring-2 ring-white" />
-      </div>
+      <UiAvatar :name="name" :path="user?.avatar_path" :status="status" loading="lazy" size="3xl" class="mb-3 size-18 ring-1 ring-black/8" />
       <p class="text-sm leading-tight font-semibold">{{ name }}</p>
       <p v-if="user?.description" class="mt-0.5 text-[11px] text-black/40">{{ user.description }}</p>
       <p v-if="!online && user?.last_seen_at" class="mt-0.5 text-[11px] text-black/30">

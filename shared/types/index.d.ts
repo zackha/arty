@@ -38,6 +38,8 @@ export type WorkspaceOrganization = {
   paddle_next_billed_at?: string | null;
 };
 
+export type PresenceStatus = "active" | "idle";
+
 export type WorkspaceUser = {
   auth_user_id: string;
   first_name?: string;
@@ -121,16 +123,6 @@ export type OnboardingInvite = {
   role: AppRole;
   avatarFile: File | null;
   avatarPreview: string;
-};
-
-export type SidebarUser = {
-  id: string;
-  name: string;
-  teams: string[];
-  description?: string | null;
-  online: boolean;
-  avatar_path?: string | null;
-  last_seen_at?: string | null;
 };
 
 export type TicketView = {

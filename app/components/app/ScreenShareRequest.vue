@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Screen share, sharer side. Requests arrive on `screen:<my id>`; nothing is shared until I accept and pick
 // what to share in the browser's own picker, and I can stop at any time.
-type Session = { viewerId: string; stop: () => void };
+type Session = { viewerId: string; stop: () => void; peer: ReturnType<typeof screenPeer> };
 
 const supabase = useSupabaseClient();
 const { me } = useWorkspace();
@@ -67,23 +67,25 @@ const accept = async () => {
   }
 
   const channel = sessionChannel(viewerId);
-  const { pc, send, setRemote } = screenPeer(channel, await getScreenIceServers());
+  const peer = screenPeer(channel, await getScreenIceServers());
+  const { pc, send, setRemote } = peer;
 
   const stop = (notify = true) => {
     if (session.value !== current) return;
     session.value = null;
     media.getTracks().forEach((track) => track.stop());
-    pc.close();
+    peer.close();
     const told = notify && channel.state === "joined" ? send("stop") : Promise.resolve();
     void told.finally(() => supabase.removeChannel(channel));
   };
-  const current: Session = { viewerId, stop: () => stop() };
+  const current: Session = { viewerId, stop: () => stop(), peer };
   session.value = current;
 
   const track = media.getVideoTracks()[0]!;
   track.contentHint = "detail"; // keep text sharp: drop frames rather than resolution
   track.onended = () => stop(); // the browser's own "Stop sharing" button
   pc.addTrack(track, media);
+  peer.openDevices();
   pc.onconnectionstatechange = () => pc.connectionState === "failed" && stop();
 
   channel
@@ -117,12 +119,33 @@ const accept = async () => {
         </div>
       </div>
 
-      <div v-else-if="session" key="session" class="shadow-card pointer-events-auto flex items-center gap-2.5 rounded-full bg-white py-1.5 pr-1.5 pl-3.5">
-        <span class="size-2 animate-pulse rounded-full bg-red-500" />
-        <p class="text-xs font-medium">
-          Ekranın <span class="font-semibold">{{ viewerName }}</span> ile paylaşılıyor
-        </p>
-        <button type="button" class="button bg-red-600 px-3 text-xs" @click="session.stop()">Durdur</button>
+      <div v-else-if="session" key="session" class="flex flex-col items-center gap-2">
+        <div class="shadow-card pointer-events-auto flex items-center gap-2.5 rounded-full bg-white py-1.5 pr-1.5 pl-3.5">
+          <span class="size-2 animate-pulse rounded-full bg-red-500" />
+          <p class="text-xs font-medium">
+            Ekranın <span class="font-semibold">{{ viewerName }}</span> ile paylaşılıyor
+          </p>
+          <UIcon v-if="session.peer.media.theirs.mic" name="i-akar-icons-microphone" class="size-3.5 text-emerald-500" />
+          <button
+            v-for="device in SCREEN_DEVICES"
+            :key="device.id"
+            type="button"
+            :aria-label="session.peer.media.mine[device.id] ? device.turnOff : device.turnOn"
+            class="flex size-7 cursor-pointer items-center justify-center rounded-full transition active:scale-95"
+            :class="session.peer.media.mine[device.id] ? 'bg-black text-white' : 'bg-black/5 text-black/40 hover:text-black'"
+            @click="session.peer.toggle(device.id)">
+            <UIcon :name="device.icon" class="size-3.5" />
+          </button>
+          <button type="button" class="button bg-red-600 px-3 text-xs" @click="session.stop()">Durdur</button>
+        </div>
+        <video
+          v-if="session.peer.media.theirs.camera"
+          :srcObject="session.peer.media.face"
+          autoplay
+          muted
+          playsinline
+          class="shadow-card pointer-events-auto aspect-video w-56 rounded-2xl bg-zinc-900 object-cover" />
+        <audio :srcObject="session.peer.media.voice" autoplay />
       </div>
     </Transition>
   </div>

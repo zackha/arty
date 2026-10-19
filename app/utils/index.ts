@@ -86,13 +86,28 @@ export const stripMarkdown = (text: string): string =>
 // Screen share runs over WebRTC, signalled on a private Realtime channel.
 export const getScreenIceServers = () => $fetch<RTCIceServer[]>("/api/screen/ice-servers").catch(() => []);
 
-// ICE candidates can arrive before the offer or answer they belong to; they wait until it is applied.
+export type ScreenDevice = "mic" | "camera";
+export const SCREEN_DEVICES = [
+  { id: "mic", icon: "i-akar-icons-microphone", turnOn: "Mikrofonu aç", turnOff: "Mikrofonu kapat" },
+  { id: "camera", icon: "i-akar-icons-video", turnOn: "Kamerayı aç", turnOff: "Kamerayı kapat" },
+] as const;
+
+// One screen share session. Besides the screen, both sides can turn on their mic and camera: those lines are
+// opened up front so they come and go without renegotiating, in the same order on both ends (screen, mic, camera).
 export const screenPeer = (channel: ReturnType<ReturnType<typeof useSupabaseClient>["channel"]>, iceServers?: RTCIceServer[]) => {
   const pc = new RTCPeerConnection({ iceServers });
+  const send = (event: string, payload: object = {}) => channel.send({ type: "broadcast", event, payload });
+  const media = reactive({
+    screen: null as MediaStream | null,
+    voice: null as MediaStream | null, // the other side's mic
+    face: null as MediaStream | null, // the other side's camera
+    mine: { mic: false, camera: false },
+    theirs: { mic: false, camera: false },
+  });
+
+  // ICE candidates can arrive before the offer or answer they belong to; they wait until it is applied.
   const held: RTCIceCandidateInit[] = [];
   const add = (candidate: RTCIceCandidateInit) => void pc.addIceCandidate(candidate).catch(() => {});
-  const send = (event: string, payload: object = {}) => channel.send({ type: "broadcast", event, payload });
-
   pc.onicecandidate = ({ candidate }) => candidate && void send("ice", { candidate });
   channel.on("broadcast", { event: "ice" }, ({ payload }) => (pc.remoteDescription ? add(payload.candidate) : held.push(payload.candidate)));
 
@@ -100,5 +115,47 @@ export const screenPeer = (channel: ReturnType<ReturnType<typeof useSupabaseClie
     await pc.setRemoteDescription(sdp);
     held.splice(0).forEach(add);
   };
-  return { pc, send, setRemote };
+
+  const line = (device: ScreenDevice) => pc.getTransceivers().filter((t) => t.receiver.track.kind === (device === "mic" ? "audio" : "video"))[device === "mic" ? 0 : 1];
+  // The sharer calls this after adding the screen; the viewer after applying the offer.
+  const openDevices = () => {
+    if (!line("mic")) pc.addTransceiver("audio");
+    if (!line("camera")) pc.addTransceiver("video");
+    line("mic")!.direction = line("camera")!.direction = "sendrecv";
+  };
+
+  pc.ontrack = ({ track, transceiver, streams }) => {
+    const stream = streams[0] ?? new MediaStream([track]);
+    if (transceiver === line("mic")) media.voice = stream;
+    else if (transceiver === line("camera")) media.face = stream;
+    else media.screen = stream;
+  };
+  channel.on("broadcast", { event: "devices" }, ({ payload }) => Object.assign(media.theirs, payload));
+
+  // One switch at a time per device, so a double click can't open a second mic or camera that never gets released.
+  const switching = new Set<ScreenDevice>();
+  const toggle = async (device: ScreenDevice) => {
+    if (switching.has(device)) return;
+    switching.add(device);
+    const on = !media.mine[device];
+    try {
+      line(device)?.sender.track?.stop();
+      const track = on ? (await navigator.mediaDevices.getUserMedia(device === "mic" ? { audio: true } : { video: true })).getTracks()[0]! : null;
+      if (pc.signalingState === "closed") return track?.stop();
+      await line(device)?.sender.replaceTrack(track);
+      media.mine[device] = on;
+      void send("devices", { ...media.mine });
+    } catch {
+      push.error(device === "mic" ? "Mikrofona erişilemedi." : "Kameraya erişilemedi.");
+    } finally {
+      switching.delete(device);
+    }
+  };
+
+  const close = () => {
+    pc.getSenders().forEach((sender) => sender.track?.stop());
+    pc.close();
+  };
+
+  return { pc, send, setRemote, openDevices, toggle, media, close };
 };

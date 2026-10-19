@@ -55,10 +55,11 @@ const openTicket = () => {
     <div class="flex flex-col items-center p-4 text-center">
       <div class="relative mb-3">
         <UiAvatar :name="name" :path="user?.avatar_path" :status="status" loading="lazy" size="3xl" class="size-18 ring-1 ring-black/8" />
-        <UTooltip v-if="!isMe && online" :delay-duration="0" text="Ekranını görmek iste" :ui="{ content: 'font-medium bg-black text-white ring-black' }">
+        <!-- The card focuses this button when it opens; only keyboard focus should bring up the tooltip. -->
+        <UTooltip v-if="!isMe && online" :delay-duration="0" ignore-non-keyboard-focus text="Ekranı izle" :ui="{ content: 'font-medium bg-black text-white ring-black' }">
           <button
             type="button"
-            aria-label="Ekranını görmek iste"
+            aria-label="Ekranı izle"
             class="absolute -top-1 -right-1.5 z-20 flex size-6.5 cursor-pointer items-center justify-center rounded-full bg-black text-white ring-3 ring-white transition hover:scale-110 active:scale-95"
             @click="requestScreen">
             <UIcon name="i-akar-icons-desktop-device" class="size-3.5" />

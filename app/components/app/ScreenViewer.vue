@@ -8,9 +8,11 @@ const supabase = useSupabaseClient();
 const { me } = useWorkspace();
 const { name, user } = useWorkspaceUser(watching);
 
-const stream = shallowRef<MediaStream | null>(null);
+const peer = shallowRef<ReturnType<typeof screenPeer> | null>(null);
 const state = ref<"waiting" | "live" | "declined" | "unanswered" | "ended" | "failed">("waiting");
 const expanded = ref(false);
+// The desktop app has no mic or camera permission set up yet; there it only watches and listens.
+const canUseDevices = import.meta.client && !window.electron && Boolean(navigator.mediaDevices?.getUserMedia);
 
 const messages = computed<Record<string, string>>(() => ({
   declined: `${name.value} isteği kabul etmedi.`,
@@ -27,7 +29,8 @@ watch(watching, (sharerId, _, onCleanup) => {
   expanded.value = false;
   const inbox = supabase.channel(`screen:${sharerId}`, { config: { private: true } });
   const channel = supabase.channel(`screen:${sharerId}:${viewerId}`, { config: { private: true } });
-  const { pc, send, setRemote } = screenPeer(channel);
+  const session = (peer.value = screenPeer(channel));
+  const { pc, send, setRemote } = session;
   const iceServers = getScreenIceServers(); // fetched while waiting for consent
   const timeout = setTimeout(() => state.value === "waiting" && (state.value = "unanswered"), REQUEST_TIMEOUT_MS);
   let requested = false;
@@ -36,24 +39,30 @@ watch(watching, (sharerId, _, onCleanup) => {
     clearTimeout(timeout);
     pc.setConfiguration({ iceServers: await iceServers });
     await setRemote(sdp);
+    session.openDevices();
     await pc.setLocalDescription();
     await send("answer", { sdp: pc.localDescription });
   };
 
-  pc.ontrack = ({ streams: [remote] }) => (stream.value = remote ?? null);
+  // However it ends, this side's mic and camera are released at once; the window stays to say why.
+  const end = (reason: "ended" | "failed") => {
+    state.value = reason;
+    session.close();
+  };
+
   // Live only once media flows; the track itself shows up before the connection does.
   pc.onconnectionstatechange = () => {
     if (pc.connectionState === "connected") state.value = "live";
-    if (pc.connectionState === "failed") state.value = state.value === "live" ? "ended" : "failed";
+    if (pc.connectionState === "failed") end(state.value === "live" ? "ended" : "failed");
   };
 
   channel
-    .on("broadcast", { event: "offer" }, ({ payload }) => void answer(payload.sdp).catch(() => (state.value = "failed")))
+    .on("broadcast", { event: "offer" }, ({ payload }) => void answer(payload.sdp).catch(() => end("failed")))
     .on("broadcast", { event: "declined" }, () => {
       clearTimeout(timeout);
       state.value = "declined";
     })
-    .on("broadcast", { event: "stop" }, () => (state.value = "ended"))
+    .on("broadcast", { event: "stop" }, () => end("ended"))
     .subscribe((status) => {
       if (status === "SUBSCRIBED" && !requested) {
         requested = true;
@@ -65,8 +74,8 @@ watch(watching, (sharerId, _, onCleanup) => {
 
   onCleanup(() => {
     clearTimeout(timeout);
-    pc.close();
-    stream.value = null;
+    session.close();
+    peer.value = null;
     // Withdraws a pending request and ends a live session.
     void inbox
       .httpSend("close", { viewerId })
@@ -84,11 +93,25 @@ watch(watching, (sharerId, _, onCleanup) => {
       <div class="flex flex-col overflow-hidden rounded-2xl bg-zinc-950 shadow-2xl ring-1 ring-black/20" :class="expanded ? 'size-full' : 'w-96'">
         <header class="flex items-center gap-2 py-1.5 pr-1.5 pl-2 text-white">
           <UiAvatar :name="name" :path="user?.avatar_path" size="2xs" />
-          <p class="min-w-0 flex-1 truncate text-xs font-semibold">{{ name }}</p>
+          <p class="min-w-0 truncate text-xs font-semibold">{{ name }}</p>
+          <UIcon v-if="peer?.media.theirs.mic" name="i-akar-icons-microphone" class="size-3 shrink-0 text-emerald-400" />
+          <span class="flex-1" />
           <span v-if="state === 'live'" class="flex items-center gap-1 rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] font-semibold">
             <span class="size-1.5 animate-pulse rounded-full bg-red-500" />
             Canlı
           </span>
+          <template v-if="state === 'live' && canUseDevices && peer">
+            <button
+              v-for="device in SCREEN_DEVICES"
+              :key="device.id"
+              type="button"
+              :aria-label="peer.media.mine[device.id] ? device.turnOff : device.turnOn"
+              class="flex size-6 cursor-pointer items-center justify-center rounded-full transition active:scale-95"
+              :class="peer.media.mine[device.id] ? 'bg-white text-black' : 'bg-white/10 text-white/50 hover:text-white'"
+              @click="peer.toggle(device.id)">
+              <UIcon :name="device.icon" class="size-3" />
+            </button>
+          </template>
           <button
             type="button"
             :aria-label="expanded ? 'Küçült' : 'Büyüt'"
@@ -106,7 +129,15 @@ watch(watching, (sharerId, _, onCleanup) => {
         </header>
 
         <div class="relative flex items-center justify-center bg-black" :class="expanded ? 'min-h-0 flex-1' : 'aspect-video'">
-          <video v-show="state === 'live'" :srcObject="stream" autoplay muted playsinline class="size-full object-contain" />
+          <video v-show="state === 'live'" :srcObject="peer?.media.screen" autoplay muted playsinline class="size-full object-contain" />
+          <video
+            v-if="state === 'live' && peer?.media.theirs.camera"
+            :srcObject="peer.media.face"
+            autoplay
+            muted
+            playsinline
+            class="absolute right-2 bottom-2 aspect-video w-1/4 rounded-lg bg-zinc-900 object-cover ring-1 ring-white/15" />
+          <audio :srcObject="peer?.media.voice" autoplay />
 
           <div v-if="state === 'waiting'" class="flex items-center gap-2 px-6 text-center text-xs font-medium text-white/60">
             <UiSpinner class="size-3.5 shrink-0" />

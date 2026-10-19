@@ -1,32 +1,17 @@
-const { Notification, app, BrowserWindow, dialog, ipcMain, shell, utilityProcess } = require("electron");
-const net = require("node:net");
+const { Notification, app, BrowserWindow, dialog, ipcMain, shell } = require("electron");
 const path = require("node:path");
 
-const HOST = "127.0.0.1";
 const PRODUCT_NAME = "Arty";
 const PROTOCOL_SCHEME = "arty";
-const DEV_URL = process.env.ELECTRON_START_URL || null;
+// The desktop app is a shell around the hosted web app, so no server secrets ship with it.
+const APP_URL = process.env.ELECTRON_START_URL || "https://arty.so";
+const APP_ORIGIN = new URL(APP_URL).origin;
 const WINDOW_ICON_PATH = app.isPackaged ? path.join(process.resourcesPath, "icon.png") : path.join(app.getAppPath(), "build", "icon.png");
-
-function loadRuntimeEnv() {
-  const envPath = app.isPackaged ? path.join(process.resourcesPath, ".env") : path.join(app.getAppPath(), ".env");
-
-  try {
-    process.loadEnvFile(envPath);
-  } catch (error) {
-    if (error?.code !== "ENOENT") console.error(`Could not load ${envPath}`, error);
-  }
-}
 
 const state = {
   window: null,
-  serverBaseUrl: null,
-  serverProcess: null,
-  isQuitting: false,
   pendingProtocolUrl: findProtocolUrl(process.argv),
 };
-
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 function findProtocolUrl(values = []) {
   return values.find((value) => typeof value === "string" && value.startsWith(`${PROTOCOL_SCHEME}://`)) ?? null;
@@ -44,7 +29,8 @@ function focusWindow() {
   state.window.focus();
 }
 
-ipcMain.on("chat:notify", (_event, payload) => {
+ipcMain.on("chat:notify", (event, payload) => {
+  if (!event.senderFrame?.url.startsWith(`${APP_ORIGIN}/`)) return;
   if (!Notification.isSupported() || !payload?.threadId) return;
   if (state.window?.isFocused()) return;
 
@@ -77,123 +63,9 @@ function protocolUrlToRoute(protocolUrl) {
   return `${normalizedPath || "/"}${parsed.search}${parsed.hash}`;
 }
 
-function getServerRoot() {
-  return app.isPackaged ? path.join(process.resourcesPath, "nuxt") : path.join(app.getAppPath(), ".output");
-}
-
-function getServerEntry() {
-  return path.join(getServerRoot(), "server", "index.mjs");
-}
-
-function getLauncherEntry() {
-  return path.join(__dirname, "nitro-launcher.cjs");
-}
-
-function pipeProcessOutput(name, stream) {
-  if (!stream) return;
-
-  stream.on("data", (chunk) => {
-    const text = Buffer.isBuffer(chunk) ? chunk.toString("utf8") : String(chunk);
-    process[name === "stderr" ? "stderr" : "stdout"].write(`[nitro:${name}] ${text}`);
-  });
-}
-
-function getFreePort() {
-  return new Promise((resolve, reject) => {
-    const server = net.createServer();
-
-    server.unref();
-    server.on("error", reject);
-    server.listen(0, HOST, () => {
-      const address = server.address();
-
-      if (!address || typeof address === "string") {
-        server.close(() => reject(new Error("A free localhost port could not be resolved.")));
-        return;
-      }
-
-      server.close((error) => {
-        if (error) reject(error);
-        else resolve(address.port);
-      });
-    });
-  });
-}
-
-async function waitForServer(baseUrl, timeoutMs = 30000) {
-  const startedAt = Date.now();
-  const probes = [new URL("/login", `${baseUrl}/`).toString(), baseUrl];
-  let lastError = null;
-
-  while (Date.now() - startedAt < timeoutMs) {
-    for (const url of probes) {
-      try {
-        const response = await fetch(url, { method: "GET", cache: "no-store" });
-        if (response.ok || response.status < 500) return;
-      } catch (error) {
-        lastError = error;
-      }
-    }
-
-    await wait(250);
-  }
-
-  throw lastError ?? new Error(`Timed out while waiting for ${baseUrl}`);
-}
-
-async function startServer() {
-  if (DEV_URL) return DEV_URL;
-  if (state.serverBaseUrl) return state.serverBaseUrl;
-
-  const port = await getFreePort();
-  const baseUrl = `http://${HOST}:${port}`;
-  let expectedExit = false;
-  const child = utilityProcess.fork(getLauncherEntry(), [], {
-    cwd: getServerRoot(),
-    env: {
-      ...process.env,
-      HOST,
-      NITRO_HOST: HOST,
-      PORT: String(port),
-      NITRO_PORT: String(port),
-      ARTY_SERVER_ENTRY: getServerEntry(),
-    },
-    stdio: "pipe",
-  });
-
-  state.serverBaseUrl = baseUrl;
-  state.serverProcess = child;
-
-  pipeProcessOutput("stdout", child.stdout);
-  pipeProcessOutput("stderr", child.stderr);
-
-  child.once("exit", (code) => {
-    state.serverBaseUrl = null;
-    state.serverProcess = null;
-
-    if (state.isQuitting || expectedExit) return;
-
-    const detail = `Bundled Nuxt server exited unexpectedly${typeof code === "number" ? ` (code ${code})` : ""}.`;
-    showError(`${PRODUCT_NAME} server stopped`, detail);
-    app.quit();
-  });
-
-  try {
-    await waitForServer(baseUrl);
-    return baseUrl;
-  } catch (error) {
-    expectedExit = true;
-    child.kill();
-    state.serverBaseUrl = null;
-    state.serverProcess = null;
-    throw error;
-  }
-}
-
-async function getAppUrl(protocolUrl = null) {
-  const baseUrl = await startServer();
+function getAppUrl(protocolUrl = null) {
   const route = protocolUrl ? protocolUrlToRoute(protocolUrl) : "/login";
-  return new URL(route, `${baseUrl}/`).toString();
+  return new URL(route, `${APP_URL}/`).toString();
 }
 
 function attachNavigationGuards(window) {
@@ -248,7 +120,7 @@ async function createWindow() {
   });
 
   const pendingProtocolUrl = state.pendingProtocolUrl;
-  await window.loadURL(await getAppUrl(pendingProtocolUrl));
+  await window.loadURL(getAppUrl(pendingProtocolUrl));
   if (state.pendingProtocolUrl === pendingProtocolUrl) state.pendingProtocolUrl = null;
 
   return window;
@@ -272,12 +144,11 @@ async function openProtocolUrl(protocolUrl) {
   }
 
   focusWindow();
-  await state.window.loadURL(await getAppUrl(protocolUrl));
+  await state.window.loadURL(getAppUrl(protocolUrl));
   if (state.pendingProtocolUrl === protocolUrl) state.pendingProtocolUrl = null;
 }
 
 registerProtocolClient();
-loadRuntimeEnv();
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
 
@@ -304,11 +175,6 @@ if (!hasSingleInstanceLock) {
     }
 
     void openProtocolUrl(protocolUrl).catch((error) => showError(`${PRODUCT_NAME} could not open link`, error));
-  });
-
-  app.on("before-quit", () => {
-    state.isQuitting = true;
-    state.serverProcess?.kill();
   });
 
   app.on("window-all-closed", () => {

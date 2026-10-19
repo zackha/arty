@@ -273,7 +273,7 @@ This flow starts the Nuxt application and then opens the Electron window.
 
 In the desktop app:
 
-- A bundled Nuxt/Nitro server is started locally inside the app
+- The window loads the hosted web app (`https://arty.so`, or `ELECTRON_START_URL` in development); no server code or `.env` secrets are bundled
 - Auth deep-link support is provided through the `arty://confirm` protocol
 - Chat notifications can be forwarded to the operating system notification center
 

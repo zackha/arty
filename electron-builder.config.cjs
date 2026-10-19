@@ -9,21 +9,13 @@ module.exports = {
     buildResources: "build",
     output: "dist-electron",
   },
-  files: ["electron/main.cjs", "electron/nitro-launcher.cjs", "package.json"],
+  // A shell around the hosted app: Electron built-ins only, no server bundle, env file or node_modules.
+  files: ["electron/main.cjs", "electron/preload.cjs", "package.json", "!node_modules/**"],
+  npmRebuild: false,
   extraResources: [
-    {
-      from: ".output",
-      to: "nuxt",
-      filter: ["**/*"],
-    },
     {
       from: "build/icon.png",
       to: "icon.png",
-    },
-    {
-      from: ".env",
-      to: ".env",
-      filter: [".env"],
     },
   ],
   protocols: [

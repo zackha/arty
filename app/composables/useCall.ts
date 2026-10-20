@@ -17,7 +17,8 @@ export const useCall = () => {
   const supabase = useSupabaseClient();
   const { me } = useWorkspace();
   const call = useState<Call | null>("call", () => null);
-  const incoming = useState<{ userId: string; intent: CallIntent } | null>("call:incoming", () => null);
+  // expiresAt: when the caller gives up, so the card can count down and close itself if they vanish.
+  const incoming = useState<{ userId: string; intent: CallIntent; expiresAt: number } | null>("call:incoming", () => null);
   const privateChannel = (topic: string) => supabase.channel(topic, { config: { private: true } });
   // A call that has ended only lingers to show its closing message; it doesn't make anyone busy.
   const busy = () => ["ringing", "connecting", "live"].includes(call.value?.state ?? "");
@@ -141,7 +142,7 @@ export const useCall = () => {
       .on("broadcast", { event: "request" }, ({ payload }) => {
         if (!payload.callerId || !payload.intent || payload.callerId === myId) return;
         if (busy() || incoming.value) return reply(myId, payload.callerId, "Şu an başka bir görüşmede.");
-        incoming.value = { userId: payload.callerId, intent: payload.intent };
+        incoming.value = { userId: payload.callerId, intent: payload.intent, expiresAt: Date.now() + SETUP_TIMEOUT_MS };
       })
       .on("broadcast", { event: "close" }, ({ payload }) => {
         if (incoming.value?.userId === payload.callerId) incoming.value = null;

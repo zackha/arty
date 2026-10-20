@@ -46,7 +46,7 @@ const avatarFrameClass = "avatar-frame";
 const resolvedAlt = computed(() => props.alt ?? props.name ?? "");
 const resolvedSrc = computed(() => props.src || (props.path ? supabase.storage.from(props.bucket).getPublicUrl(props.path).data.publicUrl : ""));
 const defaultChip = { color: "success" as const, inset: true, size: "3xl" as const };
-const statusColors: Record<PresenceStatus, string> = { active: "bg-emerald-500", idle: "bg-orange-400" };
+const statusColors: Record<PresenceStatus, string> = { active: "bg-emerald-500", call: "bg-violet-500", idle: "bg-orange-400" };
 const attrs = useAttrs();
 const resolvedChip = computed(() => {
   if (props.status) {

@@ -38,10 +38,11 @@ export type WorkspaceOrganization = {
   paddle_next_billed_at?: string | null;
 };
 
-export type PresenceStatus = "active" | "idle";
+export type PresenceStatus = "active" | "idle" | "call";
 
 // activeAt is when they last did something: how long an idle person has been away.
-export type Presence = { status: PresenceStatus; activeAt: string };
+// callWith is who they're on a call with, while status is "call".
+export type Presence = { status: PresenceStatus; activeAt: string; callWith?: string };
 
 export type WorkspaceUser = {
   auth_user_id: string;

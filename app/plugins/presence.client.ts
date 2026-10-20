@@ -1,7 +1,7 @@
 // Who is around, via Supabase Realtime Presence keyed by user id.
 // Active means real input (click, key, scroll, pointer) within the last few minutes. A tab left open on an
 // unattended or sleeping computer turns idle and keeps the time it was last used, which is also when
-// last_seen_at was last written.
+// last_seen_at was last written. While a call is live the status is "call", with whom, and never idle.
 const IDLE_AFTER_MS = 5 * 60_000;
 // Someone who drops out is kept for a moment, so a reload or a brief reconnect doesn't flash them offline.
 const OFFLINE_GRACE_MS = 10_000;
@@ -9,11 +9,13 @@ const OFFLINE_GRACE_MS = 10_000;
 const TOUCH_EVERY_MS = 60_000;
 const INPUT_EVENTS = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"];
 
-type Meta = { userId: string; status?: PresenceStatus; activeAt?: string };
+type Meta = { userId: string; status?: PresenceStatus; activeAt?: string; callWith?: string };
 
 export default defineNuxtPlugin(() => {
   const supabase = useSupabaseClient();
   const { me, users, presence } = useWorkspace();
+  const { call } = useCall();
+  const callWith = () => (call.value?.state === "live" ? call.value.userId : undefined);
 
   // Heartbeats run in a worker (nuxt.config), so background tabs aren't dropped by timer throttling;
   // a socket that still dies, on a network change or a wake from sleep, reconnects.
@@ -23,7 +25,7 @@ export default defineNuxtPlugin(() => {
   let touchedAt = 0;
   const status = ref<PresenceStatus>("active");
   const isActive = () => Date.now() - activeAt < IDLE_AFTER_MS;
-  const refresh = () => (status.value = isActive() ? "active" : "idle");
+  const refresh = () => (status.value = callWith() ? "call" : isActive() ? "active" : "idle");
 
   const touchLastSeen = () => {
     if (!me.value || !isActive()) return;
@@ -43,28 +45,32 @@ export default defineNuxtPlugin(() => {
       if (!orgId || !userId) return;
 
       const channel = supabase.channel(`workspace:presence:${orgId}`, { config: { presence: { key: userId } } });
-      const track = () => channel.track({ userId, status: refresh(), activeAt: new Date(activeAt).toISOString() } satisfies Meta);
+      const track = () => channel.track({ userId, status: refresh(), activeAt: new Date(activeAt).toISOString(), callWith: callWith() } satisfies Meta);
       const leaving = new Map<string, ReturnType<typeof setTimeout>>();
 
-      // Gone for good: last seen is when they left if they were active, or when they were last active if idle.
+      // Gone for good: last seen is when they left if they were around, or when they were last active if idle.
       const goOffline = (id: string, leftAt: string) => {
         leaving.delete(id);
         const { [id]: last, ...rest } = presence.value;
         presence.value = rest;
-        const seen = last?.status === "active" ? leftAt : last?.activeAt;
+        const seen = last?.status === "idle" ? last.activeAt : leftAt;
         users.value = users.value.map((u) => (u.auth_user_id === id && seen && seen > (u.last_seen_at ?? "") ? { ...u, last_seen_at: seen } : u));
       };
 
       channel
         .on("presence", { event: "sync" }, () => {
-          // One entry per person across their tabs: active if any tab is, last active at the latest tab.
+          // One entry per person across their tabs: on a call or active if any tab is, last active at the latest tab.
           // Ids come from the payload, not the key, so clients on older builds are counted too.
           const next: Record<string, Presence> = {};
           for (const meta of Object.values(channel.presenceState<Meta>()).flat()) {
-            const seen = { status: meta.status ?? "active", activeAt: meta.activeAt ?? new Date().toISOString() };
+            const seen: Presence = { status: meta.status ?? "active", activeAt: meta.activeAt ?? new Date().toISOString(), callWith: meta.callWith };
             const known = next[meta.userId];
             next[meta.userId] = known
-              ? { status: known.status === "active" ? "active" : seen.status, activeAt: known.activeAt > seen.activeAt ? known.activeAt : seen.activeAt }
+              ? {
+                  status: [known.status, seen.status].find((s) => s === "call") ?? [known.status, seen.status].find((s) => s === "active") ?? "idle",
+                  activeAt: known.activeAt > seen.activeAt ? known.activeAt : seen.activeAt,
+                  callWith: known.callWith ?? seen.callWith,
+                }
               : seen;
           }
 
@@ -86,7 +92,7 @@ export default defineNuxtPlugin(() => {
           touchLastSeen();
         });
 
-      const stopStatusWatch = watch(status, () => void track());
+      const stopStatusWatch = watch([status, callWith], () => void track());
 
       onCleanup(() => {
         stopStatusWatch();

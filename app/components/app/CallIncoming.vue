@@ -1,21 +1,36 @@
 <script setup lang="ts">
 import type { CallIntent } from "~/utils/call";
 
-// The callee's side of a request: who wants what, joined with one click or turned down with a quick reply.
+// The callee's side of a request, front and centre: who wants what, three choices (decline, join muted, join)
+// and quick replies that say "later" instead of "no". It closes itself when the caller gives up.
 const supabase = useSupabaseClient();
 const { me } = useWorkspace();
 const { call, incoming, accept, decline, listen } = useCall();
 const { name, user } = useWorkspaceUser(() => incoming.value?.userId ?? "");
-const replying = ref(false);
 
 const ASKS: Record<CallIntent, string> = {
-  talk: "seninle konuşmak istiyor.",
-  video: "seninle görüntülü konuşmak istiyor.",
-  screen: "ekranını görmek istiyor.",
+  talk: "Seninle konuşmak istiyor",
+  video: "Seninle görüntülü konuşmak istiyor",
+  screen: "Ekranını görmek istiyor",
 };
 const QUICK_REPLIES = ["5 dk sonra dönerim.", "Yazışalım.", "Toplantıdayım."];
+const intentIcon = computed(() => CALL_INTENTS.find((intent) => intent.id === incoming.value?.intent)?.icon);
 
-watch(incoming, () => (replying.value = false));
+const secondsLeft = ref(0);
+watch(
+  () => incoming.value?.expiresAt,
+  (expiresAt, _, onCleanup) => {
+    if (!expiresAt) return;
+    const tick = () => {
+      secondsLeft.value = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
+      if (!secondsLeft.value) incoming.value = null;
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    onCleanup(() => clearInterval(timer));
+  },
+  { immediate: true },
+);
 
 watch(
   () => me.value?.auth_user_id,
@@ -33,36 +48,90 @@ watch(
 </script>
 
 <template>
-  <div class="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center">
-    <Transition name="fade">
-      <div v-if="incoming" class="shadow-card pointer-events-auto flex w-80 flex-col gap-3 rounded-2xl bg-white p-4">
-        <div class="flex items-center gap-3">
-          <UiAvatar :name="name" :path="user?.avatar_path" size="md" />
-          <p class="text-sm leading-snug">
-            <span class="font-semibold">{{ name }}</span>
-            {{ ASKS[incoming.intent] }}
-          </p>
+  <Transition name="fade">
+    <div v-if="incoming" class="bg-desert-storm-50/55 fixed inset-0 z-50 backdrop-blur-[3px]" />
+  </Transition>
+  <Transition name="scale">
+    <div v-if="incoming" class="pointer-events-none fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div
+        role="dialog"
+        :aria-label="`${name}: ${ASKS[incoming.intent]}`"
+        class="shadow-card pointer-events-auto flex w-75 flex-col items-center rounded-[28px] bg-white px-5.5 pt-6.5 pb-5 text-center">
+        <div class="pulse relative mb-2.5">
+          <UiAvatar :name="name" :path="user?.avatar_path" size="3xl" class="size-19" />
+          <span class="absolute -right-0.5 -bottom-0.5 z-10 grid size-6.5 place-items-center rounded-full bg-black text-white ring-3 ring-white">
+            <UIcon v-if="intentIcon" :name="intentIcon" class="size-3.5" />
+          </span>
         </div>
-        <p v-if="incoming.intent === 'screen'" class="text-xs text-black/50">Katılırsan neyi paylaşacağını sen seçersin.</p>
-        <div class="flex justify-end gap-2">
-          <button type="button" class="cursor-pointer px-2 text-xs font-semibold text-black/50 transition hover:text-black" @click="replying = !replying">Şimdi değil</button>
-          <button type="button" class="button bg-black/40 px-3.5" @click="accept(true)">Sessiz katıl</button>
-          <button type="button" class="button bg-black px-3.5" @click="accept(false)">Katıl</button>
+        <p class="text-[17px] font-semibold tracking-tight">{{ name }}</p>
+        <p class="mt-0.5 text-[13px] text-black/50">{{ ASKS[incoming.intent] }}</p>
+        <p v-if="incoming.intent === 'screen'" class="mt-1 text-[11.5px] text-black/40">Neyi paylaşacağını sen seçersin.</p>
+
+        <div class="mt-4 flex justify-center gap-7">
+          <button type="button" class="group flex cursor-pointer flex-col items-center gap-1.5 text-[11px] font-semibold text-black/50" @click="decline()">
+            <span class="grid size-13 place-items-center rounded-full bg-red-500 text-white transition group-hover:scale-105 group-hover:brightness-110 group-active:scale-95">
+              <UIcon name="i-heroicons-phone-x-mark-solid" class="size-5" />
+            </span>
+            Reddet
+          </button>
+          <button type="button" class="group flex cursor-pointer flex-col items-center gap-1.5 text-[11px] font-semibold text-black/50" @click="accept(true)">
+            <span class="grid size-13 place-items-center rounded-full bg-black/7 text-black transition group-hover:scale-105 group-hover:bg-black/10 group-active:scale-95">
+              <UIcon name="i-lucide-mic-off" class="size-5" />
+            </span>
+            Sessiz
+          </button>
+          <button type="button" class="group flex cursor-pointer flex-col items-center gap-1.5 text-[11px] font-semibold text-black/50" @click="accept(false)">
+            <span class="grid size-13 place-items-center rounded-full bg-green-500 text-white transition group-hover:scale-105 group-hover:brightness-110 group-active:scale-95">
+              <UIcon v-if="intentIcon" :name="intentIcon" class="size-5" />
+            </span>
+            Katıl
+          </button>
         </div>
-        <div v-if="replying" class="flex flex-wrap gap-1.5 border-t border-dashed border-black/10 pt-3">
+
+        <div class="mt-3.5 flex flex-wrap justify-center gap-1.5">
           <button
             v-for="text in QUICK_REPLIES"
             :key="text"
             type="button"
-            class="cursor-pointer rounded-full bg-black/5 px-2.5 py-1 text-[11px] font-semibold transition hover:bg-black hover:text-white"
+            class="cursor-pointer rounded-full bg-black/5 px-2.5 py-1.5 text-[11.5px] font-semibold transition hover:bg-black hover:text-white"
             @click="decline(text)">
             {{ text }}
           </button>
-          <button type="button" class="cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-semibold text-black/50 transition hover:text-black" @click="decline()">
-            Reddet
-          </button>
         </div>
+        <p class="mt-2.5 text-[11px] text-black/35 tabular-nums">{{ secondsLeft }} sn içinde düşer</p>
       </div>
-    </Transition>
-  </div>
+    </div>
+  </Transition>
 </template>
+
+<style scoped>
+/* Two rings pulse out of the avatar: "someone is asking for you". */
+.pulse::before,
+.pulse::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid var(--color-green-500);
+  animation: pulse 2s ease-out infinite;
+}
+.pulse::after {
+  animation-delay: 1s;
+}
+@keyframes pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pulse::before,
+  .pulse::after {
+    display: none;
+  }
+}
+</style>

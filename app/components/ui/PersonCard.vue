@@ -4,8 +4,9 @@ import type { CallIntent } from "~/utils/call";
 const props = defineProps<{ userId: string }>();
 const emit = defineEmits<{ close: [] }>();
 
-const { user, name, status, idleFor, online, userTeams } = useWorkspaceUser(() => props.userId);
+const { user, name, status, idleFor, callWith, online, userTeams } = useWorkspaceUser(() => props.userId);
 const { me } = useWorkspace();
+const { name: partnerName } = useWorkspaceUser(callWith);
 const isMe = computed(() => me.value?.auth_user_id === props.userId);
 const { start } = useCall();
 const copied = ref(false);
@@ -15,7 +16,8 @@ const calls = computed(() =>
   CALL_INTENTS.map((intent) => ({
     ...intent,
     label: intent.id === "screen" ? "Ekran" : intent.id === "talk" ? "Ara" : intent.label,
-    enabled: online.value && (intent.id === "screen" || canUseCallDevices()),
+    // Someone already on a call would only get an automatic "busy" reply.
+    enabled: online.value && status.value !== "call" && (intent.id === "screen" || canUseCallDevices()),
   })),
 );
 const { threads, pending, activeId, clearPending } = useMessages();
@@ -76,8 +78,11 @@ const openTicket = () => {
       <p class="text-lg leading-tight font-semibold tracking-tight">{{ name }}</p>
       <p v-if="user?.description" class="mt-0.5 text-xs text-black/50">{{ user.description }}</p>
       <p class="mt-1.5 flex items-center gap-1.5 text-xs text-black/50">
-        <span class="size-1.75 rounded-full" :class="status === 'active' ? 'bg-emerald-500' : status === 'idle' ? 'bg-orange-400' : 'bg-zinc-400'" />
+        <span
+          class="size-1.75 rounded-full"
+          :class="status === 'active' ? 'bg-emerald-500' : status === 'call' ? 'bg-violet-500' : status === 'idle' ? 'bg-orange-400' : 'bg-zinc-400'" />
         <template v-if="status === 'active'">Çevrimiçi</template>
+        <template v-else-if="status === 'call'">{{ callWith === me?.auth_user_id ? "Seninle görüşmede" : `${partnerName || "Biriyle"} ile görüşmede` }}</template>
         <template v-else-if="status === 'idle'">Boşta · {{ idleFor }}</template>
         <span v-else-if="user?.last_seen_at"><NuxtTime locale="tr-TR" :datetime="user.last_seen_at" relative /> görüldü</span>
         <template v-else>Çevrimdışı</template>

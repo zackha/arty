@@ -1,11 +1,11 @@
 <script setup lang="ts">
 const { activeUsers, presence } = useWorkspace();
 
-const statusRank = { active: 0, idle: 1, offline: 2 };
+const statusRank = { active: 0, call: 1, idle: 2, offline: 3 };
 const rank = (user: WorkspaceUser) => statusRank[presence.value[user.auth_user_id]?.status ?? "offline"];
 const lastSeen = (user: WorkspaceUser) => (user.last_seen_at ? Date.parse(user.last_seen_at) : 0);
 
-// Active, then idle, then offline by most recently seen.
+// Active, then on a call, then idle, then offline by most recently seen.
 const people = computed(() => [...activeUsers.value].sort((a, b) => rank(a) - rank(b) || lastSeen(b) - lastSeen(a)));
 
 const list = ref<HTMLElement>();

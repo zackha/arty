@@ -95,7 +95,7 @@ const openTicket = () => {
         :key="action.id"
         type="button"
         :disabled="!action.enabled"
-        class="flex cursor-pointer flex-col items-center gap-1 rounded-xl bg-black/5 pt-2.5 pb-2 text-[10.5px] font-semibold text-blue-500 transition hover:bg-black/8 active:scale-96 disabled:cursor-default disabled:text-black disabled:opacity-30 disabled:hover:bg-black/5 disabled:active:scale-100"
+        class="flex cursor-pointer flex-col items-center gap-1 rounded-xl bg-black/5 py-2.5 text-[11px] font-semibold text-blue-500 transition-colors hover:bg-black/8 disabled:cursor-default disabled:text-black disabled:opacity-30 disabled:hover:bg-black/5"
         @click="startCall(action.id)">
         <UIcon :name="action.icon" class="size-4" />
         {{ action.label }}

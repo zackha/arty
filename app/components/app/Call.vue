@@ -149,13 +149,13 @@ const elapsed = computed(() => {
       ref="preview"
       type="button"
       aria-label="Büyüt"
-      class="group pointer-events-auto relative w-72 cursor-default overflow-hidden rounded-2xl bg-black shadow-2xl ring-1 ring-black/20 transition duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-0.75 hover:scale-[1.035] hover:shadow-[0_20px_44px_rgba(0,0,0,0.32)]"
+      class="group pointer-events-auto relative w-72 cursor-default overflow-hidden rounded-2xl bg-black shadow-2xl ring-1 ring-black/20"
       :class="{ invisible: expanded }"
       @click="grow">
       <video :srcObject="media.theirs.screen ? media.screen : media.face" autoplay muted playsinline class="aspect-video w-full object-contain" />
       <span class="absolute inset-0 grid place-items-center bg-black/0 transition-colors duration-200 group-hover:bg-black/30">
         <span
-          class="flex h-7.5 scale-90 items-center gap-1.5 rounded-full bg-white/20 px-3 text-xs font-semibold text-white opacity-0 ring-1 ring-white/25 backdrop-blur-md transition duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ring-inset group-hover:scale-100 group-hover:opacity-100">
+          class="flex h-7.5 items-center gap-1.5 rounded-full bg-black/60 px-3 text-xs font-semibold text-white opacity-0 ring-1 ring-white/20 transition-opacity duration-200 ring-inset group-hover:opacity-100">
           <UIcon name="i-akar-icons-full-screen" class="size-3" />
           Büyüt
         </span>
@@ -182,8 +182,8 @@ const elapsed = computed(() => {
         class="bg-zinc-900"
         :class="media.theirs.screen ? 'absolute right-3 bottom-3 aspect-video w-1/5 rounded-xl object-cover ring-1 ring-white/15' : 'absolute inset-0 size-full object-contain'" />
       <span
-        class="pointer-events-none absolute bottom-4 left-1/2 flex h-7.5 -translate-x-1/2 items-center gap-1.5 rounded-full bg-white/15 px-3 text-xs font-semibold whitespace-nowrap text-white ring-1 ring-white/20 backdrop-blur-md transition duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ring-inset"
-        :class="hintVisible ? 'translate-y-0 opacity-100' : 'translate-y-1.5 opacity-0'">
+        class="pointer-events-none absolute bottom-4 left-1/2 flex h-7.5 -translate-x-1/2 items-center gap-1.5 rounded-full bg-black/60 px-3 text-xs font-semibold whitespace-nowrap text-white ring-1 ring-white/20 transition-opacity duration-200 ring-inset"
+        :class="hintVisible ? 'opacity-100' : 'opacity-0'">
         <UIcon name="i-akar-icons-normal-screen" class="size-3" />
         Küçült ·
         <kbd class="rounded border border-b-2 border-white/35 px-1 font-sans text-[10px]">Esc</kbd>

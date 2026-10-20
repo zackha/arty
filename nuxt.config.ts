@@ -21,6 +21,9 @@ export default defineNuxtConfig({
     //sourceMap: false,
     ...(nitroPreset === "cloudflare_module"
       ? {
+          // The same Wrangler config on every build, not only in Workers Builds: .output/server/wrangler.json
+          // with main, assets and nodejs_compat, so `wrangler deploy` and `wrangler dev` work locally too.
+          cloudflare: { deployConfig: true, nodeCompat: true },
           storage: {
             cache: {
               driver: "cloudflare-kv-binding",

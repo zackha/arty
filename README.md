@@ -192,55 +192,39 @@ If AI or mail keys are not defined, those related features will not work. On tic
 
 ## Cloudflare Workers Deployment
 
-The web application can be deployed to Cloudflare Workers with NuxtHub.
+The web application runs on Cloudflare Workers and deploys through Workers Builds: every push to the production branch builds and publishes `arty.so`.
 
-Current deployment assumptions for this repository:
+### How the build is wired
 
-- Runtime and deploy target: Cloudflare Workers
-- Deploy flow: Workers Builds
-- Environments: `preview` and `production`
-- Data, auth, storage, and realtime: a single Supabase project shared by both environments for now
-- Application cache: NuxtHub cache backed by Cloudflare KV
+- `nuxt.config.ts` uses the `cloudflare_module` Nitro preset with `nitro.cloudflare.deployConfig` and `nodeCompat` enabled. Every `nuxt build` writes `.output/server/wrangler.json` (adding `main`, `assets` and the `nodejs_compat` flags to the root `wrangler.jsonc`) and a `.wrangler/deploy/config.json` redirect, so a plain `wrangler deploy` or `wrangler dev` from the repository root uses the build output, locally and in CI alike.
+- The root `wrangler.jsonc` holds what does not change per deploy: the Worker name, compatibility date, the `arty.so` custom domain, Workers Logs (`observability`) with source maps, placement next to the Supabase region (`aws:eu-west-1`) and the `CACHE` KV binding used by Nitro's cache storage.
+- `keep_vars` is on: variables and secrets are managed in the Cloudflare dashboard and survive deploys.
 
-### Cloudflare setup
+### Workers Builds settings
 
-1. Create a Cloudflare Worker project and connect this repository through Workers Builds.
-2. Configure a production branch in Cloudflare.
-3. Enable preview builds for non-production branches.
-4. Create two KV namespaces:
-   - one for `production`
-   - one for `preview`
-5. In the Cloudflare Worker settings, add a KV binding named `CACHE` for each environment:
-   - `production` -> production KV namespace
-   - `preview` -> preview KV namespace
+- Build command: `pnpm run build`
+- Deploy command: `npx wrangler deploy`
+- Build variables: `NUXT_PUBLIC_SUPABASE_URL` and `NUXT_PUBLIC_SUPABASE_KEY` (read at build time)
 
-NuxtHub is configured to use the `CACHE` binding through `hub.cache` in [nuxt.config.ts](./nuxt.config.ts).
+### Worker variables and secrets
 
-### Cloudflare environment variables
+Set these on the Worker (Settings > Variables and Secrets), secrets as encrypted:
 
-Set the following variables in both `preview` and `production` environments:
+- `NUXT_SUPABASE_SECRET_KEY`
+- `NUXT_APP_URL`, `NUXT_MAIL_FROM`, `NUXT_PUBLIC_INBOUND_MAIL_DOMAIN`
+- `NUXT_OPENAI_API_KEY`, `NUXT_OPENAI_MODEL`
+- `NUXT_RESEND_API_KEY`, `NUXT_RESEND_WEBHOOK_SECRET`
+- `NUXT_GITHUB_TOKEN`, `NUXT_GITHUB_REPO`
+- `NUXT_PADDLE_API_KEY`, `NUXT_PADDLE_WEBHOOK_SECRET`, `NUXT_PUBLIC_PADDLE_CLIENT_TOKEN`, `NUXT_PUBLIC_PADDLE_SANDBOX`, `NUXT_PUBLIC_PADDLE_PRICE_MONTHLY`, `NUXT_PUBLIC_PADDLE_PRICE_YEARLY`
+- `NUXT_TURN_KEY_ID`, `NUXT_TURN_KEY_API_TOKEN`
 
-- `SUPABASE_URL`
-- `SUPABASE_KEY`
-- `SUPABASE_SECRET_KEY`
-- `OPENAI_API_KEY`
-- `OPENAI_MODEL`
-- `RESEND_API_KEY`
-- `MAIL_FROM`
-- `APP_URL`
-- `GITHUB_TOKEN`
-- `GITHUB_REPO`
+### Checking a build locally
 
-Recommended values:
-
-- `APP_URL` in `production`: the assigned `*.workers.dev` production URL
-- `APP_URL` in `preview`: the preview Worker URL for that environment
-
-### Important notes
-
-- `preview` and `production` currently share the same Supabase project. Preview data and realtime activity can therefore affect production data.
-- The first cache usage in this repository is the GitHub releases endpoint. Realtime, auth-sensitive, or user-specific data should not be cached until those flows are reviewed separately.
-- The root `wrangler.jsonc` keeps the Worker name, compatibility date, preview URL behavior, and `CACHE` KV binding in source control. Keep environment-specific secrets in Cloudflare, not in the repository.
+```bash
+pnpm build
+npx wrangler dev --env-file .env    # the built Worker in the real Workers runtime
+npx wrangler deploy --dry-run       # what would be uploaded, without deploying
+```
 
 ## Development
 

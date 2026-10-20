@@ -1,6 +1,8 @@
 {
+  "$schema": "node_modules/wrangler/config-schema.json",
   "name": "arty",
-  "compatibility_date": "2025-07-15",
+  // main, assets and the Node.js compatibility flags are added by Nitro at build time (nitro.cloudflare in nuxt.config).
+  "compatibility_date": "2026-10-01",
   "workers_dev": false,
   "preview_urls": false,
   "routes": [
@@ -10,7 +12,18 @@
       "custom_domain": true,
     },
   ],
+  // Variables and secrets live in the dashboard; deploys keep them.
   "keep_vars": true,
+  // Run next to the database: every API request makes several round trips to Supabase in eu-west-1.
+  // Static assets are still served from the edge nearest to each visitor.
+  "placement": {
+    "region": "aws:eu-west-1",
+  },
+  // Workers Logs, with stack traces mapped back to the source.
+  "observability": {
+    "enabled": true,
+  },
+  "upload_source_maps": true,
   "kv_namespaces": [
     {
       "binding": "CACHE",

@@ -96,6 +96,12 @@ export default defineNuxtConfig({
     colorMode: false,
   },
 
+  // Icons the app names are bundled into the client, so they show at once (no fetch on first use, e.g. the
+  // incoming call card). .ts files are scanned too: some names live in constants like utils/call.ts.
+  icon: {
+    clientBundle: { scan: { globInclude: ["app/**/*.{vue,ts}"] } },
+  },
+
   fonts: {
     families: [
       {

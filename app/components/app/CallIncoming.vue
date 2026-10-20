@@ -27,7 +27,11 @@ watch(
     };
     tick();
     const timer = setInterval(tick, 1000);
-    onCleanup(() => clearInterval(timer));
+    const stopRinging = playCallSound("incoming");
+    onCleanup(() => {
+      clearInterval(timer);
+      stopRinging();
+    });
   },
   { immediate: true },
 );

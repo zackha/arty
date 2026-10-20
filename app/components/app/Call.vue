@@ -64,6 +64,13 @@ onBeforeUnmount(() => {
   clearTimeout(hintTimer);
 });
 
+// A quiet ringback while the other side hasn't answered yet.
+watch(
+  () => call.value?.state === "ringing",
+  (ringing, _, onCleanup) => ringing && onCleanup(playCallSound("ringback")),
+  { immediate: true },
+);
+
 const status = computed(() => {
   const state = call.value?.state;
   if (state === "ringing") return "Bekleniyor…";

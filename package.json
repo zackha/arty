@@ -42,6 +42,9 @@
   },
   "devDependencies": {
     "@iconify-json/akar-icons": "1.2.7",
+    "@iconify-json/heroicons": "1.2.3",
+    "@iconify-json/lucide": "1.2.146",
+    "@iconify-json/solar": "1.2.13",
     "@types/turndown": "5.0.6",
     "@vue/language-core": "3.3.13",
     "electron": "44.9.0",

@@ -2,8 +2,9 @@
 // request, and a quiet ringback while the caller waits. Browsers only allow sound once the person has
 // interacted with the page; until then this stays silent rather than failing.
 const PATTERNS = {
-  // [frequency Hz, start s, length s] per note, repeated every `every` seconds.
+  // [frequency Hz, start s, length s] per note, repeated every `every` seconds after a first `delay`.
   incoming: {
+    delay: 0,
     every: 2.4,
     volume: 0.16,
     notes: [
@@ -11,7 +12,8 @@ const PATTERNS = {
       [880, 0.22, 0.32],
     ],
   },
-  ringback: { every: 3, volume: 0.06, notes: [[440, 0, 1]] },
+  // Starts a beat after pressing call, as if the other side has just begun to ring.
+  ringback: { delay: 1, every: 3, volume: 0.06, notes: [[440, 0, 1]] },
 } as const;
 
 let context: AudioContext | undefined;
@@ -36,15 +38,24 @@ export const playCallSound = (kind: keyof typeof PATTERNS) => {
   if (!import.meta.client || !window.AudioContext) return () => {};
   context ??= new AudioContext();
   const ctx = context;
-  const { every, volume, notes } = PATTERNS[kind];
+  const { delay, every, volume, notes } = PATTERNS[kind];
   let stopped = false;
 
   const ring = () => {
     if (stopped || ctx.state !== "running") return;
     for (const [frequency, start, length] of notes) note(ctx, frequency, ctx.currentTime + start, length, volume);
   };
-  void ctx.resume().then(ring, () => {});
-  const timer = setInterval(ring, every * 1000);
+  // The first note waits for both the delay and the audio engine to be ready, then the pattern repeats.
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const wait = new Promise((resolve) => setTimeout(resolve, delay * 1000));
+  void Promise.all([ctx.resume(), wait]).then(
+    () => {
+      if (stopped) return;
+      ring();
+      timer = setInterval(ring, every * 1000);
+    },
+    () => {},
+  );
   return () => {
     stopped = true;
     clearInterval(timer);

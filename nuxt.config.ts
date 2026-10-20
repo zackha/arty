@@ -106,6 +106,8 @@ export default defineNuxtConfig({
 
   supabase: {
     redirect: false,
+    // Realtime heartbeats run in a Web Worker, so background tabs aren't dropped by timer throttling.
+    clientOptions: { realtime: { worker: true } },
     types: "../shared/types/database.types.ts",
   },
 

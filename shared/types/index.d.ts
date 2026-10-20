@@ -40,6 +40,9 @@ export type WorkspaceOrganization = {
 
 export type PresenceStatus = "active" | "idle";
 
+// activeAt is when they last did something: how long an idle person has been away.
+export type Presence = { status: PresenceStatus; activeAt: string };
+
 export type WorkspaceUser = {
   auth_user_id: string;
   first_name?: string;

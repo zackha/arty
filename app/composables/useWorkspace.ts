@@ -6,7 +6,7 @@ export const useWorkspace = () => {
   const organization = useState<WorkspaceOrganization | null>("workspace:organization", () => null);
   const users = useState<WorkspaceUser[]>("workspace:users", () => []);
   const teams = useState<WorkspaceTeam[]>("workspace:teams", () => []);
-  const presence = useState<Record<string, PresenceStatus>>("workspace:presence", () => ({}));
+  const presence = useState<Record<string, Presence>>("workspace:presence", () => ({}));
   const activeUsers = computed(() => users.value.filter((user) => !user.deactivated_at));
 
   // ── Computed ──────────────────────────────────────────────────────────────

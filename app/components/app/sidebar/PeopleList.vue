@@ -2,7 +2,7 @@
 const { activeUsers, presence } = useWorkspace();
 
 const statusRank = { active: 0, idle: 1, offline: 2 };
-const rank = (user: WorkspaceUser) => statusRank[presence.value[user.auth_user_id] ?? "offline"];
+const rank = (user: WorkspaceUser) => statusRank[presence.value[user.auth_user_id]?.status ?? "offline"];
 const lastSeen = (user: WorkspaceUser) => (user.last_seen_at ? Date.parse(user.last_seen_at) : 0);
 
 // Active, then idle, then offline by most recently seen.

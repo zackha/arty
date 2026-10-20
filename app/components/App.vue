@@ -16,7 +16,7 @@ const pane = useState("pane", () => (route.path.startsWith("/messages") ? "messa
         </Transition>
       </section>
     </main>
-    <AppScreenShareRequest />
-    <AppScreenViewer />
+    <AppCallIncoming />
+    <AppCall />
   </div>
 </template>

@@ -1,11 +1,15 @@
 <script setup lang="ts">
+import type { CallIntent } from "~/utils/call";
+
 const props = defineProps<{ userId: string }>();
 const emit = defineEmits<{ close: [] }>();
 
 const { user, name, status, online, userTeams } = useWorkspaceUser(() => props.userId);
 const { me } = useWorkspace();
 const isMe = computed(() => me.value?.auth_user_id === props.userId);
-const watchingScreen = useState<string>("screen:watch", () => "");
+const { start } = useCall();
+// The desktop app can only watch a screen for now; mic and camera need the browser.
+const intents = computed(() => CALL_INTENTS.filter((intent) => intent.id === "screen" || canUseCallDevices()));
 const { threads, pending, activeId, clearPending } = useMessages();
 const pane = useState("pane");
 const openDmRequest = useState<string>("chat:open-dm", () => "");
@@ -38,9 +42,9 @@ const openDm = () => {
   }
 };
 
-const requestScreen = () => {
+const startCall = (intent: CallIntent) => {
   emit("close");
-  watchingScreen.value = props.userId;
+  start(props.userId, intent);
 };
 
 const openTicket = () => {
@@ -53,19 +57,7 @@ const openTicket = () => {
 <template>
   <div class="flex flex-col bg-white text-black">
     <div class="flex flex-col items-center p-4 text-center">
-      <div class="relative mb-3">
-        <UiAvatar :name="name" :path="user?.avatar_path" :status="status" loading="lazy" size="3xl" class="size-18 ring-1 ring-black/8" />
-        <!-- The card focuses this button when it opens; only keyboard focus should bring up the tooltip. -->
-        <UTooltip v-if="!isMe && online" :delay-duration="0" ignore-non-keyboard-focus text="Ekranı izle" :ui="{ content: 'font-medium bg-black text-white ring-black' }">
-          <button
-            type="button"
-            aria-label="Ekranı izle"
-            class="absolute -top-1 -right-1.5 z-20 flex size-6.5 cursor-pointer items-center justify-center rounded-full bg-black text-white ring-3 ring-white transition hover:scale-110 active:scale-95"
-            @click="requestScreen">
-            <UIcon name="i-akar-icons-desktop-device" class="size-3.5" />
-          </button>
-        </UTooltip>
-      </div>
+      <UiAvatar :name="name" :path="user?.avatar_path" :status="status" loading="lazy" size="3xl" class="mb-3 size-18 ring-1 ring-black/8" />
       <p class="text-sm leading-tight font-semibold">{{ name }}</p>
       <p v-if="user?.description" class="mt-0.5 text-[11px] text-black/40">{{ user.description }}</p>
       <p v-if="!online && user?.last_seen_at" class="mt-0.5 text-[11px] text-black/30">
@@ -75,6 +67,17 @@ const openTicket = () => {
         <span v-for="team in userTeams" :key="team" class="rounded-full bg-black/5 px-2 py-0.5 text-[10px] font-semibold text-black/50">
           {{ team }}
         </span>
+      </div>
+      <div v-if="!isMe && online" class="mt-3 grid w-full gap-1.5" :class="intents.length === 3 ? 'grid-cols-3' : 'grid-cols-1'">
+        <button
+          v-for="intent in intents"
+          :key="intent.id"
+          type="button"
+          class="flex cursor-pointer flex-col items-center gap-1 rounded-xl bg-black/5 py-2 text-[10px] font-semibold text-black/60 transition hover:bg-black hover:text-white active:scale-95"
+          @click="startCall(intent.id)">
+          <UIcon :name="intent.icon" class="size-4" />
+          {{ intent.label }}
+        </button>
       </div>
     </div>
 

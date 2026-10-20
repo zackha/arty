@@ -16,12 +16,17 @@ const ASKS: Record<CallIntent, string> = {
 const QUICK_REPLIES = ["5 dk sonra dönerim.", "Yazışalım.", "Toplantıdayım."];
 const intentIcon = computed(() => CALL_INTENTS.find((intent) => intent.id === incoming.value?.intent)?.icon);
 
+// While it rings the tab title alternates with "📞 <name> arıyor", so a background or still-silent tab catches the eye.
+const blink = ref(false);
+useHead({ title: () => (incoming.value && blink.value ? `📞 ${name.value} arıyor` : undefined) }, { tagPriority: "high" });
+
 const secondsLeft = ref(0);
 watch(
   () => incoming.value?.expiresAt,
   (expiresAt, _, onCleanup) => {
     if (!expiresAt) return;
     const tick = () => {
+      blink.value = !blink.value;
       secondsLeft.value = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
       if (!secondsLeft.value) incoming.value = null;
     };
@@ -31,6 +36,7 @@ watch(
     onCleanup(() => {
       clearInterval(timer);
       stopRinging();
+      blink.value = false;
     });
   },
   { immediate: true },
@@ -40,6 +46,7 @@ watch(
   () => me.value?.auth_user_id,
   (myId, _, onCleanup) => {
     if (!myId || !canUseCallDevices()) return;
+    prepareCallSound();
     const inbox = listen(myId);
     onCleanup(() => {
       call.value?.hangUp();

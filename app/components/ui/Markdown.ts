@@ -109,7 +109,7 @@ export default defineComponent({
                   "div",
                   {
                     style: { position: "fixed", top: `${popoverPos.value.top}px`, left: `${popoverPos.value.left}px`, zIndex: 9999 },
-                    class: "w-46 rounded-3xl overflow-hidden shadow-card",
+                    class: "w-71 rounded-3xl overflow-hidden shadow-card",
                     onMouseenter: keep,
                     onMouseleave: close,
                   },

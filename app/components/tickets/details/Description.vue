@@ -88,7 +88,7 @@ const removeAttachment = async (attachment: any) => {
       v-if="ticket?.created_by_user?.auth_user_id"
       mode="hover"
       :content="{ side: 'right', align: 'start' }"
-      :ui="{ content: 'shadow-card w-46 ring-0 rounded-3xl overflow-hidden' }">
+      :ui="{ content: 'shadow-card w-71 ring-0 rounded-3xl overflow-hidden' }">
       <UiAvatar
         class="cursor-pointer"
         size="xl"

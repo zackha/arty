@@ -119,7 +119,7 @@ const removeAttachment = async (attachment: any) => {
 
 <template>
   <article class="flex min-w-0 space-x-4">
-    <UPopover v-if="item?.actor_id" mode="hover" :content="{ side: 'right', align: 'start' }" :ui="{ content: 'shadow-card w-46 ring-0 rounded-3xl overflow-hidden' }">
+    <UPopover v-if="item?.actor_id" mode="hover" :content="{ side: 'right', align: 'start' }" :ui="{ content: 'shadow-card w-71 ring-0 rounded-3xl overflow-hidden' }">
       <UiAvatar
         class="cursor-pointer"
         size="xl"

@@ -16,7 +16,7 @@ const hasUnread = (thread: ChatThread) => (thread.unread_count ?? 0) > 0;
 <template>
   <aside class="flex flex-col overflow-hidden border-r border-black/15 p-4 max-lg:w-xs lg:w-[34%] xl:w-[30%] 2xl:w-[26%]">
     <div class="mb-3 flex items-center justify-between gap-2">
-      <div class="text-[22px]">Mesajlar</div>
+      <div class="text-[1.375rem]">Mesajlar</div>
       <button type="button" class="hover:bg-desert-storm-50 inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full" @click="emit('create')">
         <UiSystemIcon name="plus.circle" weight="medium" class="size-6 text-black" />
       </button>

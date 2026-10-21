@@ -22,6 +22,12 @@
 }
 
 @layer base {
+  /* The UI was tuned at 1710px wide. Narrower windows shrink every rem with the width, down to 90%,
+     so they keep that density; anything set in px (borders, tiny labels) stays as it is. */
+  html {
+    font-size: clamp(90%, 100vw * 16 / 1710, 100%);
+  }
+
   body {
     @apply bg-desert-storm-50 text-sm text-zinc-900 antialiased;
   }

@@ -5,8 +5,9 @@ defineProps<{
 </script>
 
 <template>
-  <header class="flex flex-col space-y-3">
-    <TicketsDetailsTitleField :ticket="ticket" />
-    <TicketsDetailsStatus :ticket="ticket" />
+  <!-- Its parts are cells of the detail grid. -->
+  <header class="contents">
+    <TicketsDetailsTitleField :ticket="ticket" class="col-span-full" />
+    <TicketsDetailsStatus :ticket="ticket" class="@3xl:col-span-full" />
   </header>
 </template>

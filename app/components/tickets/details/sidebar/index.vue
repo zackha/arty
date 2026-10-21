@@ -22,12 +22,13 @@ const deleteTicket = async () => {
 </script>
 
 <template>
-  <aside class="sticky top-6 flex w-2/7 flex-col space-y-5 self-start">
-    <section class="flex flex-col space-y-2.5">
+  <aside
+    class="flex items-center gap-2 @max-3xl:col-start-2 @max-3xl:row-start-2 @3xl:sticky @3xl:top-6 @3xl:mt-4 @3xl:flex-col @3xl:items-stretch @3xl:gap-5 @3xl:self-start">
+    <section class="flex gap-2 @3xl:flex-col @3xl:gap-2.5">
       <TicketsDetailsSidebarMeta :ticket="ticket" />
     </section>
 
-    <section class="flex flex-col space-y-2.5">
+    <section class="ml-auto flex gap-2 @3xl:ml-0 @3xl:flex-col @3xl:gap-2.5">
       <TicketsDetailsSidebarActions @feedback="sendFeedback" @delete="deleteTicket" />
     </section>
   </aside>

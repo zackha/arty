@@ -83,7 +83,7 @@ defineExpose({ scrollToBottom });
           </div>
 
           <!-- Bubble -->
-          <div class="max-w-[60%]">
+          <div class="max-w-[60%] wrap-anywhere">
             <div class="group relative rounded-2xl px-3 py-2 shadow" :class="isMine(item.message) ? 'bg-snowy-mint-100 rounded-tr-md' : 'rounded-tl-md bg-white'">
               <!-- Sender name (groups, others) -->
               <div v-if="inGroup && !isMine(item.message)" class="font-semibold text-black/30">

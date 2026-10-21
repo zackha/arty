@@ -9,7 +9,7 @@ provide("dropzoneActive", isDragging);
 </script>
 
 <template>
-  <main id="ticket-detail-main" class="relative flex-1 bg-[#fafafa]">
+  <main id="ticket-detail-main" class="@container relative flex-1 bg-[#fafafa]">
     <Transition name="fade">
       <UiDropzoneOverlay v-if="isDragging" />
     </Transition>
@@ -18,21 +18,20 @@ provide("dropzoneActive", isDragging);
       <Transition name="page" mode="out-in">
         <TicketsDetailsEmptyState v-if="!ticket" key="empty" />
 
-        <div v-else key="detail" class="mx-auto max-w-4xl space-y-7 py-7">
+        <!-- Wide: the meta column sits beside the thread. Narrow: it moves up into the status row (see Sidebar). -->
+        <div v-else key="detail" class="mx-auto grid max-w-[59rem] grid-cols-[auto_1fr] gap-x-2 gap-y-3 px-6 py-7 @3xl:grid-cols-[5fr_2fr] @3xl:gap-x-9">
           <TicketsDetailsHeader :ticket="ticket" />
 
-          <div class="flex min-w-0 space-x-9">
-            <main class="w-5/7 min-w-0 space-y-6">
-              <section>
-                <TicketsDetailsDescription :ticket="ticket" />
-                <TicketsDetailsTimeline :ticket="ticket" :pending="pending" />
-              </section>
+          <main class="col-span-full mt-4 min-w-0 space-y-6 @3xl:col-span-1">
+            <section>
+              <TicketsDetailsDescription :ticket="ticket" />
+              <TicketsDetailsTimeline :ticket="ticket" :pending="pending" />
+            </section>
 
-              <TicketsDetailsCommentForm :ticket="ticket" />
-            </main>
+            <TicketsDetailsCommentForm :ticket="ticket" />
+          </main>
 
-            <TicketsDetailsSidebar :ticket="ticket" />
-          </div>
+          <TicketsDetailsSidebar :ticket="ticket" />
         </div>
       </Transition>
     </div>

@@ -1,5 +1,7 @@
 export default defineNuxtPlugin(() => {
   const user = useSupabaseUser();
+  const supabase = useSupabaseClient();
+  const router = useRouter();
   const { load, reset } = useWorkspace();
 
   watch(
@@ -7,8 +9,15 @@ export default defineNuxtPlugin(() => {
     (u, prev) => {
       const onboarded = (x: typeof u | undefined) => Boolean(x?.user_metadata?.onboarding_done);
       if (u && onboarded(u) && (u.id !== prev?.id || !onboarded(prev))) void load();
-      if (!u && prev) reset();
+      // Signed out here or from another device: pages that need an account are left for the landing page.
+      if (!u && prev) {
+        reset();
+        void router.push("/");
+      }
     },
     { immediate: true },
   );
+
+  // A sign-out from another device missed while this one slept or was offline is noticed on coming back.
+  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && user.value && void supabase.auth.getUser());
 });

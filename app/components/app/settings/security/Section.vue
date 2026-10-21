@@ -1,5 +1,6 @@
 <script setup lang="ts">
-const { updatePassword } = useAuth();
+const { updatePassword, signOutEverywhere } = useAuth();
+const { confirm } = useConfirm();
 
 const saving = ref(false);
 const newPassword = ref("");
@@ -14,6 +15,18 @@ const save = async () => {
     newPassword.value = "";
     push.success("Şifre güncellendi.");
   } else push.error(result.message || "Bir hata oluştu.");
+};
+
+const signOutAll = async () => {
+  const confirmed = await confirm({
+    title: "Tüm cihazlarda oturum kapatılsın mı?",
+    description: "Bu cihaz dahil, hesabının açık olduğu her yerden çıkış yapılır. Tekrar giriş yapman gerekecek.",
+    confirmText: "Oturumları kapat",
+    tone: "danger",
+  });
+  if (!confirmed) return;
+  const result = await signOutEverywhere();
+  if (!result.ok) push.error(result.message || "Bir hata oluştu.");
 };
 </script>
 
@@ -34,5 +47,7 @@ const save = async () => {
         <UiSpinner class="btn-loader size-4" :class="{ loading: saving }" />
       </button>
     </div>
+
+    <button type="button" class="cursor-pointer font-medium text-red-600 hover:underline hover:underline-offset-3" @click="signOutAll">Tüm cihazlardan çıkış yap</button>
   </section>
 </template>

@@ -85,6 +85,8 @@ export default defineNuxtPlugin(() => {
           for (const id of leaving.keys()) next[id] = presence.value[id]!;
           presence.value = next;
         })
+        // Signed out everywhere on another device. Only a hint: getUser() drops the session only if the server already ended it.
+        .on("broadcast", { event: "signout" }, ({ payload }) => payload?.userId === userId && void supabase.auth.getUser())
         // Runs again after every automatic rejoin, so tracking survives reconnects with a fresh status.
         .subscribe((state) => {
           if (state !== "SUBSCRIBED") return;

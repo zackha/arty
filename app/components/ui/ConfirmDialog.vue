@@ -7,7 +7,8 @@ const onUpdate = (val: boolean) => {
 </script>
 
 <template>
-  <UModal :open="state.open" :ui="{ content: 'max-w-sm' }" @update:open="onUpdate">
+  <!-- Mounted first, so without a z-index it would open beneath any modal it is asked from. State is empty right after clearNuxtState() on sign-out. -->
+  <UModal :open="state?.open" :ui="{ overlay: 'z-50', content: 'max-w-sm z-50' }" @update:open="onUpdate">
     <template #content>
       <section class="flex flex-col gap-4 p-5">
         <header class="flex items-start justify-between gap-3">

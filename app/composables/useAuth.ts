@@ -19,6 +19,7 @@ const fail = (message: string): AuthResult => ({ ok: false, message });
 
 export const useAuth = () => {
   const supabase = useSupabaseClient();
+  const { me } = useWorkspace();
 
   const signInWithPassword = async (email: string, password: string): Promise<AuthResult> => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -64,12 +65,23 @@ export const useAuth = () => {
     return ok("Şifren güncellendi.");
   };
 
+  // Only this device; signOut() without a scope would end every session.
   const signOut = async () => {
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     clearNuxtData();
     clearNuxtState();
     await navigateTo("/");
   };
 
-  return { signInWithPassword, sendMagicLink, sendResetLink, updatePassword, signOut };
+  // Others first, while this session can still tell those devices to check theirs (presence.client.ts); then this one.
+  const signOutEverywhere = async (): Promise<AuthResult> => {
+    const { error } = await supabase.auth.signOut({ scope: "others" });
+    if (error) return fail(error.message);
+    const orgId = me.value?.org_id;
+    if (orgId) await supabase.channel(`workspace:presence:${orgId}`).httpSend("signout", { userId: me.value?.auth_user_id }).catch(() => {});
+    await signOut();
+    return ok();
+  };
+
+  return { signInWithPassword, sendMagicLink, sendResetLink, updatePassword, signOut, signOutEverywhere };
 };

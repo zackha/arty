@@ -20,6 +20,7 @@ export const canShareScreen = () => canUseCallDevices() && Boolean(navigator.med
 
 // Which transceiver carries each device: created in this order on both ends, so the m-line order tells them apart.
 const CALL_LINES = { screen: ["video", 0], mic: ["audio", 0], camera: ["video", 1] } as const;
+const SCREEN_BITRATE = 6_000_000;
 
 type Channel = ReturnType<ReturnType<typeof useSupabaseClient>["channel"]>;
 
@@ -41,8 +42,21 @@ export const callPeer = (channel: Channel, on: { connected: () => void; failed: 
     const [kind, index] = CALL_LINES[device];
     return pc.getTransceivers().filter((t) => t.receiver.track.kind === kind)[index];
   };
+  // VP9 keeps text and sharp edges far cleaner than the default VP8, and the default ~2.5 Mbps cap blurs a
+  // Retina screen. Congestion control still lowers the rate on a weak connection.
+  const tuneScreenLine = () => {
+    const transceiver = line("screen")!;
+    const codecs = RTCRtpReceiver.getCapabilities("video")?.codecs ?? [];
+    const vp9 = codecs.filter((codec) => codec.mimeType === "video/VP9");
+    if (vp9.length) transceiver.setCodecPreferences([...vp9, ...codecs.filter((codec) => !vp9.includes(codec))]);
+    const params = transceiver.sender.getParameters();
+    if (!params.encodings[0]) return;
+    params.encodings[0].maxBitrate = SCREEN_BITRATE;
+    void transceiver.sender.setParameters(params).catch(() => {});
+  };
   const openLines = () => {
     for (const device of ["screen", "mic", "camera"] as const) (line(device) ?? pc.addTransceiver(CALL_LINES[device][0])).direction = "sendrecv";
+    tuneScreenLine();
   };
 
   // ICE candidates can arrive before the offer or answer they belong to; they wait until it is applied.

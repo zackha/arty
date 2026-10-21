@@ -33,7 +33,7 @@ const sections = computed(() => [
 
 <template>
   <aside class="bg-desert-storm-50 flex h-full flex-col border-r border-black/5 p-3">
-    <button type="button" class="mb-3 inline-flex size-9 items-center justify-center rounded-xl transition hover:bg-black/5" aria-label="Ayarları kapat" @click="$emit('close')">
+    <button type="button" class="mb-3 inline-flex size-9 items-center justify-center rounded-xl hover:bg-black/5" aria-label="Ayarları kapat" @click="$emit('close')">
       <UIcon name="i-akar-icons-cross" class="size-4" />
     </button>
 
@@ -41,14 +41,14 @@ const sections = computed(() => [
       v-for="item in sections"
       :key="item.key"
       type="button"
-      class="mb-1 flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left transition"
+      class="mb-1 flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left"
       :class="section === item.key ? 'bg-black/5' : 'hover:bg-black/5'"
       @click="$emit('update:section', item.key)">
       <UIcon :name="item.icon" class="size-4.5 shrink-0" />
       <span class="font-medium">{{ item.label }}</span>
     </button>
 
-    <button type="button" class="mt-auto flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left text-red-600 transition hover:bg-red-500/10" @click="signOut">
+    <button type="button" class="mt-auto flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2 text-left text-red-600 hover:bg-red-500/10" @click="signOut">
       <UIcon name="i-akar-icons-sign-out" class="size-4.5 shrink-0" />
       <span class="font-medium">Çıkış yap</span>
     </button>

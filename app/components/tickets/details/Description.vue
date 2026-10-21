@@ -84,11 +84,7 @@ const removeAttachment = async (attachment: any) => {
 
 <template>
   <article class="flex space-x-4">
-    <UPopover
-      v-if="ticket?.created_by_user?.auth_user_id"
-      mode="hover"
-      :content="{ side: 'right', align: 'start' }"
-      :ui="{ content: 'shadow-card w-71 ring-0 rounded-3xl overflow-hidden' }">
+    <UPopover v-if="ticket?.created_by_user?.auth_user_id" mode="hover" :content="{ side: 'right', align: 'start' }" :ui="{ content: 'w-71 rounded-3xl' }">
       <UiAvatar
         class="cursor-pointer"
         size="xl"
@@ -104,7 +100,7 @@ const removeAttachment = async (attachment: any) => {
         <div class="flex items-center space-x-2">
           <span class="font-semibold">{{ ticket?.created_by_user?.first_name }} {{ ticket?.created_by_user?.last_name }}</span>
           <div class="flex items-center space-x-1.5 text-black/40">
-            <UTooltip :delay-duration="0" :content="{ side: 'top' }">
+            <UTooltip :content="{ side: 'top' }">
               <NuxtTime locale="tr-TR" :datetime="ticket?.created_at" relative class="cursor-pointer" />
               <template #content>
                 <NuxtTime locale="tr-TR" :datetime="ticket?.created_at" year="numeric" month="long" day="numeric" hour="2-digit" minute="2-digit" />
@@ -130,13 +126,13 @@ const removeAttachment = async (attachment: any) => {
           </div>
         </div>
 
-        <UPopover arrow :content="{ align: 'center', side: 'bottom', sideOffset: 4 }" :ui="{ content: 'rounded-xl shadow-card ring-0 overflow-hidden' }">
+        <UPopover arrow :content="{ align: 'center', side: 'bottom', sideOffset: 4 }">
           <UButton icon="i-akar-icons-more-horizontal" size="xs" class="cursor-pointer" variant="ghost" color="neutral" />
           <template #content>
             <div class="space-y-0.5 p-1.5">
               <button
                 :disabled="editing"
-                class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm transition hover:bg-black/5 disabled:opacity-40"
+                class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm hover:bg-black/5 disabled:opacity-40"
                 @click="startEdit">
                 <UIcon name="i-akar-icons-pencil" class="size-3.5 shrink-0 text-black/50" />
                 Düzenle

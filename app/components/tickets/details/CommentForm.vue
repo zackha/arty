@@ -135,7 +135,7 @@ const updateStatus = async (targetStatus: string) => {
 
         <div class="flex items-center justify-between p-3">
           <div class="flex items-center space-x-2">
-            <UTooltip :delay-duration="0" :content="{ side: 'top' }" :ui="{ content: 'font-medium bg-black text-white ring-black' }" text="Görev listesi">
+            <UTooltip :content="{ side: 'top' }" text="Görev listesi">
               <button
                 type="button"
                 :class="[
@@ -147,7 +147,7 @@ const updateStatus = async (targetStatus: string) => {
                 <UIcon name="i-lucide-list-checks" class="size-4.5" />
               </button>
             </UTooltip>
-            <UTooltip :delay-duration="0" :content="{ side: 'top' }" :ui="{ content: 'font-medium bg-black text-white ring-black' }" text="Dosya ekle">
+            <UTooltip :content="{ side: 'top' }" text="Dosya ekle">
               <label
                 :class="[
                   'inline-flex cursor-pointer items-center justify-center rounded-lg p-1.5 transition hover:text-black',
@@ -157,7 +157,7 @@ const updateStatus = async (targetStatus: string) => {
                 <input type="file" multiple class="hidden" @change="dropzone?.onFiles" />
               </label>
             </UTooltip>
-            <UTooltip :delay-duration="0" :content="{ side: 'top' }" :ui="{ content: 'font-medium bg-black text-white ring-black' }" text="Kişi etiketle">
+            <UTooltip :content="{ side: 'top' }" text="Kişi etiketle">
               <button
                 type="button"
                 class="inline-flex cursor-pointer items-center justify-center rounded-lg p-1.5 text-black/50 transition hover:text-black"
@@ -178,8 +178,8 @@ const updateStatus = async (targetStatus: string) => {
                 {{ primaryAction.label }}
               </button>
               <span class="w-px self-stretch bg-black/10" />
-              <UPopover v-model:open="dropdownOpen" :content="{ align: 'end' }" :ui="{ content: 'rounded-2xl shadow-card' }">
-                <UTooltip :delay-duration="0" :content="{ side: 'top' }" :ui="{ content: 'font-medium bg-black text-white ring-black' }" text="Durum seç">
+              <UPopover v-model:open="dropdownOpen" :content="{ align: 'end' }" :ui="{ content: 'rounded-2xl' }">
+                <UTooltip :content="{ side: 'top' }" text="Durum seç">
                   <button type="button" class="flex cursor-pointer items-center justify-center px-2 py-1.5 pr-2.5 text-black/60 transition hover:bg-black/5 active:scale-95">
                     <UIcon name="i-akar-icons-triangle-down-fill" :class="['size-3.5 transition-transform duration-150', dropdownOpen ? 'rotate-180' : '']" />
                   </button>
@@ -190,10 +190,7 @@ const updateStatus = async (targetStatus: string) => {
                       v-for="item in dropdownItems"
                       :key="item.status"
                       type="button"
-                      :class="[
-                        'flex w-full cursor-pointer items-start gap-2.5 rounded-xl px-3 py-2 transition hover:bg-black/5',
-                        item.selected ? 'text-zinc-900' : 'text-zinc-600',
-                      ]"
+                      :class="['flex w-full cursor-pointer items-start gap-2.5 rounded-xl px-3 py-2 hover:bg-black/5', item.selected ? 'text-zinc-900' : 'text-zinc-600']"
                       @click="updateStatus(item.status)">
                       <UiSystemIcon :name="item.icon" weight="medium" :class="['mt-px size-4 shrink-0', statusIconColor(item.status)]" />
                       <span class="flex-1 text-left font-medium">
@@ -206,7 +203,7 @@ const updateStatus = async (targetStatus: string) => {
               </UPopover>
             </div>
 
-            <UTooltip :delay-duration="0" :content="{ side: 'top' }" :ui="{ content: 'font-medium bg-black text-white ring-black' }" text="Gönder">
+            <UTooltip :content="{ side: 'top' }" text="Gönder">
               <button :class="['button px-2', draft.body.trim().length ? 'bg-blue-500' : 'bg-blue-300']" :disabled="!draft.body.trim().length" @click="submit">
                 <UiSystemIcon name="arrow.left" weight="bold" class="size-4 rotate-90 py-2.5" />
               </button>

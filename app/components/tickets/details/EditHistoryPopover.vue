@@ -44,16 +44,12 @@ const userAvatar = (actorId: string) => props.ticket?.user_map?.[actorId]?.avata
 </script>
 
 <template>
-  <UPopover arrow v-model:open="popoverOpen" :content="{ side: 'bottom', align: 'center', sideOffset: 6 }" :ui="{ content: 'rounded-2xl shadow-card ring-0 overflow-hidden' }">
+  <UPopover arrow v-model:open="popoverOpen" :content="{ side: 'bottom', align: 'center', sideOffset: 6 }" :ui="{ content: 'rounded-2xl' }">
     <button class="cursor-pointer underline">düzenlendi</button>
 
     <template #content>
       <div class="max-h-60 space-y-0.5 overflow-y-auto p-1.5">
-        <button
-          v-for="(entry, i) in allEntries"
-          :key="i"
-          class="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition hover:bg-black/5"
-          @click="open(entry)">
+        <button v-for="(entry, i) in allEntries" :key="i" class="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left hover:bg-black/5" @click="open(entry)">
           <UiAvatar size="3xs" :path="userAvatar(entry.actorId)" :name="userName(entry.actorId)" />
           <p class="min-w-0 flex-1 truncate text-xs">
             <span class="font-semibold">{{ userName(entry.actorId) }}</span>

@@ -94,7 +94,7 @@ const onStepEntered = () => {
         <button
           type="button"
           aria-label="Kapat"
-          class="absolute top-4 right-4 z-10 inline-flex size-8 items-center justify-center rounded-lg text-black/35 transition hover:bg-black/5 hover:text-black"
+          class="absolute top-4 right-4 z-10 inline-flex size-8 items-center justify-center rounded-lg text-black/35 hover:bg-black/5 hover:text-black"
           @click="close">
           <UIcon name="i-akar-icons-cross" class="size-4" />
         </button>
@@ -128,7 +128,7 @@ const onStepEntered = () => {
                 </button>
               </div>
 
-              <section aria-label="Seçili plan" class="shadow-di rounded-2xl bg-white px-7 py-7">
+              <section aria-label="Seçili plan" class="shadow-soft rounded-2xl bg-white px-7 py-7">
                 <p class="text-5xl font-bold tracking-tight text-black tabular-nums">${{ total }}<span class="text-lg font-normal text-black/35">/ay</span></p>
                 <p class="mt-2 text-sm text-black/45">{{ seatCount }} koltuk × ${{ billing === "yearly" ? "6.90" : "8.90" }}</p>
                 <p class="mt-1 text-xs text-black/30">

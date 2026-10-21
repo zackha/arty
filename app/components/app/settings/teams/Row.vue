@@ -14,7 +14,7 @@ const extraCount = computed(() => Math.max(0, allMembers.value.length - MAX_VISI
 </script>
 
 <template>
-  <button type="button" class="grid w-full cursor-pointer grid-cols-[2.2fr_1.4fr] items-center px-4 py-3.5 text-left transition hover:bg-black/3" @click="$emit('select', team)">
+  <button type="button" class="grid w-full cursor-pointer grid-cols-[2.2fr_1.4fr] items-center px-4 py-3.5 text-left hover:bg-black/3" @click="$emit('select', team)">
     <!-- Left: initial + name + supervisors -->
     <div class="flex min-w-0 items-center gap-3">
       <div class="flex size-8 shrink-0 items-center justify-center rounded-md border border-black/5 bg-black/10 text-xs font-semibold text-black/60">

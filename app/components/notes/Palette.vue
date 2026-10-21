@@ -5,11 +5,7 @@ const open = defineModel<boolean>("open", { default: false });
 </script>
 
 <template>
-  <UPopover
-    :arrow="arrow"
-    v-model:open="open"
-    :ui="{ content: 'rounded-full ring-0', arrow: 'stroke-0' }"
-    :content="arrow ? { side: 'bottom', sideOffset: 0 } : { align: 'start' }">
+  <UPopover :arrow="arrow" v-model:open="open" :ui="{ content: 'rounded-full', arrow: 'stroke-0' }" :content="arrow ? { side: 'bottom', sideOffset: 0 } : { align: 'start' }">
     <UiSystemIcon name="paintpalette" weight="medium" class="size-5.5 cursor-pointer transition hover:text-black" :class="[iconClass, open ? 'text-black' : 'text-black/40']" />
 
     <template #content>

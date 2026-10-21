@@ -35,7 +35,7 @@ const assignee = computed(() => props.ticket?.user_map?.[props.item?.data?.to]);
       durumu
       <span class="font-medium text-black underline">{{ STATUS_META[item.data?.to as TicketStatus]?.label ?? item.data?.to }}</span>
       olarak güncelledi
-      <UTooltip :delay-duration="0" :content="{ side: 'top' }">
+      <UTooltip :content="{ side: 'top' }">
         <NuxtTime locale="tr-TR" :datetime="item?.created_at" relative class="cursor-pointer text-black/30" />
         <template #content>
           <NuxtTime locale="tr-TR" :datetime="item?.created_at" year="numeric" month="long" day="numeric" hour="2-digit" minute="2-digit" />
@@ -65,7 +65,7 @@ const assignee = computed(() => props.ticket?.user_map?.[props.item?.data?.to]);
       sorumluyu
       <span class="font-medium text-black underline">{{ assignee?.first_name }} {{ assignee?.last_name }}</span>
       olarak güncelledi
-      <UTooltip :delay-duration="0" :content="{ side: 'top' }">
+      <UTooltip :content="{ side: 'top' }">
         <NuxtTime locale="tr-TR" :datetime="item?.created_at" relative class="cursor-pointer text-black/30 underline" />
         <template #content>
           <NuxtTime locale="tr-TR" :datetime="item?.created_at" year="numeric" month="long" day="numeric" hour="2-digit" minute="2-digit" />
@@ -100,7 +100,7 @@ const assignee = computed(() => props.ticket?.user_map?.[props.item?.data?.to]);
         {{ PRIORITY_META[item.data?.to as TicketPriority]?.label }}
       </span>
       olarak güncelledi
-      <UTooltip :delay-duration="0" :content="{ side: 'top' }">
+      <UTooltip :content="{ side: 'top' }">
         <NuxtTime locale="tr-TR" :datetime="item?.created_at" relative class="cursor-pointer text-black/30 underline" />
         <template #content>
           <NuxtTime locale="tr-TR" :datetime="item?.created_at" year="numeric" month="long" day="numeric" hour="2-digit" minute="2-digit" />

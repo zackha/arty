@@ -158,7 +158,7 @@ onBeforeUnmount(() => {
 <template>
   <section class="space-y-6">
     <header class="flex items-center justify-between">
-      <button type="button" class="flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 text-black/55 transition hover:bg-black/5 hover:text-black" @click="emit('back')">
+      <button type="button" class="flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1.5 text-black/55 hover:bg-black/5 hover:text-black" @click="emit('back')">
         <UIcon name="i-akar-icons-arrow-left" class="size-4" />
         Takımlar
       </button>

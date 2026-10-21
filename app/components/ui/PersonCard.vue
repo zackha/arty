@@ -110,7 +110,7 @@ const openTicket = () => {
           <p class="truncate">{{ userTeams.join(", ") }}</p>
         </div>
       </div>
-      <button v-if="user?.email" type="button" class="flex w-full cursor-pointer items-center gap-2.5 px-3 py-2.5 text-left transition hover:bg-black/4" @click="copyEmail">
+      <button v-if="user?.email" type="button" class="flex w-full cursor-pointer items-center gap-2.5 px-3 py-2.5 text-left hover:bg-black/4" @click="copyEmail">
         <UIcon name="i-heroicons-envelope" class="size-4 shrink-0 text-black/60" />
         <div class="min-w-0 flex-1">
           <p class="text-[11px] text-black/45">E-posta</p>
@@ -118,12 +118,12 @@ const openTicket = () => {
         </div>
         <span v-if="copied" class="text-[11px] font-semibold text-emerald-600">Kopyalandı</span>
       </button>
-      <button v-if="!isMe" type="button" class="flex w-full cursor-pointer items-center gap-2.5 px-3 py-2.5 text-left transition hover:bg-black/4" @click="openTicket">
+      <button v-if="!isMe" type="button" class="flex w-full cursor-pointer items-center gap-2.5 px-3 py-2.5 text-left hover:bg-black/4" @click="openTicket">
         <UIcon name="i-heroicons-plus" class="size-4 shrink-0 text-black/60" />
         <span class="flex-1">Talep ata</span>
         <UIcon name="i-heroicons-chevron-right-20-solid" class="size-4 text-black/30" />
       </button>
-      <button v-if="!isMe" type="button" class="flex w-full cursor-pointer items-center gap-2.5 px-3 py-2.5 text-left transition hover:bg-black/4" @click="openDm">
+      <button v-if="!isMe" type="button" class="flex w-full cursor-pointer items-center gap-2.5 px-3 py-2.5 text-left hover:bg-black/4" @click="openDm">
         <UIcon name="i-heroicons-chat-bubble-oval-left" class="size-4 shrink-0 text-black/60" />
         <span class="flex-1">Mesaj</span>
         <UIcon name="i-heroicons-chevron-right-20-solid" class="size-4 text-black/30" />

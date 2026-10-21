@@ -38,8 +38,8 @@ const runCustom = () => {
 </script>
 
 <template>
-  <UPopover v-model:open="open" :content="{ align: 'end', side: 'right' }" :ui="{ content: 'shadow-card rounded-2xl -mb-1' }">
-    <UTooltip :delay-duration="0" :content="{ side: 'top' }" :ui="{ content: 'font-medium bg-black text-white ring-black' }" text="Yapay zeka ile düzenle">
+  <UPopover v-model:open="open" :content="{ align: 'end', side: 'right' }" :ui="{ content: 'rounded-2xl -mb-1' }">
+    <UTooltip :content="{ side: 'top' }" text="Yapay zeka ile düzenle">
       <button
         type="button"
         :disabled="!model.trim()"
@@ -50,7 +50,7 @@ const runCustom = () => {
                 open ? 'bg-black/5 text-black' : 'text-black/50',
               ]
             : [
-                'ring-accented hover:bg-elevated flex size-8 cursor-pointer items-center justify-center rounded-full text-black/60 shadow-sm ring transition ring-inset disabled:cursor-default disabled:opacity-40',
+                'ring-accented hover:bg-elevated flex size-8 cursor-pointer items-center justify-center rounded-full text-black/60 shadow-sm ring ring-inset disabled:cursor-default disabled:opacity-40',
                 open && 'bg-elevated text-black',
               ]
         ">
@@ -66,7 +66,7 @@ const runCustom = () => {
             :key="preset.label"
             type="button"
             :disabled="loading"
-            class="group flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.75 text-left transition hover:bg-black/5 active:bg-black/8 disabled:opacity-40"
+            class="group flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-1.75 text-left hover:bg-black/5 active:bg-black/8 disabled:opacity-40"
             @click="run(preset.instruction)">
             <UIcon :name="preset.icon" class="size-3.5 shrink-0 transition group-hover:text-black/50" />
             <span class="font-medium transition group-hover:text-black/80">{{ preset.label }}</span>
@@ -82,7 +82,7 @@ const runCustom = () => {
           <button
             type="button"
             :disabled="loading || !customInstruction.trim()"
-            class="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-black/35 transition hover:bg-black/8 hover:text-black/60 disabled:opacity-40"
+            class="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-black/35 hover:bg-black/8 hover:text-black/60 disabled:opacity-40"
             @click="runCustom">
             <UIcon name="i-lucide-corner-down-left" class="size-3.5" />
           </button>

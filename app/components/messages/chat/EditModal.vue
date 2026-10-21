@@ -43,7 +43,7 @@ const handleKeydown = (e: KeyboardEvent) => {
           <p class="font-semibold">Mesajı Düzenle</p>
           <button
             type="button"
-            class="flex size-6 cursor-pointer items-center justify-center rounded-full bg-black/5 text-black/40 transition hover:bg-black/10 hover:text-black"
+            class="flex size-6 cursor-pointer items-center justify-center rounded-full bg-black/5 text-black/40 hover:bg-black/10 hover:text-black"
             @click="emit('close')">
             <UIcon name="i-lucide-x" class="size-3.5" />
           </button>

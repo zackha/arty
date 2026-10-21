@@ -225,7 +225,7 @@ onBeforeUnmount(() => {
               <label
                 v-for="user in filteredAddable"
                 :key="`add-${user.auth_user_id}`"
-                class="flex cursor-pointer items-center justify-between gap-3 rounded-xl p-3 transition select-none hover:bg-white/70"
+                class="flex cursor-pointer items-center justify-between gap-3 rounded-xl p-3 select-none hover:bg-white/70"
                 @click="addUser(user.auth_user_id)">
                 <div class="flex min-w-0 items-center gap-3">
                   <UiAvatar :path="user.avatar_path" :name="userName(user)" size="sm" />

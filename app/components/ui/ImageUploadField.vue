@@ -72,7 +72,7 @@ const onFileChange = (event: Event) => {
     <input ref="inputRef" type="file" :accept="accept" class="hidden" @change="onFileChange" />
 
     <div class="absolute right-0 bottom-0">
-      <UPopover :content="{ side: 'bottom', align: 'start' }" :ui="{ content: 'rounded-xl ring-0 shadow-lg border border-black/10 bg-white p-1' }">
+      <UPopover :content="{ side: 'bottom', align: 'start' }" :ui="{ content: 'shadow-lg border border-black/10 p-1' }">
         <button type="button" class="inline-flex cursor-pointer rounded-full bg-white p-1.5 shadow-md">
           <UIcon name="i-akar-icons-pencil" class="size-3.5" />
         </button>
@@ -81,7 +81,7 @@ const onFileChange = (event: Event) => {
           <div class="flex min-w-40 flex-col">
             <button
               type="button"
-              class="flex items-center gap-2 rounded-lg px-2.5 py-2 transition hover:bg-black/5"
+              class="flex items-center gap-2 rounded-lg px-2.5 py-2 hover:bg-black/5"
               @click="
                 openPicker();
                 close();
@@ -93,7 +93,7 @@ const onFileChange = (event: Event) => {
             <button
               v-if="showRemove && previewUrl"
               type="button"
-              class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-red-600 transition hover:bg-red-50"
+              class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-red-600 hover:bg-red-50"
               @click="
                 emit('remove');
                 close();

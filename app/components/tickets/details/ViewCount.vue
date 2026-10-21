@@ -19,7 +19,7 @@ const filteredViews = computed(() => {
 <template>
   <span v-if="filteredViews.length" class="inline-flex items-center gap-1.5">
     <span v-if="separator" class="text-[10px]"> • </span>
-    <UPopover arrow :content="{ align: 'center', side: 'bottom', sideOffset: 8 }" :ui="{ content: 'rounded-xl shadow-card ring-0 overflow-hidden' }">
+    <UPopover arrow :content="{ align: 'center', side: 'bottom', sideOffset: 8 }">
       <span class="inline-flex cursor-pointer items-center gap-1 text-xs text-black/30 transition-colors hover:text-black/50">
         <UIcon name="i-akar-icons-eye" class="size-3.5" />
         <span v-if="!hideCount">{{ filteredViews.length }}</span>

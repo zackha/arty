@@ -94,7 +94,7 @@ const create = async () => {
 
         <div class="flex shrink-0 items-center justify-between border-t border-black/5 bg-black/1 p-3">
           <div class="flex items-center gap-3">
-            <label class="ring-accented hover:bg-elevated flex size-8 cursor-pointer items-center justify-center rounded-full text-black/60 shadow-sm ring transition ring-inset">
+            <label class="ring-accented hover:bg-elevated flex size-8 cursor-pointer items-center justify-center rounded-full text-black/60 shadow-sm ring ring-inset">
               <UiSystemIcon name="paperclip" weight="medium" class="size-4" />
               <input type="file" multiple class="hidden" @change="dropzone?.onFiles" />
             </label>

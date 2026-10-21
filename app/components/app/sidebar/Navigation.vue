@@ -9,20 +9,20 @@ const isNotes = computed(() => pane.value === "notes");
 
 <template>
   <div class="space-y-2">
-    <UTooltip :delay-duration="0" :content="{ side: 'right' }" :ui="{ content: 'font-medium bg-black text-white ring-black' }" text="Talepler">
+    <UTooltip :content="{ side: 'right' }" text="Talepler">
       <button
         type="button"
-        class="flex w-full cursor-pointer items-center justify-center rounded-xl p-2 transition hover:bg-zinc-800/10"
+        class="flex w-full cursor-pointer items-center justify-center rounded-xl p-2 hover:bg-zinc-800/10"
         :class="isTickets ? 'bg-zinc-800/10 text-black' : 'text-black/60'"
         @click="((pane = 'tickets'), navigateTo('/'))">
         <UiSystemIcon :name="isTickets ? 'archivebox.fill' : 'archivebox'" weight="medium" class="size-6" />
       </button>
     </UTooltip>
 
-    <UTooltip :delay-duration="0" :content="{ side: 'right' }" :ui="{ content: 'font-medium bg-black text-white ring-black' }" text="Mesajlar">
+    <UTooltip :content="{ side: 'right' }" text="Mesajlar">
       <button
         type="button"
-        class="relative flex w-full cursor-pointer items-center justify-center rounded-xl p-2 transition hover:bg-zinc-800/10"
+        class="relative flex w-full cursor-pointer items-center justify-center rounded-xl p-2 hover:bg-zinc-800/10"
         :class="isMessages ? 'bg-zinc-800/10 text-black' : 'text-black/60'"
         @click="((pane = 'messages'), navigateTo('/messages'))">
         <UiSystemIcon :name="isMessages ? 'ellipsis.bubble.fill' : 'ellipsis.bubble'" weight="medium" class="size-6" />
@@ -34,10 +34,10 @@ const isNotes = computed(() => pane.value === "notes");
       </button>
     </UTooltip>
 
-    <UTooltip :delay-duration="0" :content="{ side: 'right' }" :ui="{ content: 'font-medium bg-black text-white ring-black' }" text="Notlar">
+    <UTooltip :content="{ side: 'right' }" text="Notlar">
       <button
         type="button"
-        class="flex w-full cursor-pointer items-center justify-center rounded-xl p-2 transition hover:bg-zinc-800/10"
+        class="flex w-full cursor-pointer items-center justify-center rounded-xl p-2 hover:bg-zinc-800/10"
         :class="isNotes ? 'bg-zinc-800/10 text-black' : 'text-black/60'"
         @click="((pane = 'notes'), navigateTo('/notes'))">
         <UiSystemIcon :name="isNotes ? 'bookmark.fill' : 'bookmark'" weight="medium" class="size-6" />

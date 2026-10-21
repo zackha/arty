@@ -352,7 +352,7 @@ const submit = async () => {
                         <span class="text-2xl leading-none">×</span>
                       </button>
 
-                      <UPopover v-else :content="{ side: 'bottom', align: 'end' }" :ui="{ content: 'rounded-2xl border border-black/10 bg-white p-1 shadow-lg ring-0' }">
+                      <UPopover v-else :content="{ side: 'bottom', align: 'end' }" :ui="{ content: 'rounded-2xl border border-black/10 p-1 shadow-lg' }">
                         <button type="button" class="cursor-pointer text-black/50 hover:text-black disabled:opacity-50" :disabled="busy">
                           <UiSystemIcon name="ellipsis" weight="medium" class="size-6" />
                         </button>
@@ -361,7 +361,7 @@ const submit = async () => {
                           <div class="flex min-w-32 flex-col">
                             <button
                               type="button"
-                              class="flex items-center gap-2 rounded-xl px-3 py-2 text-left text-sm transition hover:bg-black/5"
+                              class="flex items-center gap-2 rounded-xl px-3 py-2 text-left text-sm hover:bg-black/5"
                               @click="
                                 toggleInviteEdit(index);
                                 close();
@@ -370,7 +370,7 @@ const submit = async () => {
                             </button>
                             <button
                               type="button"
-                              class="flex items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-red-600 transition hover:bg-red-50"
+                              class="flex items-center gap-2 rounded-xl px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50"
                               @click="
                                 if (editingInviteIndex === index) editingInviteIndex = null;
                                 state.invites.splice(index, 1);

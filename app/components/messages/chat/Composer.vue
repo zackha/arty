@@ -30,7 +30,7 @@ const expanded = computed(() => files.value.length > 0 || input.value.includes("
 
     <div class="flex items-end gap-2 p-1.5">
       <!-- File attach -->
-      <label class="hover:bg-desert-storm-50 inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full transition">
+      <label class="hover:bg-desert-storm-50 inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full">
         <UiSystemIcon name="plus" weight="medium" class="size-5 text-black/80" />
         <input type="file" multiple class="hidden" :disabled="disabled" @change="onFiles" />
       </label>

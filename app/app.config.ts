@@ -1,9 +1,22 @@
 export default defineAppConfig({
   ui: {
+    // Lets tailwind-merge treat the theme's custom shadows as shadows, so they replace the component defaults.
+    tv: { twMergeConfig: { extend: { theme: { shadow: ["card", "soft"] } } } },
     colors: {
       primary: "zinc",
       neutral: "zinc",
       secondary: "zinc",
+    },
+    tooltip: {
+      slots: {
+        // No scale-out on close: moving between neighbouring triggers swaps the tooltip cleanly instead of stuttering.
+        content: "bg-black font-medium text-white ring-black data-[state=closed]:animate-none",
+      },
+    },
+    popover: {
+      slots: {
+        content: "overflow-hidden rounded-xl shadow-card ring-0",
+      },
     },
     modal: {
       slots: {

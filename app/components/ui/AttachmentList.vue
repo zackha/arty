@@ -137,7 +137,7 @@ const onClickCapture = (e: MouseEvent) => {
           <button
             v-else
             type="button"
-            class="flex max-w-72 cursor-pointer overflow-hidden rounded-xl border border-black/10 bg-white p-1.5 text-left transition hover:border-black/20 hover:bg-gray-50"
+            class="flex max-w-72 cursor-pointer overflow-hidden rounded-xl border border-black/10 bg-white p-1.5 text-left hover:border-black/20 hover:bg-gray-50"
             @click="openItem(item)">
             <div class="flex shrink-0 items-center justify-center">
               <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-red-500 ring-1 ring-red-600 ring-inset">

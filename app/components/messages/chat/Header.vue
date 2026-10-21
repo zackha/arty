@@ -26,11 +26,11 @@ const inGroup = computed(() => isGroup(activeThread.value));
       <button
         v-if="inGroup && !isPending()"
         type="button"
-        class="cursor-pointer rounded-lg px-2 py-1 text-xs text-black/45 transition hover:bg-black/5 hover:text-black"
+        class="cursor-pointer rounded-lg px-2 py-1 text-xs text-black/45 hover:bg-black/5 hover:text-black"
         @click="emit('settings')">
         Ayarlar
       </button>
-      <button type="button" class="cursor-pointer rounded-lg px-2 py-1 text-xs text-black/45 transition hover:bg-black/5 hover:text-black" @click="emit('remove')">Sil</button>
+      <button type="button" class="cursor-pointer rounded-lg px-2 py-1 text-xs text-black/45 hover:bg-black/5 hover:text-black" @click="emit('remove')">Sil</button>
     </div>
   </header>
 </template>

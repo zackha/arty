@@ -23,7 +23,7 @@ const userTeams = computed(() =>
 </script>
 
 <template>
-  <div class="grid w-full grid-cols-[2.2fr_1.4fr] items-center justify-between px-4 py-3.5 text-left transition hover:bg-black/3">
+  <div class="grid w-full grid-cols-[2.2fr_1.4fr] items-center justify-between px-4 py-3.5 text-left hover:bg-black/3">
     <button v-if="!inactive" type="button" class="flex min-w-0 cursor-pointer items-center gap-3 text-left" @click="$emit('edit', user.auth_user_id)">
       <UiAvatar :path="user.avatar_path" :name="[user.first_name, user.last_name].filter(Boolean).join(' ')" size="sm" />
       <div class="min-w-0">

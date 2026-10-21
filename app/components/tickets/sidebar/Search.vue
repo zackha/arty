@@ -17,7 +17,7 @@ const clear = () => (query.value = "");
     </template>
 
     <template v-if="query" #trailing>
-      <div class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-black/60 transition hover:bg-black/10 hover:text-black" @click="clear">
+      <div class="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-black/60 hover:bg-black/10 hover:text-black" @click="clear">
         <UiSystemIcon name="xmark" weight="medium" class="size-3.5" />
       </div>
     </template>

@@ -137,7 +137,7 @@ const elapsed = computed(() => {
         v-else
         type="button"
         aria-label="Kapat"
-        class="flex size-7 cursor-pointer items-center justify-center rounded-full bg-white/10 transition hover:bg-white hover:text-black"
+        class="flex size-7 cursor-pointer items-center justify-center rounded-full bg-white/10 hover:bg-white hover:text-black"
         @click="call.hangUp()">
         <UiSystemIcon name="xmark" weight="medium" class="size-2.5" />
       </button>

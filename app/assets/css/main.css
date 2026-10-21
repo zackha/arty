@@ -10,51 +10,71 @@
 
   --color-desert-storm-50: #f7f5f3;
   --color-desert-storm-75: #f6f1eb;
-  --color-desert-storm-100: #eeeae6;
-  --color-desert-storm-150: #e4d9d1;
-  --color-desert-storm-200: #dcd4cc;
-  --color-desert-storm-300: #c6b7ab;
-  --color-desert-storm-400: #af9788;
-  --color-desert-storm-500: #9e8171;
-  --color-desert-storm-600: #917265;
-  --color-desert-storm-700: #795d55;
-  --color-desert-storm-800: #644d48;
-  --color-desert-storm-900: #52403c;
-  --color-desert-storm-950: #2b211f;
-
-  --color-snowy-mint-50: #f2feef;
   --color-snowy-mint-100: #d9fdd3;
-  --color-snowy-mint-200: #c1fab8;
-  --color-snowy-mint-300: #90f382;
-  --color-snowy-mint-400: #57e444;
-  --color-snowy-mint-500: #30cc1b;
   --color-snowy-mint-600: #22a910;
-  --color-snowy-mint-700: #1d8510;
-  --color-snowy-mint-800: #1c6813;
-  --color-snowy-mint-900: #175611;
-  --color-snowy-mint-950: #063003;
+
+  --shadow-card:
+    0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 1px -0.5px rgb(0 0 0 / 0.06), 0 3px 3px -1.5px rgb(0 0 0 / 0.06), 0 6px 6px -3px rgb(0 0 0 / 0.06), 0 12px 12px -6px rgb(0 0 0 / 0.04),
+    0 24px 24px -12px rgb(0 0 0 / 0.04), 0 24px 24px 2px rgb(0 0 0 / 0.1);
+  --shadow-soft:
+    0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 1px -0.5px rgb(0 0 0 / 0.06), 0 3px 3px -1.5px rgb(0 0 0 / 0.06), 0 6px 6px -3px rgb(0 0 0 / 0.06), 0 12px 12px -6px rgb(0 0 0 / 0.04),
+    0 24px 24px -12px rgb(0 0 0 / 0.04);
 }
 
-html,
-body {
-  font-family: var(--font-sans);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  letter-spacing: -0.003px;
+@layer base {
+  body {
+    @apply bg-desert-storm-50 text-sm text-zinc-900 antialiased;
+  }
+
+  * {
+    scrollbar-width: none;
+  }
+
+  *::-webkit-scrollbar {
+    width: 0;
+    height: 0;
+  }
 }
 
-body {
-  @apply bg-desert-storm-50 text-sm text-zinc-900;
+@layer components {
+  /* Hover lightens through an overlay instead of opacity: animating opacity re-rasterizes the label and makes it shimmer. */
+  .button {
+    box-shadow:
+      inset 0.5px 0.5px 1px 0 rgb(255 255 255 / 0.1),
+      inset -0.5px -0.5px 1px 0 rgb(0 0 0 / 0.1);
+
+    @apply relative isolate flex cursor-pointer items-center justify-center overflow-hidden rounded-full border border-black/10 py-1.5 font-semibold text-white transition duration-200 select-none active:scale-95;
+
+    &::before {
+      content: "";
+      @apply absolute inset-0 -z-1 bg-white/10 opacity-0 transition-opacity duration-200;
+    }
+
+    &:not(:disabled):hover::before {
+      @apply opacity-100;
+    }
+  }
+
+  .btn-label {
+    @apply relative z-1 flex min-h-5 items-center justify-center transition duration-200;
+
+    &.loading {
+      @apply translate-y-3 scale-75 opacity-0;
+    }
+  }
+
+  .btn-loader {
+    @apply absolute top-1/2 left-1/2 scale-75 opacity-0 transition duration-200;
+    translate: -50% calc(-50% - 12px);
+
+    &.loading {
+      @apply scale-100 opacity-100;
+      translate: -50% -50%;
+    }
+  }
 }
 
-* {
-  scrollbar-width: none;
-}
-
-*::-webkit-scrollbar {
-  width: 0;
-  height: 0;
-}
+/* Unlayered on purpose: the transition, editor content and note states below must win over utility classes. */
 
 .page-enter-active,
 .page-leave-active {
@@ -64,56 +84,6 @@ body {
 .page-enter-from,
 .page-leave-to {
   opacity: 0;
-}
-
-.button {
-  box-shadow:
-    inset 0.5px 0.5px 1px 0 rgba(255, 255, 255, 0.1),
-    inset -0.5px -0.5px 1px 0 rgba(0, 0, 0, 0.1);
-
-  @apply relative flex cursor-pointer items-center justify-center overflow-hidden rounded-full border border-black/10 py-1.5 font-semibold text-white transition-all duration-200 select-none;
-
-  &:active {
-    @apply scale-95;
-  }
-
-  &:hover {
-    @apply opacity-90;
-  }
-}
-
-.btn-label {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  min-height: 1.25rem;
-  align-items: center;
-  justify-content: center;
-  transition:
-    transform 0.2s ease,
-    opacity 0.2s ease;
-}
-
-.btn-label.loading {
-  opacity: 0;
-  transform: translateY(12px) scale(0.75);
-}
-
-.btn-loader {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  opacity: 0;
-  transform: translate(-50%, calc(-50% - 12px)) scale(0.75);
-  transition:
-    transform 0.2s ease,
-    opacity 0.2s ease;
-  will-change: opacity, transform;
-}
-
-.btn-loader.loading {
-  opacity: 1;
-  transform: translate(-50%, -50%);
 }
 
 .fade-enter-active,
@@ -227,22 +197,6 @@ body {
   opacity: 1;
   filter: blur(0);
   transform: translateY(0) scale(1);
-}
-
-.shrink-move,
-.shrink-enter-active,
-.shrink-leave-active {
-  transition: all 0.5s cubic-bezier(0.55, 0, 0.1, 1);
-}
-
-.shrink-enter-from,
-.shrink-leave-to {
-  opacity: 0;
-  transform: scale(0.75) translateY(25%);
-}
-
-.shrink-leave-active {
-  position: absolute;
 }
 
 .mark {
@@ -446,32 +400,6 @@ body {
   @apply rounded-md bg-orange-100 px-1 py-0.5 text-orange-600;
 }
 
-.shadow-card {
-  box-shadow:
-    0 0px 0px 1px rgba(0, 0, 0, 0.06),
-    0 1px 1px -0.5px rgba(0, 0, 0, 0.06),
-    0 3px 3px -1.5px rgba(0, 0, 0, 0.06),
-    0 6px 6px -3px rgba(0, 0, 0, 0.06),
-    0 12px 12px -6px rgba(0, 0, 0, 0.04),
-    0 24px 24px -12px rgba(0, 0, 0, 0.04),
-    0 24px 24px 2px rgba(0, 0, 0, 0.1);
-}
-
-.shadow-di,
-.shadow-dropdown {
-  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow);
-}
-
-.shadow-di {
-  --tw-shadow:
-    0 0px 0px 1px rgba(0, 0, 0, 0.06), 0 1px 1px -0.5px rgba(0, 0, 0, 0.06), 0 3px 3px -1.5px rgba(0, 0, 0, 0.06), 0 6px 6px -3px rgba(0, 0, 0, 0.06),
-    0 12px 12px -6px rgba(0, 0, 0, 0.04), 0 24px 24px -12px rgba(0, 0, 0, 0.04);
-  --tw-shadow-colored:
-    0 0px 0px 1px var(--tw-shadow-color), 0 1px 1px -0.5px var(--tw-shadow-color), 0 3px 3px -1.5px var(--tw-shadow-color), 0 6px 6px -3px var(--tw-shadow-color),
-    0 12px 12px -6px var(--tw-shadow-color), 0 24px 24px -12px var(--tw-shadow-color);
-}
-
-.landing-reveal,
 [data-reveal] {
   opacity: 0;
   transform: translateY(18px) scale(0.992);
@@ -483,7 +411,6 @@ body {
   will-change: opacity, transform, filter;
 }
 
-.landing-reveal.is-visible,
 [data-reveal].is-visible {
   opacity: 1;
   transform: none;
@@ -491,7 +418,6 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .landing-reveal,
   [data-reveal] {
     opacity: 1;
     transform: none;

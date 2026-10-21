@@ -39,7 +39,7 @@ const renderBody = (body?: string | null) => marked.parse(body || "", { breaks: 
 
             <button
               type="button"
-              class="inline-flex size-9 items-center justify-center rounded-xl transition hover:bg-black/5"
+              class="inline-flex size-9 items-center justify-center rounded-xl hover:bg-black/5"
               aria-label="Sürüm notlarını kapat"
               @click="emit('update:modelValue', false)">
               <UIcon name="i-akar-icons-cross" class="size-4" />

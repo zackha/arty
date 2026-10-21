@@ -69,7 +69,7 @@ const preview = computed(() => {
 
 <template>
   <div
-    class="hover:bg-desert-storm-50 flex w-full cursor-pointer gap-2.5 rounded-xl p-3.5 transition"
+    class="hover:bg-desert-storm-50 flex w-full cursor-pointer gap-2.5 rounded-xl p-3.5"
     :class="active ? 'bg-desert-storm-50' : ''"
     @click="navigateTo(`/ticket/${ticket.number}`)">
     <div class="relative shrink-0">

@@ -101,7 +101,7 @@ defineExpose({ scrollToBottom });
                 <UPopover
                   v-if="isMine(item.message) && item.message.read_by?.length"
                   mode="hover"
-                  :ui="{ content: 'rounded-2xl shadow' }"
+                  :ui="{ content: 'rounded-2xl' }"
                   :content="{ side: 'bottom', align: 'end', sideOffset: 6 }">
                   <UIcon name="i-akar-icons-double-check" class="size-4.5 cursor-default text-blue-400" />
                   <template #content>

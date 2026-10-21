@@ -109,7 +109,8 @@ export const callPeer = (channel: Channel, on: { connected: () => void; failed: 
   };
   const capture = (device: CallDevice) => {
     if (device === "screen") return navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 30 } });
-    return navigator.mediaDevices.getUserMedia(device === "mic" ? { audio: true } : { video: true });
+    // Without a size Chrome opens the camera at 640×480; "ideal" lets cameras without 720p fall back.
+    return navigator.mediaDevices.getUserMedia(device === "mic" ? { audio: true } : { video: { width: { ideal: 1280 }, height: { ideal: 720 } } });
   };
 
   // One switch at a time per device, so a double click can't open a second one that never gets released.

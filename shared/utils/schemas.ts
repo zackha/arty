@@ -133,3 +133,20 @@ export const UpdateNoteSchema = z.object({
     .regex(/^#[0-9A-Fa-f]{6}$/)
     .optional(),
 });
+
+// An Expo push token, e.g. ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx].
+const ExpoPushTokenSchema = z.string().regex(/^Expo(nent)?PushToken\[[^\]]+\]$/);
+const deviceText = z.string().trim().max(100).nullish();
+
+export const RegisterDeviceSchema = z.object({
+  pushToken: ExpoPushTokenSchema,
+  platform: z.enum(["ios", "android"]),
+  brand: deviceText,
+  model: deviceText,
+  osVersion: deviceText,
+  appVersion: deviceText,
+});
+
+export const RemoveDeviceSchema = z.object({
+  pushToken: ExpoPushTokenSchema,
+});

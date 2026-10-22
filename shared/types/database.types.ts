@@ -705,6 +705,59 @@ export type Database = {
           },
         ];
       };
+      user_devices: {
+        Row: {
+          app_version: string | null;
+          brand: string | null;
+          created_at: string;
+          id: string;
+          last_seen_at: string;
+          model: string | null;
+          org_id: string;
+          os_version: string | null;
+          platform: string;
+          push_token: string;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          app_version?: string | null;
+          brand?: string | null;
+          created_at?: string;
+          id?: string;
+          last_seen_at?: string;
+          model?: string | null;
+          org_id: string;
+          os_version?: string | null;
+          platform: string;
+          push_token: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          app_version?: string | null;
+          brand?: string | null;
+          created_at?: string;
+          id?: string;
+          last_seen_at?: string;
+          model?: string | null;
+          org_id?: string;
+          os_version?: string | null;
+          platform?: string;
+          push_token?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "user_devices_org_user_fkey";
+            columns: ["org_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["org_id", "auth_user_id"];
+          },
+        ];
+      };
       users: {
         Row: {
           assigned_ticket_notifications: boolean;
@@ -796,6 +849,7 @@ export type Database = {
         }[];
       };
       can_access_ticket: { Args: { p_ticket_id: string }; Returns: boolean };
+      can_join_screen_channel: { Args: { p_topic: string }; Returns: boolean };
       create_chat_thread: {
         Args: { p_participant_ids: string[]; p_title?: string };
         Returns: {

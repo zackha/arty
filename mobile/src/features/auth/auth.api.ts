@@ -1,6 +1,5 @@
 import { isAuthApiError } from "@supabase/supabase-js";
 
-import { queryClient } from "@/lib/query-client";
 import { supabase } from "@/lib/supabase";
 
 export async function signIn(email: string, password: string) {
@@ -8,10 +7,9 @@ export async function signIn(email: string, password: string) {
   if (error) throw error;
 }
 
-// Signs out this device only. Cached data belonged to that user, so it goes too.
+// Signs out this device only; the cached data goes with the session (lib/query-client.ts).
 export async function signOut() {
   await supabase.auth.signOut({ scope: "local" });
-  queryClient.clear();
 }
 
 export const signInErrorMessage = (error: unknown) =>

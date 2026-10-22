@@ -1,19 +1,25 @@
 import { FlashList } from "@shopify/flash-list";
-import { useRouter } from "expo-router";
+import { Stack, useRouter } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View, useColorScheme } from "react-native";
+import { ActivityIndicator, StyleSheet, View, useColorScheme } from "react-native";
 
-import { AccountMenu } from "@/features/me/components/account-menu";
+import { AccountButton } from "@/features/me/components/account-button";
+import { useMe } from "@/features/me/use-me";
 import { TicketRow } from "@/features/tickets/components/ticket-row";
+import { activityPreview, isUnread } from "@/features/tickets/ticket-activity";
 import { toListRows } from "@/features/tickets/tickets.sections";
-import { useTickets } from "@/features/tickets/use-tickets";
-import { colors, type } from "@/lib/theme";
+import { useMarkTicketViewed, useTickets } from "@/features/tickets/use-tickets";
+import { useUsers } from "@/features/workspace/use-users";
+import { ContentUnavailable } from "@/ui/content-unavailable";
 import { SectionHeader } from "@/ui/grouped";
 
 export default function TicketsScreen() {
   useColorScheme();
   const router = useRouter();
   const tickets = useTickets();
+  const { data: me } = useMe();
+  const users = useUsers();
+  const markViewed = useMarkTicketViewed();
   // Only a pull shows the spinner; realtime refetches stay invisible.
   const [isPulling, setIsPulling] = useState(false);
 
@@ -23,51 +29,66 @@ export default function TicketsScreen() {
     setIsPulling(false);
   };
 
+  const rows = tickets.data ? toListRows(tickets.data) : [];
+
+  const open = (id: string) => {
+    markViewed(id);
+    router.push({ pathname: "/ticket/[id]", params: { id } });
+  };
+
+  // Without tickets to list, the loading, failed or empty state stands alone in the middle of the screen, as in
+  // Apple's apps, with no title above it. The large title stays enabled and only its text goes: turned on only once
+  // the list arrived, it would show collapsed until the first scroll.
+  const state =
+    rows.length > 0 ? null : tickets.isPending ? (
+      <ActivityIndicator />
+    ) : tickets.error ? (
+      <ContentUnavailable
+        symbol={{ ios: "exclamationmark.triangle", android: "warning" }}
+        title="Talepler Yüklenemedi"
+        description="Bağlantını kontrol edip tekrar dene."
+        action={{ label: "Tekrar Dene", onPress: () => tickets.refetch() }}
+      />
+    ) : (
+      <ContentUnavailable symbol={{ ios: "tray", android: "inbox" }} title="Talep Yok" description="Gelen talepler burada görünecek." />
+    );
+
   return (
     <>
-      <AccountMenu />
-      <FlashList
-        data={tickets.data ? toListRows(tickets.data) : []}
-        keyExtractor={(row) => row.key}
-        getItemType={(row) => row.type}
-        renderItem={({ item: row }) =>
-          row.type === "header" ? (
-            <SectionHeader title={row.title} />
-          ) : (
-            <TicketRow
-              ticket={row.ticket}
-              isFirst={row.isFirst}
-              isLast={row.isLast}
-              onPress={() => router.push({ pathname: "/ticket/[id]", params: { id: row.ticket.id } })}
-            />
-          )
-        }
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={styles.content}
-        refreshing={isPulling}
-        onRefresh={pullToRefresh}
-        ListEmptyComponent={
-          tickets.isPending ? (
-            <ActivityIndicator style={styles.state} />
-          ) : tickets.error ? (
-            <View style={styles.state}>
-              <Text style={styles.stateText}>Talepler yüklenemedi.</Text>
-              <Pressable onPress={() => tickets.refetch()} accessibilityRole="button">
-                <Text style={styles.retry}>Tekrar dene</Text>
-              </Pressable>
-            </View>
-          ) : (
-            <Text style={[styles.state, styles.stateText]}>Henüz talep yok.</Text>
-          )
-        }
-      />
+      <Stack.Screen options={{ title: state ? "" : "Talepler" }} />
+      <AccountButton />
+      {state ? (
+        <View style={styles.state}>{state}</View>
+      ) : (
+        <FlashList
+          data={rows}
+          keyExtractor={(row) => row.key}
+          getItemType={(row) => row.type}
+          // Rows also read who is signed in and the people's names, which can arrive after the tickets.
+          extraData={{ me, users: users.data }}
+          renderItem={({ item: row }) =>
+            row.type === "header" ? (
+              <SectionHeader title={row.title} />
+            ) : (
+              <TicketRow
+                ticket={row.ticket}
+                preview={activityPreview(row.ticket, users.data)}
+                isUnread={me ? isUnread(row.ticket, me.auth_user_id) : false}
+                isFirst={row.isFirst}
+                isLast={row.isLast}
+                onPress={() => open(row.ticket.id)}
+              />
+            )
+          }
+          contentInsetAdjustmentBehavior="automatic"
+          refreshing={isPulling}
+          onRefresh={pullToRefresh}
+        />
+      )}
     </>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { paddingBottom: 32 },
-  state: { marginTop: 80, alignItems: "center", gap: 12 },
-  stateText: { ...type.subheadline, color: colors.secondaryLabel, textAlign: "center" },
-  retry: { ...type.body, color: colors.tint },
+  state: { flex: 1, justifyContent: "center", alignItems: "center" },
 });

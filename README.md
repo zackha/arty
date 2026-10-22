@@ -159,6 +159,7 @@ The project database schema lives in one first-install migration. When setting u
 Then apply the incremental migrations in this order:
 
 1. `supabase/migrations/add_screen_share.sql`
+2. `supabase/migrations/add_user_devices.sql`
 
 After applying all migrations to your Supabase project, regenerate the database types.
 

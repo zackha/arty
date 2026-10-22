@@ -1,22 +1,26 @@
-import { QueryClientProvider } from "@tanstack/react-query";
+import { useIsRestoring } from "@tanstack/react-query";
+import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client";
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 import { useColorScheme } from "react-native";
+import { KeyboardProvider } from "react-native-keyboard-controller";
 
 import { SessionProvider, useSession } from "@/features/auth/session";
-import { queryClient } from "@/lib/query-client";
+import { persistOptions, queryClient } from "@/lib/query-client";
 
-// The splash stays up until the stored session has been read.
+// The splash stays up until the stored session and the data last seen have been read.
 SplashScreen.preventAutoHideAsync();
 
 export default function RootLayout() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <SessionProvider>
-        <RootStack />
-      </SessionProvider>
-    </QueryClientProvider>
+    <KeyboardProvider>
+      <PersistQueryClientProvider client={queryClient} persistOptions={persistOptions}>
+        <SessionProvider>
+          <RootStack />
+        </SessionProvider>
+      </PersistQueryClientProvider>
+    </KeyboardProvider>
   );
 }
 
@@ -24,12 +28,14 @@ export default function RootLayout() {
 function RootStack() {
   const scheme = useColorScheme();
   const { session, isLoading } = useSession();
+  const isRestoring = useIsRestoring();
+  const isReady = !isLoading && !isRestoring;
 
   useEffect(() => {
-    if (!isLoading) SplashScreen.hide();
-  }, [isLoading]);
+    if (isReady) SplashScreen.hide();
+  }, [isReady]);
 
-  if (isLoading) return null;
+  if (!isReady) return null;
 
   return (
     <ThemeProvider value={scheme === "dark" ? DarkTheme : DefaultTheme}>

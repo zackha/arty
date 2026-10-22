@@ -2,78 +2,6 @@ import type { H3Event } from "h3";
 import { serverSupabaseClient } from "#supabase/server";
 import { bad } from "~~/server/lib/app";
 import { addSignedStorageUrls } from "~~/server/lib/storage";
-import { sendTicketMentionEmail } from "~~/server/utils/mailer";
-
-export function mergeTicketMailRecipients(...groups: TicketMailRecipients[]): TicketMailRecipients {
-  return {
-    to: [...new Set(groups.flatMap((group) => group.to))],
-    cc: [...new Set(groups.flatMap((group) => group.cc))],
-    bcc: [...new Set(groups.flatMap((group) => group.bcc))],
-  };
-}
-
-export function hasTicketMailRecipients(group: TicketMailRecipients) {
-  return group.to.length || group.cc.length || group.bcc.length;
-}
-
-export async function getUserAndSupervisorMailRecipients(supa: any, orgId: string, userId: string, excludeUserId?: string): Promise<TicketMailRecipients> {
-  const { data: teamRows, error: teamErr } = await supa.from("team_assignments").select("team_id").eq("org_id", orgId).eq("user_id", userId);
-  if (teamErr) throw bad(400, teamErr.message);
-
-  const teamIds = [...new Set(((teamRows ?? []) as Array<{ team_id: string | null }>).map((row) => row.team_id).filter(Boolean))] as string[];
-
-  let supervisorTeams: Array<{ user_id: string; team_id: string }> = [];
-
-  if (teamIds.length) {
-    const { data: supervisorRows, error: supervisorErr } = await supa
-      .from("team_assignments")
-      .select("user_id, team_id")
-      .eq("org_id", orgId)
-      .eq("relation", "supervisor")
-      .in("team_id", teamIds);
-
-    if (supervisorErr) throw bad(400, supervisorErr.message);
-    supervisorTeams = (supervisorRows ?? []) as Array<{ user_id: string; team_id: string }>;
-  }
-
-  const supervisorIds = [...new Set(supervisorTeams.map((r) => r.user_id).filter(Boolean))] as string[];
-  const recipientIds = [...new Set([userId, ...supervisorIds])];
-  if (!recipientIds.length) return { to: [], cc: [], bcc: [] };
-
-  const { data: users, error: usersErr } = await supa
-    .from("users")
-    .select("auth_user_id, email, assigned_ticket_notifications, supervised_team_notifications")
-    .eq("org_id", orgId)
-    .in("auth_user_id", recipientIds);
-  if (usersErr) throw bad(400, usersErr.message);
-
-  type UserRow = { auth_user_id: string; email: string | null; assigned_ticket_notifications: boolean; supervised_team_notifications: Record<string, boolean> | null };
-  const userMap = new Map(((users ?? []) as UserRow[]).map((u) => [u.auth_user_id, u]));
-
-  // Primary user: filtered by assigned_ticket_notifications
-  const primaryUser = userMap.get(userId);
-  const primaryIncluded = primaryUser?.email && primaryUser.auth_user_id !== excludeUserId && primaryUser.assigned_ticket_notifications !== false;
-
-  // Supervisors: included if at least one connecting team has notifications enabled
-  const supervisorEmails: string[] = [];
-  for (const supervisorId of supervisorIds) {
-    if (supervisorId === excludeUserId) continue;
-    const supervisor = userMap.get(supervisorId);
-    if (!supervisor?.email) continue;
-
-    const connectingTeamIds = supervisorTeams.filter((r) => r.user_id === supervisorId).map((r) => r.team_id);
-    const prefs = supervisor.supervised_team_notifications ?? {};
-    const hasEnabledTeam = connectingTeamIds.some((teamId) => prefs[teamId] !== false);
-    if (hasEnabledTeam) supervisorEmails.push(supervisor.email);
-  }
-
-  if (primaryIncluded && primaryUser?.email) {
-    return { to: [primaryUser.email], cc: supervisorEmails, bcc: [] };
-  }
-
-  const [first, ...rest] = supervisorEmails;
-  return { to: first ? [first] : [], cc: rest, bcc: [] };
-}
 
 export async function assertTicketAccess(event: H3Event, ticketId: string) {
   const supa = await serverSupabaseClient(event);
@@ -128,31 +56,4 @@ export async function insertCommentMentions(supaService: any, orgId: string, tic
   if (error) throw bad(400, error.message);
 
   return mentionIds;
-}
-
-async function getMentionMailRecipient(supa: any, orgId: string, userId: string): Promise<TicketMailRecipients> {
-  const { data: user, error } = await supa.from("users").select("email, mention_notifications").eq("org_id", orgId).eq("auth_user_id", userId).maybeSingle();
-
-  if (error || !user?.email || user.mention_notifications === false) return { to: [], cc: [], bcc: [] };
-  return { to: [user.email], cc: [], bcc: [] };
-}
-
-export async function sendMentionEmails(
-  event: H3Event,
-  a: any,
-  orgId: string,
-  mentionIds: string[],
-  excludeUserId: string,
-  ticketPayload: Omit<TicketCommentMailPayload, "to" | "cc" | "bcc">,
-): Promise<void> {
-  const filtered = mentionIds.filter((id) => id !== excludeUserId);
-  if (!filtered.length) return;
-
-  await Promise.all(
-    filtered.map(async (mentionedUserId) => {
-      const r = await getMentionMailRecipient(a, orgId, mentionedUserId);
-      if (!hasTicketMailRecipients(r)) return;
-      await sendTicketMentionEmail(event, { ...ticketPayload, ...r });
-    }),
-  );
 }

@@ -12,9 +12,21 @@ export default function SignedInLayout() {
   useTicketsRealtime(me?.org_id);
 
   return (
-    <Stack screenOptions={{ contentStyle: { backgroundColor: colors.background } }}>
+    // Content scrolling under the bar fades into a soft blur (iOS 26), as in Mail, instead of a hard cut and line.
+    <Stack screenOptions={{ contentStyle: { backgroundColor: colors.background }, scrollEdgeEffects: { top: "soft" } }}>
       <Stack.Screen name="index" options={{ title: "Talepler", headerLargeTitleEnabled: true }} />
       <Stack.Screen name="ticket/[id]" options={{ title: "" }} />
+      {/* A clear background lets iOS 26 draw the sheet as Liquid Glass. */}
+      <Stack.Screen
+        name="account"
+        options={{
+          presentation: "formSheet",
+          sheetAllowedDetents: "fitToContents",
+          sheetGrabberVisible: true,
+          headerShown: false,
+          contentStyle: { backgroundColor: "transparent" },
+        }}
+      />
     </Stack>
   );
 }

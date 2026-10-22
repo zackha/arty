@@ -26,7 +26,9 @@ export function useTicketsRealtime(orgId: string | undefined) {
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "tickets", filter }, ({ new: changed }) => {
         // Shown at once from the event; the refetch then brings what the row lacks (sorting, people).
         queryClient.setQueryData<TicketListItem[]>(ticketKeys.list(), (tickets) =>
-          tickets?.map((ticket) => (ticket.id === changed.id ? { ...ticket, title: changed.title, status: changed.status, priority: changed.priority, updated_at: changed.updated_at } : ticket)),
+          tickets?.map((ticket) =>
+            ticket.id === changed.id ? { ...ticket, title: changed.title, status: changed.status, priority: changed.priority, updated_at: changed.updated_at } : ticket,
+          ),
         );
         refreshTicket(changed.id);
       })
@@ -38,8 +40,9 @@ export function useTicketsRealtime(orgId: string | undefined) {
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "ticket_events", filter }, ({ new: event }) => refreshTicket(event.ticket_id))
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "ticket_comments", filter }, ({ new: comment }) => refreshTicket(comment.ticket_id))
       // On the first join and every rejoin (after the app was in the background or offline), catch up on what was missed.
+      // A load already under way (the first one, at launch) is kept rather than cancelled and started over.
       .subscribe((status) => {
-        if (status === "SUBSCRIBED") void queryClient.invalidateQueries({ queryKey: ticketKeys.all });
+        if (status === "SUBSCRIBED") void queryClient.invalidateQueries({ queryKey: ticketKeys.all }, { cancelRefetch: false });
       });
 
     return () => {

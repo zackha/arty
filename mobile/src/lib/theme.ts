@@ -9,6 +9,8 @@ export const colors = {
   label: platformColor(Color.ios.label, Color.android.dynamic.onSurface),
   secondaryLabel: platformColor(Color.ios.secondaryLabel, Color.android.dynamic.onSurfaceVariant),
   tertiaryLabel: platformColor(Color.ios.tertiaryLabel, Color.android.dynamic.outline),
+  // The gray fill iOS gives filled controls that can't be used yet.
+  disabledFill: platformColor(Color.ios.tertiarySystemFill, Color.android.dynamic.surfaceContainerHighest),
   placeholder: platformColor(Color.ios.placeholderText, Color.android.dynamic.onSurfaceVariant),
   background: platformColor(Color.ios.systemGroupedBackground, Color.android.dynamic.surface),
   cell: platformColor(Color.ios.secondarySystemGroupedBackground, Color.android.dynamic.surfaceContainer),
@@ -22,6 +24,8 @@ export const colors = {
 // iOS text styles, in points.
 export const type = {
   title: { fontSize: 28, fontWeight: "700" },
+  title2: { fontSize: 22, fontWeight: "700" },
+  title3: { fontSize: 20, fontWeight: "600" },
   body: { fontSize: 17 },
   headline: { fontSize: 17, fontWeight: "600" },
   subheadline: { fontSize: 15 },

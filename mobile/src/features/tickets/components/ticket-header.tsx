@@ -2,7 +2,7 @@ import type { WorkspaceUser } from "@shared/types";
 import { StyleSheet, Text, View } from "react-native";
 
 import { personName } from "@/features/workspace/workspace.api";
-import { fullDate } from "@/lib/date";
+import { dateTime } from "@/lib/date";
 import { colors, type } from "@/lib/theme";
 import { Avatar } from "@/ui/avatar";
 import { Group, GroupRow } from "@/ui/grouped";
@@ -15,6 +15,7 @@ import { StatusCapsule } from "./status-capsule";
 export function TicketHeader({ ticket, users }: { ticket: TicketSummary; users: Map<string, WorkspaceUser> | undefined }) {
   const priority = TICKET_PRIORITY[ticket.priority];
   const assignee = ticket.assigned_to ? users?.get(ticket.assigned_to) : undefined;
+  const creator = users?.get(ticket.created_by);
 
   return (
     <>
@@ -34,12 +35,13 @@ export function TicketHeader({ ticket, users }: { ticket: TicketSummary; users: 
           </Text>
         </GroupRow>
         <GroupRow label="Açan">
+          {creator && <Avatar name={personName(creator)} path={creator.avatar_path} size={24} />}
           <Text style={styles.value} numberOfLines={1}>
-            {personName(users?.get(ticket.created_by))}
+            {personName(creator)}
           </Text>
         </GroupRow>
         <GroupRow label="Oluşturulma">
-          <Text style={styles.value}>{fullDate(ticket.created_at)}</Text>
+          <Text style={styles.value}>{dateTime(ticket.created_at)}</Text>
         </GroupRow>
       </Group>
     </>

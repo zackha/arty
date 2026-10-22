@@ -1,16 +1,10 @@
 import { serverSupabaseClient, serverSupabaseServiceRole } from "#supabase/server";
 import { admin, bad, body, mapRpcError, mustUid, meLite } from "~~/server/lib/app";
-import {
-  assertTicketAttachmentPaths,
-  getUserAndSupervisorMailRecipients,
-  hasTicketMailRecipients,
-  mergeTicketMailRecipients,
-  sendMentionEmails,
-  syncDescriptionMentions,
-} from "~~/server/lib/ticket-access";
+import { getUserAndSupervisorRecipients, mergeTicketRecipients, notifyMentions, notifyTicket, textPreview, ticketPush } from "~~/server/lib/notify";
+import { assertTicketAttachmentPaths, syncDescriptionMentions } from "~~/server/lib/ticket-access";
 import { CreateTicketSchema } from "~~/shared/utils/schemas";
 import { makeTicketTitle } from "~~/server/utils/ai";
-import { sendTicketAssignedEmail } from "~~/server/utils/mailer";
+import { sendTicketAssignedEmail, sendTicketMentionEmail } from "~~/server/utils/mailer";
 
 export default defineEventHandler(async (event) => {
   const a = admin(event);
@@ -45,10 +39,10 @@ export default defineEventHandler(async (event) => {
 
   try {
     const [assigneeRecipients, creatorSupervisorRecipients] = await Promise.all([
-      getUserAndSupervisorMailRecipients(a, me.org_id, b.assignedTo, uid),
-      getUserAndSupervisorMailRecipients(a, me.org_id, uid, uid),
+      getUserAndSupervisorRecipients(a, me.org_id, b.assignedTo, uid),
+      getUserAndSupervisorRecipients(a, me.org_id, uid, uid),
     ]);
-    const recipients = mergeTicketMailRecipients(assigneeRecipients, creatorSupervisorRecipients);
+    const recipients = mergeTicketRecipients(assigneeRecipients, creatorSupervisorRecipients);
 
     const ticketPayload = {
       firstName: me.first_name,
@@ -64,11 +58,15 @@ export default defineEventHandler(async (event) => {
       },
     };
 
-    if (hasTicketMailRecipients(recipients)) {
-      await sendTicketAssignedEmail(event, { ...ticketPayload, ...recipients });
-    }
-
-    await sendMentionEmails(event, a, me.org_id, mentionIds, uid, { ...ticketPayload, comment: b.description ?? "" });
+    const actor = `${me.first_name} ${me.last_name}`;
+    await notifyTicket(a, me.org_id, recipients, {
+      email: (mail) => sendTicketAssignedEmail(event, { ...ticketPayload, ...mail }),
+      push: ticketPush(ticket, `${actor} bir talep oluşturdu`),
+    });
+    await notifyMentions(a, me.org_id, mentionIds, uid, {
+      email: (mail) => sendTicketMentionEmail(event, { ...ticketPayload, ...mail, comment: b.description ?? "" }),
+      push: ticketPush(ticket, `${actor} senden bahsetti: ${textPreview(b.description)}`),
+    });
   } catch (e) {
     console.error("ticket mail failed:", e);
   }

@@ -1,14 +1,8 @@
 import { serverSupabaseClient, serverSupabaseServiceRole } from "#supabase/server";
 import { admin, bad, body, mapRpcError, mustUid, meLite } from "~~/server/lib/app";
-import {
-  assertTicketAttachmentPaths,
-  getUserAndSupervisorMailRecipients,
-  hasTicketMailRecipients,
-  insertCommentMentions,
-  mergeTicketMailRecipients,
-  sendMentionEmails,
-} from "~~/server/lib/ticket-access";
-import { sendTicketCommentEmail, sendTicketStatusUpdatedEmail } from "~~/server/utils/mailer";
+import { getUserAndSupervisorRecipients, mergeTicketRecipients, noRecipients, notifyMentions, notifyTicket, textPreview, ticketPush } from "~~/server/lib/notify";
+import { assertTicketAttachmentPaths, insertCommentMentions } from "~~/server/lib/ticket-access";
+import { sendTicketCommentEmail, sendTicketMentionEmail, sendTicketStatusUpdatedEmail } from "~~/server/utils/mailer";
 import { inferTicketStatus } from "~~/server/utils/ai";
 import { CreateTicketCommentSchema } from "~~/shared/utils/schemas";
 
@@ -50,10 +44,10 @@ export default defineEventHandler(async (event) => {
   if (ticket) {
     try {
       const [creatorRecipients, assigneeRecipients] = await Promise.all([
-        getUserAndSupervisorMailRecipients(a, me.org_id, ticket.created_by, uid),
-        ticket.assigned_to ? getUserAndSupervisorMailRecipients(a, me.org_id, ticket.assigned_to, uid) : Promise.resolve({ to: [], cc: [], bcc: [] } as TicketMailRecipients),
+        getUserAndSupervisorRecipients(a, me.org_id, ticket.created_by, uid),
+        ticket.assigned_to ? getUserAndSupervisorRecipients(a, me.org_id, ticket.assigned_to, uid) : noRecipients(),
       ]);
-      const recipients = mergeTicketMailRecipients(creatorRecipients, assigneeRecipients);
+      const recipients = mergeTicketRecipients(creatorRecipients, assigneeRecipients);
       const ticketPayload = {
         firstName: me.first_name,
         lastName: me.last_name,
@@ -68,10 +62,15 @@ export default defineEventHandler(async (event) => {
         },
       };
 
-      if (hasTicketMailRecipients(recipients)) {
-        await sendTicketCommentEmail(event, { ...ticketPayload, ...recipients, comment: b.body });
-      }
-      await sendMentionEmails(event, a, me.org_id, mentionIds, uid, { ...ticketPayload, comment: b.body });
+      const actor = `${me.first_name} ${me.last_name}`;
+      await notifyTicket(a, me.org_id, recipients, {
+        email: (mail) => sendTicketCommentEmail(event, { ...ticketPayload, ...mail, comment: b.body }),
+        push: ticketPush(ticket, textPreview(b.body) ? `${actor}: ${textPreview(b.body)}` : `${actor} yorum yaptı`),
+      });
+      await notifyMentions(a, me.org_id, mentionIds, uid, {
+        email: (mail) => sendTicketMentionEmail(event, { ...ticketPayload, ...mail, comment: b.body }),
+        push: ticketPush(ticket, `${actor} senden bahsetti: ${textPreview(b.body)}`),
+      });
     } catch (e) {
       console.error("ticket comment mail failed:", e);
     }
@@ -94,27 +93,28 @@ export default defineEventHandler(async (event) => {
           if (statusErr) return;
 
           const [creatorRecipients, assigneeRecipients] = await Promise.all([
-            getUserAndSupervisorMailRecipients(a, me.org_id, ticket.created_by, uid),
-            ticket.assigned_to ? getUserAndSupervisorMailRecipients(a, me.org_id, ticket.assigned_to, uid) : Promise.resolve({ to: [], cc: [], bcc: [] } as TicketMailRecipients),
+            getUserAndSupervisorRecipients(a, me.org_id, ticket.created_by, uid),
+            ticket.assigned_to ? getUserAndSupervisorRecipients(a, me.org_id, ticket.assigned_to, uid) : noRecipients(),
           ]);
-          const recipients = mergeTicketMailRecipients(creatorRecipients, assigneeRecipients);
-          if (!hasTicketMailRecipients(recipients)) return;
-
-          await sendTicketStatusUpdatedEmail({
-            firstName: me.first_name,
-            lastName: me.last_name,
-            avatarPath: me.avatar_path,
-            ticket: {
-              id: ticket.id,
-              number: ticket.number,
-              title: ticket.title,
-              priority: ticket.priority as TicketPriority,
-              status: suggestedStatus as TicketStatus,
-              description: ticket.description,
-            },
-            ...recipients,
-            statusFrom: ticket.status as TicketStatus,
-            statusTo: suggestedStatus,
+          await notifyTicket(a, me.org_id, mergeTicketRecipients(creatorRecipients, assigneeRecipients), {
+            email: (mail) =>
+              sendTicketStatusUpdatedEmail({
+                firstName: me.first_name,
+                lastName: me.last_name,
+                avatarPath: me.avatar_path,
+                ticket: {
+                  id: ticket.id,
+                  number: ticket.number,
+                  title: ticket.title,
+                  priority: ticket.priority as TicketPriority,
+                  status: suggestedStatus as TicketStatus,
+                  description: ticket.description,
+                },
+                ...mail,
+                statusFrom: ticket.status as TicketStatus,
+                statusTo: suggestedStatus,
+              }),
+            push: ticketPush(ticket, `Durum ${TICKET_STATUS_LABELS[suggestedStatus as TicketStatus]} olarak güncellendi`),
           });
         } catch (e) {
           console.error("AI status inference failed:", e);

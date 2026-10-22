@@ -1,4 +1,4 @@
-import { createError, readBody } from "h3";
+import { createError, getHeader, readBody } from "h3";
 import type { H3Event } from "h3";
 import type { ZodSchema } from "zod";
 import { serverSupabaseClient, serverSupabaseServiceRole, serverSupabaseUser } from "#supabase/server";
@@ -19,10 +19,15 @@ export async function body<T>(event: H3Event, schema: ZodSchema<T>) {
   if (!parsed.success) throw bad(400, "Invalid request body");
   return parsed.data;
 }
+// Native apps authenticate with their access token instead of the web's session cookies (see middleware/bearer-auth.ts).
+export const bearerToken = (event: H3Event) => getHeader(event, "authorization")?.match(/^Bearer\s+(\S+)$/i)?.[1];
+
 async function uid(event: H3Event) {
   const cache = requestCache(event);
   if (cache.uid !== undefined) return cache.uid;
-  const c: any = await serverSupabaseUser(event);
+  // A bearer request has no session for getClaims() to read, so the token is verified directly.
+  const token = bearerToken(event);
+  const c: any = token ? (await (await serverSupabaseClient(event)).auth.getClaims(token)).data?.claims : await serverSupabaseUser(event);
   cache.uid = c?.sub || c?.id || null;
   return cache.uid;
 }

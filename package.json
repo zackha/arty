@@ -28,6 +28,7 @@
     "@nuxt/ui": "4.12.0",
     "@nuxtjs/supabase": "2.1.0",
     "@react-email/render": "^2.1.1",
+    "@supabase/supabase-js": "2.118.0",
     "@tiptap/extension-task-item": "3.32.0",
     "@tiptap/extension-task-list": "3.32.0",
     "marked": "18.1.1",

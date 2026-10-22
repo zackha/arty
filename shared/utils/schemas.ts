@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { MAX_ATTACHMENT_SIZE } from "./ticket";
+
 const TicketPrioritySchema = z.enum(["low", "medium", "high", "urgent"]);
 const TicketStatusSchema = z.enum(["open", "in_progress", "resolved", "closed"]);
 const OnboardingUserSchema = z.object({

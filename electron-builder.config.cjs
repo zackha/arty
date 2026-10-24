@@ -27,7 +27,8 @@ module.exports = {
   mac: {
     artifactName: "${productName}-${version}-mac-${arch}.${ext}",
     category: "public.app-category.productivity",
-    icon: "build/icon.icns",
+    // Icon Composer file: electron-builder compiles Assets.car (Liquid Glass) and a legacy icns from it.
+    icon: "build/arty.icon",
     ...(isMacSigningEnabled
       ? {
           hardenedRuntime: true,

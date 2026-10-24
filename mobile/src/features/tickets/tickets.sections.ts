@@ -13,9 +13,7 @@ const GROUP_TITLES: Record<number, string> = {
   8: "KAPALI",
 };
 
-export type TicketListRow =
-  | { type: "header"; key: string; title: string }
-  | { type: "ticket"; key: string; ticket: TicketListItem; isFirst: boolean; isLast: boolean };
+export type TicketListRow = { type: "header"; key: string; title: string } | { type: "ticket"; key: string; ticket: TicketListItem; isFirst: boolean; isLast: boolean };
 
 // Flattens the tickets into section headers and rows, marking each section's first and last row for the grouped look.
 export function toListRows(tickets: TicketListItem[]): TicketListRow[] {

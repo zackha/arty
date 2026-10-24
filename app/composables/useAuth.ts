@@ -78,7 +78,11 @@ export const useAuth = () => {
     const { error } = await supabase.auth.signOut({ scope: "others" });
     if (error) return fail(error.message);
     const orgId = me.value?.org_id;
-    if (orgId) await supabase.channel(`workspace:presence:${orgId}`).httpSend("signout", { userId: me.value?.auth_user_id }).catch(() => {});
+    if (orgId)
+      await supabase
+        .channel(`workspace:presence:${orgId}`)
+        .httpSend("signout", { userId: me.value?.auth_user_id })
+        .catch(() => {});
     await signOut();
     return ok();
   };

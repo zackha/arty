@@ -18,8 +18,13 @@ export function toTimeline(ticket: TicketDetail): TimelineItem[] {
   }));
   const statusChanges = ticket.events
     .filter((event) => event.type === "status_changed")
-    .map(
-      (event): TimelineItem => ({ kind: "status", id: event.id, actorId: event.actor_id, at: event.created_at, status: event.data.to as TicketStatus, byArty: Boolean(event.data.ai) }),
-    );
+    .map((event): TimelineItem => ({
+      kind: "status",
+      id: event.id,
+      actorId: event.actor_id,
+      at: event.created_at,
+      status: event.data.to as TicketStatus,
+      byArty: Boolean(event.data.ai),
+    }));
   return [...comments, ...statusChanges].sort((a, b) => a.at.localeCompare(b.at));
 }

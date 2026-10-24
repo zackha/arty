@@ -22,7 +22,7 @@
     "generate:sf": "sf-symbols-svg --output ./public/icons --icons-list ./scripts/sf-symbols.txt --fonts-dir \"${SF_SYMBOLS_FONTS_DIR:-/Library/Fonts}\" --weight medium && sf-symbols-svg --output ./public/icons --icons-list ./scripts/sf-symbols-bold.txt --fonts-dir \"${SF_SYMBOLS_FONTS_DIR:-/Library/Fonts}\" --weight bold",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
-    "release": "pnpm exec prettier . --write && pnpm dlx bumpp --git-check --no-push --no-commit --no-tag -x \"node scripts/release.mjs\""
+    "release": "node -e \"if (require('node:child_process').execSync('git status --porcelain').toString().trim()) { console.error('Git working tree is not clean.'); process.exit(1) }\" && pnpm exec prettier . --write && pnpm dlx bumpp --no-git-check --no-push --no-commit --no-tag -x \"node scripts/release.mjs\""
   },
   "dependencies": {
     "@nuxt/ui": "4.12.0",

@@ -16,18 +16,29 @@ const WINDOW_ICON_PATH = app.isPackaged ? path.join(process.resourcesPath, "icon
 const TRAY_ICON_PATH = app.isPackaged ? path.join(process.resourcesPath, "tray.ico") : path.join(app.getAppPath(), "public", "favicon.ico");
 // Windows starts Arty with this at sign-in, so it opens in the notification area without showing its window.
 const OPENED_AT_LOGIN_ARG = "--opened-at-login";
+// The installer relaunches Arty without OPENED_AT_LOGIN_ARG, so an update installed at sign-in leaves this behind instead.
+const RELAUNCH_HIDDEN_FILE = path.join(app.getPath("userData"), "relaunch-hidden");
 const UPDATE_CHECK_EVERY_MS = 4 * 60 * 60 * 1000;
 
 const state = {
   window: null,
   tray: null,
   pendingProtocolUrl: findProtocolUrl(process.argv),
-  openedAtLogin: process.argv.includes(OPENED_AT_LOGIN_ARG),
+  openedAtLogin: process.argv.includes(OPENED_AT_LOGIN_ARG) || takeRelaunchHidden(),
   isQuitting: false,
   updateReady: false,
   // Latest notification per chat thread or ticket; a dropped reference is garbage collected and stops emitting "click".
   notifications: new Map(),
 };
+
+function takeRelaunchHidden() {
+  try {
+    fs.rmSync(RELAUNCH_HIDDEN_FILE);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 function findProtocolUrl(values = []) {
   return values.find((value) => typeof value === "string" && value.startsWith(`${PROTOCOL_SCHEME}://`)) ?? null;
@@ -247,7 +258,10 @@ function startUpdates() {
   });
 
   autoUpdater.on("update-downloaded", ({ version }) => {
-    if (state.openedAtLogin && !state.window?.isVisible()) return installUpdate();
+    if (state.openedAtLogin && !state.window?.isVisible()) {
+      fs.writeFileSync(RELAUNCH_HIDDEN_FILE, "");
+      return installUpdate();
+    }
     state.updateReady = true;
     setTrayMenu();
     notify("update", { title: "Arty güncellemesi hazır", body: `${version} sürümünü yüklemek için tıkla.` }, installUpdate);

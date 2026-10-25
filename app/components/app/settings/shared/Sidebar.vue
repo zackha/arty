@@ -1,22 +1,23 @@
 <script setup lang="ts">
 defineProps<{
-  section: "organization" | "profile" | "notifications" | "users" | "teams" | "security" | "integrations" | "billing" | "help";
+  section: "organization" | "profile" | "notifications" | "users" | "teams" | "security" | "integrations" | "billing" | "apps" | "help";
 }>();
 
 defineEmits<{
   (e: "close"): void;
-  (e: "update:section", value: "organization" | "profile" | "notifications" | "users" | "teams" | "security" | "integrations" | "billing" | "help"): void;
+  (e: "update:section", value: "organization" | "profile" | "notifications" | "users" | "teams" | "security" | "integrations" | "billing" | "apps" | "help"): void;
 }>();
 
 const { signOut } = useAuth();
 const { me } = useWorkspace();
 const isStaff = computed(() => me.value?.role === "staff");
 
-type SectionKey = "organization" | "profile" | "notifications" | "users" | "teams" | "security" | "integrations" | "billing" | "help";
+type SectionKey = "organization" | "profile" | "notifications" | "users" | "teams" | "security" | "integrations" | "billing" | "apps" | "help";
 
 const sections = computed(() => [
   { key: "profile" as SectionKey, label: "Profil", icon: "akar-icons-person" },
   { key: "notifications" as SectionKey, label: "Bildirimler", icon: "akar-icons-bell" },
+  { key: "apps" as SectionKey, label: "Uygulamalar", icon: "akar-icons-download" },
   ...(!isStaff.value
     ? [
         { key: "organization" as SectionKey, label: "Hesap Ayarları", icon: "akar-icons-gear" },

@@ -9,7 +9,7 @@ const emit = defineEmits<{
 
 const { organization } = useWorkspace();
 
-type SettingsSection = "organization" | "profile" | "notifications" | "users" | "teams" | "security" | "integrations" | "billing" | "help";
+type SettingsSection = "organization" | "profile" | "notifications" | "users" | "teams" | "security" | "integrations" | "billing" | "apps" | "help";
 
 const activeSection = ref<SettingsSection>("profile");
 const releaseNotesOpen = ref(false);
@@ -40,6 +40,8 @@ watch(
           <AppSettingsProfileForm v-else-if="activeSection === 'profile'" mode="self" />
 
           <AppSettingsNotifications v-else-if="activeSection === 'notifications'" />
+
+          <AppSettingsAppsSection v-else-if="activeSection === 'apps'" />
 
           <AppSettingsUsersSection v-else-if="activeSection === 'users'" />
 

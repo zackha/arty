@@ -1,16 +1,32 @@
-const { Notification, app, BrowserWindow, dialog, ipcMain, shell } = require("electron");
+const { Menu, Notification, Tray, app, BrowserWindow, dialog, ipcMain, shell } = require("electron");
+const { autoUpdater } = require("electron-updater");
+const crypto = require("node:crypto");
+const fs = require("node:fs");
 const path = require("node:path");
 
 const PRODUCT_NAME = "Arty";
+// Matches electron-builder's appId, which the NSIS installer stamps on the Start Menu shortcut.
+const APP_USER_MODEL_ID = "so.arty.desktop";
 const PROTOCOL_SCHEME = "arty";
 // The desktop app is a shell around the hosted web app, so no server secrets ship with it.
 const APP_URL = process.env.ELECTRON_START_URL || "https://arty.so";
 const APP_ORIGIN = new URL(APP_URL).origin;
 const WINDOW_ICON_PATH = app.isPackaged ? path.join(process.resourcesPath, "icon.png") : path.join(app.getAppPath(), "build", "icon.png");
+// The pixel-aligned favicon reads best at the notification area's 16px.
+const TRAY_ICON_PATH = app.isPackaged ? path.join(process.resourcesPath, "tray.ico") : path.join(app.getAppPath(), "public", "favicon.ico");
+// Windows starts Arty with this at sign-in, so it opens in the notification area without showing its window.
+const OPENED_AT_LOGIN_ARG = "--opened-at-login";
+const UPDATE_CHECK_EVERY_MS = 4 * 60 * 60 * 1000;
 
 const state = {
   window: null,
+  tray: null,
   pendingProtocolUrl: findProtocolUrl(process.argv),
+  openedAtLogin: process.argv.includes(OPENED_AT_LOGIN_ARG),
+  isQuitting: false,
+  updateReady: false,
+  // Latest notification per chat thread or ticket; a dropped reference is garbage collected and stops emitting "click".
+  notifications: new Map(),
 };
 
 function findProtocolUrl(values = []) {
@@ -29,22 +45,56 @@ function focusWindow() {
   state.window.focus();
 }
 
-ipcMain.on("chat:notify", (event, payload) => {
-  if (!event.senderFrame?.url.startsWith(`${APP_ORIGIN}/`)) return;
-  if (!Notification.isSupported() || !payload?.threadId) return;
-  if (state.window?.isFocused()) return;
+const isFromApp = (event) => event.senderFrame?.url.startsWith(`${APP_ORIGIN}/`);
 
-  const notification = new Notification({
-    title: payload.title || PRODUCT_NAME,
-    body: payload.body || "Yeni mesaj",
-  });
+// Native notification unless the window is in front; clicking brings the window back and runs onClick.
+function notify(key, { title, body }, onClick) {
+  if (!Notification.isSupported() || state.window?.isFocused()) return;
+
+  const notification = new Notification({ title: title || PRODUCT_NAME, body });
 
   notification.once("click", () => {
+    state.notifications.delete(key);
     focusWindow();
-    state.window?.webContents.send("chat:open-thread", { threadId: payload.threadId });
+    onClick();
   });
 
+  state.notifications.set(key, notification);
   notification.show();
+}
+
+ipcMain.on("chat:notify", (event, payload) => {
+  if (!isFromApp(event) || !payload?.threadId) return;
+  notify(`chat:${payload.threadId}`, { title: payload.title, body: payload.body || "Yeni mesaj" }, () =>
+    state.window?.webContents.send("chat:open-thread", { threadId: payload.threadId }),
+  );
+});
+
+ipcMain.on("ticket:notify", (event, payload) => {
+  if (!isFromApp(event) || !payload?.number) return;
+  notify(`ticket:${payload.number}`, { title: payload.title, body: payload.body }, () => state.window?.webContents.send("ticket:open", { number: payload.number }));
+});
+
+// One id per installation, kept with its user data so it survives updates; user_devices knows this desktop app by it.
+function getInstallId() {
+  const file = path.join(app.getPath("userData"), "install-id");
+  try {
+    return fs.readFileSync(file, "utf8").trim();
+  } catch {
+    const id = crypto.randomUUID();
+    fs.writeFileSync(file, id);
+    return id;
+  }
+}
+
+ipcMain.handle("app:info", (event) => {
+  if (!isFromApp(event)) return null;
+  return {
+    installId: getInstallId(),
+    platform: { darwin: "macos", win32: "windows" }[process.platform],
+    osVersion: process.getSystemVersion(),
+    appVersion: app.getVersion(),
+  };
 });
 
 function registerProtocolClient() {
@@ -112,7 +162,23 @@ async function createWindow() {
   attachNavigationGuards(window);
 
   window.once("ready-to-show", () => {
-    window.show();
+    if (!state.openedAtLogin) window.show();
+  });
+
+  // Closing the window only hides it (Arty stays in the macOS Dock or the Windows notification area),
+  // so the page keeps receiving messages; quitting goes through Cmd+Q or the tray's "Çıkış".
+  window.on("close", (event) => {
+    if (state.isQuitting) return;
+    event.preventDefault();
+
+    // Hiding a full-screen window leaves an empty black Space behind, so leave full screen first.
+    if (window.isFullScreen()) {
+      window.once("leave-full-screen", () => window.hide());
+      window.setFullScreen(false);
+      return;
+    }
+
+    window.hide();
   });
 
   window.on("closed", () => {
@@ -148,7 +214,62 @@ async function openProtocolUrl(protocolUrl) {
   if (state.pendingProtocolUrl === protocolUrl) state.pendingProtocolUrl = null;
 }
 
+function setTrayMenu() {
+  state.tray?.setContextMenu(
+    Menu.buildFromTemplate([
+      { label: "Arty'yi aç", click: () => void ensureWindow() },
+      ...(state.updateReady ? [{ label: "Güncellemeyi yükle ve yeniden başlat", click: installUpdate }] : []),
+      { type: "separator" },
+      { label: "Çıkış", click: () => app.quit() },
+    ]),
+  );
+}
+
+function createTray() {
+  state.tray = new Tray(TRAY_ICON_PATH);
+  state.tray.setToolTip(PRODUCT_NAME);
+  state.tray.on("click", () => void ensureWindow());
+  setTrayMenu();
+}
+
+const installUpdate = () => autoUpdater.quitAndInstall(true, true);
+
+// Windows downloads updates in the background and installs one when asked (its notification or the tray menu), or at the
+// next sign-in while Arty still starts hidden. Installing on quit stays off: a tray app mostly quits as Windows shuts down,
+// which can cut the installer short. macOS can't install unsigned updates, so it only says one is out.
+function startUpdates() {
+  autoUpdater.autoInstallOnAppQuit = false;
+  autoUpdater.autoDownload = process.platform === "win32";
+
+  autoUpdater.on("update-available", ({ version }) => {
+    if (process.platform !== "darwin") return;
+    notify("update", { title: "Arty güncellemesi var", body: `${version} sürümünü indirmek için tıkla.` }, () => void shell.openExternal(`${APP_URL}/downloads/mac`));
+  });
+
+  autoUpdater.on("update-downloaded", ({ version }) => {
+    if (state.openedAtLogin && !state.window?.isVisible()) return installUpdate();
+    state.updateReady = true;
+    setTrayMenu();
+    notify("update", { title: "Arty güncellemesi hazır", body: `${version} sürümünü yüklemek için tıkla.` }, installUpdate);
+  });
+
+  autoUpdater.on("error", (error) => console.error("update check failed:", error));
+
+  const check = () => void autoUpdater.checkForUpdates().catch(() => {});
+  check();
+  setInterval(check, UPDATE_CHECK_EVERY_MS);
+}
+
+// On by default. The entry is only added when missing, so turning Arty off in Windows' startup apps sticks;
+// the uninstaller removes it (build/installer.nsh).
+function startAtLogin() {
+  const settings = { args: [OPENED_AT_LOGIN_ARG] };
+  if (!app.getLoginItemSettings(settings).openAtLogin) app.setLoginItemSettings({ ...settings, openAtLogin: true });
+}
+
 registerProtocolClient();
+
+if (process.platform === "win32") app.setAppUserModelId(APP_USER_MODEL_ID);
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
 
@@ -177,6 +298,10 @@ if (!hasSingleInstanceLock) {
     void openProtocolUrl(protocolUrl).catch((error) => showError(`${PRODUCT_NAME} could not open link`, error));
   });
 
+  app.on("before-quit", () => {
+    state.isQuitting = true;
+  });
+
   app.on("window-all-closed", () => {
     if (process.platform !== "darwin") app.quit();
   });
@@ -188,6 +313,11 @@ if (!hasSingleInstanceLock) {
   app
     .whenReady()
     .then(() => {
+      if (process.platform === "win32") {
+        createTray();
+        if (app.isPackaged) startAtLogin();
+      }
+      if (app.isPackaged) startUpdates();
       return ensureWindow();
     })
     .catch((error) => {

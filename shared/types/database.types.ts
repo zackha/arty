@@ -711,12 +711,13 @@ export type Database = {
           brand: string | null;
           created_at: string;
           id: string;
+          install_id: string;
           last_seen_at: string;
           model: string | null;
           org_id: string;
           os_version: string | null;
           platform: string;
-          push_token: string;
+          push_token: string | null;
           updated_at: string;
           user_id: string;
         };
@@ -725,12 +726,13 @@ export type Database = {
           brand?: string | null;
           created_at?: string;
           id?: string;
+          install_id: string;
           last_seen_at?: string;
           model?: string | null;
           org_id: string;
           os_version?: string | null;
           platform: string;
-          push_token: string;
+          push_token?: string | null;
           updated_at?: string;
           user_id: string;
         };
@@ -739,12 +741,13 @@ export type Database = {
           brand?: string | null;
           created_at?: string;
           id?: string;
+          install_id?: string;
           last_seen_at?: string;
           model?: string | null;
           org_id?: string;
           os_version?: string | null;
           platform?: string;
-          push_token?: string;
+          push_token?: string | null;
           updated_at?: string;
           user_id?: string;
         };
@@ -1085,6 +1088,18 @@ export type Database = {
         Returns: undefined;
       };
       reactivate_org_user: { Args: { p_user_id: string }; Returns: undefined };
+      register_device: {
+        Args: {
+          p_app_version?: string;
+          p_brand?: string;
+          p_install_id: string;
+          p_model?: string;
+          p_os_version?: string;
+          p_platform: string;
+          p_push_token?: string;
+        };
+        Returns: undefined;
+      };
       remove_chat_participant: {
         Args: { p_thread_id: string; p_user_id: string };
         Returns: {
@@ -1114,6 +1129,7 @@ export type Database = {
       };
       show_limit: { Args: never; Returns: number };
       show_trgm: { Args: { "": string }; Returns: string[] };
+      sign_out_device: { Args: { p_install_id: string }; Returns: undefined };
       touch_last_seen: { Args: never; Returns: undefined };
       update_chat_message: {
         Args: { p_body: string; p_message_id: string; p_thread_id: string };

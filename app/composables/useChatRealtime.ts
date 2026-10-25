@@ -74,7 +74,8 @@ export const startChatRealtime = () => {
 
       await messages.loadThreads();
 
-      const isViewing = (tid: string) => pane.value === "messages" && messages.activeId.value === tid;
+      // Only a focused page is being looked at (not a hidden one, nor one behind another app); focusing it again reconciles and marks read.
+      const isViewing = (tid: string) => pane.value === "messages" && messages.activeId.value === tid && document.hasFocus();
 
       const reconcileChat = async () => {
         await messages.loadThreads(true);
@@ -247,6 +248,7 @@ export const startChatRealtime = () => {
         window.addEventListener("online", reconcileWhenVisible);
         window.addEventListener("pageshow", reconcileWhenVisible);
         document.addEventListener("visibilitychange", reconcileWhenVisible);
+        window.addEventListener("focus", reconcileWhenVisible);
       }
 
       onCleanup(() => {
@@ -263,6 +265,7 @@ export const startChatRealtime = () => {
           window.removeEventListener("online", reconcileWhenVisible);
           window.removeEventListener("pageshow", reconcileWhenVisible);
           document.removeEventListener("visibilitychange", reconcileWhenVisible);
+          window.removeEventListener("focus", reconcileWhenVisible);
         }
         channel = null;
         void supabase.removeChannel(ch);

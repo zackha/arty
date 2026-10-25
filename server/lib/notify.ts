@@ -6,7 +6,7 @@ import { sendPush } from "~~/server/utils/push";
 export type TicketRecipients = { to: string[]; cc: string[] };
 
 // A push notification about a ticket: titled with the ticket, opening it when tapped.
-export type TicketPush = { ticketId: string; title: string; body: string };
+export type TicketPush = { ticketId: string; number: number; title: string; body: string };
 
 // How one piece of ticket activity is delivered: an email, and a push to every device of everyone told.
 export type TicketChannels = { email: (mail: TicketMailRecipients) => Promise<unknown>; push: TicketPush };
@@ -16,6 +16,7 @@ const PREVIEW_LENGTH = 140;
 // Push text for a ticket: "#7 Title" over the given line.
 export const ticketPush = (ticket: { id: string; number: number; title: string }, body: string): TicketPush => ({
   ticketId: ticket.id,
+  number: ticket.number,
   title: `#${ticket.number} ${ticket.title}`,
   body,
 });
@@ -101,9 +102,9 @@ async function emailTo(supa: any, orgId: string, recipients: TicketRecipients, s
   if (to.length) await send({ to, cc, bcc: [] });
 }
 
-// Every device of these people gets the push; devices Expo no longer knows are forgotten.
+// Every phone of these people gets the push (desktop apps have no push token); tokens Expo no longer knows are cleared.
 async function pushTo(supa: any, userIds: string[], push: TicketPush) {
-  const { data, error } = await supa.from("user_devices").select("push_token").in("user_id", userIds);
+  const { data, error } = await supa.from("user_devices").select("push_token").in("user_id", userIds).not("push_token", "is", null);
   if (error) throw bad(400, error.message);
   const tokens = ((data ?? []) as Array<{ push_token: string }>).map((device) => device.push_token);
   if (!tokens.length) return;
@@ -111,15 +112,34 @@ async function pushTo(supa: any, userIds: string[], push: TicketPush) {
   const unregistered = await sendPush(
     tokens.map((to) => ({ to, title: push.title, body: push.body, data: { ticketId: push.ticketId }, sound: "default", threadId: push.ticketId })),
   );
-  if (unregistered.length) await supa.from("user_devices").delete().in("push_token", unregistered);
+  if (unregistered.length) await supa.from("user_devices").update({ push_token: null }).in("push_token", unregistered);
 }
 
-// Email and push go out together; a push failure is logged and never holds back the email.
+// Their open desktop apps hear it on each person's private notify:<user id> channel (see add_notify_channel.sql).
+async function broadcastTo(supa: any, userIds: string[], push: TicketPush) {
+  const { number, title, body } = push;
+  await Promise.all(
+    userIds.map(async (userId) => {
+      const channel = supa.channel(`notify:${userId}`, { config: { private: true } });
+      try {
+        await channel.httpSend("ticket", { number, title, body });
+      } finally {
+        await supa.removeChannel(channel);
+      }
+    }),
+  );
+}
+
+// Email, push and desktop go out together; a push or desktop failure is logged and never holds back the email.
 export async function notifyTicket(supa: any, orgId: string, recipients: TicketRecipients, channels: TicketChannels) {
   const userIds = [...new Set([...recipients.to, ...recipients.cc])];
   if (!userIds.length) return;
 
-  await Promise.all([emailTo(supa, orgId, recipients, channels.email), pushTo(supa, userIds, channels.push).catch((error) => console.error("ticket push failed:", error))]);
+  await Promise.all([
+    emailTo(supa, orgId, recipients, channels.email),
+    pushTo(supa, userIds, channels.push).catch((error) => console.error("ticket push failed:", error)),
+    broadcastTo(supa, userIds, channels.push).catch((error) => console.error("ticket desktop notify failed:", error)),
+  ]);
 }
 
 // Everyone mentioned, except the author and those who turned mention notifications off, each told on their own.

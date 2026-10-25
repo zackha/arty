@@ -138,15 +138,17 @@ export const UpdateNoteSchema = z.object({
 const ExpoPushTokenSchema = z.string().regex(/^Expo(nent)?PushToken\[[^\]]+\]$/);
 const deviceText = z.string().trim().max(100).nullish();
 
+// Every device is known by its installation id; only phones that allowed notifications have a push token.
 export const RegisterDeviceSchema = z.object({
-  pushToken: ExpoPushTokenSchema,
-  platform: z.enum(["ios", "android"]),
+  installId: z.string().uuid(),
+  platform: z.enum(["ios", "android", "macos", "windows"]),
+  pushToken: ExpoPushTokenSchema.nullish(),
   brand: deviceText,
   model: deviceText,
   osVersion: deviceText,
   appVersion: deviceText,
 });
 
-export const RemoveDeviceSchema = z.object({
-  pushToken: ExpoPushTokenSchema,
+export const SignOutDeviceSchema = z.object({
+  installId: z.string().uuid(),
 });

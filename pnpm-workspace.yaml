@@ -1,3 +1,7 @@
+# electron/ holds the packaged desktop app's own package.json (electron-builder's two package.json structure).
+packages:
+  - electron
+
 allowBuilds:
   electron-winstaller: true
   esbuild: true

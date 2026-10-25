@@ -121,7 +121,7 @@ const queueSaveTitle = () => {
 };
 
 // ── Participants ───────────────────────────────────────────────────────
-const updateParticipants = async (next: string[], request: () => Promise<unknown>) => {
+const updateParticipants = async (next: string[], request: () => Promise<void>) => {
   const threadId = activeId.value;
   if (!threadId) return;
   const prev = [...ids.value];
@@ -138,14 +138,18 @@ const updateParticipants = async (next: string[], request: () => Promise<unknown
 
 const addUser = (userId: string) => {
   if (idSet.value.has(userId)) return;
-  void updateParticipants([...ids.value, userId], () => $fetch(`/api/chat/threads/${activeId.value}/participants`, { method: "POST", body: { userId } }));
+  void updateParticipants([...ids.value, userId], async () => {
+    await $fetch(`/api/chat/threads/${activeId.value}/participants`, { method: "POST", body: { userId } });
+  });
 };
 
 const removeUser = (userId: string) => {
   if (!canManage.value || userId === meId.value) return;
   void updateParticipants(
     ids.value.filter((id) => id !== userId),
-    () => $fetch(`/api/chat/threads/${activeId.value}/participants/${userId}`, { method: "DELETE" }),
+    async () => {
+      await $fetch(`/api/chat/threads/${activeId.value}/participants/${userId}`, { method: "DELETE" });
+    },
   );
 };
 

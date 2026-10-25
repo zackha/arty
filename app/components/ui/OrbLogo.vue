@@ -1060,7 +1060,7 @@ const createOrb = async (container: HTMLElement): Promise<OrbInstance | null> =>
   const io = window.IntersectionObserver
     ? new IntersectionObserver(
         (entries) => {
-          onScreen = entries[entries.length - 1].isIntersecting;
+          onScreen = entries[entries.length - 1]!.isIntersecting;
           if (onScreen) start();
           else stop();
         },

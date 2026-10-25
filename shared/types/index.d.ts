@@ -236,6 +236,19 @@ type ElectronOpenThreadPayload = {
   threadId: string;
 };
 
+type ElectronTicketPayload = {
+  number: number;
+  title: string;
+  body: string;
+};
+
+type ElectronAppInfo = {
+  installId: string;
+  platform: "macos" | "windows";
+  osVersion: string;
+  appVersion: string;
+};
+
 export type PendingMessageThread = {
   title: string | null;
   display_title: string;
@@ -260,6 +273,9 @@ declare global {
     electron?: {
       notifyMessage?: (payload: ElectronNotifyPayload) => void;
       onOpenThread?: (handler: (payload: ElectronOpenThreadPayload) => void) => void;
+      notifyTicket?: (payload: ElectronTicketPayload) => void;
+      onOpenTicket?: (handler: (payload: Pick<ElectronTicketPayload, "number">) => void) => void;
+      appInfo?: () => Promise<ElectronAppInfo | null>;
     };
   }
 }

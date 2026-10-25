@@ -1,10 +1,12 @@
-import { admin, bad, body, mustUid } from "~~/server/lib/app";
-import { RemoveDeviceSchema } from "~~/shared/utils/schemas";
+import { serverSupabaseClient } from "#supabase/server";
+import { body, mapRpcError } from "~~/server/lib/app";
+import { SignOutDeviceSchema } from "~~/shared/utils/schemas";
 
-// Forgets this device on sign-out, so it stops receiving notifications. Only the caller's own device can be removed.
+// Signing out on a device stops its push notifications; the device itself stays known (see sign_out_device).
 export default defineEventHandler(async (event) => {
-  const [uid, b] = await Promise.all([mustUid(event), body(event, RemoveDeviceSchema)]);
-  const { error } = await admin(event).from("user_devices").delete().eq("push_token", b.pushToken).eq("user_id", uid);
-  if (error) throw bad(400, error.message);
+  const b = await body(event, SignOutDeviceSchema);
+  const supa = await serverSupabaseClient(event);
+  const { error } = await supa.rpc("sign_out_device", { p_install_id: b.installId });
+  if (error) mapRpcError(error);
   return { ok: true };
 });

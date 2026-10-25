@@ -118,6 +118,7 @@ The main tables in the Supabase schema are:
 - `chat_participants`
 - `chat_messages`
 - `notes`
+- `user_devices`: phones and desktop apps, one row per installation (`install_id`); phones that allowed notifications also have an Expo push token
 
 ## Requirements
 
@@ -160,6 +161,8 @@ Then apply the incremental migrations in this order:
 
 1. `supabase/migrations/add_screen_share.sql`
 2. `supabase/migrations/add_user_devices.sql`
+3. `supabase/migrations/add_notify_channel.sql`
+4. `supabase/migrations/add_device_install_id.sql`
 
 After applying all migrations to your Supabase project, regenerate the database types.
 
@@ -257,7 +260,13 @@ In the desktop app:
 
 - The window loads the hosted web app (`https://arty.so`, or `ELECTRON_START_URL` in development); no server code or `.env` secrets are bundled
 - Auth deep-link support is provided through the `arty://confirm` protocol
-- Chat notifications can be forwarded to the operating system notification center
+- Chat and ticket notifications are shown in the operating system notification center while the window isn't focused; ticket notifications arrive on the private Realtime channel `notify:<user id>`
+- Closing the window hides it so notifications keep coming: on macOS Arty stays in the Dock (Cmd+Q quits), on Windows in the notification area (its menu's "Çıkış" quits)
+- On Windows, Arty starts at sign-in by default, in the notification area; turning it off in Windows' startup apps is kept, and uninstalling removes the entry (`build/installer.nsh`)
+- Each installation registers itself in `user_devices` (platform, OS and app version) through `/api/me/devices`
+- macOS shows notifications only for a code-signed build (`pnpm desktop:dist:mac:signed`)
+- Updates come from `https://downloads.arty.so` through `electron-updater`: Windows downloads them in the background and installs one from its notification, the tray menu or at the next sign-in; macOS installs only signed updates, so until then it only notifies that a new version is out
+- The packaged app is `electron/` with its own `package.json` (electron-builder's two package.json structure), so only `electron-updater` ships, not the web app's dependencies
 
 In Supabase Auth settings, the following redirect URL must be configured:
 
@@ -304,16 +313,19 @@ pnpm release
 This command will:
 
 - format the source code
-- update the version number
+- update the version number (in `package.json` and the packaged app's `electron/package.json`)
 - build desktop packages
 - create the git commit and tag
-- generate the GitHub release content
-- upload build outputs as release assets
+- upload the installers and their `latest.yml` / `latest-mac.yml` to the `arty-downloads` R2 bucket, served at `https://downloads.arty.so`
+- generate the GitHub release notes (for the changelog page; installers are not attached)
 
 This flow requires at least the following values:
 
 - `GITHUB_TOKEN`
 - `GITHUB_REPO`
+- `wrangler` signed in to the Cloudflare account that owns the R2 bucket
+
+The landing page's `/downloads/win` and `/downloads/mac` redirect to the installer named in the current `latest*.yml`, and the desktop app reads the same files to update itself.
 
 ## SF Symbols Icon Generation
 
@@ -337,7 +349,7 @@ Electron Builder desktop icons live under `build/`:
 - `build/icon.ico` for Windows
 - `build/icon.png` as the 1024x1024 window icon
 
-Design sources live under `icons/` (`arty.icon`, `icon.png`, `foreground.png`, `background.png`); web, desktop and mobile icons are all generated from these.
+Design sources live under `public/logos/` (`arty.icon`, `icon.png`, `foreground.png`, `background.png`); web, desktop and mobile icons are all generated from these.
 
 This matches the Electron Builder icon guide and ensures the desktop builds use native app icons.
 

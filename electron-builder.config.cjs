@@ -2,20 +2,28 @@ const isMacSigningEnabled = process.env.ARTY_ENABLE_MAC_SIGNING === "1";
 
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
-  appId: "com.arty.desktop",
+  appId: "so.arty.desktop",
   productName: "Arty",
   asar: true,
   directories: {
+    // The packaged app is electron/ with its own package.json, so only electron-updater ships, not the web app's dependencies.
+    app: "electron",
     buildResources: "build",
     output: "dist-electron",
   },
-  // A shell around the hosted app: Electron built-ins only, no server bundle, env file or node_modules.
-  files: ["electron/main.cjs", "electron/preload.cjs", "package.json", "!node_modules/**"],
+  // A shell around the hosted app: no server bundle or env file.
+  files: ["main.cjs", "preload.cjs"],
+  // Installers and their latest*.yml live on R2 (scripts/release.mjs uploads them); the app checks here for updates.
+  publish: { provider: "generic", url: "https://downloads.arty.so" },
   npmRebuild: false,
   extraResources: [
     {
       from: "build/icon.png",
       to: "icon.png",
+    },
+    {
+      from: "public/favicon.ico",
+      to: "tray.ico",
     },
   ],
   protocols: [
@@ -27,6 +35,8 @@ module.exports = {
   mac: {
     artifactName: "${productName}-${version}-mac-${arch}.${ext}",
     category: "public.app-category.productivity",
+    // The zip is what electron-updater installs from on macOS (and what latest-mac.yml describes); the dmg is for first installs.
+    target: ["dmg", "zip"],
     // Icon Composer file: electron-builder compiles Assets.car (Liquid Glass) and a legacy icns from it.
     icon: "build/arty.icon",
     ...(isMacSigningEnabled

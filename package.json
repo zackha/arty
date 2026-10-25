@@ -44,19 +44,19 @@
   "devDependencies": {
     "@iconify-json/akar-icons": "1.2.7",
     "@iconify-json/heroicons": "1.2.3",
-    "@iconify-json/lucide": "1.2.146",
+    "@iconify-json/lucide": "1.2.147",
     "@iconify-json/solar": "1.2.13",
     "@types/turndown": "5.0.6",
     "@vue/language-core": "3.3.13",
-    "electron": "44.9.0",
-    "electron-builder": "26.15.3",
+    "electron": "45.0.0",
+    "electron-builder": "26.18.0",
     "prettier": "3.9.10",
     "prettier-plugin-sql": "0.20.0",
     "prettier-plugin-tailwindcss": "0.8.1",
     "sf-symbols-svg": "7.2.0",
-    "typescript": "7.0.2",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
     "vue-tsc": "3.3.13",
-    "wrangler": "4.151.1"
+    "wrangler": "4.152.0"
   },
   "packageManager": "pnpm@12.5.1"
 }

@@ -2,6 +2,8 @@
 // Active means real input (click, key, scroll, pointer) within the last few minutes. A tab left open on an
 // unattended or sleeping computer turns idle and keeps the time it was last used, which is also when
 // last_seen_at was last written. While a call is live the status is "call", with whom, and never idle.
+// The desktop app counts input anywhere on the computer, so someone working in another app with Arty in the tray is
+// still active; a locked screen is idle at once.
 const IDLE_AFTER_MS = 5 * 60_000;
 // Someone who drops out is kept for a moment, so a reload or a brief reconnect doesn't flash them offline.
 const OFFLINE_GRACE_MS = 10_000;
@@ -23,8 +25,9 @@ export default defineNuxtPlugin(() => {
 
   let activeAt = Date.now();
   let touchedAt = 0;
+  let locked = false;
   const status = ref<PresenceStatus>("active");
-  const isActive = () => Date.now() - activeAt < IDLE_AFTER_MS;
+  const isActive = () => !locked && Date.now() - activeAt < IDLE_AFTER_MS;
   const refresh = () => (status.value = callWith() ? "call" : isActive() ? "active" : "idle");
 
   const touchLastSeen = () => {
@@ -33,10 +36,19 @@ export default defineNuxtPlugin(() => {
     navigator.sendBeacon("/api/me/last-seen");
   };
 
-  const onInput = () => {
-    activeAt = Date.now();
+  const markActive = (at: number) => {
+    activeAt = Math.max(activeAt, at);
     refresh();
     if (activeAt - touchedAt > TOUCH_EVERY_MS) touchLastSeen();
+  };
+  const onInput = () => markActive(Date.now());
+
+  // Desktop app only: the computer's own last input and lock state.
+  const readSystemInput = async () => {
+    const input = await window.electron?.systemInput?.();
+    if (!input) return refresh();
+    locked = input.locked;
+    markActive(Date.now() - input.idleSeconds * 1000);
   };
 
   watch(
@@ -106,9 +118,11 @@ export default defineNuxtPlugin(() => {
     { immediate: true },
   );
 
-  // Coming back to the tab counts as input; nothing else needs a timer beyond noticing the switch to idle.
+  // Coming back to the tab or window counts as input; nothing else needs a timer beyond noticing the switch to idle
+  // (and, in the desktop app, reading the computer's input).
   for (const event of INPUT_EVENTS) window.addEventListener(event, onInput, { passive: true });
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && onInput());
+  window.addEventListener("focus", onInput);
   window.addEventListener("pagehide", touchLastSeen);
-  setInterval(refresh, 30_000);
+  setInterval(() => void readSystemInput(), 30_000);
 });

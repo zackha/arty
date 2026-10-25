@@ -9,4 +9,5 @@ contextBridge.exposeInMainWorld("electron", {
   endCallNotification: () => ipcRenderer.send("call:notify-end"),
   onPickScreen: (handler) => void ipcRenderer.on("screen:pick", async (_event, sources) => ipcRenderer.send("screen:picked", await handler(sources))),
   appInfo: () => ipcRenderer.invoke("app:info"),
+  systemInput: () => ipcRenderer.invoke("app:system-input"),
 });

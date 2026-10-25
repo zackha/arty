@@ -293,6 +293,7 @@ declare global {
       endCallNotification?: () => void;
       onPickScreen?: (handler: (sources: ElectronScreenSource[]) => Promise<string | null>) => void;
       appInfo?: () => Promise<ElectronAppInfo | null>;
+      systemInput?: () => Promise<{ idleSeconds: number; locked: boolean } | null>;
     };
   }
 }

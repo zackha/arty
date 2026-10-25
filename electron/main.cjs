@@ -1,4 +1,4 @@
-const { Menu, Notification, Tray, app, BrowserWindow, desktopCapturer, dialog, ipcMain, session, shell } = require("electron");
+const { Menu, Notification, Tray, app, BrowserWindow, desktopCapturer, dialog, ipcMain, powerMonitor, session, shell } = require("electron");
 const { autoUpdater } = require("electron-updater");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
@@ -161,6 +161,13 @@ ipcMain.handle("app:info", (event) => {
     osVersion: process.getSystemVersion(),
     appVersion: app.getVersion(),
   };
+});
+
+// How long the computer has gone without keyboard or mouse input, and whether its screen is locked: presence counts
+// any use of the computer, not only of this window (app/plugins/presence.client.ts).
+ipcMain.handle("app:system-input", (event) => {
+  if (!isFromApp(event)) return null;
+  return { idleSeconds: powerMonitor.getSystemIdleTime(), locked: powerMonitor.getSystemIdleState(1) === "locked" };
 });
 
 function registerProtocolClient() {
@@ -392,6 +399,9 @@ if (!hasSingleInstanceLock) {
   app
     .whenReady()
     .then(() => {
+      // macOS asks for notification permission once Electron sets up notifications; doing that now puts the prompt at
+      // first launch instead of at the first message. macOS asks only once and the choice is the user's.
+      if (process.platform === "darwin") Notification.isSupported();
       handleScreenSharing();
       if (process.platform === "win32") {
         createTray();

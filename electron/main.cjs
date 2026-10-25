@@ -7,6 +7,9 @@ const path = require("node:path");
 const PRODUCT_NAME = "Arty";
 // Matches electron-builder's appId, which the NSIS installer stamps on the Start Menu shortcut.
 const APP_USER_MODEL_ID = "so.arty.desktop";
+// Windows routes notification clicks (notably from Notification Center) to this COM class. Left unset, Electron makes up
+// a new one every run and rewrites the shortcut with it, so clicks can go to a stale one; build/installer.nsh removes it.
+const TOAST_ACTIVATOR_CLSID = "{0719FBCD-A2B7-4D83-AAA2-4EC84DB572A1}";
 const PROTOCOL_SCHEME = "arty";
 // The desktop app is a shell around the hosted web app, so no server secrets ship with it.
 const APP_URL = process.env.ELECTRON_START_URL || "https://arty.so";
@@ -283,7 +286,13 @@ function startAtLogin() {
 
 registerProtocolClient();
 
-if (process.platform === "win32") app.setAppUserModelId(APP_USER_MODEL_ID);
+if (process.platform === "win32") {
+  app.setAppUserModelId(APP_USER_MODEL_ID);
+  app.setToastActivatorCLSID(TOAST_ACTIVATOR_CLSID);
+  // Every click on an Arty notification brings the window back, even one Windows delivers without its Notification's
+  // "click" (such as the first after an install rewrites the shortcut); that event still opens the chat or ticket.
+  Notification.handleActivation(() => void app.whenReady().then(ensureWindow));
+}
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
 

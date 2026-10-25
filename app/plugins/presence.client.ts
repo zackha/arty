@@ -13,7 +13,7 @@ const INPUT_EVENTS = ["pointerdown", "pointermove", "keydown", "wheel", "touchst
 // When tabs or devices are merged, being on a call beats being active, which beats being idle.
 const RANK: Record<PresenceStatus, number> = { idle: 0, active: 1, call: 2 };
 
-type Meta = { userId: string; status?: PresenceStatus; activeAt?: string; callWith?: string; platform?: PresencePlatform; system?: string };
+type Meta = { userId: string; status?: PresenceStatus; activeAt?: string; callWith?: string; platform?: PresencePlatform; system?: string; location?: string };
 
 // Folds another tab's or device's status into a merged entry: the best status, the latest activity.
 const absorb = (into: { status: PresenceStatus; activeAt: string }, seen: { status: PresenceStatus; activeAt: string }) => {
@@ -46,6 +46,8 @@ export default defineNuxtPlugin(() => {
   const platform: PresencePlatform = isElectron ? (os === "mac" ? "macos" : "windows") : "web";
   const system = ref(os === "mac" ? "macOS" : os === "win" ? "Windows" : undefined);
   void readSystemVersion().then((version) => version && (system.value = version));
+  // "Istanbul, Türkiye", by IP (/api/me/location), read once signed in.
+  const location = ref<string>();
 
   // Heartbeats run in a worker (nuxt.config), so background tabs aren't dropped by timer throttling;
   // a socket that still dies, on a network change or a wake from sleep, reconnects.
@@ -86,7 +88,18 @@ export default defineNuxtPlugin(() => {
 
       const channel = supabase.channel(`workspace:presence:${orgId}`, { config: { presence: { key: userId } } });
       const track = () =>
-        channel.track({ userId, status: refresh(), activeAt: new Date(activeAt).toISOString(), callWith: callWith(), platform, system: system.value } satisfies Meta);
+        channel.track({
+          userId,
+          status: refresh(),
+          activeAt: new Date(activeAt).toISOString(),
+          callWith: callWith(),
+          platform,
+          system: system.value,
+          location: location.value,
+        } satisfies Meta);
+      void $fetch<{ location: string | null }>("/api/me/location")
+        .then((found) => (location.value = found.location ?? undefined))
+        .catch(() => {});
       const leaving = new Map<string, ReturnType<typeof setTimeout>>();
 
       // Gone for good: last seen is when they left if they were around, or when they were last active if idle.
@@ -112,7 +125,7 @@ export default defineNuxtPlugin(() => {
             if (!meta.platform) continue;
             const place = person.places.find((p) => p.platform === meta.platform);
             if (place) absorb(place, seen);
-            else person.places.push({ platform: meta.platform, system: meta.system, ...seen });
+            else person.places.push({ platform: meta.platform, system: meta.system, location: meta.location, ...seen });
           }
 
           for (const id of Object.keys(presence.value)) {
@@ -135,7 +148,7 @@ export default defineNuxtPlugin(() => {
           touchLastSeen();
         });
 
-      const stopStatusWatch = watch([status, callWith, system], () => void track());
+      const stopStatusWatch = watch([status, callWith, system, location], () => void track());
 
       onCleanup(() => {
         stopStatusWatch();

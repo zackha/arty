@@ -43,8 +43,8 @@ export type PresenceStatus = "active" | "idle" | "call";
 export type PresencePlatform = "macos" | "windows" | "web" | "ios" | "android";
 
 // One kind of client someone is signed in on, with its own status; system is "macOS 26.6", "Windows 11" or, from a
-// browser that doesn't tell its version, just "macOS".
-export type PresencePlace = { platform: PresencePlatform; system?: string; status: PresenceStatus; activeAt: string };
+// browser that doesn't tell its version, just "macOS"; location is "Istanbul, Türkiye", guessed from the IP.
+export type PresencePlace = { platform: PresencePlatform; system?: string; location?: string; status: PresenceStatus; activeAt: string };
 
 // activeAt is when they last did something: how long an idle person has been away.
 // callWith is who they're on a call with, while status is "call".

@@ -7,7 +7,17 @@ const emit = defineEmits<{ close: [] }>();
 const { user, name, status, idleFor, callWith, online, places, userTeams } = useWorkspaceUser(() => props.userId);
 // "Desktop · macOS 26.6", "Web · Windows 11": what kind of client, on which system.
 const KINDS: Record<PresencePlatform, string> = { macos: "Desktop", windows: "Desktop", web: "Web", ios: "Mobile", android: "Mobile" };
+const PLACE_ICONS: Record<PresencePlatform, string> = {
+  macos: "i-heroicons-computer-desktop",
+  windows: "i-heroicons-computer-desktop",
+  web: "i-heroicons-globe-alt",
+  ios: "i-heroicons-device-phone-mobile",
+  android: "i-heroicons-device-phone-mobile",
+};
 const placeName = (place: (typeof places.value)[number]) => [KINDS[place.platform], place.system].filter(Boolean).join(" · ");
+// Underneath, quieter: "Istanbul, Türkiye · Boşta 5 dk".
+const placeNote = (place: (typeof places.value)[number]) =>
+  [place.location, place.status === "call" ? "Görüşmede" : place.status === "idle" ? `Boşta ${place.idleFor}` : ""].filter(Boolean).join(" · ");
 const { me } = useWorkspace();
 const { name: partnerName } = useWorkspaceUser(callWith);
 const isMe = computed(() => me.value?.auth_user_id === props.userId);
@@ -105,22 +115,18 @@ const openTicket = () => {
       </button>
     </div>
 
-    <div class="mx-3.5 mb-3.5 divide-y divide-black/8 overflow-hidden rounded-xl bg-black/5 text-xs">
-      <div v-if="places.length" class="flex items-start gap-2.5 px-3 py-2.5">
-        <UIcon name="i-heroicons-computer-desktop" class="mt-0.5 size-4 shrink-0 text-black/60" />
-        <div class="min-w-0 space-y-0.5 text-left">
-          <p class="text-[11px] text-black/45">Bağlı olduğu yerler</p>
-          <p v-for="place in places" :key="place.platform" class="flex items-start gap-1.5">
-            <span
-              class="mt-1.25 size-1.5 shrink-0 rounded-full"
-              :class="place.status === 'active' ? 'bg-emerald-500' : place.status === 'call' ? 'bg-violet-500' : 'bg-orange-400'" />
-            <span>
-              {{ placeName(place) }}
-              <span v-if="place.status !== 'active'" class="block text-black/45">{{ place.status === "call" ? "Görüşmede" : `Boşta · ${place.idleFor}` }}</span>
-            </span>
-          </p>
+    <div v-if="places.length" class="mx-3.5 mb-2 divide-y divide-black/8 overflow-hidden rounded-xl bg-black/5 text-xs">
+      <div v-for="place in places" :key="place.platform" class="flex items-center gap-2.5 px-3 py-2.5">
+        <UIcon :name="PLACE_ICONS[place.platform]" class="size-4 shrink-0 text-black/60" />
+        <div class="min-w-0 flex-1 text-left wrap-break-word">
+          <p>{{ placeName(place) }}</p>
+          <p v-if="placeNote(place)" class="text-black/45">{{ placeNote(place) }}</p>
         </div>
+        <span class="size-1.5 shrink-0 rounded-full" :class="place.status === 'active' ? 'bg-emerald-500' : place.status === 'call' ? 'bg-violet-500' : 'bg-orange-400'" />
       </div>
+    </div>
+
+    <div class="mx-3.5 mb-3.5 divide-y divide-black/8 overflow-hidden rounded-xl bg-black/5 text-xs">
       <div v-if="userTeams.length" class="flex items-center gap-2.5 px-3 py-2.5">
         <UIcon name="i-heroicons-user-group" class="size-4 shrink-0 text-black/60" />
         <div class="min-w-0 text-left">

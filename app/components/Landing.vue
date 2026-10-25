@@ -1,8 +1,7 @@
 <script setup lang="ts">
 useSeoMeta({ title: "Arty - Ekip operasyonları için talep ve proje yönetimi" });
 
-const ua = import.meta.server ? (useRequestHeaders(["user-agent"])["user-agent"] ?? "") : navigator.userAgent;
-const platform = /Windows/i.test(ua) ? "win" : /Macintosh|MacIntel|MacPPC|Mac68K/i.test(ua) ? "mac" : "";
+const { platform } = useDesktopPlatform();
 const download =
   platform === "win"
     ? { href: "/downloads/win", label: "Windows için indir", icon: "/windows-logo.svg" }

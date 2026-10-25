@@ -132,5 +132,7 @@ const clearAll = () => {
 
       <TicketsSidebarList v-else :tickets="list" :query="query.trim()" />
     </div>
+
+    <TicketsSidebarDownload />
   </aside>
 </template>

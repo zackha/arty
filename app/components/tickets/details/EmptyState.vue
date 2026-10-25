@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const runtimeLabel = useRuntimeLabel();
+const { runtimeLabel } = useDesktopPlatform();
 </script>
 
 <template>

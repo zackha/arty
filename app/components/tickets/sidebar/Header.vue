@@ -2,7 +2,7 @@
 const ticketCreateOpen = useState<boolean>("ticket-create-open", () => false);
 
 const openTicketModal = () => (ticketCreateOpen.value = true);
-const runtimeLabel = useRuntimeLabel();
+const { runtimeLabel } = useDesktopPlatform();
 </script>
 
 <template>

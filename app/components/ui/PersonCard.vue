@@ -4,7 +4,10 @@ import type { CallIntent } from "~/utils/call";
 const props = defineProps<{ userId: string }>();
 const emit = defineEmits<{ close: [] }>();
 
-const { user, name, status, idleFor, callWith, online, userTeams } = useWorkspaceUser(() => props.userId);
+const { user, name, status, idleFor, callWith, online, places, userTeams } = useWorkspaceUser(() => props.userId);
+// "Desktop · macOS 26.6", "Web · Windows 11": what kind of client, on which system.
+const KINDS: Record<PresencePlatform, string> = { macos: "Desktop", windows: "Desktop", web: "Web", ios: "Mobile", android: "Mobile" };
+const placeName = (place: (typeof places.value)[number]) => [KINDS[place.platform], place.system].filter(Boolean).join(" · ");
 const { me } = useWorkspace();
 const { name: partnerName } = useWorkspaceUser(callWith);
 const isMe = computed(() => me.value?.auth_user_id === props.userId);
@@ -103,6 +106,21 @@ const openTicket = () => {
     </div>
 
     <div class="mx-3.5 mb-3.5 divide-y divide-black/8 overflow-hidden rounded-xl bg-black/5 text-xs">
+      <div v-if="places.length" class="flex items-start gap-2.5 px-3 py-2.5">
+        <UIcon name="i-heroicons-computer-desktop" class="mt-0.5 size-4 shrink-0 text-black/60" />
+        <div class="min-w-0 space-y-0.5 text-left">
+          <p class="text-[11px] text-black/45">Bağlı olduğu yerler</p>
+          <p v-for="place in places" :key="place.platform" class="flex items-start gap-1.5">
+            <span
+              class="mt-1.25 size-1.5 shrink-0 rounded-full"
+              :class="place.status === 'active' ? 'bg-emerald-500' : place.status === 'call' ? 'bg-violet-500' : 'bg-orange-400'" />
+            <span>
+              {{ placeName(place) }}
+              <span v-if="place.status !== 'active'" class="block text-black/45">{{ place.status === "call" ? "Görüşmede" : `Boşta · ${place.idleFor}` }}</span>
+            </span>
+          </p>
+        </div>
+      </div>
       <div v-if="userTeams.length" class="flex items-center gap-2.5 px-3 py-2.5">
         <UIcon name="i-heroicons-user-group" class="size-4 shrink-0 text-black/60" />
         <div class="min-w-0 text-left">

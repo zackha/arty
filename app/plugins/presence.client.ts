@@ -10,14 +10,42 @@ const OFFLINE_GRACE_MS = 10_000;
 // While active, last_seen_at is written at most this often.
 const TOUCH_EVERY_MS = 60_000;
 const INPUT_EVENTS = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"];
+// When tabs or devices are merged, being on a call beats being active, which beats being idle.
+const RANK: Record<PresenceStatus, number> = { idle: 0, active: 1, call: 2 };
 
-type Meta = { userId: string; status?: PresenceStatus; activeAt?: string; callWith?: string };
+type Meta = { userId: string; status?: PresenceStatus; activeAt?: string; callWith?: string; platform?: PresencePlatform; system?: string };
+
+// Folds another tab's or device's status into a merged entry: the best status, the latest activity.
+const absorb = (into: { status: PresenceStatus; activeAt: string }, seen: { status: PresenceStatus; activeAt: string }) => {
+  if (RANK[seen.status] > RANK[into.status]) into.status = seen.status;
+  if (seen.activeAt > into.activeAt) into.activeAt = seen.activeAt;
+};
+
+// "26.6.2" → "macOS 26.6".
+const macLabel = (version: string) => `macOS ${version.split(".").slice(0, 2).join(".")}`;
+
+// The system's exact version: the desktop app asks the system itself, a Chromium browser tells it through client hints
+// (Safari and Firefox don't, so they keep the bare name). Both count Windows 11 their own way: the desktop app sees
+// 10.0.<build> with builds from 22000, client hints number it 13 and up.
+const readSystemVersion = async (): Promise<string | undefined> => {
+  const app = await window.electron?.appInfo?.();
+  if (app) return app.platform === "macos" ? macLabel(app.osVersion) : `Windows ${Number(app.osVersion.split(".")[2]) >= 22000 ? 11 : 10}`;
+  const hints = await navigator.userAgentData?.getHighEntropyValues(["platformVersion"]).catch(() => undefined);
+  if (hints?.platform === "macOS" && hints.platformVersion) return macLabel(hints.platformVersion);
+  if (hints?.platform === "Windows" && hints.platformVersion) return `Windows ${Number(hints.platformVersion.split(".")[0]) >= 13 ? 11 : 10}`;
+};
 
 export default defineNuxtPlugin(() => {
   const supabase = useSupabaseClient();
   const { me, users, presence } = useWorkspace();
   const { call } = useCall();
   const callWith = () => (call.value?.state === "live" ? call.value.userId : undefined);
+
+  // Where this client runs, for person cards: the system's name at once, its version once known.
+  const { platform: os, isElectron } = useDesktopPlatform();
+  const platform: PresencePlatform = isElectron ? (os === "mac" ? "macos" : "windows") : "web";
+  const system = ref(os === "mac" ? "macOS" : os === "win" ? "Windows" : undefined);
+  void readSystemVersion().then((version) => version && (system.value = version));
 
   // Heartbeats run in a worker (nuxt.config), so background tabs aren't dropped by timer throttling;
   // a socket that still dies, on a network change or a wake from sleep, reconnects.
@@ -57,7 +85,8 @@ export default defineNuxtPlugin(() => {
       if (!orgId || !userId) return;
 
       const channel = supabase.channel(`workspace:presence:${orgId}`, { config: { presence: { key: userId } } });
-      const track = () => channel.track({ userId, status: refresh(), activeAt: new Date(activeAt).toISOString(), callWith: callWith() } satisfies Meta);
+      const track = () =>
+        channel.track({ userId, status: refresh(), activeAt: new Date(activeAt).toISOString(), callWith: callWith(), platform, system: system.value } satisfies Meta);
       const leaving = new Map<string, ReturnType<typeof setTimeout>>();
 
       // Gone for good: last seen is when they left if they were around, or when they were last active if idle.
@@ -75,15 +104,15 @@ export default defineNuxtPlugin(() => {
           // Ids come from the payload, not the key, so clients on older builds are counted too.
           const next: Record<string, Presence> = {};
           for (const meta of Object.values(channel.presenceState<Meta>()).flat()) {
-            const seen: Presence = { status: meta.status ?? "active", activeAt: meta.activeAt ?? new Date().toISOString(), callWith: meta.callWith };
-            const known = next[meta.userId];
-            next[meta.userId] = known
-              ? {
-                  status: [known.status, seen.status].find((s) => s === "call") ?? [known.status, seen.status].find((s) => s === "active") ?? "idle",
-                  activeAt: known.activeAt > seen.activeAt ? known.activeAt : seen.activeAt,
-                  callWith: known.callWith ?? seen.callWith,
-                }
-              : seen;
+            const seen = { status: meta.status ?? "active", activeAt: meta.activeAt ?? new Date().toISOString() };
+            const person = (next[meta.userId] ??= { ...seen, places: [] });
+            absorb(person, seen);
+            person.callWith ??= meta.callWith;
+            // One place per kind of client, so several browser tabs are one "web". Older builds don't say where they run.
+            if (!meta.platform) continue;
+            const place = person.places.find((p) => p.platform === meta.platform);
+            if (place) absorb(place, seen);
+            else person.places.push({ platform: meta.platform, system: meta.system, ...seen });
           }
 
           for (const id of Object.keys(presence.value)) {
@@ -106,7 +135,7 @@ export default defineNuxtPlugin(() => {
           touchLastSeen();
         });
 
-      const stopStatusWatch = watch([status, callWith], () => void track());
+      const stopStatusWatch = watch([status, callWith, system], () => void track());
 
       onCleanup(() => {
         stopStatusWatch();

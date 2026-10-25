@@ -11,7 +11,7 @@ const isMe = computed(() => me.value?.auth_user_id === props.userId);
 const { start } = useCall();
 const copied = ref(false);
 
-// Calls need them online; the desktop app can only watch a screen for now, mic and camera need the browser.
+// Calls need them online; talking and video also need a mic and camera here, watching a screen doesn't.
 const calls = computed(() =>
   CALL_INTENTS.map((intent) => ({
     ...intent,

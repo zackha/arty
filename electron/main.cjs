@@ -1,4 +1,4 @@
-const { Menu, Notification, Tray, app, BrowserWindow, dialog, ipcMain, shell } = require("electron");
+const { Menu, Notification, Tray, app, BrowserWindow, desktopCapturer, dialog, ipcMain, session, shell } = require("electron");
 const { autoUpdater } = require("electron-updater");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
@@ -22,6 +22,8 @@ const OPENED_AT_LOGIN_ARG = "--opened-at-login";
 // The installer relaunches Arty without OPENED_AT_LOGIN_ARG, so an update installed at sign-in leaves this behind instead.
 const RELAUNCH_HIDDEN_FILE = path.join(app.getPath("userData"), "relaunch-hidden");
 const UPDATE_CHECK_EVERY_MS = 4 * 60 * 60 * 1000;
+// Previews in the screen picker; the page shows them at half this size.
+const SCREEN_THUMBNAIL_SIZE = { width: 480, height: 300 };
 
 const state = {
   window: null,
@@ -62,10 +64,10 @@ function focusWindow() {
 const isFromApp = (event) => event.senderFrame?.url.startsWith(`${APP_ORIGIN}/`);
 
 // Native notification unless the window is in front; clicking brings the window back and runs onClick.
-function notify(key, { title, body }, onClick) {
+function notify(key, { title, ...options }, onClick = () => {}) {
   if (!Notification.isSupported() || state.window?.isFocused()) return;
 
-  const notification = new Notification({ title: title || PRODUCT_NAME, body });
+  const notification = new Notification({ ...options, title: title || PRODUCT_NAME });
 
   notification.once("click", () => {
     state.notifications.delete(key);
@@ -88,6 +90,56 @@ ipcMain.on("ticket:notify", (event, payload) => {
   if (!isFromApp(event) || !payload?.number) return;
   notify(`ticket:${payload.number}`, { title: payload.title, body: payload.body }, () => state.window?.webContents.send("ticket:open", { number: payload.number }));
 });
+
+// A call request stays on screen (Windows) until it is answered, turned down or given up; clicking shows the window,
+// where the request is waiting.
+ipcMain.on("call:notify", (event, payload) => {
+  if (!isFromApp(event)) return;
+  notify("call", { title: payload?.title, body: payload?.body, timeoutType: "never" });
+});
+
+ipcMain.on("call:notify-end", (event) => {
+  if (!isFromApp(event)) return;
+  state.notifications.get("call")?.close();
+  state.notifications.delete("call");
+});
+
+// The page shows its picker of these and answers with the chosen id, or null for "never mind".
+function pickScreen(sources) {
+  return new Promise((resolve) => {
+    ipcMain.once("screen:picked", (event, id) => resolve(isFromApp(event) ? id : null));
+    state.window.webContents.send("screen:pick", sources);
+  });
+}
+
+// getDisplayMedia: macOS 15+ opens its own picker (the handler isn't called then); elsewhere the page shows Arty's.
+function handleScreenSharing() {
+  session.defaultSession.setDisplayMediaRequestHandler(
+    async (_request, callback) => {
+      try {
+        const sources = await desktopCapturer.getSources({ types: ["screen", "window"], thumbnailSize: SCREEN_THUMBNAIL_SIZE, fetchWindowIcons: true });
+        // A minimized window has no preview and would share as black.
+        const id = await pickScreen(
+          sources
+            .filter((source) => !source.thumbnail.isEmpty())
+            .map((source) => ({
+              id: source.id,
+              kind: source.id.startsWith("screen:") ? "screen" : "window",
+              name: source.name,
+              thumbnail: source.thumbnail.toDataURL(),
+              icon: source.appIcon?.toDataURL() ?? null,
+            })),
+        );
+        const source = sources.find((candidate) => candidate.id === id);
+        callback(source ? { video: source } : null);
+      } catch (error) {
+        console.error("screen sharing failed:", error);
+        callback(null);
+      }
+    },
+    { useSystemPicker: true },
+  );
+}
 
 // One id per installation, kept with its user data so it survives updates; user_devices knows this desktop app by it.
 function getInstallId() {
@@ -286,6 +338,10 @@ function startAtLogin() {
 
 registerProtocolClient();
 
+// Arty can start hidden at sign-in, so its page may never get the click browsers wait for before playing sound;
+// an incoming call would then ring silently.
+app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
+
 if (process.platform === "win32") {
   app.setAppUserModelId(APP_USER_MODEL_ID);
   app.setToastActivatorCLSID(TOAST_ACTIVATOR_CLSID);
@@ -336,6 +392,7 @@ if (!hasSingleInstanceLock) {
   app
     .whenReady()
     .then(() => {
+      handleScreenSharing();
       if (process.platform === "win32") {
         createTray();
         if (app.isPackaged) startAtLogin();

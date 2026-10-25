@@ -14,8 +14,8 @@ export const CALL_DEVICES = [
   { id: "camera", icon: "i-heroicons-video-camera-solid", turnOn: "Kamerayı aç", turnOff: "Kamerayı kapat" },
 ] as const;
 
-// The desktop app has no mic, camera or screen permissions set up yet, and phones can't share a screen.
-export const canUseCallDevices = () => import.meta.client && !window.electron && Boolean(navigator.mediaDevices?.getUserMedia);
+// Phones can't share a screen. The desktop app shares through its own picker (electron/main.cjs, ScreenPicker).
+export const canUseCallDevices = () => import.meta.client && Boolean(navigator.mediaDevices?.getUserMedia);
 export const canShareScreen = () => canUseCallDevices() && Boolean(navigator.mediaDevices.getDisplayMedia);
 
 // Which transceiver carries each device: created in this order on both ends, so the m-line order tells them apart.

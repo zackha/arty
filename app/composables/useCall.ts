@@ -97,12 +97,20 @@ export const useCall = () => {
       });
   };
 
+  // Tells my other tabs and devices that a request is taken care of, so they stop ringing too.
+  // The channel is my inbox, which listen() keeps open (same topic, same channel).
+  const settle = (myId: string, callerId: string) =>
+    void privateChannel(`screen:${myId}`)
+      .httpSend("close", { callerId })
+      .catch(() => {});
+
   // Callee: join with what was asked for, or silently with everything off.
   const accept = (silent: boolean) => {
     const myId = me.value?.auth_user_id;
     const request = incoming.value;
     incoming.value = null;
     if (!myId || !request) return;
+    settle(myId, request.userId);
 
     const { channel, peer, end, current } = begin(request.userId, `screen:${myId}:${request.userId}`, "connecting", []);
     peer.openLines();
@@ -133,7 +141,9 @@ export const useCall = () => {
     const myId = me.value?.auth_user_id;
     const request = incoming.value;
     incoming.value = null;
-    if (myId && request) reply(myId, request.userId, text);
+    if (!myId || !request) return;
+    reply(myId, request.userId, text);
+    settle(myId, request.userId);
   };
 
   // Requests arrive on my inbox; while I'm busy they're turned down on the spot.

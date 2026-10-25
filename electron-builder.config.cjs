@@ -39,6 +39,11 @@ module.exports = {
     target: ["dmg", "zip"],
     // Icon Composer file: electron-builder compiles Assets.car (Liquid Glass) and a legacy icns from it.
     icon: "build/arty.icon",
+    // What macOS shows when a call first turns on the mic or camera.
+    extendInfo: {
+      NSMicrophoneUsageDescription: "Arty, görüşmelerde sesini iletmek için mikrofonu kullanır.",
+      NSCameraUsageDescription: "Arty, görüntülü görüşmelerde kamerayı kullanır.",
+    },
     ...(isMacSigningEnabled
       ? {
           hardenedRuntime: true,

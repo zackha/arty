@@ -261,6 +261,7 @@ In the desktop app:
 - The window loads the hosted web app (`https://arty.so`, or `ELECTRON_START_URL` in development); no server code or `.env` secrets are bundled
 - Auth deep-link support is provided through the `arty://confirm` protocol
 - Chat and ticket notifications are shown in the operating system notification center while the window isn't focused; ticket notifications arrive on the private Realtime channel `notify:<user id>`
+- Calls work as in the browser; an incoming call also shows a notification while the window isn't focused (on Windows it stays until the call is answered, turned down or given up). Screen sharing uses the macOS 15+ system picker, elsewhere Arty's own (`app/components/app/ScreenPicker.vue`)
 - Closing the window hides it so notifications keep coming: on macOS Arty stays in the Dock (Cmd+Q quits), on Windows in the notification area (its menu's "Çıkış" quits)
 - On Windows, Arty starts at sign-in by default, in the notification area; turning it off in Windows' startup apps is kept, and uninstalling removes the entry (`build/installer.nsh`)
 - Each installation registers itself in `user_devices` (platform, OS and app version) through `/api/me/devices`

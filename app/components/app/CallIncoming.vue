@@ -33,9 +33,12 @@ watch(
     tick();
     const timer = setInterval(tick, 1000);
     const stopRinging = playCallSound("incoming");
+    // The desktop app also says so outside the window, while it's hidden or behind others.
+    if (incoming.value) window.electron?.notifyCall?.({ title: `${name.value} arıyor`, body: ASKS[incoming.value.intent] });
     onCleanup(() => {
       clearInterval(timer);
       stopRinging();
+      window.electron?.endCallNotification?.();
       blink.value = false;
     });
   },

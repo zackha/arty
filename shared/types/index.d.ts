@@ -242,6 +242,20 @@ type ElectronTicketPayload = {
   body: string;
 };
 
+type ElectronCallPayload = {
+  title: string;
+  body: string;
+};
+
+// A screen or window the desktop app can share; thumbnail and icon are data URLs.
+export type ElectronScreenSource = {
+  id: string;
+  kind: "screen" | "window";
+  name: string;
+  thumbnail: string;
+  icon: string | null;
+};
+
 type ElectronAppInfo = {
   installId: string;
   platform: "macos" | "windows";
@@ -275,6 +289,9 @@ declare global {
       onOpenThread?: (handler: (payload: ElectronOpenThreadPayload) => void) => void;
       notifyTicket?: (payload: ElectronTicketPayload) => void;
       onOpenTicket?: (handler: (payload: Pick<ElectronTicketPayload, "number">) => void) => void;
+      notifyCall?: (payload: ElectronCallPayload) => void;
+      endCallNotification?: () => void;
+      onPickScreen?: (handler: (sources: ElectronScreenSource[]) => Promise<string | null>) => void;
       appInfo?: () => Promise<ElectronAppInfo | null>;
     };
   }

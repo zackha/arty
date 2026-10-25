@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const { platform, isElectron } = useDesktopPlatform();
-const dismissed = useCookie<boolean>("arty-download-dismissed", { default: () => false, maxAge: 60 * 60 * 24 * 7 });
+const dismissed = useCookie<boolean>("arty-download-closed", { default: () => false, maxAge: 60 * 60 * 24 * 7 });
 </script>
 
 <template>

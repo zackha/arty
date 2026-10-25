@@ -15,9 +15,9 @@ const PLACE_ICONS: Record<PresencePlatform, string> = {
   android: "i-heroicons-device-phone-mobile",
 };
 const placeName = (place: (typeof places.value)[number]) => [KINDS[place.platform], place.system].filter(Boolean).join(" · ");
-// Underneath, quieter: "Istanbul, Türkiye · Boşta 5 dk".
+// Underneath, quieter: "Istanbul, Türkiye · Boşta 5 dk". With one place, the status line above already says it.
 const placeNote = (place: (typeof places.value)[number]) =>
-  [place.location, place.status === "call" ? "Görüşmede" : place.status === "idle" ? `Boşta ${place.idleFor}` : ""].filter(Boolean).join(" · ");
+  [place.location, places.value.length < 2 ? "" : place.status === "call" ? "Görüşmede" : place.status === "idle" ? `Boşta ${place.idleFor}` : ""].filter(Boolean).join(" · ");
 const { me } = useWorkspace();
 const { name: partnerName } = useWorkspaceUser(callWith);
 const isMe = computed(() => me.value?.auth_user_id === props.userId);
@@ -96,7 +96,7 @@ const openTicket = () => {
           :class="status === 'active' ? 'bg-emerald-500' : status === 'call' ? 'bg-violet-500' : status === 'idle' ? 'bg-orange-400' : 'bg-zinc-400'" />
         <template v-if="status === 'active'">Çevrimiçi</template>
         <template v-else-if="status === 'call'">{{ callWith === me?.auth_user_id ? "Seninle görüşmede" : `${partnerName || "Biriyle"} ile görüşmede` }}</template>
-        <template v-else-if="status === 'idle'">Boşta · {{ idleFor }}</template>
+        <template v-else-if="status === 'idle'">Boşta {{ idleFor }}</template>
         <span v-else-if="user?.last_seen_at"><NuxtTime locale="tr-TR" :datetime="user.last_seen_at" relative /> görüldü</span>
         <template v-else>Çevrimdışı</template>
       </p>

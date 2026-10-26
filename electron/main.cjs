@@ -38,6 +38,8 @@ const state = {
   unread: { count: 0, overlay: null },
   // Whether the taskbar button should be flashing: from a notification until the window is next focused.
   flashing: false,
+  // The Dock's bounce for a ringing call (macOS), stopped when the call is answered, turned down or given up.
+  ringBounce: null,
   // Latest notification per chat thread, ticket or call (null while its avatar loads); a dropped reference is garbage
   // collected and stops emitting "click".
   notifications: new Map(),
@@ -126,12 +128,12 @@ function sendReply(key, text) {
   if (kind === "ticket") state.window?.webContents.send("ticket:reply", { ticketId: id, body });
 }
 
-// Native notification unless the window is in front; clicking brings the window back and runs onClick. With flash, the
-// taskbar button also flashes until Arty is brought to the front (Windows), or the Dock icon bounces once (macOS).
-// With reply (its placeholder) it takes a typed answer; buttons and scenario are for Windows, where icon is the
-// sender's avatar beside it.
-async function notify(key, { title, flash = false, reply, icon, buttons, scenario, ...options }, onClick = () => {}) {
-  if (!Notification.isSupported() || state.window?.isFocused()) return;
+// Native notification unless the window is in front (or whileFocused); clicking brings the window back and runs onClick.
+// With flash, the taskbar button also flashes until Arty is brought to the front (Windows), or the Dock icon bounces
+// once (macOS). With reply (its placeholder) it takes a typed answer; buttons and scenario are for Windows, where icon
+// is the sender's avatar beside it.
+async function notify(key, { title, flash = false, whileFocused = false, reply, icon, buttons, scenario, ...options }, onClick = () => {}) {
+  if (!Notification.isSupported() || (!whileFocused && state.window?.isFocused())) return;
 
   title ||= PRODUCT_NAME;
   const isToast = (reply || buttons) && process.platform === "win32";
@@ -179,6 +181,8 @@ ipcMain.on("call:notify", (event, payload) => {
     { text: "Reddet", style: "Critical" },
   ];
   void notify("call", { ...options, buttons, scenario: "incomingCall" });
+  // macOS: the Dock icon keeps bouncing while it rings; a single bounce doesn't show on a hidden Dock.
+  if (process.platform === "darwin" && !state.window?.isFocused()) state.ringBounce = app.dock.bounce("critical");
 });
 
 // "Kabul et" brings the window up for the call; "Reddet" turns it down without showing it.
@@ -191,6 +195,8 @@ ipcMain.on("call:notify-end", (event) => {
   if (!isFromApp(event)) return;
   state.notifications.get("call")?.close();
   state.notifications.delete("call");
+  if (state.ringBounce !== null) app.dock.cancelBounce(state.ringBounce);
+  state.ringBounce = null;
 });
 
 // Unread messages on Arty's icon: a badge on the Dock (macOS); on Windows, which has no badges for desktop apps, the
@@ -437,7 +443,11 @@ function startUpdates() {
 
   autoUpdater.on("update-available", ({ version }) => {
     if (process.platform !== "darwin") return;
-    notify("update", { title: "Arty güncellemesi var", body: `${version} sürümünü indirmek için tıkla.` }, () => void shell.openExternal(`${APP_URL}/downloads/mac`));
+    notify(
+      "update",
+      { title: "Arty güncellemesi var", body: `${version} sürümünü indirmek için tıkla.`, whileFocused: true },
+      () => void shell.openExternal(`${APP_URL}/downloads/mac`),
+    );
   });
 
   autoUpdater.on("update-downloaded", ({ version }) => {
@@ -447,7 +457,7 @@ function startUpdates() {
     }
     state.updateReady = true;
     setTrayMenu();
-    notify("update", { title: "Arty güncellemesi hazır", body: `${version} sürümünü yüklemek için tıkla.` }, installUpdate);
+    notify("update", { title: "Arty güncellemesi hazır", body: `${version} sürümünü yüklemek için tıkla.`, whileFocused: true }, installUpdate);
   });
 
   autoUpdater.on("error", (error) => console.error("update check failed:", error));

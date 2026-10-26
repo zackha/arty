@@ -330,6 +330,11 @@ async function createWindow() {
     backgroundColor: "#ffffff",
     title: PRODUCT_NAME,
     ...(process.platform === "win32" ? { icon: WINDOW_ICON_PATH } : {}),
+    // No title bar: the window's own controls sit in the page's strip (app/components/App.vue), 28px on macOS with the
+    // traffic lights centred in it, 32px on Windows with its buttons in the page's colours.
+    titleBarStyle: "hidden",
+    ...(process.platform === "darwin" ? { trafficLightPosition: { x: 14, y: 8 } } : {}),
+    ...(process.platform === "win32" ? { titleBarOverlay: { color: "#f7f5f3", symbolColor: "#18181b", height: 32 } } : {}),
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,
@@ -464,6 +469,10 @@ registerProtocolClient();
 // Arty can start hidden at sign-in, so its page may never get the click browsers wait for before playing sound;
 // an incoming call would then ring silently.
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
+
+// "Arty/<version>" tells the page which desktop app it runs in, already when rendered on the server: from this one on
+// the window has no title bar, so the page draws its own strip (useDesktopPlatform's hasTitleStrip).
+app.userAgentFallback = `${app.userAgentFallback} Arty/${app.getVersion()}`;
 
 if (process.platform === "win32") {
   app.setAppUserModelId(APP_USER_MODEL_ID);

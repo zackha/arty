@@ -5,8 +5,8 @@ import { sendPush } from "~~/server/utils/push";
 // The to/cc shape is email's: the person the ticket concerns in "to", their team supervisors in "cc".
 export type TicketRecipients = { to: string[]; cc: string[] };
 
-// A push notification about a ticket: titled with the ticket, opening it when tapped.
-export type TicketPush = { ticketId: string; number: number; title: string; body: string };
+// A push notification about a ticket: titled with the ticket, opening it when tapped. actorId is whoever did it, when a person did.
+export type TicketPush = { ticketId: string; number: number; title: string; body: string; actorId?: string };
 
 // How one piece of ticket activity is delivered: an email, and a push to every device of everyone told.
 export type TicketChannels = { email: (mail: TicketMailRecipients) => Promise<unknown>; push: TicketPush };
@@ -14,17 +14,19 @@ export type TicketChannels = { email: (mail: TicketMailRecipients) => Promise<un
 const PREVIEW_LENGTH = 140;
 
 // Push text for a ticket: "#7 Title" over the given line.
-export const ticketPush = (ticket: { id: string; number: number; title: string }, body: string): TicketPush => ({
+export const ticketPush = (ticket: { id: string; number: number; title: string }, body: string, actorId?: string): TicketPush => ({
   ticketId: ticket.id,
   number: ticket.number,
   title: `#${ticket.number} ${ticket.title}`,
   body,
+  actorId,
 });
 
-// A one-line preview of markdown: mentions as @name, formatting marks dropped, shortened.
+// A one-line preview of markdown: mentions as @name, escapes ("\[") and formatting marks dropped, shortened.
 export const textPreview = (markdown: string | null | undefined) => {
   const text = (markdown ?? "")
     .replace(MENTION_REGEX, "@$2")
+    .replace(/\\([\\`*_{}[\]()#+\-.!>~|])/g, "$1")
     .replace(/[*_~`#>]/g, "")
     .replace(/\s+/g, " ")
     .trim();
@@ -117,12 +119,11 @@ async function pushTo(supa: any, userIds: string[], push: TicketPush) {
 
 // Their open desktop apps hear it on each person's private notify:<user id> channel (see add_notify_channel.sql).
 async function broadcastTo(supa: any, userIds: string[], push: TicketPush) {
-  const { number, title, body } = push;
   await Promise.all(
     userIds.map(async (userId) => {
       const channel = supa.channel(`notify:${userId}`, { config: { private: true } });
       try {
-        await channel.httpSend("ticket", { number, title, body });
+        await channel.httpSend("ticket", push);
       } finally {
         await supa.removeChannel(channel);
       }

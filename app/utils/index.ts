@@ -81,4 +81,5 @@ export const stripMarkdown = (text: string): string =>
     .replace(/\*+/g, "")
     .replace(/\n{2,}/g, " ")
     .replace(/\n/g, " ")
+    .replace(/\\([\\`*_{}[\]()#+\-.!>~|])/g, "$1")
     .trim();

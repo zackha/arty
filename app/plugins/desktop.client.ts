@@ -8,12 +8,17 @@ export default defineNuxtPlugin(() => {
   const supabase = useSupabaseClient();
   const route = useRoute();
   const pane = useState("pane");
-  const { me } = useWorkspace();
+  const { me, userMap } = useWorkspace();
+  const { addComment } = useTickets();
+  const { getPublicUrl } = useFileStorage();
 
   window.electron?.onOpenTicket?.(({ number }) => {
     pane.value = "tickets";
     navigateTo(`/ticket/${number}`);
   });
+
+  // A reply typed into a ticket notification becomes a comment, as if written on the ticket.
+  window.electron?.onReplyTicket?.(({ ticketId, body }) => void addComment({ ticketId, body, files: [], actor: me.value }));
 
   watch(
     () => me.value?.auth_user_id ?? "",
@@ -26,7 +31,8 @@ export default defineNuxtPlugin(() => {
         .channel(`notify:${uid}`, { config: { private: true } })
         .on("broadcast", { event: "ticket" }, ({ payload }) => {
           const viewing = document.hasFocus() && pane.value === "tickets" && route.path === `/ticket/${payload.number}`;
-          if (!viewing) notifyTicket(payload);
+          const actor = payload.actorId ? userMap.value.get(payload.actorId) : undefined;
+          if (!viewing) notifyTicket({ ...payload, icon: getPublicUrl("user-avatars", actor?.avatar_path) });
         })
         .subscribe();
 

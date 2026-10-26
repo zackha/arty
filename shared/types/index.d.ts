@@ -232,25 +232,35 @@ export type TicketPriorityUpdatedMailPayload = TicketMailPayload & {
   priorityTo: TicketPriority;
 };
 
+// icon: the sender's avatar URL, shown beside the notification on Windows.
 type ElectronNotifyPayload = {
   threadId: string;
   title?: string;
   body?: string;
+  icon?: string;
 };
 
 type ElectronOpenThreadPayload = {
   threadId: string;
 };
 
+// What the server broadcasts on notify:<user id> (server/lib/notify.ts), plus the actor's avatar the page adds.
 type ElectronTicketPayload = {
+  ticketId: string;
   number: number;
   title: string;
   body: string;
+  actorId?: string;
+  icon?: string;
 };
+
+// Text typed into a notification's reply box: a message to send, or a comment for the ticket.
+type ElectronReplyPayload<Target> = Target & { body: string };
 
 type ElectronCallPayload = {
   title: string;
   body: string;
+  icon?: string;
 };
 
 // A screen or window the desktop app can share; thumbnail and icon are data URLs.
@@ -295,11 +305,15 @@ declare global {
       onOpenThread?: (handler: (payload: ElectronOpenThreadPayload) => void) => void;
       notifyTicket?: (payload: ElectronTicketPayload) => void;
       onOpenTicket?: (handler: (payload: Pick<ElectronTicketPayload, "number">) => void) => void;
+      onReplyMessage?: (handler: (payload: ElectronReplyPayload<{ threadId: string }>) => void) => void;
+      onReplyTicket?: (handler: (payload: ElectronReplyPayload<{ ticketId: string }>) => void) => void;
       notifyCall?: (payload: ElectronCallPayload) => void;
       endCallNotification?: () => void;
+      onCallAnswer?: (handler: (accept: boolean) => void) => void;
       onPickScreen?: (handler: (sources: ElectronScreenSource[]) => Promise<string | null>) => void;
       appInfo?: () => Promise<ElectronAppInfo | null>;
       systemInput?: () => Promise<{ idleSeconds: number; locked: boolean } | null>;
+      setUnreadCount?: (count: number) => void;
     };
   }
 }

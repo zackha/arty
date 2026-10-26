@@ -1,4 +1,4 @@
-const { Menu, Notification, Tray, app, BrowserWindow, desktopCapturer, dialog, ipcMain, powerMonitor, session, shell } = require("electron");
+const { Menu, Notification, Tray, app, BrowserWindow, desktopCapturer, dialog, ipcMain, nativeImage, net, powerMonitor, session, shell } = require("electron");
 const { autoUpdater } = require("electron-updater");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
@@ -17,6 +17,8 @@ const APP_ORIGIN = new URL(APP_URL).origin;
 const WINDOW_ICON_PATH = app.isPackaged ? path.join(process.resourcesPath, "icon.png") : path.join(app.getAppPath(), "build", "icon.png");
 // The pixel-aligned favicon reads best at the notification area's 16px.
 const TRAY_ICON_PATH = app.isPackaged ? path.join(process.resourcesPath, "tray.ico") : path.join(app.getAppPath(), "public", "favicon.ico");
+// The same icon with a red dot in its corner, while there are unread messages.
+const TRAY_UNREAD_ICON_PATH = app.isPackaged ? path.join(process.resourcesPath, "tray-unread.ico") : path.join(app.getAppPath(), "build", "tray-unread.ico");
 // Windows starts Arty with this at sign-in, so it opens in the notification area without showing its window.
 const OPENED_AT_LOGIN_ARG = "--opened-at-login";
 // The installer relaunches Arty without OPENED_AT_LOGIN_ARG, so an update installed at sign-in leaves this behind instead.
@@ -32,7 +34,12 @@ const state = {
   openedAtLogin: process.argv.includes(OPENED_AT_LOGIN_ARG) || takeRelaunchHidden(),
   isQuitting: false,
   updateReady: false,
-  // Latest notification per chat thread or ticket; a dropped reference is garbage collected and stops emitting "click".
+  // What the page last said about unread messages, and the taskbar overlay it drew for that count (Windows).
+  unread: { count: 0, overlay: null },
+  // Whether the taskbar button should be flashing: from a notification until the window is next focused.
+  flashing: false,
+  // Latest notification per chat thread, ticket or call (null while its avatar loads); a dropped reference is garbage
+  // collected and stops emitting "click".
   notifications: new Map(),
 };
 
@@ -63,11 +70,79 @@ function focusWindow() {
 
 const isFromApp = (event) => event.senderFrame?.url.startsWith(`${APP_ORIGIN}/`);
 
-// Native notification unless the window is in front; clicking brings the window back and runs onClick.
-function notify(key, { title, ...options }, onClick = () => {}) {
+const escapeXml = (text = "") => text.replace(/[<>&"']/g, (char) => `&#${char.charCodeAt(0)};`);
+
+// Arty's own Windows toast, for a round avatar and Turkish buttons: a reply box with "Gönder", or buttons, or (for a
+// call) Windows' ringing layout, silent as the page rings. Its arguments are Electron's own (type=reply or
+// type=action&action=<i>, tag=<key>), so Notification.handleActivation hands back what was done, and to which.
+const toastXml = ({ key, title, body, icon, reply, buttons = [], scenario = "default" }) =>
+  `<toast scenario="${scenario}" useButtonStyle="true" launch="type=click&amp;tag=${escapeXml(key)}"><visual><binding template="ToastGeneric">` +
+  (icon ? `<image placement="appLogoOverride" hint-crop="circle" src="${escapeXml(icon)}"/>` : "") +
+  `<text>${escapeXml(title)}</text><text>${escapeXml(body)}</text></binding></visual><actions>` +
+  (reply
+    ? `<input id="reply" type="text" placeHolderContent="${escapeXml(reply)}"/>` +
+      `<action content="Gönder" arguments="type=reply&amp;tag=${escapeXml(key)}" hint-inputId="reply" activationType="foreground"/>`
+    : "") +
+  buttons
+    .map(
+      ({ text, style }, i) =>
+        `<action content="${escapeXml(text)}" hint-buttonStyle="${style}" arguments="type=action&amp;action=${i}&amp;tag=${escapeXml(key)}" activationType="foreground"/>`,
+    )
+    .join("") +
+  `</actions>${scenario === "incomingCall" ? `<audio silent="true"/>` : ""}</toast>`;
+
+// Windows toasts only take images from files: each avatar is saved as a PNG once per run (null for formats
+// nativeImage can't read, such as WebP, which leaves Arty's icon).
+const avatarFiles = new Map();
+function avatarFile(url) {
+  if (!url?.startsWith("https://")) return null;
+  if (!avatarFiles.has(url)) {
+    avatarFiles.set(
+      url,
+      net
+        .fetch(url)
+        .then((response) => response.arrayBuffer())
+        .then((data) => {
+          const image = nativeImage.createFromBuffer(Buffer.from(data));
+          if (image.isEmpty()) return null;
+          const file = path.join(app.getPath("temp"), "arty-avatars", `${crypto.createHash("sha1").update(url).digest("hex")}.png`);
+          fs.mkdirSync(path.dirname(file), { recursive: true });
+          fs.writeFileSync(file, image.toPNG());
+          return file;
+        })
+        .catch(() => null),
+    );
+  }
+  return avatarFiles.get(url);
+}
+
+// A reply typed into a notification goes to the page, which sends it: a message for "chat:<thread id>", a comment
+// for "ticket:<ticket id>".
+function sendReply(key, text) {
+  const [kind, id] = key?.split(":") ?? [];
+  const body = text?.trim();
+  if (!id || !body) return;
+  if (kind === "chat") state.window?.webContents.send("chat:reply", { threadId: id, body });
+  if (kind === "ticket") state.window?.webContents.send("ticket:reply", { ticketId: id, body });
+}
+
+// Native notification unless the window is in front; clicking brings the window back and runs onClick. With flash, the
+// taskbar button also flashes until Arty is brought to the front (Windows), or the Dock icon bounces once (macOS).
+// With reply (its placeholder) it takes a typed answer; buttons and scenario are for Windows, where icon is the
+// sender's avatar beside it.
+async function notify(key, { title, flash = false, reply, icon, buttons, scenario, ...options }, onClick = () => {}) {
   if (!Notification.isSupported() || state.window?.isFocused()) return;
 
-  const notification = new Notification({ ...options, title: title || PRODUCT_NAME });
+  title ||= PRODUCT_NAME;
+  const isToast = (reply || buttons) && process.platform === "win32";
+  // Held while the avatar loads: one closed meanwhile (a call given up) is not shown at all.
+  state.notifications.set(key, null);
+  const xml = isToast && toastXml({ key, title, body: options.body, icon: await avatarFile(icon), reply, buttons, scenario });
+  if (state.notifications.get(key) !== null) return;
+
+  const notification = new Notification(isToast ? { toastXml: xml } : { ...options, title, hasReply: Boolean(reply), replyPlaceholder: reply });
+  // Windows replies arrive through Notification.handleActivation instead, also for notifications no longer in memory.
+  if (reply && process.platform === "darwin") notification.on("reply", (details) => sendReply(key, details.reply));
 
   notification.once("click", () => {
     state.notifications.delete(key);
@@ -77,32 +152,65 @@ function notify(key, { title, ...options }, onClick = () => {}) {
 
   state.notifications.set(key, notification);
   notification.show();
+  if (!flash) return;
+  state.flashing = true;
+  state.window?.flashFrame(true);
 }
 
 ipcMain.on("chat:notify", (event, payload) => {
   if (!isFromApp(event) || !payload?.threadId) return;
-  notify(`chat:${payload.threadId}`, { title: payload.title, body: payload.body || "Yeni mesaj" }, () =>
-    state.window?.webContents.send("chat:open-thread", { threadId: payload.threadId }),
-  );
+  const options = { title: payload.title, body: payload.body || "Yeni mesaj", flash: true, reply: "Yanıt yaz", icon: payload.icon };
+  void notify(`chat:${payload.threadId}`, options, () => state.window?.webContents.send("chat:open-thread", { threadId: payload.threadId }));
 });
 
 ipcMain.on("ticket:notify", (event, payload) => {
-  if (!isFromApp(event) || !payload?.number) return;
-  notify(`ticket:${payload.number}`, { title: payload.title, body: payload.body }, () => state.window?.webContents.send("ticket:open", { number: payload.number }));
+  if (!isFromApp(event) || !payload?.number || !payload.ticketId) return;
+  const options = { title: payload.title, body: payload.body, flash: true, reply: "Yorum yaz", icon: payload.icon };
+  void notify(`ticket:${payload.ticketId}`, options, () => state.window?.webContents.send("ticket:open", { number: payload.number }));
 });
 
-// A call request stays on screen (Windows) until it is answered, turned down or given up; clicking shows the window,
-// where the request is waiting.
+// A call request stays on screen until it is answered, turned down or given up; clicking shows the window, where the
+// request is waiting. On Windows it rings in Windows' own call layout, answered from there with its two buttons.
 ipcMain.on("call:notify", (event, payload) => {
   if (!isFromApp(event)) return;
-  notify("call", { title: payload?.title, body: payload?.body, timeoutType: "never" });
+  const options = { title: payload?.title, body: payload?.body, timeoutType: "never", flash: true, icon: payload?.icon };
+  const buttons = [
+    { text: "Kabul et", style: "Success" },
+    { text: "Reddet", style: "Critical" },
+  ];
+  void notify("call", { ...options, buttons, scenario: "incomingCall" });
 });
+
+// "Kabul et" brings the window up for the call; "Reddet" turns it down without showing it.
+function answerCall(accept) {
+  if (accept) focusWindow();
+  state.window?.webContents.send("call:answer", accept);
+}
 
 ipcMain.on("call:notify-end", (event) => {
   if (!isFromApp(event)) return;
   state.notifications.get("call")?.close();
   state.notifications.delete("call");
 });
+
+// Unread messages on Arty's icon: a badge on the Dock (macOS); on Windows, which has no badges for desktop apps, the
+// count drawn by preload.cjs over the taskbar button, and a dotted tray icon for while the window is hidden there.
+ipcMain.on("app:unread", (event, count, badge) => {
+  if (!isFromApp(event) || !Number.isInteger(count)) return;
+  if (process.platform === "darwin") app.setBadgeCount(count);
+  if (process.platform !== "win32") return;
+
+  state.unread = { count, overlay: count > 0 && typeof badge === "string" && badge.startsWith("data:image/png;base64,") ? nativeImage.createFromDataURL(badge) : null };
+  showUnreadOverlay();
+  state.tray?.setImage(count > 0 ? TRAY_UNREAD_ICON_PATH : TRAY_ICON_PATH);
+  state.tray?.setToolTip(count > 0 ? `${PRODUCT_NAME} · ${count} okunmamış mesaj` : PRODUCT_NAME);
+});
+
+// Hiding the window takes its taskbar button away, overlay included, so showing it again puts the overlay back.
+function showUnreadOverlay() {
+  const { count, overlay } = state.unread;
+  state.window?.setOverlayIcon(overlay, overlay ? `${count} okunmamış mesaj` : "");
+}
 
 // The page shows its picker of these and answers with the chosen id, or null for "never mind".
 function pickScreen(sources) {
@@ -254,6 +362,14 @@ async function createWindow() {
     window.hide();
   });
 
+  if (process.platform === "win32") {
+    window.on("show", showUnreadOverlay);
+    // Windows ends a flash whenever the window's title changes (the page's unread count, its "📞 … arıyor" blink while a
+    // call rings), so until Arty is brought to the front each new title, set right after this event, flashes it again.
+    window.on("page-title-updated", () => state.flashing && setImmediate(() => window.flashFrame(true)));
+    window.on("focus", () => (state.flashing = false));
+  }
+
   window.on("closed", () => {
     if (state.window === window) state.window = null;
   });
@@ -354,7 +470,17 @@ if (process.platform === "win32") {
   app.setToastActivatorCLSID(TOAST_ACTIVATOR_CLSID);
   // Every click on an Arty notification brings the window back, even one Windows delivers without its Notification's
   // "click" (such as the first after an install rewrites the shortcut); that event still opens the chat or ticket.
-  Notification.handleActivation(() => void app.whenReady().then(ensureWindow));
+  // Replies and buttons are handled here alone; Windows hands each over twice, a moment apart, so a repeat is dropped.
+  let last = { id: "", at: 0 };
+  Notification.handleActivation((details) => {
+    if (details.type === "click") return void app.whenReady().then(ensureWindow);
+    const current = { id: `${details.arguments}\n${details.reply ?? ""}`, at: Date.now() };
+    if (current.id === last.id && current.at - last.at < 5000) return;
+    last = current;
+    const key = new URLSearchParams(details.arguments).get("tag");
+    if (details.type === "reply") sendReply(key, details.reply);
+    if (details.type === "action" && key === "call") answerCall(details.actionIndex === 0);
+  });
 }
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock();

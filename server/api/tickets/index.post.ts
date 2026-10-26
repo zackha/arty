@@ -61,11 +61,11 @@ export default defineEventHandler(async (event) => {
     const actor = `${me.first_name} ${me.last_name}`;
     await notifyTicket(a, me.org_id, recipients, {
       email: (mail) => sendTicketAssignedEmail(event, { ...ticketPayload, ...mail }),
-      push: ticketPush(ticket, `${actor} bir talep oluşturdu`),
+      push: ticketPush(ticket, `${actor} bir talep oluşturdu`, uid),
     });
     await notifyMentions(a, me.org_id, mentionIds, uid, {
       email: (mail) => sendTicketMentionEmail(event, { ...ticketPayload, ...mail, comment: b.description ?? "" }),
-      push: ticketPush(ticket, `${actor} senden bahsetti: ${textPreview(b.description)}`),
+      push: ticketPush(ticket, `${actor} senden bahsetti: ${textPreview(b.description)}`, uid),
     });
   } catch (e) {
     console.error("ticket mail failed:", e);

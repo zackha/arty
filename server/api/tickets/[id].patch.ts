@@ -58,7 +58,7 @@ export default defineEventHandler(async (event) => {
       };
       await notifyMentions(a, me.org_id, trulyNewIds, uid, {
         email: (mail) => sendTicketMentionEmail(event, { ...ticketPayload, ...mail, comment: description }),
-        push: ticketPush(ticketPayload.ticket, `${actor} senden bahsetti: ${textPreview(description)}`),
+        push: ticketPush(ticketPayload.ticket, `${actor} senden bahsetti: ${textPreview(description)}`, uid),
       }).catch(() => {});
     }
   }
@@ -94,13 +94,13 @@ export default defineEventHandler(async (event) => {
           statusChanged
             ? notifyTicket(a, me.org_id, recipients, {
                 email: (mail) => sendTicketStatusUpdatedEmail({ ...ticketPayload, ...mail, statusFrom: old.old_status as TicketStatus, statusTo: b.status! }),
-                push: ticketPush(ticketPayload.ticket, `Durum ${TICKET_STATUS_LABELS[b.status!]} olarak güncellendi`),
+                push: ticketPush(ticketPayload.ticket, `Durum ${TICKET_STATUS_LABELS[b.status!]} olarak güncellendi`, uid),
               })
             : Promise.resolve(),
           priorityChanged
             ? notifyTicket(a, me.org_id, recipients, {
                 email: (mail) => sendTicketPriorityUpdatedEmail({ ...ticketPayload, ...mail, priorityFrom: old.old_priority as TicketPriority, priorityTo: b.priority! }),
-                push: ticketPush(ticketPayload.ticket, `Öncelik ${TICKET_PRIORITY_LABELS[b.priority!]} olarak güncellendi`),
+                push: ticketPush(ticketPayload.ticket, `Öncelik ${TICKET_PRIORITY_LABELS[b.priority!]} olarak güncellendi`, uid),
               })
             : Promise.resolve(),
         ]);
@@ -122,7 +122,7 @@ export default defineEventHandler(async (event) => {
               assigneeFromName: old.old_assigned_to ? (names.get(old.old_assigned_to) ?? null) : null,
               assigneeToName,
             }),
-          push: ticketPush(ticketPayload.ticket, `Sorumlu ${assigneeToName ?? "başka bir kullanıcı"} olarak güncellendi`),
+          push: ticketPush(ticketPayload.ticket, `Sorumlu ${assigneeToName ?? "başka bir kullanıcı"} olarak güncellendi`, uid),
         });
       }
     } catch (e) {

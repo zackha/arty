@@ -7,6 +7,10 @@ const supabase = useSupabaseClient();
 const { me } = useWorkspace();
 const { call, incoming, accept, decline, listen } = useCall();
 const { name, user } = useWorkspaceUser(() => incoming.value?.userId ?? "");
+const { getPublicUrl } = useFileStorage();
+
+// "Kabul et" and "Reddet" on the desktop app's Windows call notification: the same as joining or declining here.
+onMounted(() => window.electron?.onCallAnswer?.((yes) => incoming.value && (yes ? accept(false) : decline())));
 
 const ASKS: Record<CallIntent, string> = {
   talk: "Seninle konuşmak istiyor",
@@ -34,7 +38,8 @@ watch(
     const timer = setInterval(tick, 1000);
     const stopRinging = playCallSound("incoming");
     // The desktop app also says so outside the window, while it's hidden or behind others.
-    if (incoming.value) window.electron?.notifyCall?.({ title: `${name.value} arıyor`, body: ASKS[incoming.value.intent] });
+    if (incoming.value)
+      window.electron?.notifyCall?.({ title: `${name.value} arıyor`, body: ASKS[incoming.value.intent], icon: getPublicUrl("user-avatars", user.value?.avatar_path) });
     onCleanup(() => {
       clearInterval(timer);
       stopRinging();

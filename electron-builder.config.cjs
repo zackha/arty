@@ -25,6 +25,10 @@ module.exports = {
       from: "public/favicon.ico",
       to: "tray.ico",
     },
+    {
+      from: "build/tray-unread.ico",
+      to: "tray-unread.ico",
+    },
   ],
   protocols: [
     {

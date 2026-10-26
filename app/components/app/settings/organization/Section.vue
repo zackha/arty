@@ -11,7 +11,6 @@ const previewUrl = ref("");
 const removeLogo = ref(false);
 const form = reactive({ name: "", logoPath: "" });
 const initialLogoPath = ref("");
-const deleteOpen = ref(false);
 
 const resetTransient = () => {
   selectedFile.value = null;
@@ -128,9 +127,5 @@ onBeforeUnmount(() => {
           queueSave();
         " />
     </label>
-
-    <AppSettingsOrganizationDangerZone @delete="deleteOpen = true" />
-
-    <AppSettingsOrganizationDeleteDialog :model-value="deleteOpen" :organization-name="form.name || organization?.name || ''" @update:model-value="deleteOpen = $event" />
   </section>
 </template>

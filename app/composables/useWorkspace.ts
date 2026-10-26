@@ -89,11 +89,6 @@ export const useWorkspace = () => {
     if (me.value) me.value = { ...me.value, organization: next };
   };
 
-  const deleteOrganization = async () => {
-    await $fetch("/api/org", { method: "DELETE" });
-    reset();
-  };
-
   const createUser = async (body: CreateOrgUserInput) => {
     const res = await $fetch<CreateOrgUserResult>("/api/org/users", { method: "POST", body });
     await Promise.all([refreshOrganization(), refreshTeams()]);
@@ -208,7 +203,6 @@ export const useWorkspace = () => {
     updateMe,
     updateNotifications,
     updateOrganization,
-    deleteOrganization,
     createUser,
     updateUser,
     deactivateUser,

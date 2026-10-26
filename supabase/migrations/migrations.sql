@@ -453,6 +453,11 @@ create trigger sync_thread_last_message_at
 after insert or delete on public.chat_messages for each row
 execute function public.sync_thread_last_message_at ();
 
+-- Supabase grants ALL on new public tables to anon and authenticated by default; without this the column grants below do nothing.
+revoke all on all tables in schema public from anon, authenticated;
+
+alter default privileges in schema public revoke all on tables from anon, authenticated;
+
 grant usage on schema public to authenticated;
 
 grant
@@ -2907,6 +2912,11 @@ begin
     and id = p_ticket_id;
 end;
 $$;
+
+-- Supabase grants EXECUTE on new public functions to anon and authenticated by default; the PUBLIC revokes below don't cover those.
+revoke execute on all functions in schema public from anon, authenticated;
+
+alter default privileges in schema public revoke execute on functions from anon, authenticated;
 
 revoke all on function public.get_current_org_id ()
 from

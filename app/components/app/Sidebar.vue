@@ -26,8 +26,7 @@ const openSettingsDialog = () => (settingsOpen.value = true);
       </div>
     </div>
 
-    <div class="space-y-2">
-      <AppSidebarDownloadAction />
+    <div>
       <AppSidebarSettingsAction @open="openSettingsDialog" />
     </div>
   </aside>

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="120" viewBox="0 0 180 120" fill="none" stroke="#18181b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+  <rect x="22" y="28" width="122" height="76" rx="8" fill="#e8f1ff"/>
+  <path d="M8 104h150v2.5a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z" fill="#e8f1ff"/>
+  <path d="M68 104v1.5a3 3 0 0 0 3 3h24a3 3 0 0 0 3-3V104" fill="#fff"/>
+  <rect x="44" y="10" width="126" height="80" rx="7" fill="#fdf5ea"/>
+  <path d="M51 11.25h33.5v77.5H51a5.75 5.75 0 0 1-5.75-5.75V17A5.75 5.75 0 0 1 51 11.25z" fill="#51a2ff" stroke="none"/>
+  <path d="M84.5 11v78"/>
+  <g stroke-width="1.8" fill="#fff"><circle cx="53" cy="19" r="2.2"/><circle cx="60" cy="19" r="2.2"/><circle cx="67" cy="19" r="2.2"/></g>
+  <path d="M54 40h21M54 50h15M54 60h18"/>
+  <rect x="44" y="10" width="126" height="80" rx="7"/>
+  <g stroke="none"><rect x="124" y="29" width="6" height="6" fill="#1447e6"/><rect x="118" y="35" width="6" height="6" fill="#1447e6"/><rect x="124" y="35" width="6" height="6" fill="#51a2ff"/><rect x="130" y="35" width="6" height="6" fill="#1447e6"/><rect x="112" y="41" width="6" height="6" fill="#1447e6"/><rect x="118" y="41" width="6" height="6" fill="#51a2ff"/><rect x="124" y="41" width="6" height="6" fill="#bedbff"/><rect x="130" y="41" width="6" height="6" fill="#51a2ff"/><rect x="136" y="41" width="6" height="6" fill="#1447e6"/><rect x="106" y="47" width="6" height="6" fill="#1447e6"/><rect x="112" y="47" width="6" height="6" fill="#51a2ff"/><rect x="118" y="47" width="6" height="6" fill="#bedbff"/><rect x="124" y="47" width="6" height="6" fill="#ffffff"/><rect x="130" y="47" width="6" height="6" fill="#bedbff"/><rect x="136" y="47" width="6" height="6" fill="#51a2ff"/><rect x="142" y="47" width="6" height="6" fill="#1447e6"/><rect x="112" y="53" width="6" height="6" fill="#1447e6"/><rect x="118" y="53" width="6" height="6" fill="#51a2ff"/><rect x="124" y="53" width="6" height="6" fill="#bedbff"/><rect x="130" y="53" width="6" height="6" fill="#51a2ff"/><rect x="136" y="53" width="6" height="6" fill="#1447e6"/><rect x="118" y="59" width="6" height="6" fill="#1447e6"/><rect x="124" y="59" width="6" height="6" fill="#51a2ff"/><rect x="130" y="59" width="6" height="6" fill="#1447e6"/><rect x="124" y="65" width="6" height="6" fill="#1447e6"/></g>
+  <polygon points="130,29 130,35 136,35 136,41 142,41 142,47 148,47 148,53 142,53 142,59 136,59 136,65 130,65 130,71 124,71 124,65 118,65 118,59 112,59 112,53 106,53 106,47 112,47 112,41 118,41 118,35 124,35 124,29" stroke-width="2"/>
+</svg>

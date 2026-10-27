@@ -73,8 +73,8 @@ const clearFilters = () => {
     <div class="flex items-center gap-2">
       <button
         type="button"
-        class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 font-bold ring-1 ring-black/15 ring-inset"
-        :class="!hasFilters ? 'bg-desert-storm-50 text-black/70' : 'hover:bg-desert-storm-50 text-black/55'"
+        class="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.25 text-[0.9375rem] font-medium ring-1 ring-inset"
+        :class="!hasFilters ? 'bg-blue-50 text-blue-700 ring-blue-200' : 'hover:bg-desert-storm-50 text-black/60 ring-black/20'"
         @click="hasFilters && clearFilters()">
         Tümü
       </button>
@@ -82,8 +82,8 @@ const clearFilters = () => {
       <UPopover :content="{ side: 'bottom', align: 'start', sideOffset: 8 }" :ui="{ content: 'rounded-2xl' }">
         <button
           type="button"
-          class="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1.5 font-bold ring-1 ring-black/15 ring-inset"
-          :class="hasFilters ? 'bg-desert-storm-50 text-black/70' : 'hover:bg-desert-storm-50 text-black/55'"
+          class="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.25 text-[0.9375rem] font-medium ring-1 ring-inset"
+          :class="hasFilters ? 'bg-blue-50 text-blue-700 ring-blue-200' : 'hover:bg-desert-storm-50 text-black/60 ring-black/20'"
           :aria-label="hasFilters ? 'Aktif filtreleri aç' : 'Filtreleri aç'">
           <UIcon name="i-akar-icons-sort" class="size-3.5" />
           <span>Filtre</span>

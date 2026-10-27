@@ -9,11 +9,11 @@ const clear = () => (query.value = "");
     v-model="query"
     placeholder="Talep ara veya #numara ile git"
     class="bg-desert-storm-50 w-full rounded-full"
-    :ui="{ trailing: 'pe-1', leading: 'ps-4', base: 'py-2 pe-9 placeholder:text-black/60 placeholder:text-sm' }"
+    :ui="{ trailing: 'pe-1', leading: 'ps-4.5', base: 'py-2 ps-12 pe-9 placeholder:text-black/55 placeholder:text-[0.9375rem]' }"
     size="xl"
     variant="none">
     <template #leading>
-      <UiSystemIcon name="magnifyingglass" weight="medium" class="size-4 text-black/60" />
+      <UiSystemIcon name="magnifyingglass" weight="medium" class="size-4.5 text-black/60" />
     </template>
 
     <template v-if="query" #trailing>

@@ -108,11 +108,11 @@ const clearAll = () => {
 </script>
 
 <template>
-  <aside class="flex w-[clamp(20rem,30vw,30rem)] shrink-0 flex-col overflow-hidden border-r border-black/15">
-    <div class="shrink-0 p-4">
+  <aside class="flex w-[clamp(20rem,30vw,32rem)] shrink-0 flex-col overflow-hidden border-r border-black/15">
+    <div class="shrink-0 px-5 pt-3 pb-3">
       <TicketsSidebarHeader />
 
-      <div class="space-y-3">
+      <div class="space-y-2.5">
         <TicketsSidebarSearch v-model:query="query" />
         <TicketsSidebarTabs
           v-model:statuses="statuses"

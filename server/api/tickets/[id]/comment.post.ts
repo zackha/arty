@@ -84,6 +84,9 @@ export default defineEventHandler(async (event) => {
         try {
           const suggestedStatus = await inferTicketStatus(b.body, ticket.status);
           if (!suggestedStatus) return;
+          // Tahmin sürerken kullanıcı durumu elle değiştirdiyse onun seçimine dokunma.
+          const { data: current } = await a.from("tickets").select("status").eq("org_id", me.org_id).eq("id", id).maybeSingle();
+          if (current?.status !== ticket.status) return;
           const { error: statusErr } = await a.rpc("update_ticket_status_by_ai", {
             p_org_id: me.org_id,
             p_ticket_id: id,

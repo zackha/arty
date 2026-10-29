@@ -29,7 +29,8 @@ const getOutputText = (response: any) =>
 
 const isTooClose = (title: string, description: string) => !!title && description.toLowerCase().startsWith(title.toLowerCase().slice(0, 30));
 
-const ACTIVE_STATUSES = new Set(["open", "in_progress", "resolved"]);
+// AI only moves a ticket forward: a resolved ticket stays resolved even when a closing note follows.
+const ACTIVE_STATUSES = new Set(["open", "in_progress"]);
 
 export async function inferTicketStatus(comment: string, currentStatus: string): Promise<"in_progress" | "resolved" | null> {
   if (!ACTIVE_STATUSES.has(currentStatus)) return null;

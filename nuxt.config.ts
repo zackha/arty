@@ -19,6 +19,8 @@ export default defineNuxtConfig({
   nitro: {
     preset: nitroPreset,
     //sourceMap: false,
+    // server/tasks; in development run one by hand at /_nitro/tasks/<name>
+    experimental: { tasks: true },
     ...(nitroPreset === "cloudflare_module"
       ? {
           // The same Wrangler config on every build, not only in Workers Builds: .output/server/wrangler.json
@@ -34,6 +36,11 @@ export default defineNuxtConfig({
       : {}),
   },
 
+  $production: {
+    // Cloudflare fires these from the cron triggers in wrangler.jsonc.
+    nitro: { scheduledTasks: { "* * * * *": ["brief:refresh"] } },
+  },
+
   css: ["~/assets/css/main.css"],
 
   runtimeConfig: {
@@ -41,6 +48,7 @@ export default defineNuxtConfig({
     githubRepo: "",
     openaiApiKey: "",
     openaiModel: "",
+    anthropicApiKey: "",
     resendApiKey: "",
     resendWebhookSecret: "",
     mailFrom: "",

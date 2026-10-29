@@ -24,6 +24,10 @@
     "enabled": true,
   },
   "upload_source_maps": true,
+  // Runs the Nitro scheduled tasks in nuxt.config ($production.nitro.scheduledTasks).
+  "triggers": {
+    "crons": ["* * * * *"],
+  },
   "kv_namespaces": [
     {
       "binding": "CACHE",

@@ -25,6 +25,7 @@
     "release": "node -e \"if (require('node:child_process').execSync('git status --porcelain').toString().trim()) { console.error('Git working tree is not clean.'); process.exit(1) }\" && pnpm exec prettier . --write && pnpm dlx bumpp --no-git-check --no-push --no-commit --no-tag -x \"node scripts/release.mjs\""
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.3.0",
     "@nuxt/ui": "4.12.0",
     "@nuxtjs/supabase": "2.1.0",
     "@react-email/render": "^2.1.1",

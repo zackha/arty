@@ -6,9 +6,7 @@ const pane = useState("pane", () => (route.path.startsWith("/messages") ? "messa
 // The desktop app has no title bar of its own: a strip in the page's colour holds the window's controls (macOS traffic
 // lights, Windows' title bar overlay; see electron/main.cjs, which uses the same heights), names the open pane and drags
 // the window. The panes start where the strip ends, their usual top gap tucked under it.
-const { platform, hasTitleStrip } = useDesktopPlatform();
-const STRIP_HEIGHTS: Record<string, number> = { mac: 28, win: 32 };
-const strip = hasTitleStrip ? (STRIP_HEIGHTS[platform] ?? 0) : 0;
+const { titleStrip: strip } = useDesktopPlatform();
 const PANE_TITLES: Record<string, string> = { tickets: "Talepler", messages: "Mesajlar", notes: "Notlar" };
 </script>
 

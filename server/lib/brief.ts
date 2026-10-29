@@ -23,11 +23,18 @@ export type BriefItem = {
   action: TicketBrief["next"]["action"];
   object: string | null;
   holder: { user_id: string | null; outsider: string | null };
-  // When the move passed to its holder; durations are counted from here
+  // The comment that passed the move to its holder, and when; durations are counted from here
+  since_id: string | null;
   waiting_since: string;
   impact: TicketBrief["impact"];
   // Set when the item comes from an issue the person can settle rather than from the next move
   issue: { kind: string; text: string } | null;
+  // For a finished ticket still in someone's list: the status that closes it out
+  status_to: "resolved" | "closed" | null;
+  // The nearest dated item within a week, when the ticket has one
+  due: string | null;
+  // Who a comment or status change on the ticket notifies besides the person: its creator and assignee
+  notify: string[];
   issues: TicketBrief["issues"];
   quotes: TicketBrief["quotes"];
 };
@@ -53,10 +60,14 @@ const CALENDAR_DAYS_OFFICIAL = 90;
 // A ticket waiting on a later deadline or meeting asks nothing of anyone until this close to it
 const DATE_BOUND_DAYS = 7;
 const ISSUE_KINDS = new Set(["unanswered", "contradiction", "wrong_date"]);
+// Work carried out after a decision; a ticket handed on for one of these no longer needs its assignee
+const CARRY_OUT = new Set(["pay", "plan", "process", "apply", "deliver", "close", "other"]);
 const IMPACT_RANK: Record<string, number> = { official: 0, outside_party: 1, money: 2, blocks_person: 3, internal: 4 };
 
 const DAY = 86_400_000;
 const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
+// Whole calendar days from a timestamp's date to today, as "3 gün" reads
+export const daysSince = (at: string, today: string) => Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${at.slice(0, 10)}T00:00:00Z`)) / DAY);
 
 // "113.306.- TL", "₺48.920", "68.016,28 TL." → 113306, 48920, 68016.28; null when it can't be read as one figure
 export function parseAmount(text: string | null) {
@@ -92,7 +103,6 @@ export function buildDailyBrief({ me, today, tickets, readings }: { me: string; 
 
     // Upcoming dated items, whatever the person's part in the ticket
     let dated = false;
-    const disputed = b.issues.some((i) => i.kind === "contradiction");
     for (const d of b.dated) {
       const horizon = addDays(today, d.official ? CALENDAR_DAYS_OFFICIAL : CALENDAR_DAYS);
       const inRange = d.date ? d.date >= today && d.date <= horizon : !!d.month && d.month >= today.slice(0, 7) && d.month <= horizon.slice(0, 7);
@@ -104,13 +114,21 @@ export function buildDailyBrief({ me, today, tickets, readings }: { me: string; 
       dated = true;
       const dayKey = d.date ?? `m:${d.month}`;
       const day = days.get(dayKey) ?? { date: d.date, month: d.date ? null : d.month, items: [], total: null };
+      // Disputed when a contradiction in the ticket is about this item, e.g. it names "Akal" for "Akal Batu nakit ödeme"
+      const name = d.label.split(/\s/)[0]!.toLocaleLowerCase("tr");
+      const disputed = b.issues.some((i) => i.kind === "contradiction" && i.text.toLocaleLowerCase("tr").includes(name));
       day.items.push({ ticket_id: t.id, number: t.number, label: d.label, amount: d.amount, value: parseAmount(d.amount), kind: d.kind, official: d.official, disputed });
       days.set(dayKey, day);
     }
 
     // The person wrote after the AI's reading: what was expected of them is likely done; the next reading will tell
     const actedSince = !!t.last_event && t.last_event.actor_id === me && !!reading.source_at && t.last_event.created_at > reading.source_at;
-    const item = (issue: BriefItem["issue"] = null): BriefItem => ({
+    const due =
+      b.dated
+        .map((d) => d.date)
+        .filter((d): d is string => !!d && d >= today && d <= addDays(today, 7))
+        .sort()[0] ?? null;
+    const item = (issue: BriefItem["issue"] = null, status_to: BriefItem["status_to"] = null): BriefItem => ({
       ticket_id: t.id,
       number: t.number,
       title: b.short_title || t.title,
@@ -118,9 +136,13 @@ export function buildDailyBrief({ me, today, tickets, readings }: { me: string; 
       action: b.next.action,
       object: b.next.object,
       holder: { user_id: b.next.user_id, outsider: b.next.outsider },
+      since_id: b.next.since_id,
       waiting_since: b.next.since_at ?? t.created_at,
       impact: b.impact,
       issue,
+      status_to,
+      due,
+      notify: [...new Set([t.created_by, t.assigned_to])].filter((id) => id !== me),
       issues: b.issues,
       quotes: b.quotes,
     });
@@ -132,6 +154,9 @@ export function buildDailyBrief({ me, today, tickets, readings }: { me: string; 
     const later = b.dated.some((d) => (d.kind === "deadline" || d.kind === "meeting") && (d.date ? d.date > soon : !!d.month && d.month > today.slice(0, 7)));
     const dateBound = later && !near;
 
+    // A payment or cheque still ahead keeps a ticket open until it is made ("Ödeme tamamlanınca talebi kapatacaksınız")
+    const paymentsAhead = b.dated.some((d) => (d.kind === "payment" || d.kind === "cheque") && (d.date ?? `${d.month}-31`) >= today);
+
     const mine = b.next.holder === "person" && b.next.user_id === me;
     const ownsStatus = t.created_by === me || t.assigned_to === me;
     const statusWrong = !b.status.ok && (b.status.should_be === "resolved" || b.status.should_be === "closed") && t.status !== b.status.should_be;
@@ -140,26 +165,31 @@ export function buildDailyBrief({ me, today, tickets, readings }: { me: string; 
     if (actedSince || dateBound) {
       if (!dated) info++;
     } else if (mine && b.next.action !== "close") expected.push(item());
-    else if ((mine && b.next.action === "close") || (ownsStatus && statusWrong)) done.push(item());
+    else if (mine && b.next.action === "close") done.push(item(null, "closed"));
+    else if (ownsStatus && statusWrong) done.push(item(null, b.status.should_be as "resolved" | "closed"));
     else if (myIssue) expected.push(item({ kind: myIssue.kind, text: myIssue.text }));
+    // Finished for the person but still in their list: a request they opened that the other side resolved, or a
+    // ticket assigned to them whose decision they made and someone else now carries out
+    else if (t.created_by === me && t.status === "resolved" && b.next.holder === "nobody") done.push(item(null, "closed"));
+    else if (
+      t.assigned_to === me &&
+      t.created_by !== me &&
+      (t.status === "open" || t.status === "in_progress") &&
+      ((b.next.holder === "nobody" && !paymentsAhead) || (!!b.next.action && CARRY_OUT.has(b.next.action)))
+    )
+      done.push(item(null, "resolved"));
     else if (b.next.holder !== "nobody" && !mine) {
       const it = item();
       const limit = b.impact === "outside_party" ? STUCK_DAYS_OUTSIDE : STUCK_DAYS;
-      if (Date.parse(`${today}T23:59:59Z`) - Date.parse(it.waiting_since) >= limit * DAY) stuck.push(it);
+      if (daysSince(it.waiting_since, today) >= limit) stuck.push(it);
       else if (!dated) info++;
     } else if (!dated) info++;
   }
 
   // Due today or soon first, then what waiting costs, then the longest wait
-  const soonest = (it: BriefItem) => {
-    const r = byTicket
-      .get(it.ticket_id)
-      ?.brief?.dated.map((d) => d.date)
-      .filter((d): d is string => !!d && d >= today && d <= addDays(today, 7));
-    return r?.length ? r.sort()[0]! : "9999";
-  };
   expected.sort(
-    (a, b) => soonest(a).localeCompare(soonest(b)) || (IMPACT_RANK[a.impact ?? ""] ?? 5) - (IMPACT_RANK[b.impact ?? ""] ?? 5) || a.waiting_since.localeCompare(b.waiting_since),
+    (a, b) =>
+      (a.due ?? "9999").localeCompare(b.due ?? "9999") || (IMPACT_RANK[a.impact ?? ""] ?? 5) - (IMPACT_RANK[b.impact ?? ""] ?? 5) || a.waiting_since.localeCompare(b.waiting_since),
   );
   stuck.sort((a, b) => a.waiting_since.localeCompare(b.waiting_since));
   done.sort((a, b) => a.waiting_since.localeCompare(b.waiting_since));

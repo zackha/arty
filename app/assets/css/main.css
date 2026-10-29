@@ -431,3 +431,78 @@
     transition: none;
   }
 }
+
+/* Daily brief (components/brief): Apple's Liquid Glass look on its own sheet, in the system font, over the app. */
+.brief {
+  --brief-bg: #f2f2f7;
+  --brief-label: #000;
+  --brief-secondary: rgb(60 60 67 / 0.6);
+  --brief-tertiary: rgb(60 60 67 / 0.3);
+  --brief-sep: rgb(60 60 67 / 0.29);
+  --brief-well: rgb(120 120 128 / 0.08);
+  --brief-soft: rgb(120 120 128 / 0.12);
+  --brief-fill: rgb(120 120 128 / 0.16);
+  --brief-blue: #007aff;
+  --brief-red: #ff3b30;
+  --brief-green: #34c759;
+  --brief-orange: #ff9500;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+
+@layer components {
+  .brief-glass {
+    position: relative;
+    isolation: isolate;
+    background: rgb(255 255 255 / 0.6);
+    backdrop-filter: blur(18px) saturate(190%);
+    box-shadow:
+      inset 0 0 0 0.5px rgb(0 0 0 / 0.08),
+      inset 0 1px 0 rgb(255 255 255 / 0.95),
+      0 10px 30px -10px rgb(0 0 0 / 0.22),
+      0 1px 3px rgb(0 0 0 / 0.06);
+  }
+  .brief-glass-tint {
+    position: relative;
+    isolation: isolate;
+    color: #fff;
+    background: color-mix(in srgb, #007aff 90%, transparent);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.4),
+      inset 0 0 0 0.5px rgb(255 255 255 / 0.22),
+      0 6px 16px -6px color-mix(in srgb, #007aff 70%, transparent);
+  }
+  .brief-glass-soft {
+    background: rgb(120 120 128 / 0.12);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.35),
+      inset 0 0 0 0.5px rgb(0 0 0 / 0.08);
+  }
+  .brief-press {
+    transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .brief-press:active {
+    transform: scale(0.94);
+  }
+}
+
+.brief-sheet-enter-active,
+.brief-sheet-leave-active {
+  transition:
+    transform 0.42s cubic-bezier(0.32, 0.72, 0, 1),
+    opacity 0.3s ease;
+}
+.brief-sheet-enter-from,
+.brief-sheet-leave-to {
+  transform: translateY(3%) scale(0.97);
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brief-sheet-enter-active,
+  .brief-sheet-leave-active,
+  .brief-press {
+    transition: none;
+  }
+}

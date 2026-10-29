@@ -104,6 +104,7 @@ watch(
     <div class="flex h-full w-full">
       <TicketsSidebar />
       <TicketsDetails :pending="detail.pending.value" :ticket="ticket" />
+      <BriefLauncher />
     </div>
   </Transition>
 </template>

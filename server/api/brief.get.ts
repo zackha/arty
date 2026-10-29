@@ -1,6 +1,7 @@
 import { serverSupabaseClient } from "#supabase/server";
 import { admin, bad, meLite } from "~~/server/lib/app";
 import { buildDailyBrief, type BriefReading } from "~~/server/lib/brief";
+import type { Database } from "~~/shared/types/database.types";
 
 // The signed-in person's daily brief. `today` is the client's local date, so "today" and durations match what
 // they see on their clock. Reads tickets through list_tickets, which doesn't mark anything read.
@@ -13,13 +14,12 @@ export default defineEventHandler(async (event) => {
   if (orgErr) throw bad(400, orgErr.message);
   if (!org?.ai_brief_enabled) return { enabled: false as const };
 
-  const supa = await serverSupabaseClient(event);
-  const [ticketsRes, readingsRes, usersRes] = await Promise.all([
+  const supa = await serverSupabaseClient<Database>(event);
+  const [ticketsRes, readingsRes] = await Promise.all([
     supa.rpc("list_tickets", { p_statuses: ["open", "in_progress", "resolved"] }),
     supa.from("ticket_briefs").select("ticket_id, brief, source_at").eq("org_id", me.org_id),
-    supa.from("users").select("auth_user_id, first_name, last_name").eq("org_id", me.org_id),
   ]);
-  const failed = ticketsRes.error ?? readingsRes.error ?? usersRes.error;
+  const failed = ticketsRes.error ?? readingsRes.error;
   if (failed) throw bad(400, failed.message);
 
   const brief = buildDailyBrief({
@@ -28,7 +28,27 @@ export default defineEventHandler(async (event) => {
     tickets: (ticketsRes.data ?? []).map((t) => ({ ...t, last_event: t.last_event as { actor_id: string; created_at: string } | null })),
     readings: (readingsRes.data ?? []) as BriefReading[],
   });
-  const people = Object.fromEntries((usersRes.data ?? []).map((u) => [u.auth_user_id, `${u.first_name} ${u.last_name}`.trim()]));
+  // Who wrote each quote and when, so a quote reads like the message it came from; and who passed the move on
+  const items = [...brief.expected, ...brief.done, ...brief.stuck];
+  const commentIds = [...new Set(items.flatMap((i) => [...i.quotes.map((q) => q.id), i.since_id ?? ""]).filter((id) => id && id !== "description"))];
+  const { data: comments, error: commentsErr } = commentIds.length
+    ? await supa.from("ticket_comments").select("id, author_id, created_at").in("id", commentIds)
+    : { data: [], error: null };
+  if (commentsErr) throw bad(400, commentsErr.message);
+  const byComment = new Map((comments ?? []).map((c) => [c.id, { by: c.author_id, at: c.created_at }]));
+  const byTicket = new Map((ticketsRes.data ?? []).map((t) => [t.id, { by: t.created_by, at: t.created_at }]));
+  const withSources = (i: (typeof items)[number]) => ({
+    ...i,
+    since_by: (i.since_id && byComment.get(i.since_id)?.by) ?? byTicket.get(i.ticket_id)?.by ?? null,
+    quotes: i.quotes.map((q) => ({ ...q, ...(q.id === "description" ? byTicket.get(i.ticket_id) : byComment.get(q.id)) })),
+  });
 
-  return { enabled: true as const, today, ...brief, people };
+  return {
+    enabled: true as const,
+    today,
+    ...brief,
+    expected: brief.expected.map(withSources),
+    done: brief.done.map(withSources),
+    stuck: brief.stuck.map(withSources),
+  };
 });

@@ -10,16 +10,12 @@ export type BriefSection = "expected" | "done" | "stuck";
 export type BriefButton = { label: string; primary?: boolean; done: string; body?: string; status?: TicketStatus; open?: boolean };
 
 const MONTHS = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
-const DAY = 86_400_000;
 
 // The client's own calendar date, which /api/brief counts "today" from
 export const localToday = () => {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
-
-// Whole calendar days from a timestamp's date to today (the same count server/lib/brief.ts uses)
-export const briefDays = (at: string, today: string) => Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${at.slice(0, 10)}T00:00:00Z`)) / DAY);
 
 // How long something has waited: "Yeni", "Dün", "3 gün", "7 hafta", "2,5 ay" ("Bugün" is kept for what is due today)
 export function briefDuration(days: number) {

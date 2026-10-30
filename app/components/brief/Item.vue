@@ -12,7 +12,7 @@ const buttons = computed(() => briefButtons(props.section, props.item, nameOf));
 const notified = computed(() =>
   [...new Set([...(props.section === "stuck" && props.item.holder.user_id ? [props.item.holder.user_id] : []), ...props.item.notify])].map(nameOf).filter(Boolean),
 );
-const days = computed(() => briefDays(props.item.waiting_since, today.value));
+const days = computed(() => daysSince(props.item.waiting_since, today.value));
 const sub = computed(() => {
   if (props.section === "stuck") return props.item.holder.user_id ? nameOf(props.item.holder.user_id) : (props.item.holder.outsider ?? undefined);
   // Who is waiting on the person: whoever passed the move to them

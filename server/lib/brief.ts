@@ -1,6 +1,7 @@
 // Builds one person's daily brief from the tickets they can see and the AI's reading of each ticket
 // (ticket_briefs, written by server/tasks/brief/refresh.ts). Plain rules, no AI: the same tickets and readings give
 // everyone the same facts, grouped by what each person has to do. Only plain imports, so a local script can run it.
+import { daysSince } from "../../shared/utils/brief";
 import type { TicketBrief } from "./ticket-brief";
 
 export type BriefTicket = {
@@ -66,8 +67,6 @@ const IMPACT_RANK: Record<string, number> = { official: 0, outside_party: 1, mon
 
 const DAY = 86_400_000;
 const addDays = (date: string, days: number) => new Date(Date.parse(`${date}T00:00:00Z`) + days * DAY).toISOString().slice(0, 10);
-// Whole calendar days from a timestamp's date to today, as "3 gün" reads
-export const daysSince = (at: string, today: string) => Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${at.slice(0, 10)}T00:00:00Z`)) / DAY);
 
 // "113.306.- TL", "₺48.920", "68.016,28 TL." → 113306, 48920, 68016.28; null when it can't be read as one figure
 export function parseAmount(text: string | null) {
@@ -115,8 +114,9 @@ export function buildDailyBrief({ me, today, tickets, readings }: { me: string; 
       const dayKey = d.date ?? `m:${d.month}`;
       const day = days.get(dayKey) ?? { date: d.date, month: d.date ? null : d.month, items: [], total: null };
       // Disputed when a contradiction in the ticket is about this item, e.g. it names "Akal" for "Akal Batu nakit ödeme"
-      const name = d.label.split(/\s/)[0]!.toLocaleLowerCase("tr");
-      const disputed = b.issues.some((i) => i.kind === "contradiction" && i.text.toLocaleLowerCase("tr").includes(name));
+      // (a name too short to tell items apart doesn't count, or every item would match)
+      const name = d.label.trim().split(/\s/)[0]!.toLocaleLowerCase("tr");
+      const disputed = name.length >= 3 && b.issues.some((i) => i.kind === "contradiction" && i.text.toLocaleLowerCase("tr").includes(name));
       day.items.push({ ticket_id: t.id, number: t.number, label: d.label, amount: d.amount, value: parseAmount(d.amount), kind: d.kind, official: d.official, disputed });
       days.set(dayKey, day);
     }

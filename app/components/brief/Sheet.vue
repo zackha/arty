@@ -53,7 +53,7 @@ watch(open, (v) => {
     <Transition name="brief-sheet">
       <div
         v-if="open"
-        class="brief fixed inset-3 z-40 flex flex-col overflow-hidden rounded-[2.125rem] bg-(--brief-bg) shadow-[0_30px_80px_-20px_rgb(0_0_0/0.45),0_0_0_0.5px_rgb(0_0_0/0.1)]"
+        class="brief brief-glow fixed inset-3 z-40 flex flex-col overflow-hidden rounded-[2.125rem] bg-(--brief-bg) shadow-[0_30px_80px_-20px_rgb(0_0_0/0.45),0_0_0_0.5px_rgb(0_0_0/0.1)] [--brief-glow-band:4.5rem] [--brief-glow-blur:20px] [--brief-glow-opacity:0.3] [--brief-glow-radius:2.125rem] [--brief-glow-z:15]"
         :style="titleStrip ? { top: `${titleStrip}px` } : undefined"
         role="dialog"
         aria-modal="true"

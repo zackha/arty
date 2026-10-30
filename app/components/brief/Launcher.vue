@@ -41,12 +41,14 @@ onMounted(async () => {
   document.addEventListener("visibilitychange", onVisible);
   // Actions still waiting out their undo seconds go out if the window closes
   window.addEventListener("pagehide", flush);
-  // The film covers the app from the first moment, so no ticket is opened underneath it; it goes away again if the
-  // brief turns out to be off or to have nothing in it yet
-  const due = (replay || !user.value?.user_metadata?.brief_intro_seen_at) && innerWidth >= 1024;
-  intro.value = due;
-  await refresh();
-  if (due && !(enabled.value && (expected.value.length > 0 || stuck.value.length > 0))) intro.value = false;
+  // The film covers the app from the first moment, so no ticket is opened underneath it. The session can be up to an
+  // hour old, so whether it was watched is settled by the account itself (watched on another device, or reset),
+  // fetched alongside the brief; the film goes away again if the brief is off or has nothing in it yet.
+  const unseen = (meta?: Record<string, unknown>) => (replay || !meta?.brief_intro_seen_at) && innerWidth >= 1024;
+  intro.value = unseen(user.value?.user_metadata);
+  const [fresh] = await Promise.all([supabase.auth.getUser().catch(() => null), refresh()]);
+  const account = fresh?.data.user?.user_metadata ?? user.value?.user_metadata;
+  intro.value = unseen(account) && enabled.value && (expected.value.length > 0 || stuck.value.length > 0);
 });
 onBeforeUnmount(() => {
   document.removeEventListener("visibilitychange", onVisible);
@@ -59,7 +61,7 @@ onBeforeUnmount(() => {
     v-if="enabled"
     type="button"
     :aria-label="`Günlük özeti aç, ${expected.length} iş bekliyor`"
-    class="brief brief-glass brief-press fixed right-7 bottom-7 z-30 flex h-[3.25rem] cursor-pointer items-center gap-2.5 rounded-full pr-3.5 pl-5 text-[1.0625rem] font-semibold text-black"
+    class="brief brief-solid brief-glow brief-press fixed right-7 bottom-7 z-30 flex h-[3.25rem] cursor-pointer items-center gap-2.5 rounded-full pr-3.5 pl-5 text-[1.0625rem] font-semibold text-black"
     @click="((tip = false), show())">
     Günlük özet
     <span v-if="expected.length" class="flex h-[1.375rem] min-w-[1.375rem] items-center justify-center rounded-full bg-(--brief-red) px-1.5 text-[0.8125rem] text-white">

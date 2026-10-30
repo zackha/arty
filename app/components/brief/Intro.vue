@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The daily brief's intro, shown once to each person (see BriefLauncher): a 40-second film over the app, with music,
+// The daily brief's intro, shown once to each person (see BriefLauncher): a 42-second film over the app, with music,
 // made from their own tickets and brief. It can't be skipped; at the end it opens the brief or plays again. Browsers
 // only let sound start from a click, so on the web it waits behind a play button; the desktop app starts it at once.
 const emit = defineEmits<{ watched: []; open: []; close: [] }>();
@@ -13,7 +13,7 @@ const undoKey = platform === "mac" ? "⌘Z" : "Ctrl+Z";
 // The film is laid out on a 1710×1038 stage, the size Arty is tuned at, and scaled to the window
 const W = 1710;
 const H = 1038;
-const END = 40.5;
+const END = 42;
 const SHEET = { x: W / 2 - 440, y: 230, w: 880, h: 640 };
 const RING = 2 * Math.PI * 9;
 
@@ -329,6 +329,13 @@ const build = () => {
     [32.4, { s: 1 }],
   ]);
   reveal("dokun", 28.13, 31.8);
+  // The page grows towards the caption as the camera closes in, so the caption makes room for it
+  const zoomTop = SHEET.y + oy * (1 - Z);
+  const lift = Math.min(72, Math.max(0, 78 + 60 + 12 + 30 + 32 - zoomTop));
+  tl.track(q("dokun-lift"), [
+    [28.4, { y: 0 }],
+    [29.07, { y: -lift }],
+  ]);
   const btn = s.demo && row ? row.querySelector<HTMLElement>(s.demo.expected ? ".brief-glass-tint" : ".brief-glass-soft") : null;
   if (s.demo && btn) {
     const B = rel(btn);
@@ -394,29 +401,30 @@ const build = () => {
     ]);
   }
 
-  // 32–36  Back to the app, as the person left it (copied now, while the screen is still dark)
+  // 32–37.4  Back to the app, as the person left it (copied now, while the screen is still dark), then in on its button
   stageApp();
-  reveal("yer", 32.6, 35.67);
+  reveal("yer", 32.6, 36.6);
 
-  // 37–40.5  After a breath of black, the title on the low hit, settling slowly towards the viewer
-  reveal("baslik", 37, null, 116);
+  // 38.5–42  After a breath of black, the title on the low hit, settling slowly towards the viewer
+  reveal("baslik", 38.5, null, 116);
   tl.track(q("baslik"), [
-    [37, { s: 1 }],
-    [41, { s: 1.04 }, "lin"],
+    [38.5, { s: 1 }],
+    [42.5, { s: 1.04 }, "lin"],
   ]);
   tl.track(q("end"), [
-    [39, { o: 0, y: 12 }],
-    [39.8, { o: 1, y: 0 }, "out"],
+    [40.5, { o: 0, y: 12 }],
+    [41.3, { o: 1, y: 0 }, "out"],
   ]);
   tl.track(q("progress"), [
-    [39.9, { o: 1 }],
-    [40.5, { o: 0 }],
+    [41.4, { o: 1 }],
+    [42, { o: 0 }],
   ]);
   const progress = q("progress")!;
   tl.effect((t) => setFilmStyle(progress, "transform", `scaleX(${clamp01(t / END).toFixed(4)})`));
 };
 
-// The camera pulls back from the page to the whole app, and the page shrinks into its button at the bottom right
+// The camera pulls back from the page to the whole app and the page shrinks into its button at the bottom right;
+// then it moves in on the button while the rest of the app dims, and a ring round the button pulses twice
 const stageApp = () => {
   const app = document.getElementById("__nuxt");
   const mini = q("mini");
@@ -428,26 +436,18 @@ const stageApp = () => {
   mini.replaceChildren(copy);
   const M = (0.62 * W) / innerWidth;
   const MY = 40;
-  Object.assign(mini.style, {
-    width: `${innerWidth}px`,
-    height: `${innerHeight}px`,
-    left: `${W / 2 - innerWidth / 2}px`,
-    top: `${H / 2 - innerHeight / 2}px`,
-    borderRadius: `${34 / M}px`,
-  });
-  const M2 = M * 1.03;
-  const DX = -18;
-  const DY = 6;
-  tl.track(mini, [
-    [31.87, { o: 0, s: M * 1.3, y: MY, b: 6 }],
-    [33.47, { o: 1, s: M, y: MY, b: 0 }, "out"],
-    [35.13, { s: M2, x: DX, y: MY + DY }, "lin"],
-    [35.8, { o: 0, b: 10 }],
-  ]);
+  const origin = { x: W / 2 - innerWidth / 2, y: H / 2 - innerHeight / 2 };
+  Object.assign(mini.style, { width: `${innerWidth}px`, height: `${innerHeight}px`, left: `${origin.x}px`, top: `${origin.y}px`, borderRadius: `${34 / M}px` });
 
   const button = copy.querySelector('[aria-label^="Günlük özeti aç"]');
   const C = { x: W / 2, y: H / 2 };
   if (!button) {
+    tl.track(mini, [
+      [31.87, { o: 0, s: M * 1.3, y: MY, b: 6 }],
+      [33.47, { o: 1, s: M, y: MY, b: 0 }, "out"],
+      [36.6, { s: M * 1.04 }, "lin"],
+      [37.4, { o: 0, b: 10 }],
+    ]);
     tl.track(q("sheetMove"), [
       [32, { o: 1, s: 1 }],
       [33.07, { o: 0, s: 0.9 }],
@@ -455,7 +455,22 @@ const stageApp = () => {
     return;
   }
   const L = rel(button);
-  const Lc = { x: C.x + (L.x + L.w / 2 - C.x) * M, y: C.y + MY + (L.y + L.h / 2 - C.y) * M };
+  const d = { x: L.x + L.w / 2 - C.x, y: L.y + L.h / 2 - C.y };
+  // In close on the corner the button lives in: the app larger than life, its bottom-right corner just inside the
+  // frame's, so the button sits big near the corner with the edge of the app round it
+  const corner = (k: number) => {
+    const sc = (k * W) / innerWidth;
+    return { s: sc, x: W - 70 - C.x - (sc * innerWidth) / 2, y: H - 60 - C.y - (sc * innerHeight) / 2 };
+  };
+  tl.track(mini, [
+    [31.87, { o: 0, s: M * 1.3, x: 0, y: MY, b: 6 }],
+    [33.47, { o: 1, s: M, y: MY, b: 0 }, "out"],
+    [35.3, corner(1.16)],
+    [36.6, corner(1.19), "lin"],
+    [37.4, { o: 0, b: 10 }],
+  ]);
+
+  const Lc = { x: C.x + d.x * M, y: C.y + MY + d.y * M };
   tl.track(q("sheetMove"), [
     [31.87, { x: 0, y: 0, s: 1 }],
     [33.33, { x: Lc.x - C.x, y: Lc.y - (SHEET.y + SHEET.h / 2), s: (L.w * M) / SHEET.w }],
@@ -464,25 +479,46 @@ const stageApp = () => {
     [32.67, { o: 1 }],
     [33.27, { o: 0 }],
   ]);
-  // The ring around the button follows the app's slow push in
-  const ring = q("lring")!;
-  Object.assign(ring.style, { left: `${Lc.x - (L.w * M) / 2 - 8}px`, top: `${Lc.y - (L.h * M) / 2 - 8}px`, width: `${L.w * M + 16}px`, height: `${L.h * M + 16}px` });
-  const at = (t: number) => {
-    const k = clamp01((t - 33.47) / 1.67);
-    const m = M + (M2 - M) * k;
-    return { x: (Lc.x - C.x) * (m / M - 1) + DX * k, y: (Lc.y - C.y - MY) * (m / M - 1) + DY * k };
+
+  // Inside the app's copy, so they move with the camera: the dimming, a ring round the button and its pulses
+  const b = { x: L.x - origin.x, y: L.y - origin.y, w: L.w, h: L.h };
+  const layer = (css: Partial<CSSStyleDeclaration>) => {
+    const el = document.createElement("div");
+    Object.assign(el.style, { position: "absolute", pointerEvents: "none", opacity: "0", ...css });
+    mini.append(el);
+    return el;
   };
-  tl.track(ring, [
-    [33.67, { ...at(33.67), s: 1.35 }],
-    [34.4, { ...at(34.4), s: 1 }, "out"],
-    [35.13, at(35.13), "lin"],
+  const glow = b.w * 0.75;
+  const dim = layer({
+    inset: "0",
+    background: `radial-gradient(ellipse ${glow}px ${glow * 0.7}px at ${b.x + b.w / 2}px ${b.y + b.h / 2}px, transparent 30%, rgb(0 0 0 / 0.62) 100%)`,
+  });
+  const around = (pad: number, border: number) =>
+    layer({
+      left: `${b.x - pad}px`,
+      top: `${b.y - pad}px`,
+      width: `${b.w + pad * 2}px`,
+      height: `${b.h + pad * 2}px`,
+      borderRadius: "999px",
+      border: `${border}px solid #0a84ff`,
+    });
+  const ring = around(10, 4);
+  ring.style.boxShadow = "0 0 28px rgb(10 132 255 / 0.55), inset 0 0 12px rgb(10 132 255 / 0.25)";
+  tl.track(dim, [
+    [33.8, { o: 0 }],
+    [34.8, { o: 1 }, "out"],
   ]);
   tl.track(ring, [
-    [33.67, { o: 0 }],
-    [34.4, { o: 1 }, "out"],
-    [35.07, {}],
-    [35.6, { o: 0 }],
+    [34.2, { o: 0, s: 1.5 }],
+    [34.9, { o: 1, s: 1 }, "out"],
   ]);
+  for (const at of [35.1, 35.95]) {
+    const pulse = around(10, 3);
+    tl.track(pulse, [
+      [at, { o: 0.9, s: 1 }],
+      [at + 1, { o: 0, s: 1.55 }, "out"],
+    ]);
+  }
 };
 
 // ── Playing ──────────────────────────────────────────────────────────
@@ -638,7 +674,6 @@ onBeforeUnmount(() => {
 
         <!-- The app, copied in when the camera pulls back to it -->
         <div data-k="mini" class="absolute overflow-hidden bg-[#f7f5f3] shadow-[0_80px_160px_-40px_rgb(0_0_0/0.9)] [contain:layout_paint]" style="opacity: 0" />
-        <div data-k="lring" class="absolute rounded-full border-[2.5px] border-[#0a84ff]" style="opacity: 0" />
 
         <!-- The brief, drawn with its own rows -->
         <div data-k="sheetMove" class="absolute top-[230px] left-1/2 -ml-[440px] h-[640px] w-[880px] [perspective:1600px]">
@@ -782,15 +817,17 @@ onBeforeUnmount(() => {
         </svg>
 
         <!-- Words rise from under a line, one after another -->
-        <div v-for="c in CAPTIONS" :key="c.k" :data-k="c.k" class="absolute inset-x-0 text-center tracking-[-0.024em]" :style="{ top: `${c.top}px` }">
-          <div :style="{ fontSize: `${c.size}px`, lineHeight: `${Math.round(c.size * 1.2)}px`, fontWeight: c.weight }">
-            <template v-for="(w, i) in c.text.split(' ')" :key="i"
-              ><span class="-mb-[0.17em] inline-block overflow-hidden px-[0.03em] pb-[0.17em] align-top"
-                ><span data-word class="inline-block" style="opacity: 0">{{ w }}</span></span
-              >{{ " " }}</template
-            >
+        <div v-for="c in CAPTIONS" :key="c.k" :data-k="`${c.k}-lift`" class="absolute inset-x-0" :style="{ top: `${c.top}px` }">
+          <div :data-k="c.k" class="text-center tracking-[-0.024em]">
+            <div :style="{ fontSize: `${c.size}px`, lineHeight: `${Math.round(c.size * 1.2)}px`, fontWeight: c.weight }">
+              <template v-for="(w, i) in c.text.split(' ')" :key="i"
+                ><span class="-mb-[0.17em] inline-block overflow-hidden px-[0.03em] pb-[0.17em] align-top"
+                  ><span data-word class="inline-block" style="opacity: 0">{{ w }}</span></span
+                >{{ " " }}</template
+              >
+            </div>
+            <div v-if="c.sub" :data-k="`${c.k}-sub`" class="mt-3 text-[22px] leading-[30px] tracking-[-0.01em] text-white/55" style="opacity: 0">{{ c.sub }}</div>
           </div>
-          <div v-if="c.sub" :data-k="`${c.k}-sub`" class="mt-3 text-[22px] leading-[30px] tracking-[-0.01em] text-white/55" style="opacity: 0">{{ c.sub }}</div>
         </div>
         <div data-k="end" class="absolute inset-x-0 flex items-center justify-center gap-3" :style="{ top: `${H / 2 + 92}px`, opacity: 0 }">
           <button type="button" class="brief-press h-[54px] cursor-pointer rounded-full bg-white px-8 text-[17px] font-semibold text-black" @click="open">Özetimi aç</button>

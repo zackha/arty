@@ -13,7 +13,7 @@ const CHORDS: [at: number, dur: number, notes: number[], vol: number, cut0: numb
   [24, 4.1, [40, 52, 55, 59, 62, 66], 0.017, 2200, 2500],
   [28, 1.9, [45, 52, 57, 59, 62], 0.018, 2400, 2700],
   [29.87, 2.2, [45, 52, 57, 61, 64, 69], 0.019, 2600, 2900],
-  [32, 4.8, [43, 50, 57, 59, 62], 0.012, 1600, 1100, 0.05],
+  [32, 6.3, [43, 50, 57, 59, 62], 0.012, 1600, 1100, 0.05],
 ];
 const BASS: [at: number, dur: number, note: number, vol?: number][] = [
   [12, 4, 33, 0.07],
@@ -313,11 +313,13 @@ export const createBriefMusic = () => {
     piano(r, 95, T + 30.51, 0.07);
     kick(r, T + 30.87, 0.22);
     whoosh(r, T + 31.8, 1.7, 0.6, -0.2);
-    piano(r, 86, T + 33.93, 0.05); // the ring around the button
-    piano(r, 81, T + 34.13, 0.04);
+    piano(r, 86, T + 34.3, 0.05); // the ring around the button, then its two pulses
+    piano(r, 81, T + 34.5, 0.04);
+    piano(r, 86, T + 35.1, 0.035);
+    piano(r, 86, T + 35.95, 0.03);
     // The chord over the app stops short, a slow swell rises into a beat of silence, and the title lands
-    riser(r, T + 35.6, 1.35);
-    finale(r, T + 37);
+    riser(r, T + 37.1, 1.35);
+    finale(r, T + 38.5);
   };
 
   const stop = (sec: number) => {

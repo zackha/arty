@@ -994,10 +994,26 @@ export type Database = {
         Returns: string
       }
       deactivate_org_user: {
-        Args: { p_reassign_to?: string; p_user_id: string }
+        Args: { p_reassign_to: string; p_user_id: string }
         Returns: {
-          active_ticket_count: number
+          assigned_to: string
+          created_at: string
+          created_by: string
+          description: string
+          id: string
+          number: number
+          org_id: string
+          priority: string
+          status: string
+          title: string
+          updated_at: string
         }[]
+        SetofOptions: {
+          from: "*"
+          to: "tickets"
+          isOneToOne: false
+          isSetofReturn: true
+        }
       }
       delete_chat_message: {
         Args: { p_message_id: string; p_thread_id: string }

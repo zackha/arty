@@ -5,7 +5,7 @@ const props = defineProps<{
   ticket?: any;
 }>();
 
-const { me, users, userMap } = useWorkspace();
+const { me, activeUsers: users, userMap } = useWorkspace();
 const { patchActive, update, refreshActiveDetail } = useTickets();
 
 const priorityItems = Object.entries(PRIORITY_META).map(([value, meta]) => ({

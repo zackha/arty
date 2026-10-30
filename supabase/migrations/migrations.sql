@@ -453,6 +453,33 @@ create trigger sync_thread_last_message_at
 after insert or delete on public.chat_messages for each row
 execute function public.sync_thread_last_message_at ();
 
+-- Whatever path a ticket takes, it can only be given to someone still in the organization.
+create or replace function public.ensure_ticket_assignee_active () returns trigger language plpgsql security definer
+set
+  search_path = public as $$
+begin
+  if tg_op = 'UPDATE' and new.assigned_to = old.assigned_to then
+    return new;
+  end if;
+
+  if not exists (
+    select 1
+    from public.users
+    where org_id = new.org_id
+      and auth_user_id = new.assigned_to
+      and deactivated_at is null
+  ) then
+    raise exception 'Assigned user is not active' using errcode = '23503';
+  end if;
+
+  return new;
+end;
+$$;
+
+create trigger ensure_ticket_assignee_active
+before insert or update of assigned_to on public.tickets for each row
+execute function public.ensure_ticket_assignee_active ();
+
 -- Supabase grants ALL on new public tables to anon and authenticated by default; without this the column grants below do nothing.
 revoke all on all tables in schema public from anon, authenticated;
 
@@ -703,6 +730,7 @@ begin
 end;
 $$;
 
+-- A removed person's session may outlive their membership; their apps sign out on finding they have no profile here.
 create or replace function public.get_me () returns table (
   auth_user_id uuid,
   first_name text,
@@ -750,7 +778,8 @@ set
     end
   from public.users u
   left join public.organizations o on o.id = u.org_id
-  where u.auth_user_id = auth.uid();
+  where u.auth_user_id = auth.uid()
+    and u.deactivated_at is null;
 $$;
 
 create or replace function public.get_workspace () returns table (organization jsonb, users jsonb) language sql stable security definer
@@ -797,13 +826,14 @@ set
     );
 $$;
 
-create or replace function public.deactivate_org_user (p_user_id uuid, p_reassign_to uuid default null) returns table (active_ticket_count integer) language plpgsql security definer
+-- Removing someone only sets users.deactivated_at and hands over what needs a living owner. Teams, chats and role stay
+-- as they were, so supervisors keep seeing past tickets and reactivating simply clears the date again.
+create or replace function public.deactivate_org_user (p_user_id uuid, p_reassign_to uuid) returns setof public.tickets language plpgsql security definer
 set
   search_path = public as $$
 declare
   v_org_id uuid := public.get_current_org_id();
   v_actor_id uuid := auth.uid();
-  v_count integer;
 begin
   if v_org_id is null then
     raise exception 'Unauthorized' using errcode = '28000';
@@ -822,12 +852,11 @@ begin
     from public.users
     where org_id = v_org_id
       and auth_user_id = p_user_id
-      and deactivated_at is null
   ) then
     raise exception 'User not found' using errcode = 'P0002';
   end if;
 
-  if p_reassign_to is not null and not exists (
+  if p_reassign_to = p_user_id or not exists (
     select 1
     from public.users
     where org_id = v_org_id
@@ -837,40 +866,51 @@ begin
     raise exception 'Replacement user not found' using errcode = 'P0002';
   end if;
 
-  select count(*)::integer
-  into v_count
-  from public.tickets
-  where org_id = v_org_id
-    and assigned_to = p_user_id
-    and status <> 'closed';
+  update public.organizations
+  set inbound_token_user_id = p_reassign_to
+  where id = v_org_id
+    and inbound_token_user_id = p_user_id;
 
-  if v_count > 0 and p_reassign_to is null then
-    raise exception 'Replacement user is required' using errcode = '23514';
-  end if;
-
-  if v_count > 0 then
-    with moved as (
-      update public.tickets
-      set assigned_to = p_reassign_to,
-          updated_at = now()
-      where org_id = v_org_id
-        and assigned_to = p_user_id
-        and status <> 'closed'
-      returning id
-    )
-    insert into public.ticket_events (org_id, ticket_id, actor_id, type, payload)
-    select v_org_id, moved.id, v_actor_id, 'assignee_changed', jsonb_build_object('from', p_user_id, 'to', p_reassign_to)
-    from moved;
-  end if;
-
-  delete from public.team_assignments where org_id = v_org_id and user_id = p_user_id;
+  -- Only a group's creator can manage it, so each group passes to its longest-standing active member.
+  update public.chat_threads t
+  set created_by = coalesce(
+    (
+      select cp.user_id
+      from public.chat_participants cp
+      join public.users u on u.org_id = cp.org_id and u.auth_user_id = cp.user_id
+      where cp.org_id = t.org_id
+        and cp.thread_id = t.id
+        and cp.user_id <> p_user_id
+        and u.deactivated_at is null
+      order by cp.joined_at
+      limit 1
+    ),
+    t.created_by
+  )
+  where t.org_id = v_org_id
+    and t.created_by = p_user_id
+    and t.title is not null;
 
   update public.users
-  set deactivated_at = now()
+  set deactivated_at = coalesce(deactivated_at, now())
   where org_id = v_org_id
     and auth_user_id = p_user_id;
 
-  return query select v_count;
+  return query
+  with moved as (
+    update public.tickets
+    set assigned_to = p_reassign_to
+    where org_id = v_org_id
+      and assigned_to = p_user_id
+      and status <> 'closed'
+    returning *
+  ),
+  logged as (
+    insert into public.ticket_events (org_id, ticket_id, actor_id, type, payload)
+    select v_org_id, moved.id, v_actor_id, 'assignee_changed', jsonb_build_object('from', p_user_id, 'to', p_reassign_to)
+    from moved
+  )
+  select * from moved;
 end;
 $$;
 
@@ -879,7 +919,6 @@ set
   search_path = public as $$
 declare
   v_org_id uuid := public.get_current_org_id();
-  v_team_id uuid;
 begin
   if v_org_id is null then
     raise exception 'Unauthorized' using errcode = '28000';
@@ -889,47 +928,14 @@ begin
     raise exception 'Forbidden' using errcode = '42501';
   end if;
 
-  if not exists (
-    select 1
-    from public.users
-    where org_id = v_org_id
-      and auth_user_id = p_user_id
-  ) then
-    raise exception 'User not found' using errcode = 'P0002';
-  end if;
-
   update public.users
   set deactivated_at = null
   where org_id = v_org_id
     and auth_user_id = p_user_id;
 
-  select id
-  into v_team_id
-  from public.teams
-  where org_id = v_org_id
-    and is_default = true;
-
-  if v_team_id is not null then
-    insert into public.team_assignments (org_id, team_id, user_id, relation)
-    values (v_org_id, v_team_id, p_user_id, 'member')
-    on conflict do nothing;
+  if not found then
+    raise exception 'User not found' using errcode = 'P0002';
   end if;
-
-  insert into public.chat_participants (org_id, thread_id, user_id)
-  select distinct v_org_id, t.id, p_user_id
-  from public.chat_threads t
-  where t.org_id = v_org_id
-    and (
-      t.created_by = p_user_id
-      or exists (
-        select 1
-        from public.chat_messages m
-        where m.org_id = v_org_id
-          and m.thread_id = t.id
-          and m.author_id = p_user_id
-      )
-    )
-  on conflict do nothing;
 end;
 $$;
 
@@ -962,7 +968,7 @@ begin
 
   select auth_user_id into v_to_uid
   from public.users
-  where org_id = v_org_id and lower(email) = lower(p_to_email);
+  where org_id = v_org_id and lower(email) = lower(p_to_email) and deactivated_at is null;
 
   v_to_uid := coalesce(v_to_uid, v_token_user_id);
 
@@ -972,7 +978,7 @@ begin
 
   select auth_user_id into v_from_uid
   from public.users
-  where org_id = v_org_id and lower(email) = lower(p_from_email);
+  where org_id = v_org_id and lower(email) = lower(p_from_email) and deactivated_at is null;
 
   v_creator_uid := coalesce(v_from_uid, v_to_uid);
 
@@ -1030,6 +1036,7 @@ set
         where ta.org_id = public.get_current_org_id()
           and ta.team_id = t.id
           and ta.relation = 'member'
+          and u.deactivated_at is null
       ),
       '[]'::jsonb
     ) as members,
@@ -1053,6 +1060,7 @@ set
         where ta.org_id = public.get_current_org_id()
           and ta.team_id = t.id
           and ta.relation = 'supervisor'
+          and u.deactivated_at is null
       ),
       '[]'::jsonb
     ) as supervisors
@@ -2947,6 +2955,10 @@ from
   public;
 
 revoke all on function public.get_workspace ()
+from
+  public;
+
+revoke all on function public.ensure_ticket_assignee_active ()
 from
   public;
 

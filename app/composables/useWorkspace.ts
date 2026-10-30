@@ -1,6 +1,8 @@
 const optionalPath = (p?: string | null) => p?.trim() || null;
 
 export const useWorkspace = () => {
+  const supabase = useSupabaseClient();
+
   // ── State ─────────────────────────────────────────────────────────────────
   const me = useState<WorkspaceMe | null>("workspace:me", () => null);
   const organization = useState<WorkspaceOrganization | null>("workspace:organization", () => null);
@@ -37,15 +39,21 @@ export const useWorkspace = () => {
 
   // ── Load ──────────────────────────────────────────────────────────────────
   const load = async () => {
-    const [meData, orgData, teamData] = await Promise.all([
-      $fetch<WorkspaceMe>("/api/me"),
-      $fetch<{ organization: WorkspaceOrganization | null; users: WorkspaceUser[] }>("/api/org"),
-      $fetch<WorkspaceTeam[]>("/api/org/teams"),
-    ]);
-    me.value = meData;
-    organization.value = orgData.organization ?? meData.organization ?? null;
-    users.value = orgData.users ?? [];
-    teams.value = teamData ?? [];
+    try {
+      const [meData, orgData, teamData] = await Promise.all([
+        $fetch<WorkspaceMe>("/api/me"),
+        $fetch<{ organization: WorkspaceOrganization | null; users: WorkspaceUser[] }>("/api/org"),
+        $fetch<WorkspaceTeam[]>("/api/org/teams"),
+      ]);
+      me.value = meData;
+      organization.value = orgData.organization ?? meData.organization ?? null;
+      users.value = orgData.users ?? [];
+      teams.value = teamData ?? [];
+    } catch (error: any) {
+      if (error?.statusCode !== 404) throw error;
+      // Removed from the organization: nothing here is theirs any more, even while the session is still valid.
+      await supabase.auth.signOut({ scope: "local" });
+    }
   };
 
   const reset = () => {
@@ -109,7 +117,7 @@ export const useWorkspace = () => {
     if (me.value?.auth_user_id === userId) me.value = { ...me.value, ...patch };
   };
 
-  const deactivateUser = async (userId: string, reassignTo?: string) => {
+  const deactivateUser = async (userId: string, reassignTo: string) => {
     await $fetch("/api/org/users/" + userId + "/deactivate", { method: "POST", body: { reassignTo } });
     await Promise.all([refreshOrganization(), refreshTeams()]);
   };

@@ -37,7 +37,7 @@ const readSystemVersion = async (): Promise<string | undefined> => {
 
 export default defineNuxtPlugin(() => {
   const supabase = useSupabaseClient();
-  const { me, users, presence } = useWorkspace();
+  const { me, users, presence, load } = useWorkspace();
   const { call } = useCall();
   const callWith = () => (call.value?.state === "live" ? call.value.userId : undefined);
 
@@ -141,6 +141,8 @@ export default defineNuxtPlugin(() => {
         })
         // Signed out everywhere on another device. Only a hint: getUser() drops the session only if the server already ended it.
         .on("broadcast", { event: "signout" }, ({ payload }) => payload?.userId === userId && void supabase.auth.getUser())
+        // Someone was removed from the organization: everyone's lists refresh, and load() signs out the person it concerns.
+        .on("broadcast", { event: "removed" }, () => void load())
         // Runs again after every automatic rejoin, so tracking survives reconnects with a fresh status.
         .subscribe((state) => {
           if (state !== "SUBSCRIBED") return;

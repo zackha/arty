@@ -1,5 +1,6 @@
 <script setup lang="ts">
 const { organization, users, activeUsers, reactivateUser } = useWorkspace();
+const { confirm } = useConfirm();
 
 const profileMode = ref<"create" | "edit" | null>(null);
 const profileUserId = ref("");
@@ -29,7 +30,8 @@ const selectView = (next: "active" | "inactive") => {
 };
 
 const restoreUser = async (userId: string) => {
-  if (reactivatingUserId.value || !confirm("Bu kullanıcıyı yeniden aktifleştirmek istiyor musun?")) return;
+  if (reactivatingUserId.value) return;
+  if (!(await confirm({ title: "Bu kullanıcı yeniden aktifleştirilsin mi?", description: "Rolü ve takımları eskisi gibi geri gelir.", confirmText: "Aktifleştir" }))) return;
   reactivatingUserId.value = userId;
   try {
     await reactivateUser(userId);

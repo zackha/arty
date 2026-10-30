@@ -6,7 +6,7 @@ const props = defineProps<{
   isNew?: boolean;
 }>();
 
-const { me, users } = useWorkspace();
+const { me, activeUsers: users } = useWorkspace();
 const { patchActive, removeCommentAttachment, updateComment, deleteComment, refreshActiveDetail } = useTickets();
 
 const editing = ref(false);

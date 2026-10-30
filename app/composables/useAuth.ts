@@ -30,6 +30,8 @@ export const useAuth = () => {
       return ok();
     }
 
+    if (error.code === "user_banned") return fail("Bu hesap organizasyondan çıkarıldı.");
+
     const { data: signUp, error: signUpError } = await supabase.auth.signUp({
       email,
       password,

@@ -3,7 +3,7 @@ const props = defineProps<{
   ticket?: any;
 }>();
 
-const { me, users } = useWorkspace();
+const { me, activeUsers: users, userMap } = useWorkspace();
 const { dropFile, addComment, patchActive, update, refreshActiveDetail, drafts } = useTickets();
 
 const ticketId = computed(() => String(props.ticket?.id ?? ""));
@@ -54,15 +54,19 @@ const ACTIONS = {
 } as const;
 
 const currentStatus = computed(() => props.ticket?.status ?? "open");
-const isCreator = computed(() => me.value?.auth_user_id === props.ticket?.created_by);
+// Closing is the creator's call; once they have left the organization it passes to the assignee.
+const canClose = computed(() => {
+  const myId = me.value?.auth_user_id;
+  if (myId === props.ticket?.created_by) return true;
+  return myId === props.ticket?.assigned_to && Boolean(userMap.value.get(props.ticket?.created_by)?.deactivated_at);
+});
 
 const primaryAction = computed(() => {
   const s = currentStatus.value;
-  const creator = isCreator.value;
   if (s === "open") return ACTIONS.toInProgress;
   if (s === "in_progress") return ACTIONS.toResolved;
-  if (s === "resolved") return creator ? ACTIONS.toClosed : ACTIONS.toResolved;
-  return creator ? ACTIONS.toClosed : ACTIONS.toOpen; // closed
+  if (s === "resolved") return canClose.value ? ACTIONS.toClosed : ACTIONS.toResolved;
+  return canClose.value ? ACTIONS.toClosed : ACTIONS.toOpen; // closed
 });
 
 const statusIconColor = (status: string) => {
@@ -72,15 +76,15 @@ const statusIconColor = (status: string) => {
 
 const dropdownItems = computed(() => {
   const s = currentStatus.value;
-  const creator = isCreator.value;
+  const closable = canClose.value;
   switch (s) {
     case "open":
-      return [{ ...ACTIONS.toInProgress, selected: true }, { ...ACTIONS.toResolved, selected: false }, ...(creator ? [{ ...ACTIONS.toClosed, selected: false }] : [])];
+      return [{ ...ACTIONS.toInProgress, selected: true }, { ...ACTIONS.toResolved, selected: false }, ...(closable ? [{ ...ACTIONS.toClosed, selected: false }] : [])];
     case "in_progress":
-      return [{ ...ACTIONS.toOpen, selected: false }, { ...ACTIONS.toResolved, selected: true }, ...(creator ? [{ ...ACTIONS.toClosed, selected: false }] : [])];
+      return [{ ...ACTIONS.toOpen, selected: false }, { ...ACTIONS.toResolved, selected: true }, ...(closable ? [{ ...ACTIONS.toClosed, selected: false }] : [])];
     case "resolved":
     case "closed":
-      return [{ ...ACTIONS.toOpen, selected: false }, { ...ACTIONS.toInProgressBack, selected: false }, ...(creator ? [{ ...ACTIONS.toClosed, selected: true }] : [])];
+      return [{ ...ACTIONS.toOpen, selected: false }, { ...ACTIONS.toInProgressBack, selected: false }, ...(closable ? [{ ...ACTIONS.toClosed, selected: true }] : [])];
     default:
       return [];
   }

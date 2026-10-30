@@ -68,6 +68,7 @@ export async function getUserAndSupervisorRecipients(supa: any, orgId: string, u
     .from("users")
     .select("auth_user_id, assigned_ticket_notifications, supervised_team_notifications")
     .eq("org_id", orgId)
+    .is("deactivated_at", null)
     .in("auth_user_id", [...new Set([userId, ...supervisorIds])]);
   if (usersErr) throw bad(400, usersErr.message);
 
@@ -148,7 +149,7 @@ export async function notifyMentions(supa: any, orgId: string, mentionIds: strin
   const ids = mentionIds.filter((id) => id !== excludeUserId);
   if (!ids.length) return;
 
-  const { data, error } = await supa.from("users").select("auth_user_id, mention_notifications").eq("org_id", orgId).in("auth_user_id", ids);
+  const { data, error } = await supa.from("users").select("auth_user_id, mention_notifications").eq("org_id", orgId).is("deactivated_at", null).in("auth_user_id", ids);
   if (error) return;
   const mentioned = ((data ?? []) as Array<{ auth_user_id: string; mention_notifications: boolean }>).filter((user) => user.mention_notifications !== false);
 

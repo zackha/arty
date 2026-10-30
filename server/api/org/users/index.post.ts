@@ -1,6 +1,6 @@
 import { admin, bad, body, mustManager } from "~~/server/lib/app";
 import { CreateOrgUserSchema } from "~~/shared/utils/schemas";
-import { syncPaddleSeats } from "~~/server/utils/paddle";
+import { syncOrgSeats } from "~~/server/utils/paddle";
 import { getAuthRedirectUrl } from "~~/server/utils/auth-redirect";
 
 export default defineEventHandler(async (event) => {
@@ -44,11 +44,7 @@ export default defineEventHandler(async (event) => {
     await a.from("team_assignments").insert({ org_id: me.org_id, team_id: defaultTeam.id, user_id: uid, relation: "member" });
   }
 
-  const { data: org } = await a.from("organizations").select("paddle_subscription_id, paddle_price_id, paddle_seats").eq("id", me.org_id).maybeSingle();
-
-  if (org?.paddle_subscription_id && org.paddle_price_id && org.paddle_seats) {
-    await syncPaddleSeats(org.paddle_subscription_id, org.paddle_price_id, org.paddle_seats + 1).catch(() => null);
-  }
+  await syncOrgSeats(a, me.org_id);
 
   return { ok: true, userId: uid };
 });

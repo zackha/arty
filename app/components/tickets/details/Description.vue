@@ -3,7 +3,7 @@ const props = defineProps<{
   ticket?: any;
 }>();
 
-const { me, users } = useWorkspace();
+const { me, activeUsers: users } = useWorkspace();
 const { patchActive, removeAttachmentFromTicket, update, refreshActiveDetail } = useTickets();
 
 const body = ref("");

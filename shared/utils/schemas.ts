@@ -53,7 +53,7 @@ export const UpdateOrgUserSchema = z.object({
   newPassword: z.string().trim().min(8).max(72).optional(),
 });
 export const DeactivateOrgUserSchema = z.object({
-  reassignTo: z.string().uuid().optional(),
+  reassignTo: z.string().uuid(),
 });
 export const CreateTeamSchema = z.object({
   name: z.string().trim().min(1).max(200),

@@ -36,14 +36,21 @@ export async function verifyPaddleWebhook(rawBody: string, signatureHeader: stri
   return diff === 0;
 }
 
-export async function syncPaddleSeats(subscriptionId: string, priceId: string, quantity: number) {
-  return paddleFetch(`/subscriptions/${subscriptionId}`, {
+// The subscription pays for everyone active right now, counted fresh so a missed or repeated change corrects itself.
+export async function syncOrgSeats(a: any, orgId: string) {
+  const [{ data: org }, { count }] = await Promise.all([
+    a.from("organizations").select("paddle_subscription_id, paddle_price_id").eq("id", orgId).maybeSingle(),
+    a.from("users").select("auth_user_id", { count: "exact", head: true }).eq("org_id", orgId).is("deactivated_at", null),
+  ]);
+  if (!org?.paddle_subscription_id || !org.paddle_price_id || !count) return;
+
+  await paddleFetch(`/subscriptions/${org.paddle_subscription_id}`, {
     method: "PATCH",
     body: JSON.stringify({
       proration_billing_mode: "prorated_immediately",
-      items: [{ price_id: priceId, quantity }],
+      items: [{ price_id: org.paddle_price_id, quantity: count }],
     }),
-  });
+  }).catch((error) => console.error("seat sync failed:", error));
 }
 
 export async function getPaddleManagementUrls(subscriptionId: string): Promise<{ update_payment_method: string | null; cancel: string | null }> {

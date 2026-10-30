@@ -149,7 +149,12 @@ export const startChatRealtime = () => {
           const id = String(t.id ?? "");
           if (!id || !messages.hasThread(id)) return;
           const title = `${t.title ?? ""}`.trim();
-          messages.patchThread(id, { title: title || null, icon_path: typeof t.icon_path === "string" ? t.icon_path || null : null, ...(title ? { display_title: title } : {}) });
+          messages.patchThread(id, {
+            title: title || null,
+            icon_path: typeof t.icon_path === "string" ? t.icon_path || null : null,
+            created_by: t.created_by,
+            ...(title ? { display_title: title } : {}),
+          });
         })
         .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chat_messages", filter: `org_id=eq.${org}` }, ({ new: m }) => {
           const threadId = String(m.thread_id ?? "");

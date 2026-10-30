@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // The bottom-right "Günlük özet" button, with how many things are waiting on the person. Hidden when the
 // organization has the brief off.
-const { enabled, open, expected, stuck, load, show, flush } = useDailyBrief();
+const { enabled, open, expected, load, show, flush } = useDailyBrief();
 const user = useSupabaseUser();
 const supabase = useSupabaseClient();
 
@@ -43,12 +43,13 @@ onMounted(async () => {
   window.addEventListener("pagehide", flush);
   // The film covers the app from the first moment, so no ticket is opened underneath it. The session can be up to an
   // hour old, so whether it was watched is settled by the account itself (watched on another device, or reset),
-  // fetched alongside the brief; the film goes away again if the brief is off or has nothing in it yet.
+  // fetched alongside the brief; the film goes away again if the organization has the brief off. An empty brief still
+  // gets the film, played with sample work.
   const unseen = (meta?: Record<string, unknown>) => (replay || !meta?.brief_intro_seen_at) && innerWidth >= 1024;
   intro.value = unseen(user.value?.user_metadata);
   const [fresh] = await Promise.all([supabase.auth.getUser().catch(() => null), refresh()]);
   const account = fresh?.data.user?.user_metadata ?? user.value?.user_metadata;
-  intro.value = unseen(account) && enabled.value && (expected.value.length > 0 || stuck.value.length > 0);
+  intro.value = unseen(account) && enabled.value;
 });
 onBeforeUnmount(() => {
   document.removeEventListener("visibilitychange", onVisible);

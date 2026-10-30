@@ -6,7 +6,7 @@ const emit = defineEmits<{ watched: []; open: []; close: [] }>();
 
 const { data, expected, stuck, nameOf } = useDailyBrief();
 const { list } = useTickets();
-const { me, userMap } = useWorkspace();
+const { me, users, userMap } = useWorkspace();
 const { isElectron, platform } = useDesktopPlatform();
 const undoKey = platform === "mac" ? "⌘Z" : "Ctrl+Z";
 
@@ -23,10 +23,94 @@ const previewOf = (t: any) =>
     ? `${userMap.value.get(t.last_event.actor_id)?.first_name ?? ""}: ${stripMarkdown(t.last_event.preview ?? "")}`
     : stripMarkdown(t.description ?? "").slice(0, 90);
 
+// For someone whose brief is still empty, the film shows the brief with made-up work instead, never saved anywhere: an
+// approval for the cursor to press, a few stuck tickets, a payment day and a deadline. Names are their coworkers'.
+const SAMPLE_STUCK = ["Showroom kira artışı", "Kargo anlaşması yenileme", "Ekim ayı prim listesi"];
+const SAMPLE_FIELD = [
+  "Kargo anlaşması yenileme",
+  "Ekim ayı prim listesi",
+  "Showroom kira artışı",
+  "Yeni sezon numune ödemesi",
+  "Depo raf sistemi teklifi",
+  "Muhasebe kapanış belgeleri",
+  "Personel servis güzergahı",
+  "E-fatura entegrasyon hatası",
+  "Kumaş tedarikçisi vade talebi",
+  "Mağaza açılış bütçesi",
+  "Araç sigortası yenilemesi",
+  "Fuar katılım onayı",
+];
+const SAMPLE_NOTES = ["Onayınızı rica ederim.", "Ekteki tabloyu güncelledim.", "Bu hafta içinde dönüş bekliyoruz.", "Fatura sisteme yüklendi."];
+const addDays = (date: string, n: number) => new Date(Date.parse(`${date}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+const sampleBrief = (today: string) => {
+  const mates = users.value.filter((u) => u.auth_user_id && u.auth_user_id !== me.value?.auth_user_id);
+  const mate = (i: number) => mates[i % Math.max(1, mates.length)];
+  const item = (n: number, title: string, holder: string | null, since: string | null, days: number, action: string | null) =>
+    ({
+      ticket_id: `sample-${n}`,
+      number: 1040 + n,
+      title,
+      summary: "",
+      action,
+      object: null,
+      holder: { user_id: holder, outsider: holder ? null : "Tedarikçi" },
+      since_id: null,
+      since_by: since,
+      waiting_since: `${addDays(today, -days)}T09:00:00Z`,
+      impact: "internal",
+      issue: null,
+      status_to: null,
+      due: null,
+      notify: [],
+      issues: [],
+      quotes: [],
+    }) as unknown as DailyBriefItem;
+  const day = (key: string, date: string, items: [string, number | null, string][], payments: boolean) => ({
+    key,
+    date,
+    month: null,
+    payments,
+    total: payments ? items.reduce((n, [, v]) => n + (v ?? 0), 0) : null,
+    items: items.map(([label, value, kind], i) => ({
+      ticket_id: `sample-${key}-${i}`,
+      number: 1050 + i,
+      label,
+      amount: value === null ? null : briefMoney(value),
+      value,
+      kind,
+      official: false,
+      disputed: false,
+    })),
+  });
+  return {
+    exp: [item(1, "Depo için telefon alımı", me.value?.auth_user_id ?? null, mate(0)?.auth_user_id ?? null, 3, "approve")],
+    stk: SAMPLE_STUCK.map((t, i) => item(2 + i, t, mate(i + 1)?.auth_user_id ?? null, null, 21 + i * 18, null)),
+    cal: [
+      day(
+        "sample-pay",
+        addDays(today, 2),
+        [
+          ["Kumaş tedarikçisi ödemesi", 48_500, "payment"],
+          ["Kargo faturası", 12_300, "payment"],
+        ],
+        true,
+      ),
+      day("sample-due", addDays(today, 9), [["Fuar katılım onayı", null, "deadline"]], false),
+    ] as BriefCalendarRow[],
+    field: SAMPLE_FIELD.map((text, i) => {
+      const u = mate(i);
+      return { kind: "ticket", path: u?.avatar_path ?? null, name: u ? `${u.first_name} ${u.last_name}`.trim() : "", lead: `#${1100 - i * 7}`, text, sub: SAMPLE_NOTES[i % 4]! };
+    }),
+  };
+};
+
 // What the film shows, taken once when it starts so a refresh underneath can't move it mid-scene
 const snapshot = () => {
-  const exp = expected.value.slice(0, 3);
-  const stk = stuck.value.slice(0, 4);
+  const today = data.value?.today ?? localToday();
+  const sample = !expected.value.length && !stuck.value.length ? sampleBrief(today) : null;
+  const exp = sample?.exp ?? expected.value.slice(0, 3);
+  const stk = sample?.stk ?? stuck.value.slice(0, 4);
+  const realCal = briefCalendarRows(data.value?.calendar ?? []).slice(0, 3);
   // The row the cursor presses: an approval or a done-button among what's expected, else a reminder
   const e = exp.findIndex((it) => !briefButtons("expected", it, nameOf)[0]!.open);
   const s = stk.findIndex((it) => it.holder.user_id);
@@ -36,7 +120,7 @@ const snapshot = () => {
       : s >= 0
         ? { row: `s${s}`, title: stk[s]!.title, done: "Hatırlatıldı", expected: false }
         : null;
-  const before = expected.value.length;
+  const before = sample ? exp.length : expected.value.length;
   const after = before - (demo?.expected ? 1 : 0);
 
   // The field of tickets the camera moves through: the person's own list and its latest comments
@@ -64,15 +148,15 @@ const snapshot = () => {
     });
   const field: typeof tickets = [];
   for (let i = 0; i < Math.max(tickets.length, comments.length); i++) field.push(...[tickets[i], comments[i]].filter((x) => !!x));
-  if (!field.length) field.push(...[...exp, ...stk].map((it) => ({ kind: "ticket", path: null, name: "", lead: `#${it.number}`, text: it.title, sub: "" })));
+  if (!field.length) field.push(...(sample?.field ?? sampleBrief(today).field));
   while (field.length && field.length < 36) field.push(...field.slice(0, 36 - field.length));
 
   return {
     name: me.value?.first_name ?? "",
-    today: data.value?.today ?? localToday(),
+    today,
     exp,
     stk,
-    cal: briefCalendarRows(data.value?.calendar ?? []).slice(0, 3),
+    cal: sample && !realCal.length ? sample.cal : realCal,
     demo,
     before,
     after,
@@ -560,8 +644,8 @@ const tick = () => {
   raf = requestAnimationFrame(tick);
 };
 
-// The brief has loaded with something to show: the invitation appears, or in the desktop app the film starts
-const briefReady = computed(() => !!data.value && (expected.value.length > 0 || stuck.value.length > 0));
+// The brief has loaded (an empty one plays with sample work): the invitation appears, or in the desktop app the film starts
+const briefReady = computed(() => !!data.value);
 watch(
   briefReady,
   (v) => {

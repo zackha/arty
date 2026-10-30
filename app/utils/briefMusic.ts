@@ -345,7 +345,6 @@ export const createBriefMusic = () => {
       return T;
     },
     stop,
-    mute: (muted: boolean) => master.gain.setTargetAtTime(muted ? 0 : LEVEL, ctx.currentTime, 0.08),
     close: () => setTimeout(() => void ctx.close(), 2000),
   };
 };

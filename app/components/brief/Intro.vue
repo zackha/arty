@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // The daily brief's intro, shown once to each person (see BriefLauncher): a 42-second film over the app, with music,
-// made from their own tickets and brief. It can't be skipped; at the end it opens the brief or plays again. Browsers
-// only let sound start from a click, so on the web it waits behind a play button; the desktop app starts it at once.
+// made from their own tickets and brief. It can't be skipped or muted; at the end it opens the brief or plays again.
+// Browsers only let sound start from a click, so on the web it waits behind a play button; the desktop app starts it
+// at once.
 const emit = defineEmits<{ watched: []; open: []; close: [] }>();
 
 const { data, expected, stuck, nameOf } = useDailyBrief();
@@ -184,7 +185,6 @@ const CAPTIONS = [
 const phase = ref<"poster" | "film">(isElectron ? "film" : "poster");
 const ready = ref(false);
 const ended = ref(false);
-const muted = ref(false);
 const leaving = ref(false);
 // A new key on replay gives the film fresh elements, measured again from scratch
 const take = ref(0);
@@ -654,10 +654,6 @@ watch(
   { immediate: true },
 );
 
-const toggleMute = () => {
-  muted.value = !muted.value;
-  music?.mute(muted.value);
-};
 const open = () => {
   leaving.value = true;
   music?.stop(1.6);
@@ -928,17 +924,6 @@ onBeforeUnmount(() => {
       <template v-if="phase === 'film'">
         <div ref="grain" class="pointer-events-none absolute -inset-1/2 opacity-5 mix-blend-screen" :style="{ backgroundImage: `url(${grainUrl})` }" />
         <div data-k="progress" class="absolute bottom-0 left-0 h-0.5 w-full origin-left scale-x-0 bg-white/30" />
-        <button
-          type="button"
-          :aria-label="muted ? 'Sesi aç' : 'Sesi kapat'"
-          class="brief-press absolute top-6 right-6 flex size-11 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/85 shadow-[inset_0_0_0_0.5px_rgb(255_255_255/0.14)] backdrop-blur-xl"
-          @click="toggleMute">
-          <svg viewBox="0 0 24 24" class="size-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor" />
-            <path v-if="muted" d="m16 9.5 5 5m0-5-5 5" />
-            <path v-else d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
-          </svg>
-        </button>
       </template>
     </div>
   </Teleport>

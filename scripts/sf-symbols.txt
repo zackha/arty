@@ -32,3 +32,9 @@ bubble.circle.fill
 flag.circle.fill
 person.2.circle.fill
 arrow.down.circle
+microphone.fill
+microphone.slash.fill
+video.fill
+video.slash.fill
+tv.fill
+tv.slash.fill

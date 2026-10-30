@@ -18,7 +18,6 @@ const ASKS: Record<CallIntent, string> = {
   screen: "Ekranını görmek istiyor",
 };
 const QUICK_REPLIES = ["5 dk sonra dönerim.", "Yazışalım.", "Toplantıdayım."];
-const intentIcon = computed(() => CALL_INTENTS.find((intent) => intent.id === incoming.value?.intent)?.icon);
 
 // While it rings the tab title alternates with "📞 <name> arıyor", so a background or still-silent tab catches the eye.
 const blink = ref(false);
@@ -69,38 +68,28 @@ watch(
 <template>
   <!-- A Nuxt UI modal like the app's other dialogs: same overlay, animation and focus handling; it only closes
        through one of its own choices, never by clicking outside or Esc. -->
-  <UModal :open="Boolean(incoming)" :dismissible="false" :title="name" :description="incoming ? ASKS[incoming.intent] : ''" :ui="{ content: 'max-w-75 rounded-[28px]' }">
+  <UModal
+    :open="Boolean(incoming)"
+    :dismissible="false"
+    :title="name"
+    :description="incoming ? ASKS[incoming.intent] : ''"
+    :ui="{ content: 'max-w-75 rounded-[28px] bg-neutral-800/92 text-white ring-1 ring-white/12 backdrop-blur-2xl' }">
     <template #content>
-      <div v-if="incoming" class="flex flex-col items-center px-5.5 pt-6.5 pb-5 text-center">
+      <div v-if="incoming" class="flex flex-col items-center px-5 pt-6.5 pb-4.5 text-center">
         <div class="pulse relative mb-2.5">
           <UiAvatar :name="name" :path="user?.avatar_path" size="3xl" class="size-19" />
-          <span class="absolute -right-0.5 -bottom-0.5 z-10 grid size-6.5 place-items-center rounded-full bg-black text-white ring-3 ring-white">
-            <UIcon v-if="intentIcon" :name="intentIcon" class="size-3.5" />
-          </span>
         </div>
         <p class="text-[17px] font-semibold tracking-tight">{{ name }}</p>
-        <p class="mt-0.5 text-[13px] text-black/50">{{ ASKS[incoming.intent] }}</p>
-        <p v-if="incoming.intent === 'screen'" class="mt-1 text-xs text-black/40">Neyi paylaşacağını sen seçersin.</p>
+        <p class="mt-0.5 text-[13px] text-white/60">{{ ASKS[incoming.intent] }}</p>
+        <p v-if="incoming.intent === 'screen'" class="mt-1 text-xs text-white/45">Neyi paylaşacağını sen seçersin.</p>
 
-        <div class="mt-4 flex justify-center gap-7">
-          <button type="button" class="group flex cursor-pointer flex-col items-center gap-1.5 text-[11px] font-semibold text-black/50" @click="decline()">
-            <span class="grid size-13 place-items-center rounded-full bg-red-500 text-white transition group-hover:bg-red-600 group-active:scale-95">
-              <UIcon name="i-heroicons-phone-x-mark-solid" class="size-5" />
-            </span>
-            Reddet
+        <!-- Reddet comes first in the DOM so it takes the modal's initial focus: a stray Space or Enter must not join the call. -->
+        <div class="mt-4 flex w-full items-center gap-2">
+          <button type="button" class="call-pill min-w-0 flex-1 bg-[#e93232] px-2 hover:bg-[#f04545]" @click="decline()">Reddet</button>
+          <button type="button" aria-label="Sessiz katıl" title="Sessiz katıl" class="call-glass call-button -order-1" @click="accept(true)">
+            <UiSystemIcon name="microphone.slash.fill" weight="medium" class="size-4.25" />
           </button>
-          <button type="button" class="group flex cursor-pointer flex-col items-center gap-1.5 text-[11px] font-semibold text-black/50" @click="accept(true)">
-            <span class="grid size-13 place-items-center rounded-full bg-black/7 text-black transition group-hover:bg-black/12 group-active:scale-95">
-              <UIcon name="i-lucide-mic-off" class="size-5" />
-            </span>
-            Sessiz
-          </button>
-          <button type="button" class="group flex cursor-pointer flex-col items-center gap-1.5 text-[11px] font-semibold text-black/50" @click="accept(false)">
-            <span class="grid size-13 place-items-center rounded-full bg-green-500 text-white transition group-hover:bg-green-600 group-active:scale-95">
-              <UIcon v-if="intentIcon" :name="intentIcon" class="size-5" />
-            </span>
-            Katıl
-          </button>
+          <button type="button" class="call-pill min-w-0 flex-1 bg-[#1fa64a] px-2 hover:bg-[#27b856]" @click="accept(false)">Katıl</button>
         </div>
 
         <div class="mt-3.5 flex flex-wrap justify-center gap-1.5">
@@ -108,12 +97,12 @@ watch(
             v-for="text in QUICK_REPLIES"
             :key="text"
             type="button"
-            class="cursor-pointer rounded-full bg-black/5 px-2.5 py-1.5 text-[11px] font-semibold transition-colors hover:bg-black hover:text-white"
+            class="cursor-pointer rounded-full bg-white/10 px-2.5 py-1.5 text-[11px] font-semibold hover:bg-white/22"
             @click="decline(text)">
             {{ text }}
           </button>
         </div>
-        <p class="mt-2.5 text-[11px] text-black/35 tabular-nums">{{ secondsLeft }} sn içinde düşer</p>
+        <p class="mt-2.5 text-[11px] text-white/45 tabular-nums">{{ secondsLeft }} sn içinde düşer</p>
       </div>
     </template>
   </UModal>

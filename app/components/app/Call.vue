@@ -93,74 +93,73 @@ const elapsed = computed(() => {
 </script>
 
 <template>
-  <div v-if="call && media" class="pointer-events-none fixed inset-x-0 top-4 z-50 flex flex-col items-center gap-2">
-    <div class="pointer-events-auto flex items-center gap-2 rounded-full bg-zinc-950 py-1.5 pr-1.5 pl-2 text-white shadow-2xl ring-1 ring-black/20">
-      <UiAvatar :name="name" :path="user?.avatar_path" size="2xs" />
-      <p class="max-w-40 truncate text-xs font-semibold">{{ name }}</p>
-      <UIcon v-if="live && media.theirs.mic" name="i-heroicons-microphone-solid" class="size-3 shrink-0 text-emerald-400" />
+  <div v-if="call && media" class="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center">
+    <div class="flex flex-col gap-2">
+      <div class="pointer-events-auto flex items-center gap-2">
+        <div class="call-glass flex h-10 items-center gap-2 pr-4 pl-1.5 text-[13px] font-semibold whitespace-nowrap">
+          <UiAvatar :name="name" :path="user?.avatar_path" size="2xs" class="size-7" />
+          <p class="max-w-40 truncate">{{ name }}</p>
+          <template v-if="live">
+            <!-- Keeps its place when off: the row sets the preview's width, which shouldn't jump when they mute. -->
+            <UiSystemIcon name="microphone.fill" weight="medium" class="size-3.25 text-emerald-400" :class="{ invisible: !media.theirs.mic }" />
+            <span class="font-normal text-white/60 tabular-nums">{{ elapsed }}</span>
+          </template>
+          <template v-else>
+            <span class="font-normal text-white/60">{{ status }}</span>
+            <UiSpinner v-if="call.state === 'ringing' || call.state === 'connecting'" class="size-3" />
+          </template>
+        </div>
 
-      <template v-if="live">
-        <span class="mr-1 text-xs text-white/50 tabular-nums">{{ elapsed }}</span>
-        <button
-          v-for="device in devices"
-          :key="device.id"
-          type="button"
-          :aria-label="media.mine[device.id] ? device.turnOff : device.turnOn"
-          class="flex size-7 cursor-pointer items-center justify-center rounded-full transition active:scale-95"
-          :class="media.mine[device.id] ? 'bg-white text-black' : 'bg-white/10 text-white/50 hover:text-white'"
-          @click="call.peer.toggle(device.id)">
-          <UIcon :name="device.icon" class="size-3.5" />
-        </button>
-        <button
-          v-if="theirVideo"
-          type="button"
-          :aria-label="expanded ? 'Küçült' : 'Büyüt'"
-          class="flex size-7 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white/70 transition hover:bg-white hover:text-black active:scale-95"
-          @click="expanded ? shrink() : grow()">
-          <UIcon :name="expanded ? 'i-akar-icons-normal-screen' : 'i-akar-icons-full-screen'" class="size-3.5" />
-        </button>
-      </template>
-      <span v-else class="mr-1 flex items-center gap-1.5 text-xs text-white/60">
-        <UiSpinner v-if="call.state === 'ringing' || call.state === 'connecting'" class="size-3" />
-        {{ status }}
-      </span>
+        <template v-if="live">
+          <button
+            v-for="device in devices"
+            :key="device.id"
+            type="button"
+            :aria-label="media.mine[device.id] ? device.turnOff : device.turnOn"
+            :title="media.mine[device.id] ? device.turnOff : device.turnOn"
+            class="call-glass call-button"
+            :class="{ 'bg-white text-black hover:bg-zinc-200': media.mine[device.id] }"
+            @click="call.peer.toggle(device.id)">
+            <UiSystemIcon :name="media.mine[device.id] ? device.icon : device.iconOff" weight="medium" class="size-4.25" />
+          </button>
+          <button
+            v-if="theirVideo"
+            type="button"
+            :aria-label="expanded ? 'Küçült' : 'Büyüt'"
+            :title="expanded ? 'Küçült' : 'Büyüt'"
+            class="call-glass call-button"
+            @click="expanded ? shrink() : grow()">
+            <UIcon :name="expanded ? 'i-akar-icons-normal-screen' : 'i-akar-icons-full-screen'" class="size-3.75" />
+          </button>
+        </template>
 
+        <button v-if="live || call.state === 'ringing' || call.state === 'connecting'" type="button" class="call-pill bg-[#e93232] hover:bg-[#f04545]" @click="call.hangUp()">
+          Bitir
+        </button>
+        <button v-else type="button" aria-label="Kapat" class="call-glass call-button" @click="call.hangUp()">
+          <UiSystemIcon name="xmark" weight="medium" class="size-3" />
+        </button>
+      </div>
+
+      <!-- As wide as the row above, without adding to its width. Stays in place, hidden, while the stage is open: the stage shrinks back into its spot. -->
       <button
-        v-if="live || call.state === 'ringing' || call.state === 'connecting'"
+        v-if="live && theirVideo"
+        ref="preview"
         type="button"
-        class="flex h-7 cursor-pointer items-center gap-1.5 rounded-full bg-red-600 px-3 text-xs font-semibold transition hover:bg-red-500 active:scale-95"
-        @click="call.hangUp()">
-        <UIcon name="i-heroicons-phone-x-mark-solid" class="size-3.5" />
-        Bitir
-      </button>
-      <button
-        v-else
-        type="button"
-        aria-label="Kapat"
-        class="flex size-7 cursor-pointer items-center justify-center rounded-full bg-white/10 hover:bg-white hover:text-black"
-        @click="call.hangUp()">
-        <UiSystemIcon name="xmark" weight="medium" class="size-2.5" />
+        aria-label="Büyüt"
+        class="group pointer-events-auto relative w-0 min-w-full cursor-default overflow-hidden rounded-2xl bg-black shadow-2xl ring-1 ring-black/20"
+        :class="{ invisible: expanded }"
+        @click="grow">
+        <video :srcObject="media.theirs.screen ? media.screen : media.face" autoplay muted playsinline class="aspect-video w-full object-contain" />
+        <span class="absolute inset-0 grid place-items-center bg-black/0 transition-colors duration-200 group-hover:bg-black/30">
+          <span
+            class="flex h-7.5 items-center gap-1.5 rounded-full bg-black/60 px-3 text-xs font-semibold text-white opacity-0 ring-1 ring-white/20 transition-opacity duration-200 ring-inset group-hover:opacity-100">
+            <UIcon name="i-akar-icons-full-screen" class="size-3" />
+            Büyüt
+          </span>
+        </span>
       </button>
     </div>
-
-    <!-- Stays in place, hidden, while the stage is open: the stage shrinks back into its spot. -->
-    <button
-      v-if="live && theirVideo"
-      ref="preview"
-      type="button"
-      aria-label="Büyüt"
-      class="group pointer-events-auto relative w-72 cursor-default overflow-hidden rounded-2xl bg-black shadow-2xl ring-1 ring-black/20"
-      :class="{ invisible: expanded }"
-      @click="grow">
-      <video :srcObject="media.theirs.screen ? media.screen : media.face" autoplay muted playsinline class="aspect-video w-full object-contain" />
-      <span class="absolute inset-0 grid place-items-center bg-black/0 transition-colors duration-200 group-hover:bg-black/30">
-        <span
-          class="flex h-7.5 items-center gap-1.5 rounded-full bg-black/60 px-3 text-xs font-semibold text-white opacity-0 ring-1 ring-white/20 transition-opacity duration-200 ring-inset group-hover:opacity-100">
-          <UIcon name="i-akar-icons-full-screen" class="size-3" />
-          Büyüt
-        </span>
-      </span>
-    </button>
   </div>
 
   <!-- Anywhere on the stage, the video included, shrinks it back: the mirror of clicking the preview to grow it. -->
@@ -170,7 +169,7 @@ const elapsed = computed(() => {
     :class="hintVisible ? 'cursor-default' : 'cursor-none'"
     @click="shrink"
     @pointermove="showHint">
-    <div ref="shade" class="absolute inset-0 bg-black/70" />
+    <div ref="shade" class="absolute inset-0 bg-black/40 backdrop-blur-md" />
     <div ref="stage" class="relative size-full overflow-hidden rounded-2xl bg-zinc-950">
       <video v-if="media.theirs.screen" :srcObject="media.screen" autoplay muted playsinline class="size-full object-contain" />
       <video

@@ -43,6 +43,27 @@
 }
 
 @layer components {
+  /* Call controls: separate glass circles and solid pills, readable over the app or over video. */
+  .call-glass {
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.14),
+      0 6px 18px rgb(0 0 0 / 0.22);
+
+    @apply rounded-full bg-[rgb(56_56_56/0.86)] text-white backdrop-blur-xl backdrop-saturate-150;
+  }
+
+  .call-button {
+    @apply grid size-10 shrink-0 cursor-pointer place-items-center transition-transform hover:bg-[rgb(92_92_92/0.92)] active:scale-95;
+  }
+
+  .call-pill {
+    box-shadow:
+      inset 0 0 7px 1px rgb(255 255 255 / 0.36),
+      0 6px 18px rgb(0 0 0 / 0.2);
+
+    @apply flex h-10 cursor-pointer items-center justify-center rounded-full px-5.5 text-sm font-medium text-white transition-transform active:scale-95;
+  }
+
   /* Hover lightens through an overlay instead of opacity: animating opacity re-rasterizes the label and makes it shimmer. */
   .button {
     box-shadow:

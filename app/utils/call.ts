@@ -9,9 +9,9 @@ export const CALL_INTENTS = [
 ] as const;
 
 export const CALL_DEVICES = [
-  { id: "screen", icon: "i-heroicons-tv-solid", turnOn: "Ekranı paylaş", turnOff: "Ekranı kapat" },
-  { id: "mic", icon: "i-heroicons-microphone-solid", turnOn: "Mikrofonu aç", turnOff: "Mikrofonu kapat" },
-  { id: "camera", icon: "i-heroicons-video-camera-solid", turnOn: "Kamerayı aç", turnOff: "Kamerayı kapat" },
+  { id: "screen", icon: "tv.fill", iconOff: "tv.slash.fill", turnOn: "Ekranı paylaş", turnOff: "Ekranı kapat" },
+  { id: "mic", icon: "microphone.fill", iconOff: "microphone.slash.fill", turnOn: "Mikrofonu aç", turnOff: "Mikrofonu kapat" },
+  { id: "camera", icon: "video.fill", iconOff: "video.slash.fill", turnOn: "Kamerayı aç", turnOff: "Kamerayı kapat" },
 ] as const;
 
 // Phones can't share a screen. The desktop app shares through its own picker (electron/main.cjs, ScreenPicker).

@@ -6,8 +6,12 @@ const user = useSupabaseUser();
 const { isElectron } = useDesktopPlatform();
 </script>
 
+<!-- One root that stays put: the page transition belongs to it, so signing in or out swaps what is inside at once
+     instead of transitioning between App and Landing, which left the landing stuck invisible -->
 <template>
-  <div v-if="!user && isElectron" />
-  <Landing v-else-if="!user" />
-  <App v-else />
+  <div>
+    <div v-if="!user && isElectron" />
+    <Landing v-else-if="!user" />
+    <App v-else />
+  </div>
 </template>

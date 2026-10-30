@@ -3,16 +3,18 @@ export default defineNuxtPlugin(() => {
   const supabase = useSupabaseClient();
   const router = useRouter();
   const { load, reset } = useWorkspace();
+  const { isElectron } = useDesktopPlatform();
 
   watch(
     user,
     (u, prev) => {
       const onboarded = (x: typeof u | undefined) => Boolean(x?.user_metadata?.onboarding_done);
       if (u && onboarded(u) && (u.id !== prev?.id || !onboarded(prev))) void load();
-      // Signed out here or from another device: pages that need an account are left for the landing page.
+      // Signed out here or from another device: pages that need an account are left for the landing page, or in the
+      // desktop app for signing in again.
       if (!u && prev) {
         reset();
-        void router.push("/");
+        void router.push(isElectron ? "/login" : "/");
       }
     },
     { immediate: true },

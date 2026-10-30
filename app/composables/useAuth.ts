@@ -20,6 +20,7 @@ const fail = (message: string): AuthResult => ({ ok: false, message });
 export const useAuth = () => {
   const supabase = useSupabaseClient();
   const { me } = useWorkspace();
+  const { isElectron } = useDesktopPlatform();
 
   const signInWithPassword = async (email: string, password: string): Promise<AuthResult> => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -69,8 +70,11 @@ export const useAuth = () => {
   const signOut = async () => {
     await supabase.auth.signOut({ scope: "local" });
     clearNuxtData();
-    clearNuxtState();
-    await navigateTo("/");
+    // Back to each state's starting value rather than deleted: whatever is still on screen while the page turns to the
+    // landing (the sidebar's unread count, the brief) would otherwise read undefined and throw mid-render
+    clearNuxtState(undefined, { reset: true });
+    // The desktop app has no landing of its own: it goes back to signing in
+    await navigateTo(isElectron ? "/login" : "/");
   };
 
   // Others first, while this session can still tell those devices to check theirs (presence.client.ts); then this one.

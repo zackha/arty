@@ -60,7 +60,7 @@ watch(open, (v) => {
         aria-modal="true"
         aria-label="Günlük özet">
         <span class="brief-glow" />
-        <div class="pointer-events-none absolute inset-x-0 top-0 z-10 h-24 bg-linear-to-b from-(--brief-bg) from-20% to-transparent" />
+        <div class="pointer-events-none absolute inset-x-[1.875rem] top-[1.875rem] z-10 h-[4.125rem] bg-linear-to-b from-(--brief-bg) to-transparent" />
         <div class="absolute inset-x-0 top-0 z-20 flex h-[4.25rem] items-center px-5">
           <div class="flex-1">
             <!-- Nothing to count when the only things left were put off -->
@@ -97,8 +97,8 @@ watch(open, (v) => {
           </div>
         </div>
 
-        <div class="flex-1 overflow-y-auto" @scroll="onScroll">
-          <div class="mx-auto max-w-[50rem] px-5 pt-[5.25rem] pb-24">
+        <div class="relative my-[1.875rem] flex-1 overflow-y-auto" @scroll="onScroll">
+          <div class="mx-auto max-w-[50rem] px-5 pt-[3.375rem] pb-[4.125rem]">
             <div class="px-5">
               <div class="text-[0.9375rem] font-semibold text-(--brief-red)">{{ briefHeaderDate(today) }}</div>
               <h1 class="mt-0.5 text-[2.125rem] leading-[2.5625rem] font-bold text-(--brief-label)">
@@ -213,7 +213,7 @@ watch(open, (v) => {
           </div>
         </div>
 
-        <div class="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-20 bg-linear-to-t from-(--brief-bg) to-transparent" />
+        <div class="pointer-events-none absolute inset-x-[1.875rem] bottom-[1.875rem] z-10 h-12 bg-linear-to-t from-(--brief-bg) to-transparent" />
         <Transition name="fade">
           <div
             v-if="toast"

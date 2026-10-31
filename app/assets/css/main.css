@@ -506,31 +506,38 @@
     background: #fff;
     box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.2);
   }
-  /* A thin light along the brief's edge, in Apple Intelligence's colours. Masked to a band along each side, so the
-     middle is left alone; no blur, which would be redone every frame. */
+  /* A thin light along the brief's edge, in Apple Intelligence's colours, under the sheet's content (the sheet keeps its
+     content clear of the band). Its cost decides how smoothly the sheet opens and closes, so it stays this cheap. */
   .brief-glow {
     position: absolute;
     inset: 0;
-    z-index: 15;
-    overflow: hidden;
-    border-radius: inherit;
     pointer-events: none;
-    opacity: 0.8;
-    --fade: rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.45) 7px, rgb(0 0 0 / 0.14) 18px, transparent 30px;
-    mask: linear-gradient(to right, var(--fade)), linear-gradient(to left, var(--fade)), linear-gradient(to bottom, var(--fade)), linear-gradient(to top, var(--fade));
   }
-  /* A wheel wider than the sheet's diagonal, turned rather than redrawn: a rotation runs on the compositor, while
-     animating the gradient's own angle repaints it on the main thread every frame and makes scrolling stutter */
+  /* A small wheel stretched wider than the sheet's diagonal and turned, not redrawn: rotating runs on the compositor,
+     and the gradient is smooth enough that the small texture doesn't show */
   .brief-glow::before {
     content: "";
     position: absolute;
     top: 50%;
     left: 50%;
-    width: 150%;
+    width: 10%;
     aspect-ratio: 1;
     translate: -50% -50%;
+    scale: 15;
+    opacity: 0.72;
     background: conic-gradient(#bc82f3, #f5b9ea, #8d9fff, #ff6778, #ffba71, #c686ff, #bc82f3);
+    will-change: transform;
     animation: brief-glow-turn 9s linear infinite;
+  }
+  /* The sheet's colour over the middle, its shadow melting into the band. A CSS mask would draw the same shape, but
+     stalls the sheet's opening and closing for up to half a second on a weak GPU. */
+  .brief-glow::after {
+    content: "";
+    position: absolute;
+    inset: 1.5rem;
+    border-radius: 0.25rem;
+    background: var(--brief-bg);
+    box-shadow: 0 0 0.75rem 0.75rem var(--brief-bg);
   }
   .brief-press {
     transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);

@@ -20,7 +20,8 @@ export type AvatarUi = {
 
 export type AppRole = "staff" | "manager";
 
-export type AuthResult = { ok: true; message?: string } | { ok: false; message: string };
+export type AuthSentKind = "login" | "signup" | "reset";
+export type AuthResult = { ok: true; message?: string; sent?: AuthSentKind } | { ok: false; message: string };
 
 export type PaddleSubscriptionStatus = "active" | "trialing" | "past_due" | "paused" | "canceled";
 

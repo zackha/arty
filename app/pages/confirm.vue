@@ -47,7 +47,12 @@ onMounted(async () => {
     }, 3000);
   });
 
-  return navigateTo(!user.value ? "/login" : user.value.user_metadata?.onboarding_done ? "/" : "/onboarding");
+  if (!user.value) {
+    push.error("Bu bağlantı artık geçerli değil. Yeni bir bağlantı iste.");
+    return navigateTo("/login");
+  }
+
+  return navigateTo(user.value.user_metadata?.onboarding_done ? "/" : "/onboarding");
 });
 </script>
 

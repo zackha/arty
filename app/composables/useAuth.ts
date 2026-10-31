@@ -15,7 +15,18 @@ const buildRedirectUrl = (mode?: string) => {
 };
 
 const ok = (message?: string): AuthResult => ({ ok: true, message });
+const sent = (kind: AuthSentKind): AuthResult => ({ ok: true, sent: kind });
 const fail = (message: string): AuthResult => ({ ok: false, message });
+
+// Supabase words its errors in English; the ones people actually run into are said here.
+const AUTH_ERRORS: Record<string, string> = {
+  over_email_send_rate_limit: "Çok fazla deneme yapıldı. Biraz bekleyip tekrar dene.",
+  over_request_rate_limit: "Çok fazla deneme yapıldı. Biraz bekleyip tekrar dene.",
+  email_address_invalid: "Geçerli bir email adresi yaz.",
+  weak_password: "Bu şifre çok zayıf. Daha güçlü bir şifre seç.",
+  same_password: "Yeni şifre eskisiyle aynı olamaz.",
+};
+const failWith = (error: { code?: string; message: string }) => fail(AUTH_ERRORS[error.code ?? ""] ?? error.message);
 
 export const useAuth = () => {
   const supabase = useSupabaseClient();
@@ -38,9 +49,9 @@ export const useAuth = () => {
       options: { emailRedirectTo: buildRedirectUrl() },
     });
 
-    if (signUpError) return fail(signUpError.message);
+    if (signUpError) return failWith(signUpError);
     if (!(signUp.user?.identities ?? []).length) return fail("Şifre hatalı. Lütfen tekrar deneyin.");
-    if (!signUp.session) return ok("Kayıt oluşturuldu. Email doğrulama linkini kontrol et.");
+    if (!signUp.session) return sent("signup");
 
     await navigateTo("/");
     return ok();
@@ -50,20 +61,20 @@ export const useAuth = () => {
     const redirectTo = buildRedirectUrl();
 
     const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: false, emailRedirectTo: redirectTo } });
-    if (!error) return ok("Giriş linki gönderildi. Email kutunu kontrol et.");
+    if (!error) return sent("login");
 
     const { error: signUpError } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: redirectTo } });
-    return signUpError ? fail(signUpError.message) : ok("Kayıt maili gönderildi. Email kutunu kontrol et.");
+    return signUpError ? failWith(signUpError) : sent("signup");
   };
 
   const sendResetLink = async (email: string): Promise<AuthResult> => {
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: buildRedirectUrl("recovery") });
-    return error ? fail(error.message) : ok("Şifre sıfırlama linki gönderildi. Email kutunu kontrol et.");
+    return error ? failWith(error) : sent("reset");
   };
 
   const updatePassword = async (password: string): Promise<AuthResult> => {
     const { error } = await supabase.auth.updateUser({ password });
-    if (error) return fail(error.message);
+    if (error) return failWith(error);
     await navigateTo("/");
     return ok("Şifren güncellendi.");
   };

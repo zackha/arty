@@ -117,6 +117,8 @@ export default defineNuxtConfig({
         provider: "google",
         weights: ["100 900"],
         styles: ["normal", "italic"],
+        // Inter's optical size axis: browsers pick the tighter display cut by themselves as text grows
+        providerOptions: { google: { experimental: { variableAxis: { opsz: [["14", "32"]] } } } },
       },
     ],
   },

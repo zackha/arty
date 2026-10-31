@@ -3,142 +3,257 @@ definePageMeta({ middleware: "auth" });
 
 const route = useRoute();
 const auth = useAuth();
+const { isElectron, titleStrip: strip } = useDesktopPlatform();
 
 useSeoMeta({ title: "Arty" });
+
+const RESEND_SECONDS = 60;
+const SENT_WHAT: Record<AuthSentKind, string> = {
+  login: "giriş bağlantısını",
+  signup: "kayıt bağlantısını",
+  reset: "şifre sıfırlama bağlantısını",
+};
 
 const isRecovery = computed(() => String(route.query.mode || "").toLowerCase() === "recovery");
 const email = ref("");
 const password = ref("");
 const newPassword = ref("");
-const showPasswordLogin = ref(false);
+const usesPassword = ref(false);
 const pending = ref(false);
-const activeAction = ref<"login" | "magic" | "reset" | "update" | "">("");
+const emailError = ref("");
+const passwordError = ref("");
+const sentKind = ref<AuthSentKind>();
+const resendIn = ref(0);
 
-const toggleLoginMode = () => {
-  showPasswordLogin.value = !showPasswordLogin.value;
-  if (!showPasswordLogin.value) password.value = "";
+const emailInput = useTemplateRef("emailField");
+const passwordInput = useTemplateRef("passwordField");
+const newPasswordInput = useTemplateRef("newPasswordField");
+
+const title = computed(() => {
+  if (sentKind.value) return sentKind.value === "signup" ? "Hesabını doğrula" : "Emailini kontrol et";
+  return isRecovery.value ? "Yeni şifreni belirle" : "Arty'ye giriş yap";
+});
+const subtitle = computed(() => {
+  if (isRecovery.value) return "Şifren en az 8 karakter olmalı. Kaydettiğinde hesabına giriş yaparsın.";
+  return usesPassword.value ? "Email adresin ve şifrenle devam et." : "Emailine bir giriş bağlantısı göndereceğiz.";
+});
+
+let resendTimer: ReturnType<typeof setInterval> | undefined;
+const startResendTimer = () => {
+  clearInterval(resendTimer);
+  resendIn.value = RESEND_SECONDS;
+  resendTimer = setInterval(() => {
+    resendIn.value--;
+    if (resendIn.value <= 0) clearInterval(resendTimer);
+  }, 1000);
+};
+onBeforeUnmount(() => clearInterval(resendTimer));
+
+onMounted(() => (isRecovery.value ? newPasswordInput : emailInput).value?.focus());
+
+const failEmail = (message: string) => {
+  emailError.value = message;
+  emailInput.value?.focus();
 };
 
-const submit = (type: "login" | "magic" | "reset" | "update") => {
-  if (pending.value) return;
+const failPassword = (message: string) => {
+  passwordError.value = message;
+  (isRecovery.value ? newPasswordInput : passwordInput).value?.select();
+};
 
-  const emailValue = email.value.trim();
-  let request: Promise<AuthResult>;
+const emailIsValid = (missingMessage: string) => {
+  emailError.value = passwordError.value = "";
+  if (!email.value.trim()) failEmail(missingMessage);
+  else if (emailInput.value?.validity.typeMismatch) failEmail("Geçerli bir email adresi yaz.");
+  else return true;
+  return false;
+};
 
-  if (type === "login") {
-    request = !emailValue || !password.value ? Promise.resolve({ ok: false, message: "Email ve şifre gerekli." }) : auth.signInWithPassword(emailValue, password.value);
-  } else if (type === "magic") {
-    request = !emailValue ? Promise.resolve({ ok: false, message: "Email gerekli." }) : auth.sendMagicLink(emailValue);
-  } else if (type === "reset") {
-    request = !emailValue ? Promise.resolve({ ok: false, message: "Email gerekli." }) : auth.sendResetLink(emailValue);
-  } else {
-    request = newPassword.value.length < 8 ? Promise.resolve({ ok: false, message: "Şifre en az 8 karakter olmalı." }) : auth.updatePassword(newPassword.value);
-  }
-
+// What goes wrong shows under the field to change; a sent mail swaps the form for what to do next.
+const run = (request: Promise<AuthResult>, fail: (message: string) => void) => {
   pending.value = true;
-  activeAction.value = type;
-  request
+  return request
     .then((res) => {
-      if (res.message) (res.ok ? push.success : push.error)(res.message);
+      if (!res.ok) return fail(res.message);
+      if (res.sent) {
+        sentKind.value = res.sent;
+        startResendTimer();
+      } else if (res.message) push.success(res.message);
     })
-    .finally(() => {
-      pending.value = false;
-      activeAction.value = "";
-    });
+    .finally(() => (pending.value = false));
+};
+
+const submitLogin = () => {
+  if (pending.value || !emailIsValid("Email adresini yaz.")) return;
+  if (!usesPassword.value) return run(auth.sendMagicLink(email.value.trim()), failEmail);
+  if (!password.value) return failPassword("Şifreni yaz.");
+  return run(auth.signInWithPassword(email.value.trim(), password.value), failPassword);
+};
+
+const sendReset = () => {
+  if (pending.value || !emailIsValid("Şifre sıfırlama bağlantısı için email adresini yaz.")) return;
+  return run(auth.sendResetLink(email.value.trim()), failEmail);
+};
+
+const submitRecovery = () => {
+  if (pending.value) return;
+  if (newPassword.value.length < 8) return failPassword("Şifre en az 8 karakter olmalı.");
+  return run(auth.updatePassword(newPassword.value), failPassword);
+};
+
+const resend = () => {
+  startResendTimer();
+  const address = email.value.trim();
+  (sentKind.value === "reset" ? auth.sendResetLink(address) : auth.sendMagicLink(address)).then((res) => {
+    if (!res.ok) push.error(res.message);
+  });
+};
+
+const toggleLoginMode = async () => {
+  emailError.value = passwordError.value = "";
+  usesPassword.value = !usesPassword.value;
+  if (!usesPassword.value) password.value = "";
+  await nextTick();
+  (usesPassword.value && email.value ? passwordInput : emailInput).value?.focus();
+};
+
+const useOtherEmail = async () => {
+  clearInterval(resendTimer);
+  sentKind.value = undefined;
+  await nextTick();
+  emailInput.value?.select();
 };
 </script>
 
 <template>
   <UiAuthLayout>
-    <section class="relative min-h-screen w-full px-6">
-      <div class="absolute top-1/2 left-1/2 flex w-full max-w-xl -translate-x-1/2 -translate-y-1/2 justify-center px-6">
-        <div class="flex w-full max-w-lg flex-col items-center p-12" data-reveal>
-          <div class="mb-5 flex size-20 text-zinc-900">
-            <img src="/logo.svg" alt="Arty" class="size-full" />
-          </div>
+    <div class="fixed inset-0 grid text-left lg:grid-cols-[minmax(0,1fr)_40rem]" :style="strip ? { top: `calc(${strip}px - 0.75rem)` } : undefined">
+      <UiBrandPanel :active="pending" />
 
-          <p class="text-center text-3xl leading-tight font-semibold tracking-tight text-zinc-500">
-            {{ isRecovery ? "Yeni şifreni belirle." : "Daha düzenli ve verimli ekip çalışması." }}&nbsp;<span class="text-black">{{
-              isRecovery ? "Hesabına geri dön." : "Hepsi tek yerde."
-            }}</span>
+      <!-- The form sits on the window's true centre and the legal line under it, however short the window gets -->
+      <div class="grid min-h-0 grid-rows-[1fr_auto_1fr] justify-items-center overflow-y-auto p-6">
+        <main class="row-start-2 w-full max-w-90" data-reveal>
+          <img src="/logo.svg" alt="Arty" class="mb-6 size-11 lg:hidden" />
+
+          <h1 class="text-[1.75rem] leading-[1.15] font-medium tracking-[-0.032em]">{{ title }}</h1>
+          <p class="mt-2 text-[0.9375rem] text-black/55">
+            <template v-if="sentKind">
+              <b class="font-medium wrap-anywhere text-black">{{ email.trim() }}</b> adresine {{ SENT_WHAT[sentKind] }} gönderdik.
+              <template v-if="sentKind !== 'reset'">{{ isElectron ? "Bağlantıya tıkladığında Arty açılır." : "Bağlantıyı bu cihazda aç." }}</template>
+            </template>
+            <template v-else>{{ subtitle }}</template>
           </p>
 
-          <div v-if="isRecovery" class="mt-6 flex w-full flex-col gap-3">
-            <input
-              v-model="newPassword"
-              type="password"
-              minlength="8"
-              autocomplete="new-password"
-              placeholder="Yeni şifre"
-              class="h-14 w-full rounded-xl border border-black/10 bg-white px-4 text-base text-zinc-900 transition outline-none focus:border-black/25 focus:shadow" />
+          <template v-if="sentKind">
+            <div class="mt-5 flex items-center justify-center gap-3 text-sm font-medium text-black/55">
+              <button
+                type="button"
+                class="cursor-pointer tabular-nums hover:text-black disabled:cursor-default disabled:hover:text-black/55"
+                :disabled="resendIn > 0"
+                @click="resend">
+                {{ resendIn > 0 ? `Tekrar gönder · ${Math.floor(resendIn / 60)}:${String(resendIn % 60).padStart(2, "0")}` : "Tekrar gönder" }}
+              </button>
+              <span class="size-0.75 rounded-full bg-black/25" aria-hidden="true" />
+              <button type="button" class="cursor-pointer hover:text-black" @click="useOtherEmail">Başka email kullan</button>
+            </div>
+          </template>
 
-            <button
-              type="button"
-              class="relative w-full cursor-pointer rounded-xl bg-neutral-800 px-10 py-4 text-base font-semibold text-neutral-100 transition hover:bg-neutral-700 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
-              :disabled="activeAction === 'update'"
-              @click="submit('update')">
-              <span class="btn-label" :class="{ loading: activeAction === 'update' }">Şifreyi güncelle</span>
-              <UiSpinner class="btn-loader size-5" :class="{ loading: activeAction === 'update' }" />
-            </button>
+          <template v-else-if="isRecovery">
+            <form class="mt-6 flex flex-col" novalidate @submit.prevent="submitRecovery">
+              <div class="flex flex-col gap-1.5">
+                <label for="new-password" class="text-[0.8125rem] font-medium">Yeni şifre</label>
+                <UiPasswordInput
+                  id="new-password"
+                  ref="newPasswordField"
+                  v-model="newPassword"
+                  autocomplete="new-password"
+                  :aria-invalid="Boolean(passwordError)"
+                  :aria-describedby="passwordError ? 'password-error' : undefined"
+                  @input="passwordError = ''" />
+                <p v-if="passwordError" id="password-error" role="alert" class="text-[0.8125rem] text-red-600">{{ passwordError }}</p>
+              </div>
 
-            <NuxtLink to="/login" class="pt-1 text-center text-sm text-zinc-500 transition hover:text-zinc-900">Normal girişe dön</NuxtLink>
-          </div>
+              <button type="submit" class="button mt-4 h-11 w-full bg-blue-500 text-[0.9375rem]" :disabled="pending">
+                <span class="btn-label" :class="{ loading: pending }">Şifreyi güncelle</span>
+                <UiSpinner class="btn-loader size-5" :class="{ loading: pending }" />
+              </button>
+            </form>
 
-          <form v-else class="mt-6 flex w-full flex-col gap-3" @submit.prevent="submit(showPasswordLogin ? 'login' : 'magic')">
-            <input
-              v-model="email"
-              type="email"
-              maxlength="255"
-              autocomplete="email"
-              placeholder="Email"
-              class="h-14 w-full rounded-xl border border-black/10 bg-white px-4 text-base text-zinc-900 transition outline-none focus:border-black/25 focus:shadow-sm" />
+            <div class="mt-4 text-center text-sm font-medium">
+              <NuxtLink to="/login" class="text-black/55 hover:text-black">Normal girişe dön</NuxtLink>
+            </div>
+          </template>
 
-            <input
-              v-if="showPasswordLogin"
-              v-model="password"
-              type="password"
-              minlength="6"
-              autocomplete="current-password"
-              placeholder="Şifre"
-              class="h-14 w-full rounded-xl border border-black/10 bg-white px-4 text-base text-zinc-900 transition outline-none focus:border-black/25 focus:shadow-sm" />
+          <template v-else>
+            <form class="mt-6 flex flex-col" novalidate @submit.prevent="submitLogin">
+              <div class="flex flex-col gap-1.5">
+                <label for="email" class="text-[0.8125rem] font-medium">Email</label>
+                <input
+                  id="email"
+                  ref="emailField"
+                  v-model="email"
+                  type="email"
+                  inputmode="email"
+                  name="username"
+                  autocomplete="username"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  maxlength="255"
+                  placeholder="ad@sirket.com"
+                  class="input"
+                  :aria-invalid="Boolean(emailError)"
+                  :aria-describedby="emailError ? 'email-error' : undefined"
+                  @input="emailError = ''" />
+                <p v-if="emailError" id="email-error" role="alert" class="text-[0.8125rem] text-red-600">{{ emailError }}</p>
+              </div>
 
-            <button
-              type="submit"
-              class="relative w-full cursor-pointer rounded-xl bg-neutral-800 px-10 py-4 text-base font-semibold text-neutral-100 transition hover:bg-neutral-700 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
-              :disabled="activeAction === (showPasswordLogin ? 'login' : 'magic')"
-              data-testid="login">
-              <span class="btn-label" :class="{ loading: activeAction === (showPasswordLogin ? 'login' : 'magic') }"> Giriş yap </span>
-              <UiSpinner class="btn-loader size-5" :class="{ loading: activeAction === (showPasswordLogin ? 'login' : 'magic') }" />
-            </button>
+              <!-- Opens by pushing what's below down, so the page doesn't jump; closed, it stays out of tabbing and screen readers -->
+              <div
+                class="grid transition-[grid-template-rows,opacity] duration-200 motion-reduce:transition-none"
+                :class="usesPassword ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'"
+                :inert="!usesPassword">
+                <div class="-mx-1 min-h-0 overflow-hidden px-1">
+                  <div class="relative flex flex-col gap-1.5 pt-3.5 pb-1">
+                    <label for="password" class="text-[0.8125rem] font-medium">Şifre</label>
+                    <UiPasswordInput
+                      id="password"
+                      ref="passwordField"
+                      v-model="password"
+                      name="password"
+                      autocomplete="current-password"
+                      :aria-invalid="Boolean(passwordError)"
+                      :aria-describedby="passwordError ? 'password-error' : undefined"
+                      @input="passwordError = ''" />
+                    <p v-if="passwordError" id="password-error" role="alert" class="text-[0.8125rem] text-red-600">{{ passwordError }}</p>
+                    <!-- Shown beside the label, but after the field in the page: Tab goes from email straight to the password -->
+                    <button type="button" class="absolute top-3.5 right-0 cursor-pointer text-[0.8125rem] font-medium text-black/55 hover:text-black" @click="sendReset">
+                      Şifremi unuttum
+                    </button>
+                  </div>
+                </div>
+              </div>
 
-            <button
-              type="button"
-              class="relative w-full cursor-pointer rounded-xl border border-black/10 px-10 py-4 text-base font-semibold text-zinc-700 transition hover:bg-zinc-50 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
-              :disabled="pending"
-              @click="toggleLoginMode">
-              {{ showPasswordLogin ? "Magic link ile devam et" : "Şifre ile devam et" }}
-            </button>
+              <button type="submit" class="button mt-4 h-11 w-full bg-blue-500 text-[0.9375rem]" :disabled="pending" data-testid="login">
+                <span class="btn-label" :class="{ loading: pending }">{{ usesPassword ? "Giriş yap" : "Giriş bağlantısı gönder" }}</span>
+                <UiSpinner class="btn-loader size-5" :class="{ loading: pending }" />
+              </button>
+            </form>
 
-            <button
-              v-if="showPasswordLogin"
-              type="button"
-              class="relative min-h-5 cursor-pointer text-sm text-zinc-500 transition hover:text-zinc-900 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
-              :disabled="activeAction === 'reset'"
-              @click="submit('reset')">
-              <span class="btn-label" :class="{ loading: activeAction === 'reset' }">Şifremi unuttum</span>
-              <UiSpinner class="btn-loader size-4 text-zinc-500" :class="{ loading: activeAction === 'reset' }" />
-            </button>
-          </form>
-        </div>
+            <div class="mt-4 text-center text-sm font-medium">
+              <button type="button" class="cursor-pointer text-black/55 hover:text-black" :disabled="pending" @click="toggleLoginMode">
+                {{ usesPassword ? "Giriş bağlantısı ile devam et" : "Şifre ile giriş yap" }}
+              </button>
+            </div>
+          </template>
+        </main>
+
+        <small v-if="!isRecovery && !sentKind" class="row-start-3 mt-6 block max-w-80 self-end text-center text-xs text-balance text-black/55">
+          Giriş yaparak
+          <NuxtLink class="underline decoration-black/20 underline-offset-2 hover:text-black" to="/terms">Kullanım Koşulları</NuxtLink>
+          ve
+          <NuxtLink class="underline decoration-black/20 underline-offset-2 hover:text-black" to="/privacy">Gizlilik Politikası</NuxtLink>'nı kabul etmiş olursun.
+        </small>
       </div>
-    </section>
-
-    <small v-if="!isRecovery" class="absolute bottom-6 left-1/2 w-full max-w-xs -translate-x-1/2 px-6 text-center text-[11px] leading-relaxed text-zinc-400">
-      Giriş yaparak Arty'nin
-      <NuxtLink class="transition-colors hover:text-zinc-900 hover:underline" to="/terms">Kullanım Koşulları</NuxtLink>
-      ve
-      <NuxtLink class="transition-colors hover:text-zinc-900 hover:underline" to="/privacy">Gizlilik Politikası</NuxtLink>
-      metinlerini kabul etmiş olursun.
-    </small>
+    </div>
   </UiAuthLayout>
 </template>

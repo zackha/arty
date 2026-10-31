@@ -64,6 +64,10 @@
     @apply flex h-10 cursor-pointer items-center justify-center rounded-full px-5.5 text-sm font-medium text-white transition-transform active:scale-95;
   }
 
+  .input {
+    @apply h-11 w-full rounded-full border border-black/12 bg-white px-4 text-[0.9375rem] text-zinc-900 shadow-xs outline-none placeholder:text-black/40 hover:border-black/20 focus:border-blue-500 focus:ring-3 focus:ring-blue-500/20 aria-invalid:border-red-600 aria-invalid:focus:ring-red-600/15;
+  }
+
   /* Hover lightens through an overlay instead of opacity: animating opacity re-rasterizes the label and makes it shimmer. */
   .button {
     box-shadow:
@@ -111,6 +115,43 @@
 .page-enter-from,
 .page-leave-to {
   opacity: 0;
+}
+
+/* UiBrandPanel: rings light up one after another, so the light travels outward from the centre. */
+.brand-wave {
+  opacity: 0;
+  animation: brand-beat 5s linear calc(5s + var(--ring-delay)) infinite;
+
+  &.active {
+    animation: brand-wave 1.1s linear var(--ring-delay) infinite;
+  }
+}
+
+/* The same 0.55 s rise and fall; a beat just waits longer for the next one. */
+@keyframes brand-beat {
+  5.5% {
+    opacity: var(--peak);
+  }
+
+  11% {
+    opacity: 0;
+  }
+}
+
+@keyframes brand-wave {
+  25% {
+    opacity: var(--peak);
+  }
+
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-wave {
+    animation: none;
+  }
 }
 
 .fade-enter-active,

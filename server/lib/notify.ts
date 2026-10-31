@@ -118,7 +118,7 @@ async function pushTo(supa: any, userIds: string[], push: TicketPush) {
   if (unregistered.length) await supa.from("user_devices").update({ push_token: null }).in("push_token", unregistered);
 }
 
-// Their open desktop apps hear it on each person's private notify:<user id> channel (see add_notify_channel.sql).
+// Their open desktop apps hear it on each person's private notify:<user id> channel (see notify_channel_receive).
 async function broadcastTo(supa: any, userIds: string[], push: TicketPush) {
   await Promise.all(
     userIds.map(async (userId) => {

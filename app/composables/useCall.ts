@@ -1,7 +1,7 @@
 import type { CallDevice, CallIntent } from "~/utils/call";
 
 // One call at a time. Requests go to the callee's inbox `screen:<callee>`; the call itself runs on
-// `screen:<callee>:<caller>`, a private channel only those two can join (see add_screen_share.sql).
+// `screen:<callee>:<caller>`, a private channel only those two can join (see can_join_screen_channel).
 type CallState = "ringing" | "connecting" | "live" | "declined" | "unanswered" | "ended" | "failed";
 type Call = { id: string; userId: string; state: CallState; reply: string; since: number; peer: ReturnType<typeof callPeer>; hangUp: () => void };
 

@@ -29,6 +29,7 @@ export const UpdateNotificationsSchema = z.object({
   assignedTicketNotifications: z.boolean(),
   supervisedTeamNotifications: z.record(z.string().uuid(), z.boolean()),
   mentionNotifications: z.boolean(),
+  briefEmailNotifications: z.boolean(),
 });
 export const UpdateOrgSchema = z.object({
   name: z.string().trim().min(1).max(200),

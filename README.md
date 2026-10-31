@@ -118,6 +118,7 @@ The main tables in the Supabase schema are:
 - `chat_participants`
 - `chat_messages`
 - `notes`
+- `ticket_briefs`: what the AI read from each ticket for the daily brief
 - `user_devices`: phones and desktop apps, one row per installation (`install_id`); phones that allowed notifications also have an Expo push token
 
 ## Requirements
@@ -157,14 +158,7 @@ The project database schema lives in one first-install migration. When setting u
 
 - `supabase/migrations/migrations.sql`
 
-Then apply the incremental migrations in this order:
-
-1. `supabase/migrations/add_screen_share.sql`
-2. `supabase/migrations/add_user_devices.sql`
-3. `supabase/migrations/add_notify_channel.sql`
-4. `supabase/migrations/add_device_install_id.sql`
-
-After applying all migrations to your Supabase project, regenerate the database types.
+After applying it to your Supabase project, regenerate the database types.
 
 ### 4. Generate database types
 
@@ -261,7 +255,7 @@ In the desktop app:
 - The window loads the hosted web app (`https://arty.so`, or `ELECTRON_START_URL` in development); no server code or `.env` secrets are bundled
 - Auth deep-link support is provided through the `arty://confirm` protocol
 - Chat and ticket notifications are shown in the operating system notification center while the window isn't focused; ticket notifications arrive on the private Realtime channel `notify:<user id>`. On Windows they are Arty's own toast template (`toastXml` in `electron/main.cjs`): the sender's round avatar and a reply box, which sends a message or a ticket comment without opening the window
-- The daily brief notifies once a day on each device: on a weekday from 09:00, or at the first open after that, and only if something is expected of the person. Clicking it opens the brief; on macOS the count also joins the Dock badge until Arty is next in front
+- The daily brief notifies once a day on each device: on a weekday from 09:00, or at the first open after that, and only if something is expected of the person. Clicking it opens the brief; on macOS the count also joins the Dock badge until Arty is next in front. The same brief also goes out by email on weekdays at 08:30 Turkey time (`server/tasks/brief/email.ts`), for anyone who hasn't turned it off in the notification settings
 - Calls work as in the browser; an incoming call also shows a notification while the window isn't focused. On Windows it is Windows' own call layout with "Kabul et" / "Reddet", and stays until the call is answered, turned down or given up. Screen sharing uses the macOS 15+ system picker, elsewhere Arty's own (`app/components/app/ScreenPicker.vue`)
 - Notifications flash the taskbar button (Windows) or bounce the Dock icon once (macOS); unread messages show as a count on the taskbar button and a dot on the tray icon (Windows) or a Dock badge (macOS)
 - Closing the window hides it so notifications keep coming: on macOS Arty stays in the Dock (Cmd+Q quits), on Windows in the notification area (its menu's "Çıkış" quits)

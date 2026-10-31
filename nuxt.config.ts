@@ -38,7 +38,7 @@ export default defineNuxtConfig({
 
   $production: {
     // Cloudflare fires these from the cron triggers in wrangler.jsonc.
-    nitro: { scheduledTasks: { "* * * * *": ["brief:refresh"] } },
+    nitro: { scheduledTasks: { "* * * * *": ["brief:refresh", "brief:email"] } },
   },
 
   css: ["~/assets/css/main.css"],

@@ -9,6 +9,7 @@ export default defineEventHandler(async (event) => {
     p_assigned_ticket_notifications: b.assignedTicketNotifications,
     p_supervised_team_notifications: b.supervisedTeamNotifications,
     p_mention_notifications: b.mentionNotifications,
+    p_brief_email_notifications: b.briefEmailNotifications,
   });
   if (error) throw bad(400, error.message);
   return { ok: true };

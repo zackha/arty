@@ -84,6 +84,7 @@ export const useWorkspace = () => {
       assigned_ticket_notifications: body.assignedTicketNotifications,
       supervised_team_notifications: body.supervisedTeamNotifications,
       mention_notifications: body.mentionNotifications,
+      brief_email_notifications: body.briefEmailNotifications,
     };
     if (me.value) me.value = { ...me.value, ...patch };
     if (myId) patchUser(myId, patch);

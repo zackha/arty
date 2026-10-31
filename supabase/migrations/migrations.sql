@@ -18,6 +18,8 @@ create table public.organizations (
   paddle_price_id text,
   paddle_seats integer,
   paddle_next_billed_at timestamptz,
+  -- An organization can turn the daily brief off; its ticket content is sent to Anthropic only while it is on.
+  ai_brief_enabled boolean not null default true,
   constraint organizations_name_not_blank check (btrim(name) <> ''),
   constraint organizations_logo_path_check check (
     logo_path is null
@@ -42,6 +44,8 @@ create table public.users (
   assigned_ticket_notifications boolean not null default true,
   supervised_team_notifications jsonb not null default '{}',
   mention_notifications boolean not null default true,
+  brief_email_notifications boolean not null default true,
+  brief_email_sent_on date,
   created_at timestamptz not null default now(),
   deactivated_at timestamptz,
   constraint users_first_name_not_blank check (btrim(first_name) <> ''),
@@ -248,6 +252,28 @@ create table public.ticket_comment_attachments (
   constraint ticket_comment_attachments_uploader_fkey foreign key (org_id, uploader_id) references public.users (org_id, auth_user_id) on delete restrict
 );
 
+-- What the AI read from each ticket for the daily brief: who moves next, dated items, issues. One row per ticket,
+-- shared by everyone who sees the ticket and regenerable at any time. Kept apart from tickets so AI writes don't
+-- reach every client through the tickets realtime publication.
+create table public.ticket_briefs (
+  ticket_id uuid primary key,
+  org_id uuid not null,
+  brief jsonb,
+  model text,
+  prompt_version integer,
+  -- Newest comment or event the brief has read
+  source_at timestamptz,
+  -- Last and first change the brief hasn't read yet. The brief:refresh task reads a ticket once it has been quiet
+  -- a while, or once it has waited too long while people keep writing.
+  stale_at timestamptz,
+  stale_since timestamptz,
+  claimed_at timestamptz,
+  attempts integer not null default 0,
+  error text,
+  updated_at timestamptz not null default now(),
+  constraint ticket_briefs_ticket_fkey foreign key (org_id, ticket_id) references public.tickets (org_id, id) on delete cascade
+);
+
 create table public.chat_threads (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null references public.organizations (id) on delete cascade,
@@ -335,6 +361,29 @@ create table public.notes (
   constraint notes_org_user_fkey foreign key (org_id, user_id) references public.users (org_id, auth_user_id) on delete cascade
 );
 
+-- Every device, a phone or a desktop app (macOS, Windows), is known by an id its app keeps for the installation, and
+-- belongs to whoever signed in on it last, so signing in as someone else moves it. The Expo push token is only how a
+-- phone that allowed notifications is reached: desktop apps have none, and signing out clears it, so the device stays
+-- known. Only the server reads the table (service role): RLS is on and there are no policies.
+create table public.user_devices (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null,
+  user_id uuid not null,
+  push_token text unique,
+  platform text not null check (
+    platform in ('ios', 'android', 'macos', 'windows')
+  ),
+  brand text,
+  model text,
+  os_version text,
+  app_version text,
+  last_seen_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  install_id uuid not null unique,
+  constraint user_devices_org_user_fkey foreign key (org_id, user_id) references public.users (org_id, auth_user_id) on delete cascade
+);
+
 create index idx_tickets_org_updated_at on public.tickets (org_id, updated_at desc);
 
 create index idx_tickets_org_status on public.tickets (org_id, status);
@@ -382,6 +431,12 @@ create index idx_chat_messages_org_thread_created_at on public.chat_messages (or
 create index idx_chat_message_attachments_org_thread_message_created_at on public.chat_message_attachments (org_id, thread_id, message_id, created_at);
 
 create index idx_notes_org_user_updated_at on public.notes (org_id, user_id, updated_at desc);
+
+create index idx_user_devices_user on public.user_devices (user_id);
+
+create index idx_ticket_briefs_stale_at on public.ticket_briefs (stale_at)
+where
+  stale_at is not null;
 
 create or replace function public.set_updated_at () returns trigger language plpgsql as $$
 begin
@@ -449,6 +504,10 @@ create trigger set_notes_updated_at
 before update on public.notes for each row
 execute function public.set_updated_at ();
 
+create trigger set_user_devices_updated_at
+before update on public.user_devices for each row
+execute function public.set_updated_at ();
+
 create trigger sync_thread_last_message_at
 after insert or delete on public.chat_messages for each row
 execute function public.sync_thread_last_message_at ();
@@ -480,6 +539,73 @@ create trigger ensure_ticket_assignee_active
 before insert or update of assigned_to on public.tickets for each row
 execute function public.ensure_ticket_assignee_active ();
 
+-- Queues a ticket when something the AI reads changes: its title, description, status or assignee, or a comment
+-- added, edited or deleted. Priority alone doesn't count, nor do tickets of an organization with the brief off.
+-- tg_argv[0] names the column that holds the ticket id: id on tickets, ticket_id on comments.
+create or replace function public.mark_ticket_brief_stale () returns trigger language plpgsql security definer
+set
+  search_path = public as $$
+declare
+  r jsonb := to_jsonb(case when tg_op = 'DELETE' then old else new end);
+  v_ticket_id uuid := (r ->> tg_argv[0])::uuid;
+  v_org_id uuid := (r ->> 'org_id')::uuid;
+begin
+  -- A comment deleted along with its ticket leaves nothing to queue.
+  if not exists (
+    select 1
+    from public.tickets t
+    join public.organizations o on o.id = t.org_id
+    where t.id = v_ticket_id
+      and o.ai_brief_enabled
+  ) then
+    return null;
+  end if;
+  insert into public.ticket_briefs (ticket_id, org_id, stale_at, stale_since)
+  values (v_ticket_id, v_org_id, now(), now())
+  on conflict (ticket_id) do update
+  set stale_at = now(), stale_since = coalesce(public.ticket_briefs.stale_since, now()), attempts = 0;
+  return null;
+end;
+$$;
+
+create trigger mark_ticket_brief_stale
+after insert or update of title,
+description,
+status,
+assigned_to on public.tickets for each row
+execute function public.mark_ticket_brief_stale ('id');
+
+create trigger mark_ticket_brief_stale
+after insert or update of body or delete on public.ticket_comments for each row
+execute function public.mark_ticket_brief_stale ('ticket_id');
+
+-- Queues an organization's open tickets whenever the brief is turned back on.
+create or replace function public.queue_org_ticket_briefs (p_org_id uuid) returns void language sql security definer
+set
+  search_path = public as $$
+  insert into public.ticket_briefs (ticket_id, org_id, stale_at, stale_since)
+  select id, org_id, now() - interval '2 minutes', now()
+  from public.tickets
+  where org_id = p_org_id
+    and status <> 'closed'
+  on conflict (ticket_id) do nothing;
+$$;
+
+create or replace function public.queue_ticket_briefs_on_enable () returns trigger language plpgsql security definer
+set
+  search_path = public as $$
+begin
+  if new.ai_brief_enabled then
+    perform public.queue_org_ticket_briefs(new.id);
+  end if;
+  return null;
+end;
+$$;
+
+create trigger queue_ticket_briefs_on_enable
+after update of ai_brief_enabled on public.organizations for each row
+execute function public.queue_ticket_briefs_on_enable ();
+
 -- Supabase grants ALL on new public tables to anon and authenticated by default; without this the column grants below do nothing.
 revoke all on all tables in schema public from anon, authenticated;
 
@@ -499,6 +625,10 @@ update (
   description,
   last_seen_at
 ) on public.users to authenticated;
+
+grant
+select
+  on public.ticket_briefs to authenticated;
 
 grant
 select
@@ -610,14 +740,16 @@ $$;
 create or replace function public.update_notifications (
   p_assigned_ticket_notifications boolean,
   p_supervised_team_notifications jsonb,
-  p_mention_notifications boolean
+  p_mention_notifications boolean,
+  p_brief_email_notifications boolean default null
 ) returns void language sql security definer
 set
   search_path = public as $$
   update public.users
   set assigned_ticket_notifications = p_assigned_ticket_notifications,
       supervised_team_notifications = p_supervised_team_notifications,
-      mention_notifications = p_mention_notifications
+      mention_notifications = p_mention_notifications,
+      brief_email_notifications = coalesce(p_brief_email_notifications, brief_email_notifications)
   where auth_user_id = auth.uid();
 $$;
 
@@ -744,6 +876,7 @@ create or replace function public.get_me () returns table (
   assigned_ticket_notifications boolean,
   supervised_team_notifications jsonb,
   mention_notifications boolean,
+  brief_email_notifications boolean,
   organization jsonb
 ) language sql stable security definer
 set
@@ -761,6 +894,7 @@ set
     u.assigned_ticket_notifications,
     u.supervised_team_notifications,
     u.mention_notifications,
+    u.brief_email_notifications,
     case
       when o.id is not null then
         jsonb_build_object(
@@ -2921,6 +3055,170 @@ begin
 end;
 $$;
 
+-- Screen share runs on private Realtime channels:
+--   screen:<sharer>            requests to a person; anyone in their organization may ask
+--   screen:<sharer>:<viewer>   one viewing session; only those two people may join
+create or replace function public.can_join_screen_channel (p_topic text) returns boolean language sql stable security definer
+set
+  search_path = public as $$
+  select case
+    when p_topic ~ '^screen:[0-9a-f-]{36}$' then exists (
+      select 1
+      from public.users u
+      where u.auth_user_id::text = split_part(p_topic, ':', 2)
+        and u.org_id = public.get_current_org_id()
+        and u.deactivated_at is null
+    )
+    when p_topic ~ '^screen:[0-9a-f-]{36}:[0-9a-f-]{36}$' then auth.uid()::text in (split_part(p_topic, ':', 2), split_part(p_topic, ':', 3))
+    and (
+      select count(*)
+      from public.users u
+      where u.auth_user_id::text in (split_part(p_topic, ':', 2), split_part(p_topic, ':', 3))
+        and u.org_id = public.get_current_org_id()
+        and u.deactivated_at is null
+    ) = 2
+    else false
+  end;
+$$;
+
+-- Each time the app opens: a new installation is added, a known one refreshed, and one someone else last used
+-- moves to the caller. A push token belongs to one installation, so a token that moved here leaves the old one.
+create or replace function public.register_device (
+  p_install_id uuid,
+  p_platform text,
+  p_push_token text default null,
+  p_brand text default null,
+  p_model text default null,
+  p_os_version text default null,
+  p_app_version text default null
+) returns void language plpgsql security definer
+set
+  search_path = public as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Unauthorized' using errcode = '28000';
+  end if;
+
+  update public.user_devices
+  set push_token = null
+  where push_token = p_push_token
+    and install_id <> p_install_id;
+
+  insert into public.user_devices (org_id, user_id, install_id, push_token, platform, brand, model, os_version, app_version)
+  values (public.get_current_org_id(), auth.uid(), p_install_id, p_push_token, p_platform, p_brand, p_model, p_os_version, p_app_version)
+  on conflict (install_id) do update
+  set org_id = excluded.org_id,
+      user_id = excluded.user_id,
+      push_token = excluded.push_token,
+      platform = excluded.platform,
+      brand = excluded.brand,
+      model = excluded.model,
+      os_version = excluded.os_version,
+      app_version = excluded.app_version,
+      last_seen_at = now();
+end;
+$$;
+
+-- Signing out on a device stops its push; the device itself stays known.
+create or replace function public.sign_out_device (p_install_id uuid) returns void language sql security definer
+set
+  search_path = public as $$
+  update public.user_devices
+  set push_token = null
+  where install_id = p_install_id
+    and user_id = auth.uid();
+$$;
+
+-- Hands the brief:refresh task the next tickets to read: changed then quiet for 2 minutes (a burst of comments is
+-- read once), changing for 30 minutes without a pause, or read by an older prompt. The latest change goes first, so
+-- a backlog (the first fill, a new prompt) doesn't hold up what people are writing now. A claim expires after
+-- 10 minutes so a crashed run doesn't hold a ticket.
+create or replace function public.claim_stale_ticket_briefs (p_limit integer, p_prompt_version integer) returns setof public.ticket_briefs language sql security definer
+set
+  search_path = public as $$
+  update public.ticket_briefs b
+  set claimed_at = now()
+  where b.ticket_id in (
+    select c.ticket_id
+    from public.ticket_briefs c
+    join public.tickets t on t.org_id = c.org_id and t.id = c.ticket_id
+    join public.organizations o on o.id = c.org_id
+    where t.status <> 'closed'
+      and o.ai_brief_enabled
+      and c.attempts < 5
+      and (c.claimed_at is null or c.claimed_at < now() - interval '10 minutes')
+      and (
+        c.stale_at <= now() - interval '2 minutes'
+        or c.stale_since <= now() - interval '30 minutes'
+        or (c.stale_at is null and c.prompt_version is distinct from p_prompt_version)
+      )
+    order by c.stale_at desc nulls last
+    limit p_limit
+    for update of c skip locked
+  )
+  returning b.*;
+$$;
+
+-- Takes the next people due today's email, marking them first so a second run can't pick them too. Someone whose send
+-- fails is handed back by the task; a run killed midway costs those people that day's email, never a duplicate.
+create or replace function public.claim_brief_emails (p_today date, p_limit integer) returns table (auth_user_id uuid, email text) language sql security definer
+set
+  search_path = public as $$
+  update public.users u
+  set brief_email_sent_on = p_today
+  where u.auth_user_id in (
+    select c.auth_user_id
+    from public.users c
+    join public.organizations o on o.id = c.org_id
+    where c.deactivated_at is null
+      and c.brief_email_notifications
+      and c.brief_email_sent_on is distinct from p_today
+      and o.ai_brief_enabled
+    limit p_limit
+    for update of c skip locked
+  )
+  returning u.auth_user_id, u.email;
+$$;
+
+-- What one person's brief is built from, for the email task, which has no session: list_tickets decides what they can
+-- see, as it would signed in, so its access rules live in one place. The claims last only for this call's transaction.
+create or replace function public.brief_email_input (p_user uuid) returns jsonb language plpgsql security definer
+set
+  search_path = public as $$
+declare
+  listed jsonb;
+begin
+  perform set_config('request.jwt.claims', jsonb_build_object('sub', p_user)::text, true);
+
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id', t.id,
+    'number', t.number,
+    'title', t.title,
+    'status', t.status,
+    'created_at', t.created_at,
+    'created_by', t.created_by,
+    'assigned_to', t.assigned_to,
+    'last_event', t.last_event
+  )), '[]'::jsonb)
+  into listed
+  from public.list_tickets(p_statuses => array['open', 'in_progress', 'resolved']) t;
+
+  return jsonb_build_object(
+    'tickets', listed,
+    'readings', (
+      select coalesce(jsonb_agg(jsonb_build_object('ticket_id', b.ticket_id, 'brief', b.brief, 'source_at', b.source_at)), '[]'::jsonb)
+      from public.ticket_briefs b
+      where b.ticket_id in (select (l ->> 'id')::uuid from jsonb_array_elements(listed) l)
+    ),
+    'people', (
+      select coalesce(jsonb_object_agg(u.auth_user_id, trim(u.first_name || ' ' || u.last_name)), '{}'::jsonb)
+      from public.users u
+      where u.org_id = public.get_current_org_id()
+    )
+  );
+end;
+$$;
+
 -- Supabase grants EXECUTE on new public functions to anon and authenticated by default; the PUBLIC revokes below don't cover those.
 revoke execute on all functions in schema public from anon, authenticated;
 
@@ -2938,7 +3236,7 @@ revoke all on function public.touch_last_seen ()
 from
   public;
 
-revoke all on function public.update_notifications (boolean, jsonb, boolean)
+revoke all on function public.update_notifications (boolean, jsonb, boolean, boolean)
 from
   public;
 
@@ -3122,6 +3420,42 @@ revoke all on function public.update_ticket_comment (uuid, uuid, text)
 from
   public;
 
+revoke all on function public.can_join_screen_channel (text)
+from
+  public;
+
+revoke all on function public.register_device (uuid, text, text, text, text, text, text)
+from
+  public;
+
+revoke all on function public.sign_out_device (uuid)
+from
+  public;
+
+revoke all on function public.mark_ticket_brief_stale ()
+from
+  public;
+
+revoke all on function public.queue_org_ticket_briefs (uuid)
+from
+  public;
+
+revoke all on function public.queue_ticket_briefs_on_enable ()
+from
+  public;
+
+revoke all on function public.claim_stale_ticket_briefs (integer, integer)
+from
+  public;
+
+revoke all on function public.claim_brief_emails (date, integer)
+from
+  public;
+
+revoke all on function public.brief_email_input (uuid)
+from
+  public;
+
 grant
 execute on function public.get_current_org_id () to authenticated;
 
@@ -3132,7 +3466,7 @@ grant
 execute on function public.touch_last_seen () to authenticated;
 
 grant
-execute on function public.update_notifications (boolean, jsonb, boolean) to authenticated;
+execute on function public.update_notifications (boolean, jsonb, boolean, boolean) to authenticated;
 
 grant
 execute on function public.is_current_user_manager () to authenticated;
@@ -3268,6 +3602,24 @@ execute on function public.delete_ticket_comment_attachment (uuid, uuid, uuid) t
 grant
 execute on function public.update_ticket_comment (uuid, uuid, text) to authenticated;
 
+grant
+execute on function public.can_join_screen_channel (text) to authenticated;
+
+grant
+execute on function public.register_device (uuid, text, text, text, text, text, text) to authenticated;
+
+grant
+execute on function public.sign_out_device (uuid) to authenticated;
+
+grant
+execute on function public.claim_stale_ticket_briefs (integer, integer) to service_role;
+
+grant
+execute on function public.claim_brief_emails (date, integer) to service_role;
+
+grant
+execute on function public.brief_email_input (uuid) to service_role;
+
 alter publication supabase_realtime
 add table public.chat_messages;
 
@@ -3320,6 +3672,10 @@ alter table public.chat_messages enable row level security;
 alter table public.chat_message_attachments enable row level security;
 
 alter table public.notes enable row level security;
+
+alter table public.user_devices enable row level security;
+
+alter table public.ticket_briefs enable row level security;
 
 create policy organizations_select_own on public.organizations for
 select
@@ -3411,6 +3767,34 @@ with
   check (auth.uid () = user_id);
 
 create policy notes_delete_own on public.notes for delete to authenticated using (auth.uid () = user_id);
+
+create policy ticket_briefs_select_accessible on public.ticket_briefs for
+select
+  to authenticated using (public.can_access_ticket (ticket_id));
+
+-- Screen share runs on private Realtime channels; can_join_screen_channel decides who may join which.
+create policy screen_share_receive on realtime.messages for
+select
+  to authenticated using (
+    realtime.messages.extension = 'broadcast'
+    and public.can_join_screen_channel (realtime.topic ())
+  );
+
+create policy screen_share_send on realtime.messages for insert to authenticated
+with
+  check (
+    realtime.messages.extension = 'broadcast'
+    and public.can_join_screen_channel (realtime.topic ())
+  );
+
+-- Ticket notifications reach a person's open desktop apps on the private Realtime channel notify:<auth user id>.
+-- Only that person may listen; the server sends with the service role, so no one else can post to it.
+create policy notify_channel_receive on realtime.messages for
+select
+  to authenticated using (
+    realtime.messages.extension = 'broadcast'
+    and realtime.topic () = 'notify:' || auth.uid ()::text
+  );
 
 insert into
   storage.buckets (

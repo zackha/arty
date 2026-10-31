@@ -1,9 +1,9 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { createClient } from "@supabase/supabase-js";
 import type { Database } from "~~/shared/types/database.types";
+import { taskAdmin } from "~~/server/lib/app";
 import { BRIEF_MODEL, BRIEF_PROMPT_VERSION, extractTicketBrief, type BriefInput, type BriefThreadItem } from "~~/server/lib/ticket-brief";
 
-type Admin = ReturnType<typeof createClient<Database>>;
+type Admin = ReturnType<typeof taskAdmin>;
 type BriefRow = Database["public"]["Tables"]["ticket_briefs"]["Row"];
 
 // Tickets read per run (every minute); a backlog drains a few at a time.
@@ -117,9 +117,7 @@ export default defineTask({
     const config = useRuntimeConfig();
     if (!config.anthropicApiKey) return { result: "skipped: no Anthropic key" };
 
-    const a = createClient<Database>(config.public.supabase.url, config.supabase.secretKey, {
-      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
-    });
+    const a = taskAdmin();
     const { data: rows, error } = await a.rpc("claim_stale_ticket_briefs", { p_limit: BATCH, p_prompt_version: BRIEF_PROMPT_VERSION });
     if (error) throw error;
 

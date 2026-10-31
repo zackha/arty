@@ -8,7 +8,8 @@ const supabase = useSupabaseClient();
 // The intro film, once per person, on a laptop-sized window or larger. Watched to the end is kept in their account
 // (user_metadata, like onboarding_done), so it isn't shown again anywhere. In development, ?intro plays it again
 // without recording anything.
-const replay = import.meta.dev && useRoute().query.intro !== undefined;
+const route = useRoute();
+const replay = import.meta.dev && route.query.intro !== undefined;
 const intro = ref(false);
 const introWatched = async () => {
   if (replay) return;
@@ -38,6 +39,11 @@ const onVisible = () => {
   if (document.visibilityState === "visible" && Date.now() - loadedAt >= 60_000) refresh();
 };
 onMounted(async () => {
+  // The morning email's link opens the brief, once
+  if (route.query.brief !== undefined) {
+    open.value = true;
+    void navigateTo({ query: {} }, { replace: true });
+  }
   document.addEventListener("visibilitychange", onVisible);
   // Actions still waiting out their undo seconds go out if the window closes
   window.addEventListener("pagehide", flush);

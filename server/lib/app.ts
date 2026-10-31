@@ -1,7 +1,9 @@
 import { createError, getHeader, readBody } from "h3";
 import type { H3Event } from "h3";
 import type { ZodSchema } from "zod";
+import { createClient } from "@supabase/supabase-js";
 import { serverSupabaseClient, serverSupabaseServiceRole, serverSupabaseUser } from "#supabase/server";
+import type { Database } from "~~/shared/types/database.types";
 
 const requestCache = (event: H3Event) => (event.context._app ??= {}) as AppRequestCache;
 
@@ -56,3 +58,11 @@ export async function mustManager(event: H3Event) {
   return me;
 }
 export const admin = (event: H3Event) => serverSupabaseServiceRole(event);
+
+// The same, for scheduled tasks, which have no request
+export const taskAdmin = () => {
+  const config = useRuntimeConfig();
+  return createClient<Database>(config.public.supabase.url, config.supabase.secretKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+};

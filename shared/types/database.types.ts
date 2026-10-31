@@ -828,6 +828,8 @@ export type Database = {
           assigned_ticket_notifications: boolean
           auth_user_id: string
           avatar_path: string | null
+          brief_email_notifications: boolean
+          brief_email_sent_on: string | null
           created_at: string
           deactivated_at: string | null
           description: string | null
@@ -844,6 +846,8 @@ export type Database = {
           assigned_ticket_notifications?: boolean
           auth_user_id: string
           avatar_path?: string | null
+          brief_email_notifications?: boolean
+          brief_email_sent_on?: string | null
           created_at?: string
           deactivated_at?: string | null
           description?: string | null
@@ -860,6 +864,8 @@ export type Database = {
           assigned_ticket_notifications?: boolean
           auth_user_id?: string
           avatar_path?: string | null
+          brief_email_notifications?: boolean
+          brief_email_sent_on?: string | null
           created_at?: string
           deactivated_at?: string | null
           description?: string | null
@@ -915,6 +921,14 @@ export type Database = {
       }
       can_access_ticket: { Args: { p_ticket_id: string }; Returns: boolean }
       can_join_screen_channel: { Args: { p_topic: string }; Returns: boolean }
+      brief_email_input: { Args: { p_user: string }; Returns: Json }
+      claim_brief_emails: {
+        Args: { p_limit: number; p_today: string }
+        Returns: {
+          auth_user_id: string
+          email: string
+        }[]
+      }
       claim_stale_ticket_briefs: {
         Args: { p_limit: number; p_prompt_version: number }
         Returns: {
@@ -1065,6 +1079,7 @@ export type Database = {
           assigned_ticket_notifications: boolean
           auth_user_id: string
           avatar_path: string
+          brief_email_notifications: boolean
           description: string
           email: string
           first_name: string
@@ -1268,6 +1283,7 @@ export type Database = {
       update_notifications: {
         Args: {
           p_assigned_ticket_notifications: boolean
+          p_brief_email_notifications?: boolean
           p_mention_notifications: boolean
           p_supervised_team_notifications: Json
         }

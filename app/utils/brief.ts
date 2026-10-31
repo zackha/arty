@@ -17,15 +17,6 @@ export const localToday = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
-// How long something has waited: "Yeni", "Dün", "3 gün", "7 hafta", "2,5 ay" ("Bugün" is kept for what is due today)
-export function briefDuration(days: number) {
-  if (days <= 0) return "Yeni";
-  if (days === 1) return "Dün";
-  if (days < 7) return `${days} gün`;
-  if (days < 56) return `${Math.floor(days / 7)} hafta`;
-  return `${String(Math.round(days / 15) / 2).replace(".", ",")} ay`;
-}
-
 export const briefHeaderDate = (today: string) => {
   const d = new Date(`${today}T12:00:00`);
   return `${d.toLocaleDateString("tr-TR", { weekday: "long" })}, ${d.getDate()} ${d.toLocaleDateString("tr-TR", { month: "long" })}`;

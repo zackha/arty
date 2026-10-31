@@ -65,6 +65,7 @@ export type WorkspaceUser = {
   assigned_ticket_notifications?: boolean;
   supervised_team_notifications?: Record<string, boolean>;
   mention_notifications?: boolean;
+  brief_email_notifications?: boolean;
 };
 
 export type WorkspaceTeam = {

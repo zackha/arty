@@ -53,11 +53,12 @@ watch(open, (v) => {
     <Transition name="brief-sheet">
       <div
         v-if="open"
-        class="brief brief-glow fixed inset-3 z-40 flex flex-col overflow-hidden rounded-[2.125rem] bg-(--brief-bg) shadow-[0_30px_80px_-20px_rgb(0_0_0/0.45),0_0_0_0.5px_rgb(0_0_0/0.1)] [--brief-glow-band:4.5rem] [--brief-glow-blur:20px] [--brief-glow-opacity:0.3] [--brief-glow-radius:2.125rem] [--brief-glow-z:15]"
+        class="brief fixed inset-3 z-40 flex flex-col overflow-hidden rounded-[2.125rem] bg-(--brief-bg) shadow-[0_30px_80px_-20px_rgb(0_0_0/0.45),0_0_0_0.5px_rgb(0_0_0/0.1)]"
         :style="titleStrip ? { top: `${titleStrip}px` } : undefined"
         role="dialog"
         aria-modal="true"
         aria-label="Günlük özet">
+        <span class="brief-glow" />
         <div class="pointer-events-none absolute inset-x-0 top-0 z-10 h-24 bg-linear-to-b from-(--brief-bg) from-20% to-transparent" />
         <div class="absolute inset-x-0 top-0 z-20 flex h-[4.25rem] items-center px-5">
           <div class="flex-1">

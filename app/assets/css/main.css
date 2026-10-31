@@ -500,40 +500,37 @@
       inset 0 1px 0 rgb(255 255 255 / 0.35),
       inset 0 0 0 0.5px rgb(0 0 0 / 0.08);
   }
-  /* The launcher: plain white, lifted off the page by a hairline and a layered shadow */
+  /* The launcher: plain white, lifted off the page by a hairline and one soft shadow */
   .brief-solid {
     border: 0.5px solid rgb(0 0 0 / 0.2);
     background: #fff;
-    box-shadow:
-      0 0 0 0.5px rgb(0 0 0 / 0.04),
-      0 1px 2px rgb(0 0 0 / 0.08),
-      0 4px 10px -2px rgb(0 0 0 / 0.1),
-      0 14px 32px -8px rgb(0 0 0 / 0.22);
+    box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.2);
   }
-  /* A rainbow light flowing slowly round the inside of an edge and fading a little way in (Apple Intelligence
-     colours), on the launcher and round the brief. Blurred, then masked to a band along each side, so the middle is
-     left alone; the band's width, the corner radius and whether it sits over the content are set per element. */
-  /* The light turns on the layer itself, not the element: a Transition on the element (the brief's sheet) would
-     otherwise wait out the endless animation before letting go of the screen */
+  /* A thin light along the brief's edge, in Apple Intelligence's colours. Masked to a band along each side, so the
+     middle is left alone; no blur, which would be redone every frame. */
   .brief-glow {
-    isolation: isolate;
-  }
-  .brief-glow::before {
-    --band: var(--brief-glow-band, 0.875rem);
-    content: "";
     position: absolute;
     inset: 0;
-    z-index: var(--brief-glow-z, -1);
+    z-index: 15;
+    overflow: hidden;
     border-radius: inherit;
     pointer-events: none;
-    background: conic-gradient(from var(--brief-glow-angle), #ff9f6e, #f06bcb, #9b7bff, #4fb3ff, #5ee7c4, #ff9f6e);
-    filter: blur(var(--brief-glow-blur, 8px));
-    opacity: var(--brief-glow-opacity, 0.22);
-    clip-path: inset(0 round var(--brief-glow-radius, 999px));
-    animation: brief-glow 8s linear infinite;
-    /* Each side eases out rather than fading in a straight line, so the light melts into the middle */
-    --fade: #000, rgb(0 0 0 / 0.6) calc(var(--band) * 0.2), rgb(0 0 0 / 0.3) calc(var(--band) * 0.45), rgb(0 0 0 / 0.1) calc(var(--band) * 0.75), transparent var(--band);
+    opacity: 0.8;
+    --fade: rgb(0 0 0 / 0.85), rgb(0 0 0 / 0.45) 7px, rgb(0 0 0 / 0.14) 18px, transparent 30px;
     mask: linear-gradient(to right, var(--fade)), linear-gradient(to left, var(--fade)), linear-gradient(to bottom, var(--fade)), linear-gradient(to top, var(--fade));
+  }
+  /* A wheel wider than the sheet's diagonal, turned rather than redrawn: a rotation runs on the compositor, while
+     animating the gradient's own angle repaints it on the main thread every frame and makes scrolling stutter */
+  .brief-glow::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 150%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    background: conic-gradient(#bc82f3, #f5b9ea, #8d9fff, #ff6778, #ffba71, #c686ff, #bc82f3);
+    animation: brief-glow-turn 9s linear infinite;
   }
   .brief-press {
     transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
@@ -543,14 +540,9 @@
   }
 }
 
-@property --brief-glow-angle {
-  syntax: "<angle>";
-  initial-value: 0deg;
-  inherits: false;
-}
-@keyframes brief-glow {
+@keyframes brief-glow-turn {
   to {
-    --brief-glow-angle: 360deg;
+    rotate: 360deg;
   }
 }
 

@@ -243,6 +243,16 @@ ipcMain.on("app:unread", (event, count, badge) => {
   state.tray?.setToolTip(count > 0 ? `${PRODUCT_NAME} · ${count} okunmamış mesaj` : PRODUCT_NAME);
 });
 
+// While the page dims itself behind a sheet (the daily brief), Windows' title bar buttons take the same dimmed colour:
+// the page's strip under its 25% black. A new page starts undimmed, whatever the last one left.
+function setTitleBarDimmed(dimmed) {
+  if (process.platform === "win32") state.window?.setTitleBarOverlay({ color: dimmed ? "#b9b8b6" : "#f7f5f3" });
+}
+
+ipcMain.on("app:title-bar-dimmed", (event, dimmed) => {
+  if (isFromApp(event)) setTitleBarDimmed(dimmed === true);
+});
+
 // Hiding the window takes its taskbar button away, overlay included, so showing it again puts the overlay back.
 function showUnreadOverlay() {
   const { count, overlay } = state.unread;
@@ -383,6 +393,7 @@ async function createWindow() {
   state.window = window;
 
   attachNavigationGuards(window);
+  window.webContents.on("did-navigate", () => setTitleBarDimmed(false));
 
   window.once("ready-to-show", () => {
     if (!state.openedAtLogin) window.show();

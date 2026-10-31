@@ -43,5 +43,6 @@ contextBridge.exposeInMainWorld("electron", {
   onPickScreen: (handler) => void ipcRenderer.on("screen:pick", async (_event, sources) => ipcRenderer.send("screen:picked", await handler(sources))),
   appInfo: () => ipcRenderer.invoke("app:info"),
   systemInput: () => ipcRenderer.invoke("app:system-input"),
+  setTitleBarDimmed: (dimmed) => ipcRenderer.send("app:title-bar-dimmed", dimmed),
   setUnreadCount: (count) => ipcRenderer.send("app:unread", count, process.platform === "win32" && count > 0 ? drawUnreadBadge(count) : null),
 });

@@ -309,6 +309,7 @@ declare global {
       onReplyMessage?: (handler: (payload: ElectronReplyPayload<{ threadId: string }>) => void) => void;
       onReplyTicket?: (handler: (payload: ElectronReplyPayload<{ ticketId: string }>) => void) => void;
       notifyBrief?: (payload: { count: number }) => void;
+      setTitleBarDimmed?: (dimmed: boolean) => void;
       onOpenBrief?: (handler: () => void) => void;
       notifyCall?: (payload: ElectronCallPayload) => void;
       endCallNotification?: () => void;

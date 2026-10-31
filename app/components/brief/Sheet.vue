@@ -38,6 +38,7 @@ const onKey = (e: KeyboardEvent) => {
 onMounted(() => window.addEventListener("keydown", onKey));
 onBeforeUnmount(() => window.removeEventListener("keydown", onKey));
 watch(open, (v) => {
+  window.electron?.setTitleBarDimmed?.(v);
   if (!v) return;
   openKey.value = null;
   all.value = new Set();

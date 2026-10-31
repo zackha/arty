@@ -22,9 +22,10 @@ export const useDailyBrief = () => {
 
   const load = async () => {
     const res = await apiFetch("/api/brief", { query: { today: localToday() } }).catch(() => null);
-    if (!res) return;
+    if (!res) return false;
     enabled.value = res.enabled;
     data.value = res.enabled ? res : null;
+    return true;
   };
 
   // "Yarın tekrar sor" hides a ticket for the rest of the day, on this device

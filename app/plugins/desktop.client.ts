@@ -1,5 +1,6 @@
-// What only the desktop app does: register itself as a device of whoever signs in, and show ticket
-// notifications broadcast by the server on the private notify:<user id> channel. Chat notifications are in chat-badge.
+// What only the desktop app does: register itself as a device of whoever signs in, show ticket notifications broadcast
+// by the server on the private notify:<user id> channel, and say each weekday morning what the daily brief expects of
+// them. Chat notifications are in chat-badge.
 export default defineNuxtPlugin(() => {
   const appInfo = window.electron?.appInfo;
   const notifyTicket = window.electron?.notifyTicket;
@@ -11,11 +12,42 @@ export default defineNuxtPlugin(() => {
   const { me, userMap } = useWorkspace();
   const { addComment } = useTickets();
   const { getPublicUrl } = useFileStorage();
+  const { expected, load, show } = useDailyBrief();
 
   window.electron?.onOpenTicket?.(({ number }) => {
     pane.value = "tickets";
     navigateTo(`/ticket/${number}`);
   });
+
+  // The sheet lives on the tickets pane
+  window.electron?.onOpenBrief?.(() => {
+    pane.value = "tickets";
+    if (route.path.startsWith("/messages") || route.path.startsWith("/notes")) navigateTo("/");
+    show();
+  });
+
+  // Once a day on each device, on a weekday from 09:00, or when the app first runs after that if it was off, and only
+  // if something is expected of the person. A failed load tries again at the next check; one check runs at a time, so
+  // a slow load can't let a second one through.
+  const notifyBrief = window.electron?.notifyBrief;
+  let checking = false;
+  const checkBrief = async () => {
+    const uid = me.value?.auth_user_id;
+    const now = new Date();
+    if (checking || !uid || !notifyBrief || now.getDay() === 0 || now.getDay() === 6 || now.getHours() < 9) return;
+    const key = `brief:notified:${uid}`;
+    const today = localToday();
+    checking = true;
+    try {
+      if (localStorage.getItem(key) === today || !(await load())) return;
+      localStorage.setItem(key, today);
+      if (expected.value.length) notifyBrief({ count: expected.value.length });
+    } catch {
+    } finally {
+      checking = false;
+    }
+  };
+  setInterval(() => void checkBrief(), 60_000);
 
   // A reply typed into a ticket notification becomes a comment, as if written on the ticket.
   window.electron?.onReplyTicket?.(({ ticketId, body }) => void addComment({ ticketId, body, files: [], actor: me.value }));
@@ -25,6 +57,7 @@ export default defineNuxtPlugin(() => {
     (uid, _prev, onCleanup) => {
       if (!uid) return;
 
+      void checkBrief();
       void appInfo().then((info) => info && $fetch("/api/me/devices", { method: "POST", body: info }).catch(() => {}));
 
       const channel = supabase

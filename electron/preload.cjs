@@ -16,6 +16,14 @@ function drawUnreadBadge(count) {
   return canvas.toDataURL();
 }
 
+// A click on the brief's notification can start Arty, and then reaches a page that isn't listening yet: it waits here.
+let openBrief = null;
+let briefWaiting = false;
+ipcRenderer.on("brief:open", () => {
+  if (openBrief) openBrief();
+  else briefWaiting = true;
+});
+
 contextBridge.exposeInMainWorld("electron", {
   notifyMessage: (payload) => ipcRenderer.send("chat:notify", payload),
   onOpenThread: (handler) => void ipcRenderer.on("chat:open-thread", (_event, payload) => handler(payload)),
@@ -23,6 +31,12 @@ contextBridge.exposeInMainWorld("electron", {
   onOpenTicket: (handler) => void ipcRenderer.on("ticket:open", (_event, payload) => handler(payload)),
   onReplyMessage: (handler) => void ipcRenderer.on("chat:reply", (_event, payload) => handler(payload)),
   onReplyTicket: (handler) => void ipcRenderer.on("ticket:reply", (_event, payload) => handler(payload)),
+  notifyBrief: (payload) => ipcRenderer.send("brief:notify", payload),
+  onOpenBrief: (handler) => {
+    openBrief = handler;
+    if (briefWaiting) handler();
+    briefWaiting = false;
+  },
   notifyCall: (payload) => ipcRenderer.send("call:notify", payload),
   endCallNotification: () => ipcRenderer.send("call:notify-end"),
   onCallAnswer: (handler) => void ipcRenderer.on("call:answer", (_event, accept) => handler(accept)),

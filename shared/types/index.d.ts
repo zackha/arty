@@ -307,6 +307,8 @@ declare global {
       onOpenTicket?: (handler: (payload: Pick<ElectronTicketPayload, "number">) => void) => void;
       onReplyMessage?: (handler: (payload: ElectronReplyPayload<{ threadId: string }>) => void) => void;
       onReplyTicket?: (handler: (payload: ElectronReplyPayload<{ ticketId: string }>) => void) => void;
+      notifyBrief?: (payload: { count: number }) => void;
+      onOpenBrief?: (handler: () => void) => void;
       notifyCall?: (payload: ElectronCallPayload) => void;
       endCallNotification?: () => void;
       onCallAnswer?: (handler: (accept: boolean) => void) => void;

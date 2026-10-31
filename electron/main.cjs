@@ -32,6 +32,9 @@ const state = {
   tray: null,
   pendingProtocolUrl: findProtocolUrl(process.argv),
   openedAtLogin: process.argv.includes(OPENED_AT_LOGIN_ARG) || takeRelaunchHidden(),
+  // What the Dock badge adds up (macOS): unread messages, and the brief's count until Arty is next in front
+  dockUnread: 0,
+  dockBrief: 0,
   isQuitting: false,
   updateReady: false,
   // What the page last said about unread messages, and the taskbar overlay it drew for that count (Windows).
@@ -171,6 +174,31 @@ ipcMain.on("ticket:notify", (event, payload) => {
   void notify(`ticket:${payload.ticketId}`, options, () => state.window?.webContents.send("ticket:open", { number: payload.number }));
 });
 
+// The daily brief's morning notification; it shows even with Arty in front, since it comes only once a day. Clicking
+// opens the brief. On macOS the count also joins the Dock badge until Arty is next in front, because a build without
+// a signature gets no notifications at all and has only the Dock to say it with.
+// No buttons, but Arty's own Windows toast all the same: only that one still reports its click from Notification Center.
+ipcMain.on("brief:notify", (event, payload) => {
+  if (!isFromApp(event) || !Number.isInteger(payload?.count) || payload.count <= 0) return;
+  const focused = Boolean(state.window?.isFocused());
+  void notify("brief", { title: "Günlük özet", body: `Bugün sizden ${payload.count} şey bekleniyor`, flash: !focused, whileFocused: true, buttons: [] }, () =>
+    state.window?.webContents.send("brief:open"),
+  );
+  if (process.platform !== "darwin" || focused) return;
+  state.dockBrief = payload.count;
+  showDockBadge();
+});
+
+function showDockBadge() {
+  app.setBadgeCount(state.dockUnread + state.dockBrief);
+}
+
+app.on("browser-window-focus", () => {
+  if (process.platform !== "darwin" || !state.dockBrief) return;
+  state.dockBrief = 0;
+  showDockBadge();
+});
+
 // A call request stays on screen until it is answered, turned down or given up; clicking shows the window, where the
 // request is waiting. On Windows it rings in Windows' own call layout, answered from there with its two buttons.
 ipcMain.on("call:notify", (event, payload) => {
@@ -203,7 +231,10 @@ ipcMain.on("call:notify-end", (event) => {
 // count drawn by preload.cjs over the taskbar button, and a dotted tray icon for while the window is hidden there.
 ipcMain.on("app:unread", (event, count, badge) => {
   if (!isFromApp(event) || !Number.isInteger(count)) return;
-  if (process.platform === "darwin") app.setBadgeCount(count);
+  if (process.platform === "darwin") {
+    state.dockUnread = count;
+    showDockBadge();
+  }
   if (process.platform !== "win32") return;
 
   state.unread = { count, overlay: count > 0 && typeof badge === "string" && badge.startsWith("data:image/png;base64,") ? nativeImage.createFromDataURL(badge) : null };
@@ -488,17 +519,22 @@ if (process.platform === "win32") {
   app.setAppUserModelId(APP_USER_MODEL_ID);
   app.setToastActivatorCLSID(TOAST_ACTIVATOR_CLSID);
   // Every click on an Arty notification brings the window back, even one Windows delivers without its Notification's
-  // "click" (such as the first after an install rewrites the shortcut); that event still opens the chat or ticket.
+  // "click" (such as the first after an install rewrites the shortcut); that event still opens the chat or ticket. The
+  // brief opens from here too, also when the click is what starts Arty; getting its signal twice changes nothing.
   // Replies and buttons are handled here alone; Windows hands each over twice, a moment apart, so a repeat is dropped.
   let last = { id: "", at: 0 };
   Notification.handleActivation((details) => {
-    if (details.type === "click") return void app.whenReady().then(ensureWindow);
+    const tag = new URLSearchParams(details.arguments).get("tag");
+    if (details.type === "click")
+      return void app.whenReady().then(async () => {
+        await ensureWindow();
+        if (tag === "brief") state.window?.webContents.send("brief:open");
+      });
     const current = { id: `${details.arguments}\n${details.reply ?? ""}`, at: Date.now() };
     if (current.id === last.id && current.at - last.at < 5000) return;
     last = current;
-    const key = new URLSearchParams(details.arguments).get("tag");
-    if (details.type === "reply") sendReply(key, details.reply);
-    if (details.type === "action" && key === "call") answerCall(details.actionIndex === 0);
+    if (details.type === "reply") sendReply(tag, details.reply);
+    if (details.type === "action" && tag === "call") answerCall(details.actionIndex === 0);
   });
 }
 

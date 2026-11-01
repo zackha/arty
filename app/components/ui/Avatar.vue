@@ -24,7 +24,6 @@ const props = withDefaults(
     alt?: string | null;
     name?: string | null;
     bucket?: string;
-    chip?: boolean | Record<string, any>;
     status?: PresenceStatus | null;
     ui?: AvatarUi;
   }>(),
@@ -34,7 +33,6 @@ const props = withDefaults(
     alt: null,
     name: null,
     bucket: "user-avatars",
-    chip: false,
     status: null,
     ui: () => ({}),
   },
@@ -45,19 +43,14 @@ const avatarFrameClass = "avatar-frame";
 
 const resolvedAlt = computed(() => props.alt ?? props.name ?? "");
 const resolvedSrc = computed(() => props.src || (props.path ? supabase.storage.from(props.bucket).getPublicUrl(props.path).data.publicUrl : ""));
-const defaultChip = { color: "success" as const, inset: true, size: "3xl" as const };
 const statusColors: Record<PresenceStatus, string> = { active: "bg-emerald-500", call: "bg-violet-500", idle: "bg-orange-400" };
 const attrs = useAttrs();
 const resolvedChip = computed(() => {
-  if (props.status) {
-    const small = ["3xs", "2xs", "xs", "sm"].includes(String(attrs.size));
-    // z-10 keeps the dot above the frame's ::after outline. On large avatars, centre it on the circle's edge.
-    const base = cx(statusColors[props.status], "z-10", small ? null : "right-0.5 bottom-0.5 h-4 min-w-4 ring-2");
-    return { ...defaultChip, size: small ? ("md" as const) : ("3xl" as const), position: "bottom-right" as const, ui: { base } };
-  }
-  if (!props.chip) return false;
-  if (props.chip === true) return defaultChip;
-  return { ...defaultChip, ...props.chip };
+  if (!props.status) return false;
+  const small = ["3xs", "2xs", "xs", "sm"].includes(String(attrs.size));
+  // z-10 keeps the dot above the frame's ::after outline. On large avatars, centre it on the circle's edge.
+  const base = cx(statusColors[props.status], "z-10", small ? null : "right-0.5 bottom-0.5 h-4 min-w-4 ring-2");
+  return { color: "success" as const, inset: true, size: small ? ("md" as const) : ("3xl" as const), position: "bottom-right" as const, ui: { base } };
 });
 const resolvedUi = computed(() => {
   const seed = (props.name || resolvedAlt.value).trim() || "?";

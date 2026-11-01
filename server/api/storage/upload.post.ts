@@ -5,7 +5,6 @@ import { assertTicketAccess, assertTicketAttachmentPaths } from "~~/server/lib/t
 type UploadPart = { name?: string; filename?: string; type?: string; data: Buffer };
 
 const imageBuckets = new Set<StorageBucket>(["user-avatars", "org-logos", "chat-thread-icons"]);
-const imageTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
 export default defineEventHandler(async (event) => {
   const me = await meLite(event);
@@ -39,7 +38,7 @@ export default defineEventHandler(async (event) => {
     const file = files[i]!;
     const parts = item.path.split("/");
 
-    if (imageBuckets.has(bucket) && (file.data.length > 5 * 1024 * 1024 || !file.type || !imageTypes.has(file.type))) {
+    if (imageBuckets.has(bucket) && (file.data.length > MAX_IMAGE_SIZE || !file.type || !IMAGE_TYPES.includes(file.type))) {
       throw bad(400, "Invalid image");
     }
 

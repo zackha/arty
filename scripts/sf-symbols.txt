@@ -5,7 +5,6 @@ xmark
 smallcircle.filled.circle
 clock.fill
 checkmark.circle.fill
-checkmark.circle
 archivebox
 archivebox.fill
 ellipsis.bubble
@@ -31,7 +30,6 @@ sparkles.2
 bubble.circle.fill
 flag.circle.fill
 person.2.circle.fill
-arrow.down.circle
 microphone.fill
 microphone.slash.fill
 video.fill

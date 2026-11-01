@@ -2,13 +2,7 @@
 const previewOpen = ref(false);
 const previewImage = ref("");
 const previews = new Map<File, string>();
-const {
-  items,
-  muted = false,
-  removable = true,
-  variant = "default",
-  modal = false,
-} = defineProps<{ items: any[]; muted?: boolean; removable?: boolean; variant?: "default" | "message"; modal?: boolean }>();
+const { items, removable = true, variant = "default", modal = false } = defineProps<{ items: any[]; removable?: boolean; variant?: "default" | "message"; modal?: boolean }>();
 
 const emit = defineEmits<{
   (e: "remove", payload: { index: number; item: any }): void;
@@ -108,7 +102,7 @@ const onClickCapture = (e: MouseEvent) => {
 
 <template>
   <!-- DEFAULT variant: iOS-style attachment cards -->
-  <div v-if="variant === 'default' && items.length" class="relative" :class="muted ? 'opacity-60' : ''">
+  <div v-if="variant === 'default' && items.length" class="relative">
     <div v-if="showLeft" class="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-linear-to-r from-white to-transparent" />
     <div v-if="showRight" class="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-linear-to-l from-white to-transparent" />
     <div ref="scrollEl" class="cursor-grab overflow-x-auto select-none" @scroll="updateGradients" @mousedown="onMouseDown" @click.capture="onClickCapture">
@@ -155,7 +149,7 @@ const onClickCapture = (e: MouseEvent) => {
   </div>
 
   <!-- MESSAGE variant: professional thumbnail grid + file cards -->
-  <div v-else-if="variant === 'message' && items.length" class="my-2 flex flex-col gap-2" :class="muted ? 'opacity-60' : ''">
+  <div v-else-if="variant === 'message' && items.length" class="my-2 flex flex-col gap-2">
     <!-- Image grid -->
     <div v-if="imageItems.length" :class="['grid gap-1', imageGridCols]">
       <button

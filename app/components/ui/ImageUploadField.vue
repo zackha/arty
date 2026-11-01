@@ -1,22 +1,16 @@
 <script setup lang="ts">
-const props = withDefaults(
+withDefaults(
   defineProps<{
     previewUrl?: string;
     previewAlt?: string;
-    accept?: string;
-    maxSize?: number;
     selectLabel?: string;
     removeLabel?: string;
-    showRemove?: boolean;
   }>(),
   {
     previewUrl: "",
     previewAlt: "Preview",
-    accept: "image/jpeg,image/png,image/webp,image/gif",
-    maxSize: 5 * 1024 * 1024,
     selectLabel: "Gorsel sec",
     removeLabel: "Gorseli kaldir",
-    showRemove: true,
   },
 );
 
@@ -29,11 +23,6 @@ const inputRef = ref<HTMLInputElement | null>(null);
 
 const openPicker = () => inputRef.value?.click();
 
-const formatSize = (bytes: number) => {
-  const sizeInMb = bytes / (1024 * 1024);
-  return `${sizeInMb % 1 === 0 ? sizeInMb.toFixed(0) : sizeInMb.toFixed(1)} MB`;
-};
-
 const onFileChange = (event: Event) => {
   const target = event.target as HTMLInputElement;
   const file = target.files?.[0];
@@ -41,18 +30,13 @@ const onFileChange = (event: Event) => {
 
   if (!file) return;
 
-  const acceptedTypes = props.accept
-    .split(",")
-    .map((value) => value.trim())
-    .filter(Boolean);
-
-  if (acceptedTypes.length && !acceptedTypes.includes(file.type)) {
+  if (!IMAGE_TYPES.includes(file.type)) {
     push.error("Lütfen desteklenen bir görsel formatı seçin.");
     return;
   }
 
-  if (file.size > props.maxSize) {
-    push.error(`Görsel boyutu en fazla ${formatSize(props.maxSize)} olabilir.`);
+  if (file.size > MAX_IMAGE_SIZE) {
+    push.error(`Görsel boyutu en fazla ${MAX_IMAGE_SIZE / (1024 * 1024)} MB olabilir.`);
     return;
   }
 
@@ -69,7 +53,7 @@ const onFileChange = (event: Event) => {
       </div>
     </slot>
 
-    <input ref="inputRef" type="file" :accept="accept" class="hidden" @change="onFileChange" />
+    <input ref="inputRef" type="file" :accept="IMAGE_TYPES.join(',')" class="hidden" @change="onFileChange" />
 
     <div class="absolute right-0 bottom-0">
       <UPopover :content="{ side: 'bottom', align: 'start' }" :ui="{ content: 'shadow-lg border border-black/10 p-1' }">
@@ -91,7 +75,7 @@ const onFileChange = (event: Event) => {
             </button>
 
             <button
-              v-if="showRemove && previewUrl"
+              v-if="previewUrl"
               type="button"
               class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-red-600 hover:bg-red-50"
               @click="

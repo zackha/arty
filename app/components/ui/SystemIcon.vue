@@ -4,18 +4,14 @@ const props = withDefaults(
     name: string;
     weight?: "regular" | "ultralight" | "thin" | "light" | "medium" | "semibold" | "bold" | "heavy" | "black";
     title?: string;
-    decorative?: boolean;
   }>(),
   {
     weight: "regular",
     title: undefined,
-    decorative: true,
   },
 );
 
 const source = computed(() => `/icons/${props.name}${props.weight === "regular" ? "" : `-${props.weight}`}.svg`);
-const ariaHidden = computed(() => (props.decorative && !props.title ? "true" : undefined));
-const ariaLabel = computed(() => (props.decorative && !props.title ? undefined : (props.title ?? props.name)));
 const maskStyle = computed(() => ({
   backgroundColor: "currentColor",
   display: "inline-block",
@@ -26,5 +22,5 @@ const maskStyle = computed(() => ({
 </script>
 
 <template>
-  <span :style="maskStyle" :title="title" :aria-hidden="ariaHidden" :aria-label="ariaLabel" :role="ariaLabel ? 'img' : undefined" />
+  <span :style="maskStyle" :title="title" :aria-hidden="title ? undefined : 'true'" :aria-label="title" :role="title ? 'img' : undefined" />
 </template>

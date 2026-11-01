@@ -626,8 +626,12 @@
 
 /* The landing (components/landing). Heights round to whole pixels at the page's fractional rem, so every block starts on a pixel. */
 @layer components {
+  /* The page's content width, also for whatever inside it is sized from it */
   .landing-wrap {
-    @apply mx-auto w-[min(82.5rem,100vw-6rem)] max-lg:w-[calc(100vw-2rem)];
+    @apply mx-auto w-(--wrap) [--wrap:min(82.5rem,100vw-6rem)] max-lg:[--wrap:calc(100vw-2rem)];
+  }
+  .landing-label {
+    @apply flex items-center gap-2 text-[0.8125rem] leading-[round(1.25rem,2px)] tracking-[0.04em] uppercase;
   }
   .landing-title {
     @apply text-[3.375rem] leading-[round(3.5rem,2px)] tracking-[-0.03em] max-lg:text-[2.25rem] max-lg:leading-[round(2.5rem,2px)];
@@ -679,6 +683,12 @@
       linear-gradient(rgb(255 255 255 / 0.04) 1px, transparent 1px) 0 0 / var(--g) var(--g),
       linear-gradient(90deg, rgb(255 255 255 / 0.04) 1px, transparent 1px) 0 0 / var(--g) var(--g),
       linear-gradient(var(--color-night-from), var(--color-night-to));
+  }
+}
+
+@keyframes landing-float {
+  50% {
+    translate: -50% calc(-50% - 0.625rem);
   }
 }
 

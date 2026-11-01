@@ -97,7 +97,6 @@ export default defineNuxtConfig({
     "/faq": { cache: { maxAge: 60 * 15, swr: true } },
     "/terms": { cache: { maxAge: 60 * 15, swr: true } },
     "/privacy": { cache: { maxAge: 60 * 15, swr: true } },
-    "/story": { cache: { maxAge: 60 * 15, swr: true } },
   },
 
   ui: {

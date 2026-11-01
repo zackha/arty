@@ -194,6 +194,47 @@ export type DesktopBuild = (typeof DESKTOP_BUILDS)[keyof typeof DESKTOP_BUILDS];
 export const desktopBuilds = (platform: string) =>
   platform === "win" ? { mine: DESKTOP_BUILDS.win, other: DESKTOP_BUILDS.mac } : { mine: DESKTOP_BUILDS.mac, other: DESKTOP_BUILDS.win };
 
+export const LANDING_VERSE = { label: "Eğer gerçekten inanmışsanız en üstün olan sizsiniz 3:139", to: "https://quran.com/ali-imran/139" };
+
+// server: a server route rather than a page, so the router stays out of it. newTab: another site, marked with an arrow.
+export type LandingFooterItem = { label: string; to: string; server?: boolean; newTab?: boolean };
+
+export const LANDING_FOOTER_NAV: { title: string; links: LandingFooterItem[] }[] = [
+  {
+    title: "Ürün",
+    links: [
+      { label: "Talepler", to: "/#talep" },
+      { label: "Günlük özet", to: "/#ozet" },
+      { label: "Mesaj ve görüşme", to: "/#konus" },
+      { label: "Fiyatlandırma", to: "/#fiyat" },
+      { label: "Changelog", to: "/changelog" },
+    ],
+  },
+  {
+    title: "İndir",
+    links: [
+      { label: "Mac", to: DESKTOP_BUILDS.mac.href, server: true },
+      { label: "Windows", to: DESKTOP_BUILDS.win.href, server: true },
+    ],
+  },
+  {
+    title: "Şirket",
+    links: [
+      { label: "Hikayemiz", to: "/story" },
+      { label: "SSS", to: "/faq" },
+      { label: "LinkedIn", to: "https://www.linkedin.com/company/arty-so", newTab: true },
+    ],
+  },
+  {
+    title: "Yasal",
+    links: [
+      { label: "Kullanım Koşulları", to: "/terms" },
+      { label: "Gizlilik Politikası", to: "/privacy" },
+      { label: "İade Politikası", to: "/refund" },
+    ],
+  },
+];
+
 // Arrow keys along a tablist move the selection, the way native tabs do
 export const moveLandingTab = (event: KeyboardEvent) => {
   const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;

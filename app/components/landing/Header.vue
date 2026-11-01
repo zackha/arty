@@ -32,18 +32,16 @@ onBeforeUnmount(() => removeEventListener("scroll", onScroll));
 <template>
   <header class="landing-header sticky top-0 isolate z-40" :class="{ 'shadow-[0_0.5px_0_rgb(0_0_0/0.1)]': stuck }">
     <div class="landing-wrap flex h-[round(4rem,2px)] items-center max-lg:h-[round(3.75rem,2px)]">
-      <a href="#top" aria-label="Arty ana sayfa" class="flex items-center gap-2 rounded-lg text-[1.375rem] font-semibold tracking-[-0.03em]">
-        <img src="/logo.svg" alt="" class="size-[round(1.75rem,2px)] select-none" />Arty
-      </a>
+      <LandingBrand />
       <nav aria-label="Sayfa" class="ml-8 flex gap-0.5 max-lg:hidden">
-        <a
+        <NuxtLink
           v-for="link in LINKS"
           :key="link.id"
-          :href="`#${link.id}`"
+          :to="`/#${link.id}`"
           :aria-current="current === link.id ? 'true' : undefined"
           :class="PILL"
           class="aria-[current=true]:bg-black/6"
-          >{{ link.label }}</a
+          >{{ link.label }}</NuxtLink
         >
       </nav>
       <div class="ml-auto flex items-center gap-2">

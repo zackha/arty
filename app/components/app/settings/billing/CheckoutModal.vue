@@ -9,11 +9,10 @@ const billing = ref<"monthly" | "yearly">("yearly");
 const checkoutLoading = ref(false);
 const step = ref<"plan" | "checkout" | "success">("plan");
 
-const PRICE = { monthly: 8.9, yearly: 6.9 } as const;
 const seatCount = computed(() => activeUsers.value.length || 1);
-const unitPrice = computed(() => PRICE[billing.value]);
+const unitPrice = computed(() => PLAN_PRICE[billing.value]);
 const total = computed(() => (seatCount.value * unitPrice.value).toFixed(2));
-const yearlyTotal = computed(() => (seatCount.value * PRICE.yearly * 12).toFixed(2));
+const yearlyTotal = computed(() => (seatCount.value * PLAN_PRICE.yearly * 12).toFixed(2));
 const priceId = computed(() => (billing.value === "yearly" ? config.public.paddlePriceYearly : config.public.paddlePriceMonthly));
 
 let _paddleLoaded = false;

@@ -11,7 +11,7 @@ const { isElectron } = useDesktopPlatform();
 <template>
   <div>
     <div v-if="!user && isElectron" />
-    <Landing v-else-if="!user" />
+    <LazyLanding v-else-if="!user" />
     <App v-else />
   </div>
 </template>

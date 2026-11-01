@@ -4,8 +4,6 @@ const { organization, activeUsers } = useWorkspace();
 const checkoutOpen = ref(false);
 const portalLoading = ref(false);
 
-const PRICE = { monthly: 8.9, yearly: 6.9 } as const;
-
 const isActive = computed(() => organization.value?.paddle_subscription_status === "active" || organization.value?.paddle_subscription_status === "trialing");
 
 const nextBilledAt = computed(() => {
@@ -16,7 +14,7 @@ const nextBilledAt = computed(() => {
 
 const monthlyTotal = computed(() => {
   const seats = organization.value?.paddle_seats ?? 0;
-  const price = organization.value?.paddle_plan === "yearly" ? PRICE.yearly : PRICE.monthly;
+  const price = organization.value?.paddle_plan === "yearly" ? PLAN_PRICE.yearly : PLAN_PRICE.monthly;
   return (seats * price).toFixed(2);
 });
 

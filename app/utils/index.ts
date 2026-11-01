@@ -83,3 +83,9 @@ export const stripMarkdown = (text: string): string =>
     .replace(/\n/g, " ")
     .replace(/\\([\\`*_{}[\]()#+\-.!>~|])/g, "$1")
     .trim();
+
+// The brand's lit tiles, centre outwards: the diamond in the app icon, the login panel and the landing.
+export const BRAND_TILES = ["#f4f8fb", "#4dabf7", "#0d79d0", "#09599b"];
+
+// Pro's price per seat per month, in dollars
+export const PLAN_PRICE = { monthly: 8.9, yearly: 6.9 } as const;

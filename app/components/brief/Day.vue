@@ -23,15 +23,7 @@ const sub = computed(() => {
 <template>
   <BriefRow :title="title" :sub="sub" :divider="divider" :open="open" inset @toggle="$emit('toggle')">
     <template #tile>
-      <span class="flex h-9 w-8 shrink-0 flex-col items-center overflow-hidden rounded-[0.5625rem] bg-white shadow-[0_0_0_0.5px_var(--brief-sep),0_1px_2px_rgb(0_0_0/0.06)]">
-        <span
-          class="w-full text-center text-[0.5rem] leading-[0.6875rem] font-semibold tracking-wide uppercase"
-          :class="row.date === today ? 'bg-(--brief-red) text-white' : 'text-(--brief-red)'">
-          {{ briefMonth(row.date ?? `${row.month}-01`) }}
-        </span>
-        <span v-if="row.date" class="text-[0.9375rem] leading-[1.3125rem] font-medium text-(--brief-label)">{{ Number(row.date.slice(8)) }}</span>
-        <span v-else class="text-[0.6875rem] leading-[1.3125rem] text-(--brief-secondary)">içi</span>
-      </span>
+      <BriefDateTile :month="briefMonth(row.date ?? `${row.month}-01`)" :day="row.date ? Number(row.date.slice(8)) : undefined" :today="row.date === today" />
     </template>
     <span v-if="row.total !== null" class="text-[0.9375rem] text-(--brief-label)">{{ briefMoney(row.total) }}</span>
 

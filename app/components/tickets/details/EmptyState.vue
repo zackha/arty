@@ -6,7 +6,7 @@ const downloads = {
     title: "Arty artık Mac'te",
     body: "Tarayıcı sekmeleri arasında aramayın. Arty kendi penceresinde açılır, gelen aramalarda Dock'ta sizi uyarır.",
     label: "Mac için indir",
-    logo: { src: "/apple-logo.svg", class: "-mt-0.5 size-4" },
+    logo: { src: "/apple-logo.svg", class: "-mt-0.5 h-3.25 w-auto" },
     other: { href: "/downloads/win", label: "Windows'ta da var" },
   },
   win: {

@@ -38,9 +38,8 @@ onBeforeUnmount(() => removeEventListener("scroll", onScroll));
         >
       </nav>
       <div class="ml-auto flex items-center gap-2">
-        <NuxtLink to="/login" :class="PILL" class="max-lg:hidden">Giriş yap</NuxtLink>
         <NuxtLink to="/login" class="button h-[round(2.5rem,2px)] bg-blue-500 px-5 text-[0.9375rem] lg:hidden">Tarayıcıda açın</NuxtLink>
-        <LandingBuildLink :build="mine" class="h-[round(2.5rem,2px)] gap-2 bg-blue-500 px-5 text-[0.9375rem] max-lg:hidden" />
+        <LandingBuildLink :build="mine" class="landing-button-line h-[round(2.5rem,2px)] px-4 text-[0.9375rem] max-lg:hidden">İndir</LandingBuildLink>
       </div>
     </div>
   </header>

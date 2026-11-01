@@ -4,7 +4,7 @@ withDefaults(defineProps<{ align?: "center" | "start" | "end"; dark?: boolean }>
 
 const { mine, other } = desktopBuilds(useDesktopPlatform().platform);
 
-const BUTTON = "h-[round(3.25rem,2px)] gap-2.5 px-6 text-[1.0625rem]";
+const BUTTON = "h-[round(3.25rem,2px)] px-6 text-[1.0625rem]";
 </script>
 
 <template>

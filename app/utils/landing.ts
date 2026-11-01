@@ -186,8 +186,8 @@ export const landingPreview = (entry: LandingEntry) =>
     : `${LANDING_PEOPLE[entry.actor].first} ${entry.before} ${entry.strong}${entry.after}`;
 
 export const DESKTOP_BUILDS = {
-  mac: { name: "Mac", href: "/downloads/mac", logo: "/apple-logo.svg", logoClass: "", note: "M serisi Mac’ler için", size: "124 MB" },
-  win: { name: "Windows", href: "/downloads/win", logo: "/windows-logo.svg", logoClass: "scale-80", note: "Windows 64 bit", size: "123 MB" },
+  mac: { name: "Mac", href: "/downloads/mac", logo: "/apple-logo.svg", logoClass: "h-[0.8em] w-[0.65em]", note: "M serisi Mac’ler için", size: "124 MB" },
+  win: { name: "Windows", href: "/downloads/win", logo: "/windows-logo.svg", logoClass: "size-[0.8em] align-[-0.04em]", note: "Windows 64 bit", size: "123 MB" },
 };
 export type DesktopBuild = (typeof DESKTOP_BUILDS)[keyof typeof DESKTOP_BUILDS];
 // The visitor's own build first; anyone not on Windows sees Mac first
@@ -208,6 +208,7 @@ export const LANDING_FOOTER_NAV: { title: string; links: LandingFooterItem[] }[]
       { label: "Mesaj ve görüşme", to: "/#konus" },
       { label: "Fiyatlandırma", to: "/#fiyat" },
       { label: "Changelog", to: "/changelog" },
+      { label: "Giriş yap", to: "/login" },
     ],
   },
   {

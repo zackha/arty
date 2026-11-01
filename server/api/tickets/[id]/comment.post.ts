@@ -1,6 +1,6 @@
 import { serverSupabaseClient, serverSupabaseServiceRole } from "#supabase/server";
 import { admin, bad, body, mapRpcError, mustUid, meLite } from "~~/server/lib/app";
-import { getUserAndSupervisorRecipients, mergeTicketRecipients, noRecipients, notifyMentions, notifyTicket, textPreview, ticketPush } from "~~/server/lib/notify";
+import { getUserAndSupervisorRecipients, mergeTicketRecipients, noRecipients, notifyMentions, notifyTicket, ticketPush, withoutUsers } from "~~/server/lib/notify";
 import { assertTicketAttachmentPaths, insertCommentMentions } from "~~/server/lib/ticket-access";
 import { sendTicketCommentEmail, sendTicketMentionEmail, sendTicketStatusUpdatedEmail } from "~~/server/utils/mailer";
 import { inferTicketStatus } from "~~/server/utils/ai";
@@ -56,20 +56,18 @@ export default defineEventHandler(async (event) => {
           id: ticket.id,
           number: ticket.number,
           title: ticket.title,
-          priority: ticket.priority as TicketPriority,
-          status: ticket.status as TicketStatus,
           description: ticket.description,
         },
       };
 
       const actor = `${me.first_name} ${me.last_name}`;
-      await notifyTicket(a, me.org_id, recipients, {
-        email: (mail) => sendTicketCommentEmail(event, { ...ticketPayload, ...mail, comment: b.body }),
-        push: ticketPush(ticket, textPreview(b.body) ? `${actor}: ${textPreview(b.body)}` : `${actor} yorum yaptı`, uid),
-      });
-      await notifyMentions(a, me.org_id, mentionIds, uid, {
-        email: (mail) => sendTicketMentionEmail(event, { ...ticketPayload, ...mail, comment: b.body }),
+      const mentioned = await notifyMentions(a, me.org_id, mentionIds, uid, {
+        email: (mail) => sendTicketMentionEmail({ ...ticketPayload, ...mail, comment: b.body }),
         push: ticketPush(ticket, `${actor} senden bahsetti: ${textPreview(b.body)}`, uid),
+      });
+      await notifyTicket(a, me.org_id, withoutUsers(recipients, mentioned), {
+        email: (mail) => sendTicketCommentEmail({ ...ticketPayload, ...mail, comment: b.body }),
+        push: ticketPush(ticket, textPreview(b.body) ? `${actor}: ${textPreview(b.body)}` : `${actor} yorum yaptı`, uid),
       });
     } catch (e) {
       console.error("ticket comment mail failed:", e);
@@ -101,16 +99,15 @@ export default defineEventHandler(async (event) => {
           ]);
           await notifyTicket(a, me.org_id, mergeTicketRecipients(creatorRecipients, assigneeRecipients), {
             email: (mail) =>
+              // Arty changed it, not the person who commented
               sendTicketStatusUpdatedEmail({
-                firstName: me.first_name,
-                lastName: me.last_name,
-                avatarPath: me.avatar_path,
+                firstName: "Arty",
+                lastName: "",
+                avatarPath: null,
                 ticket: {
                   id: ticket.id,
                   number: ticket.number,
                   title: ticket.title,
-                  priority: ticket.priority as TicketPriority,
-                  status: suggestedStatus as TicketStatus,
                   description: ticket.description,
                 },
                 ...mail,

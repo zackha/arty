@@ -1,6 +1,6 @@
 import { serverSupabaseClient, serverSupabaseServiceRole } from "#supabase/server";
 import { admin, bad, body, mapRpcError, mustUid, meLite } from "~~/server/lib/app";
-import { getUserAndSupervisorRecipients, mergeTicketRecipients, notifyMentions, notifyTicket, textPreview, ticketPush } from "~~/server/lib/notify";
+import { getUserAndSupervisorRecipients, mergeTicketRecipients, notifyMentions, notifyTicket, ticketPush, withoutUsers } from "~~/server/lib/notify";
 import { assertTicketAttachmentPaths, syncDescriptionMentions } from "~~/server/lib/ticket-access";
 import { CreateTicketSchema } from "~~/shared/utils/schemas";
 import { makeTicketTitle } from "~~/server/utils/ai";
@@ -52,20 +52,18 @@ export default defineEventHandler(async (event) => {
         id: ticket.id,
         number: ticket.number,
         title: ticket.title,
-        priority: ticket.priority as TicketPriority,
-        status: ticket.status as TicketStatus,
         description: ticket.description,
       },
     };
 
     const actor = `${me.first_name} ${me.last_name}`;
-    await notifyTicket(a, me.org_id, recipients, {
-      email: (mail) => sendTicketAssignedEmail(event, { ...ticketPayload, ...mail }),
-      push: ticketPush(ticket, `${actor} bir talep oluşturdu`, uid),
-    });
-    await notifyMentions(a, me.org_id, mentionIds, uid, {
-      email: (mail) => sendTicketMentionEmail(event, { ...ticketPayload, ...mail, comment: b.description ?? "" }),
+    const mentioned = await notifyMentions(a, me.org_id, mentionIds, uid, {
+      email: (mail) => sendTicketMentionEmail({ ...ticketPayload, ...mail, comment: b.description ?? "" }),
       push: ticketPush(ticket, `${actor} senden bahsetti: ${textPreview(b.description)}`, uid),
+    });
+    await notifyTicket(a, me.org_id, withoutUsers(recipients, mentioned), {
+      email: (mail) => sendTicketAssignedEmail({ ...ticketPayload, ...mail }),
+      push: ticketPush(ticket, `${actor} bir talep oluşturdu`, uid),
     });
   } catch (e) {
     console.error("ticket mail failed:", e);

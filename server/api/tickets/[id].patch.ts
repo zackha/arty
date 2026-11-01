@@ -1,6 +1,6 @@
 import { serverSupabaseClient, serverSupabaseServiceRole } from "#supabase/server";
 import { admin, body, mapRpcError, mustUid, meLite } from "~~/server/lib/app";
-import { getUserAndSupervisorRecipients, mergeTicketRecipients, notifyMentions, notifyTicket, textPreview, ticketPush } from "~~/server/lib/notify";
+import { getUserAndSupervisorRecipients, mergeTicketRecipients, notifyMentions, notifyTicket, ticketPush } from "~~/server/lib/notify";
 import { parseMentionIds, syncDescriptionMentions } from "~~/server/lib/ticket-access";
 import { sendTicketAssigneeUpdatedEmail, sendTicketMentionEmail, sendTicketPriorityUpdatedEmail, sendTicketStatusUpdatedEmail } from "~~/server/utils/mailer";
 import { UpdateTicketSchema } from "~~/shared/utils/schemas";
@@ -51,13 +51,11 @@ export default defineEventHandler(async (event) => {
           id,
           number: old.ticket_number,
           title: b.title ?? old.old_title,
-          priority: (b.priority ?? old.old_priority) as TicketPriority,
-          status: (b.status ?? old.old_status) as TicketStatus,
           description,
         },
       };
       await notifyMentions(a, me.org_id, trulyNewIds, uid, {
-        email: (mail) => sendTicketMentionEmail(event, { ...ticketPayload, ...mail, comment: description }),
+        email: (mail) => sendTicketMentionEmail({ ...ticketPayload, ...mail, comment: description }),
         push: ticketPush(ticketPayload.ticket, `${actor} senden bahsetti: ${textPreview(description)}`, uid),
       }).catch(() => {});
     }
@@ -76,8 +74,6 @@ export default defineEventHandler(async (event) => {
         id,
         number: old.ticket_number,
         title: b.title ?? old.old_title,
-        priority: (b.priority ?? old.old_priority) as TicketPriority,
-        status: (b.status ?? old.old_status) as TicketStatus,
         description: b.description ?? old.old_description,
       },
     };

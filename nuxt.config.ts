@@ -93,6 +93,11 @@ export default defineNuxtConfig({
     },
   },
 
+  routeRules: {
+    // Emails load Inter from here, and a font from another origin needs this
+    "/mail/**": { headers: { "access-control-allow-origin": "*" } },
+  },
+
   ui: {
     colorMode: false,
   },

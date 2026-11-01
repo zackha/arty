@@ -359,8 +359,12 @@ The system can send emails for the following events:
 - when the ticket status changes
 - when the ticket priority changes
 - when the ticket assignee changes
+- when someone is mentioned in a ticket or comment
+- on weekday mornings, the daily brief for anyone with something waiting on them
 
 Recipient lists are calculated based on team and supervisor relationships. The user who triggered the event is removed from the recipient list, and duplicate email addresses are deduplicated before sending.
+
+Every email shares one layout, `server/lib/mail.ts`, with its logo and Inter files under `public/mail`. Supabase's auth emails come from the same layout: `pnpm generate:mail` writes them to `supabase/templates`, and each is pasted into the Supabase dashboard with the subject noted in `scripts/mail-templates.ts`.
 
 ## AI Usage
 

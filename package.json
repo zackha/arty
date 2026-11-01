@@ -19,6 +19,7 @@
     "desktop:dist:mac:universal:signed": "ARTY_ENABLE_MAC_SIGNING=1 electron-builder --config electron-builder.config.cjs --publish never --mac dmg --universal",
     "desktop:dist:win": "electron-builder --config electron-builder.config.cjs --publish never --win nsis --x64",
     "generate": "nuxt generate",
+    "generate:mail": "node scripts/mail-templates.ts",
     "generate:sf": "sf-symbols-svg --output ./public/icons --icons-list ./scripts/sf-symbols.txt --fonts-dir \"${SF_SYMBOLS_FONTS_DIR:-/Library/Fonts}\" --weight medium && sf-symbols-svg --output ./public/icons --icons-list ./scripts/sf-symbols-bold.txt --fonts-dir \"${SF_SYMBOLS_FONTS_DIR:-/Library/Fonts}\" --weight bold",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",

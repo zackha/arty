@@ -11,8 +11,6 @@ export type TicketPush = { ticketId: string; number: number; title: string; body
 // How one piece of ticket activity is delivered: an email, and a push to every device of everyone told.
 export type TicketChannels = { email: (mail: TicketMailRecipients) => Promise<unknown>; push: TicketPush };
 
-const PREVIEW_LENGTH = 140;
-
 // Push text for a ticket: "#7 Title" over the given line.
 export const ticketPush = (ticket: { id: string; number: number; title: string }, body: string, actorId?: string): TicketPush => ({
   ticketId: ticket.id,
@@ -22,17 +20,6 @@ export const ticketPush = (ticket: { id: string; number: number; title: string }
   actorId,
 });
 
-// A one-line preview of markdown: mentions as @name, escapes ("\[") and formatting marks dropped, shortened.
-export const textPreview = (markdown: string | null | undefined) => {
-  const text = (markdown ?? "")
-    .replace(MENTION_REGEX, "@$2")
-    .replace(/\\([\\`*_{}[\]()#+\-.!>~|])/g, "$1")
-    .replace(/[*_~`#>]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-  return text.length > PREVIEW_LENGTH ? `${text.slice(0, PREVIEW_LENGTH - 1).trimEnd()}…` : text;
-};
-
 export const noRecipients = (): TicketRecipients => ({ to: [], cc: [] });
 
 export function mergeTicketRecipients(...groups: TicketRecipients[]): TicketRecipients {
@@ -41,6 +28,11 @@ export function mergeTicketRecipients(...groups: TicketRecipients[]): TicketReci
     cc: [...new Set(groups.flatMap((group) => group.cc))],
   };
 }
+
+export const withoutUsers = (recipients: TicketRecipients, userIds: string[]): TicketRecipients => ({
+  to: recipients.to.filter((id) => !userIds.includes(id)),
+  cc: recipients.cc.filter((id) => !userIds.includes(id)),
+});
 
 // The user, unless they turned off notifications for tickets assigned to them, and the supervisors of their teams,
 // each per their team setting. Without the user, the first supervisor moves up to "to". The actor is never included.
@@ -102,7 +94,7 @@ async function emailTo(supa: any, orgId: string, recipients: TicketRecipients, s
   let to = toEmails(recipients.to);
   let cc = toEmails(recipients.cc);
   if (!to.length) [to, cc] = [cc.slice(0, 1), cc.slice(1)];
-  if (to.length) await send({ to, cc, bcc: [] });
+  if (to.length) await send({ to, cc });
 }
 
 // Every phone of these people gets the push (desktop apps have no push token); tokens Expo no longer knows are cleared.
@@ -145,13 +137,15 @@ export async function notifyTicket(supa: any, orgId: string, recipients: TicketR
 }
 
 // Everyone mentioned, except the author and those who turned mention notifications off, each told on their own.
-export async function notifyMentions(supa: any, orgId: string, mentionIds: string[], excludeUserId: string, channels: TicketChannels) {
+// Returns who was told, so the same activity doesn't reach them a second time as a plain update (withoutUsers).
+export async function notifyMentions(supa: any, orgId: string, mentionIds: string[], excludeUserId: string, channels: TicketChannels): Promise<string[]> {
   const ids = mentionIds.filter((id) => id !== excludeUserId);
-  if (!ids.length) return;
+  if (!ids.length) return [];
 
   const { data, error } = await supa.from("users").select("auth_user_id, mention_notifications").eq("org_id", orgId).is("deactivated_at", null).in("auth_user_id", ids);
-  if (error) return;
+  if (error) return [];
   const mentioned = ((data ?? []) as Array<{ auth_user_id: string; mention_notifications: boolean }>).filter((user) => user.mention_notifications !== false);
 
   await Promise.all(mentioned.map((user) => notifyTicket(supa, orgId, { to: [user.auth_user_id], cc: [] }, channels)));
+  return mentioned.map((user) => user.auth_user_id);
 }

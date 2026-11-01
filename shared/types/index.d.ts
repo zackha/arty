@@ -204,7 +204,6 @@ type ChatAttachment = AttachmentUpload & {
 export type TicketMailPayload = {
   to: string[];
   cc: string[];
-  bcc: string[];
   firstName: string;
   lastName: string;
   avatarPath: string | null;
@@ -213,12 +212,10 @@ export type TicketMailPayload = {
     number: number;
     title: string;
     description: string | null;
-    priority: TicketPriority;
-    status: TicketStatus;
   };
 };
 
-export type TicketMailRecipients = Pick<TicketMailPayload, "to" | "cc" | "bcc">;
+export type TicketMailRecipients = Pick<TicketMailPayload, "to" | "cc">;
 
 export type TicketCommentMailPayload = TicketMailPayload & {
   comment: string;

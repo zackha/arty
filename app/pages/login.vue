@@ -249,9 +249,9 @@ const useOtherEmail = async () => {
 
         <small v-if="!isRecovery && !sentKind" class="row-start-3 mt-6 block max-w-80 self-end text-center text-xs text-balance text-black/55">
           Giriş yaparak
-          <NuxtLink class="underline decoration-black/20 underline-offset-2 hover:text-black" to="/terms">Kullanım Koşulları</NuxtLink>
+          <NuxtLink class="underline decoration-black/20 underline-offset-2 hover:text-black" to="/terms" target="_blank">Kullanım Koşulları</NuxtLink>
           ve
-          <NuxtLink class="underline decoration-black/20 underline-offset-2 hover:text-black" to="/privacy">Gizlilik Politikası</NuxtLink>'nı kabul etmiş olursun.
+          <NuxtLink class="underline decoration-black/20 underline-offset-2 hover:text-black" to="/privacy" target="_blank">Gizlilik Politikası</NuxtLink>'nı kabul etmiş olursun.
         </small>
       </div>
     </div>

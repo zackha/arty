@@ -9,18 +9,11 @@ const LINKS = [
 ];
 const PILL = "flex h-[round(2.5rem,2px)] items-center rounded-full px-3 text-[0.9375rem] tracking-[-0.008em] hover:bg-black/6";
 
+const current = useLandingSection(LINKS.map((link) => link.id));
 const stuck = ref(false);
-const current = ref("");
 
 const onScroll = () => {
   stuck.value = scrollY > 0;
-  // The section under a line a little below the header
-  const line = 184;
-  current.value =
-    LINKS.find(({ id }) => {
-      const box = document.getElementById(id)?.getBoundingClientRect();
-      return box && box.top <= line && box.bottom > line;
-    })?.id ?? "";
 };
 onMounted(() => {
   onScroll();

@@ -93,12 +93,6 @@ export default defineNuxtConfig({
     },
   },
 
-  routeRules: {
-    "/faq": { cache: { maxAge: 60 * 15, swr: true } },
-    "/terms": { cache: { maxAge: 60 * 15, swr: true } },
-    "/privacy": { cache: { maxAge: 60 * 15, swr: true } },
-  },
-
   ui: {
     colorMode: false,
   },

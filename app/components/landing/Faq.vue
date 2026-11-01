@@ -23,7 +23,7 @@ const FAQ = [
 </script>
 
 <template>
-  <LandingSection id="sss">
+  <LandingSection>
     <div class="grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] max-lg:grid-cols-1 max-lg:gap-[round(2rem,2px)]">
       <div>
         <h2 class="landing-title">Sık sorulanlar<span class="landing-stop">.</span></h2>
@@ -33,18 +33,7 @@ const FAQ = [
         </p>
       </div>
       <div class="shadow-rule-bottom">
-        <!-- One answer open at a time -->
-        <details v-for="(item, i) in FAQ" :key="item.q" name="faq" :open="i === 0" class="group shadow-rule-top">
-          <summary
-            class="flex min-h-[round(4rem,2px)] cursor-pointer list-none items-center justify-between gap-4 text-[1.125rem] leading-[round(1.5rem,2px)] tracking-[-0.012em] focus-visible:-outline-offset-2 max-lg:min-h-0 max-lg:py-[round(1rem,2px)] [&::-webkit-details-marker]:hidden">
-            {{ item.q }}
-            <UiSystemIcon
-              name="plus"
-              weight="medium"
-              class="size-[round(1rem,2px)] text-black/55 transition-[rotate] duration-200 group-open:rotate-45 motion-reduce:transition-none" />
-          </summary>
-          <p class="pr-12 pb-[round(1.5rem,2px)] text-[0.9375rem] leading-[round(1.5rem,2px)] tracking-[-0.008em] text-pretty text-black/65 max-lg:pr-0">{{ item.a }}</p>
-        </details>
+        <LandingFaqItem v-for="(item, i) in FAQ" :key="item.q" :question="item.q" :answer="item.a" :open="i === 0" />
       </div>
     </div>
   </LandingSection>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The frame of the public marketing pages: the landing and Hikayemiz.
+// The frame of the public marketing pages.
 // lang makes uppercase labels Turkish: BENİM, not BENIM. Below laptops the page leaves the app's width-scaled rem.
 useHead({ htmlAttrs: { lang: "tr", class: "scroll-smooth scroll-pt-[round(4rem,2px)] motion-reduce:scroll-auto max-lg:text-[100%]" } });
 </script>

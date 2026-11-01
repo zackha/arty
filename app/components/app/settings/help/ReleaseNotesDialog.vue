@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { marked } from "marked";
-
 const props = defineProps<{
   modelValue: boolean;
 }>();
@@ -17,8 +15,6 @@ watch(
     if (isOpen) void refresh();
   },
 );
-
-const renderBody = (body?: string | null) => marked.parse(body || "", { breaks: true, gfm: true }) as string;
 </script>
 
 <template>
@@ -65,7 +61,7 @@ const renderBody = (body?: string | null) => marked.parse(body || "", { breaks: 
                   <p class="text-black/50">{{ release.name || release.tag_name }}</p>
                 </div>
 
-                <div class="release-body overflow-x-auto pb-5 wrap-break-word text-black/50" v-html="renderBody(release.body)"></div>
+                <div class="release-body overflow-x-auto pb-5 wrap-break-word text-black/50" v-html="releaseHtml(release.body)"></div>
               </div>
             </article>
           </div>

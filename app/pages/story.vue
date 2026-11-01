@@ -108,7 +108,7 @@ const BODY = "text-[1.125rem] leading-[round(1.75rem,2px)] tracking-[-0.01em] te
       <LandingSection off>
         <div class="grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] items-start gap-8 max-lg:grid-cols-1">
           <div class="pr-16 max-lg:pr-0">
-            <p class="landing-label"><span class="size-[round(0.5rem,2px)] bg-blue-500" />Kuruculardan</p>
+            <p class="landing-label"><span class="landing-mark" />Kuruculardan</p>
             <h2 class="landing-title mt-[round(1.25rem,2px)] text-balance">İşin takibi dağılmasın diye<span class="landing-stop">.</span></h2>
             <p class="mt-[round(1.75rem,2px)] text-2xl leading-[round(2.125rem,2px)] tracking-[-0.02em] text-pretty">
               Arty’yi, ekiplerin daha net çalışabildiği ve yöneticilerin işleyişi daha sağlıklı görebildiği bir düzen kurmak için geliştiriyoruz.

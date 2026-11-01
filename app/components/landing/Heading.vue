@@ -7,9 +7,7 @@ defineProps<{ labels?: string[]; first: string; second: string; lead: string; fi
   <div class="mb-[round(3rem,2px)] grid grid-cols-[minmax(0,7fr)_minmax(0,5fr)] items-end gap-8 max-lg:mb-[round(2rem,2px)] max-lg:grid-cols-1">
     <div>
       <p v-if="labels" class="landing-label mb-[round(1.25rem,2px)]">
-        <template v-for="(label, i) in labels" :key="label">
-          <span class="size-[round(0.5rem,2px)]" :class="i ? 'ml-[round(1rem,2px)] bg-[#0d79d0]' : 'bg-blue-500'" />{{ label }}
-        </template>
+        <template v-for="(label, i) in labels" :key="label"> <span class="landing-mark" :class="{ 'ml-[round(1rem,2px)] bg-[#0d79d0]': i }" />{{ label }} </template>
       </p>
       <h2 class="landing-title">{{ first }} <br />{{ second }}<span class="landing-stop">.</span></h2>
       <p class="landing-lead mt-[round(1.5rem,2px)] max-w-[33em]">{{ lead }}</p>

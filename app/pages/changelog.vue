@@ -1,48 +1,54 @@
 <script setup lang="ts">
-import { marked } from "marked";
-
 useSeoMeta({ title: "Arty - Changelog" });
 
-const renderMarkdown = (text: string) => marked.parse(text, { breaks: true, gfm: true }) as string;
-const { data: releases, pending } = useFetch<GitHubRelease[]>("/api/releases");
+const { data, pending } = useFetch<GitHubRelease[]>("/api/releases");
+
+// One time zone, so the server and the browser agree on the day and the month
+const DATE = { locale: "tr-TR", year: "numeric", month: "long", day: "numeric", timeZone: "Europe/Istanbul" } as const;
+const MONTH = new Intl.DateTimeFormat(DATE.locale, { year: DATE.year, month: DATE.month, timeZone: DATE.timeZone });
+
+// Drafts have no date yet
+const releases = computed(() => (data.value ?? []).filter((release) => release.published_at));
+const months = computed(() => {
+  const groups = new Map<string, GitHubRelease[]>();
+  for (const release of releases.value) {
+    const label = MONTH.format(new Date(release.published_at!));
+    groups.set(label, [...(groups.get(label) ?? []), release]);
+  }
+  // A tag's dots would not survive as a CSS id selector
+  return [...groups].map(([label, list]) => ({ id: list[0]!.tag_name.replace(/\W/g, "-"), label, releases: list }));
+});
+
+const title = (release: GitHubRelease) => release.name || release.tag_name;
+
+// The notes pad their lines with &nbsp;, which would push them out of line
+const notes = (release: GitHubRelease) => releaseHtml(release.body?.replaceAll("&nbsp;", " "));
 </script>
 
 <template>
-  <main class="mx-auto max-w-3xl px-6 py-16">
-    <header class="mb-10" data-reveal>
-      <NuxtLink to="/" class="text-black/50 hover:text-black">Ana sayfa</NuxtLink>
-      <h1 class="mt-3 text-2xl font-bold">Changelog</h1>
-      <p class="mt-1 text-black/45">
-        <template v-if="releases?.[0]?.published_at">
-          <NuxtTime :datetime="releases[0].published_at" locale="tr-TR" relative numeric="always" />
-          güncellendi
-        </template>
-      </p>
-    </header>
-
-    <div v-if="pending" class="text-black/40">Yükleniyor...</div>
-
-    <div v-else class="space-y-10">
-      <article v-for="release in releases" :key="release.tag_name" data-reveal>
-        <NuxtTime v-if="release.published_at" :datetime="release.published_at" locale="tr-TR" year="numeric" month="long" day="2-digit" class="font-semibold" />
-        <p class="text-black/50">{{ release.name || release.tag_name }}</p>
-        <div class="release-body mt-3 text-black/65" v-html="renderMarkdown(release.body || '')"></div>
-      </article>
-    </div>
-  </main>
+  <LandingDoc label="Ürün" first="Arty’de neler" second="değişti" :index="months">
+    <template #lead>
+      <template v-if="releases[0]">
+        Son sürüm: {{ title(releases[0]) }},
+        <NuxtTime :datetime="releases[0].published_at!" v-bind="DATE" />
+      </template>
+    </template>
+    <p v-if="!releases.length" class="landing-lead">{{ pending ? "Yükleniyor..." : "Sürüm notlarına şu an ulaşılamıyor." }}</p>
+    <template v-else>
+      <section v-for="month in months" :id="month.id" :key="month.id">
+        <!-- The line runs through the squares and ends at the first release; the newest is lit -->
+        <article
+          v-for="release in month.releases"
+          :key="release.tag_name"
+          class="landing-entry relative before:mt-[calc((round(1.25rem,2px)-round(0.5rem,2px))/2)] before:size-[round(0.5rem,2px)] before:bg-black/28 after:absolute after:top-[calc((round(1.25rem,2px)+round(0.5rem,2px))/2)] after:bottom-[calc((round(0.5rem,2px)-round(1.25rem,2px))/2)] after:left-[3px] after:w-0.5 after:bg-black/10"
+          :class="[release === releases[0] && 'before:bg-blue-500 after:bg-linear-to-b after:from-blue-500 after:to-black/10', release === releases.at(-1) && 'pb-0 after:hidden']">
+          <div>
+            <NuxtTime :datetime="release.published_at!" v-bind="DATE" class="block text-[0.9375rem] leading-[round(1.25rem,2px)] text-black/62" />
+            <h2 class="landing-entry-title mt-[round(0.25rem,2px)] tracking-[-0.01em]">{{ title(release) }}</h2>
+            <div class="landing-release" lang="en" v-html="notes(release)" />
+          </div>
+        </article>
+      </section>
+    </template>
+  </LandingDoc>
 </template>
-
-<style>
-.release-body a,
-.release-body h5 {
-  display: none;
-  font-size: 0;
-}
-.release-body h3 {
-  font-weight: 600;
-}
-.release-body ul {
-  margin: 0.5rem 0;
-  padding-left: 1.5rem;
-}
-</style>

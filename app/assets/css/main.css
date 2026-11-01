@@ -506,7 +506,6 @@
   --brief-bg: #f2f2f7;
   --brief-label: #000;
   --brief-secondary: rgb(60 60 67 / 0.6);
-  --brief-tertiary: rgb(60 60 67 / 0.3);
   --brief-sep: rgb(60 60 67 / 0.29);
   --brief-well: rgb(120 120 128 / 0.08);
   --brief-soft: rgb(120 120 128 / 0.12);
@@ -633,6 +632,9 @@
   .landing-label {
     @apply flex items-center gap-2 text-[0.8125rem] leading-[round(1.25rem,2px)] tracking-[0.04em] uppercase;
   }
+  .landing-mark {
+    @apply size-[round(0.5rem,2px)] bg-blue-500;
+  }
   .landing-title {
     @apply text-[3.375rem] leading-[round(3.5rem,2px)] tracking-[-0.03em] max-lg:text-[2.25rem] max-lg:leading-[round(2.5rem,2px)];
   }
@@ -676,6 +678,41 @@
     background: linear-gradient(rgb(255 255 255 / 0.72) 50%, transparent 0);
     backdrop-filter: blur(20px) saturate(180%);
     mask: linear-gradient(#000 50%, transparent 0);
+  }
+  /* An entry of a text page: a narrow column for its number or marker, then the text. Entries touch, so the index always has a current one. */
+  .landing-entry {
+    @apply grid grid-cols-[round(2.5rem,2px)_minmax(0,1fr)] pb-[round(3rem,2px)];
+  }
+  .landing-entry-title {
+    @apply text-[1.5rem] leading-[round(2rem,2px)] tracking-[-0.02em];
+  }
+  /* The first title centres on the label across the page */
+  .landing-entries {
+    @apply mt-[calc((round(1.25rem,2px)-round(2rem,2px))/2)] max-lg:mt-0;
+  }
+  /* Release notes as GitHub writes them; commit links and the compare link stay hidden */
+  .landing-release {
+    @apply max-w-[42rem] text-base leading-[round(1.5rem,2px)] tracking-[-0.006em] text-black/72;
+
+    a,
+    h5 {
+      @apply hidden;
+    }
+    h3 {
+      @apply mt-[round(1rem,2px)] text-[0.9375rem] leading-[round(1.25rem,2px)] tracking-[-0.008em] text-black/62;
+    }
+    p {
+      @apply mt-[round(1rem,2px)];
+    }
+    strong {
+      @apply font-normal;
+    }
+    ul {
+      @apply mt-[round(0.5rem,2px)] grid gap-[round(0.25rem,2px)];
+    }
+    li {
+      @apply relative pl-[round(1rem,2px)] text-pretty before:absolute before:top-[calc((round(1.5rem,2px)-round(0.375rem,2px))/2)] before:left-0 before:size-[round(0.375rem,2px)] before:bg-black/28;
+    }
   }
   .landing-grid {
     background:

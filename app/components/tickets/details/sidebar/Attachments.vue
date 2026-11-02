@@ -23,7 +23,9 @@ const open = (item: Attachment) => {
 
 <template>
   <section v-if="items.length" class="flex flex-col gap-1 @max-3xl:hidden">
-    <h3 class="px-1 text-xs font-medium text-black/40">Ekler · {{ items.length }}</h3>
+    <h3 class="px-1 text-xs font-medium text-black/40">
+      Ekler <span class="text-[0.625rem]">· {{ items.length }}</span>
+    </h3>
     <div class="flex max-h-[40vh] flex-col overflow-y-auto">
       <div v-for="item in items" :key="item.id" class="group flex items-center gap-1 rounded-lg p-1 hover:bg-black/5">
         <button type="button" class="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left" @click="open(item)">

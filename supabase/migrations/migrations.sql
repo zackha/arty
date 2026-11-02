@@ -3657,6 +3657,9 @@ add table public.ticket_events;
 alter publication supabase_realtime
 add table public.ticket_comments;
 
+alter publication supabase_realtime
+add table public.ticket_comment_attachments;
+
 alter table public.organizations enable row level security;
 
 alter table public.users enable row level security;

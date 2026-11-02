@@ -5,7 +5,7 @@ const props = defineProps<{ modelValue: boolean; assignedTo?: string }>();
 const emit = defineEmits<{
   (e: "update:modelValue", v: boolean): void;
 }>();
-const { create: createTicket, refreshList, uploadAttachments, dropFile } = useTickets();
+const { create: createTicket, refreshList, uploadAttachments } = useTickets();
 const { me, activeUsers: users } = useWorkspace();
 const dropzone = useTemplateRef<{ onFiles: (e: Event) => void }>("dropzone");
 
@@ -87,7 +87,7 @@ const create = async () => {
       <div class="relative flex max-h-screen flex-col overflow-hidden">
         <div class="min-h-0 flex-1 overflow-y-auto">
           <div class="flex w-full flex-col">
-            <UiAttachmentList :items="files" modal @remove="files = dropFile(files, $event.index)" />
+            <UiAttachmentDraft v-model="files" />
             <LazyUiEditor v-model="form.description" :autofocus="modelValue" :users="users" placeholder="Açıklama yazın..." :ui="{ base: 'min-h-36 pt-3 p-4 sm:p-4 sm:pt-3' }" />
           </div>
         </div>

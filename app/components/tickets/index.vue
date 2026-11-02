@@ -2,7 +2,7 @@
 useAppTitle("Talepler");
 
 const route = useRoute();
-const { ticket, selectedId, useDetail, selectByNumber, refreshList, syncList, removeFromList, refreshActiveDetail } = useTickets();
+const { ticket, selectedId, useDetail, selectByNumber, refreshList, syncList, removeFromList, refreshActiveDetail, refreshStaleDetail } = useTickets();
 const { me } = useWorkspace();
 const supabase = useSupabaseClient();
 
@@ -26,6 +26,7 @@ const scheduleReconcile = (delay = 250) => {
   reconcileTimer = setTimeout(() => {
     reconcileTimer = null;
     void refreshList().catch(() => {});
+    refreshStaleDetail();
   }, delay);
 };
 
@@ -33,6 +34,8 @@ watch(
   [orgId, meId],
   ([org], _prev, onCleanup) => {
     if (!org) return;
+
+    let attachmentTimer: ReturnType<typeof setTimeout> | null = null;
 
     const ch = supabase
       .channel(`tickets:${org}`)
@@ -70,6 +73,12 @@ watch(
           void refreshActiveDetail();
         }
       })
+      // A comment's files arrive after the comment. One upload inserts them together, so they share a single refresh.
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "ticket_comment_attachments", filter: `org_id=eq.${org}` }, ({ new: a }) => {
+        if (!selectedId.value || String(a.ticket_id) !== selectedId.value || a.uploader_id === me.value?.auth_user_id) return;
+        if (attachmentTimer) clearTimeout(attachmentTimer);
+        attachmentTimer = setTimeout(() => void refreshActiveDetail(), 250);
+      })
       .subscribe((status) => {
         if (status === "SUBSCRIBED") scheduleReconcile(0);
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") scheduleReconcile(1000);
@@ -83,14 +92,17 @@ watch(
       window.addEventListener("online", reconcileWhenVisible);
       window.addEventListener("pageshow", reconcileWhenVisible);
       document.addEventListener("visibilitychange", reconcileWhenVisible);
+      window.addEventListener("focus", refreshStaleDetail);
     }
 
     onCleanup(() => {
       if (reconcileTimer) clearTimeout(reconcileTimer);
+      if (attachmentTimer) clearTimeout(attachmentTimer);
       if (import.meta.client) {
         window.removeEventListener("online", reconcileWhenVisible);
         window.removeEventListener("pageshow", reconcileWhenVisible);
         document.removeEventListener("visibilitychange", reconcileWhenVisible);
+        window.removeEventListener("focus", refreshStaleDetail);
       }
       void supabase.removeChannel(ch);
     });

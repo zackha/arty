@@ -179,7 +179,7 @@ const removeAttachment = async (attachment: any) => {
           <LazyUiEditor v-model="body" placeholder="Yorum yazın..." :users="users" :ui="{ base: 'p-4 sm:p-4' }" />
 
           <div v-if="ticket?.comment_attachments?.[item?.data?.commentId]?.length" class="p-3 pt-0">
-            <UiAttachmentList :items="ticket.comment_attachments[item.data.commentId]" @remove="removeAttachment($event.item)" />
+            <UiAttachmentList :items="ticket.comment_attachments[item.data.commentId]" removable @remove="removeAttachment" />
           </div>
 
           <div class="flex justify-end gap-2 p-3 pt-0">
@@ -191,7 +191,7 @@ const removeAttachment = async (attachment: any) => {
         <template v-else>
           <UiMarkdown :value="item?.data?.message" class="p-4" :interactive-checklist="true" @checklist-change="toggleTask" />
           <div v-if="ticket?.comment_attachments?.[item?.data?.commentId]?.length" class="p-3 pt-0">
-            <UiAttachmentList :items="ticket.comment_attachments[item.data.commentId]" :removable="false" />
+            <UiAttachmentList :items="ticket.comment_attachments[item.data.commentId]" />
           </div>
         </template>
       </div>

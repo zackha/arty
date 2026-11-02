@@ -4,7 +4,7 @@ const props = defineProps<{
 }>();
 
 const { me, activeUsers: users, userMap } = useWorkspace();
-const { dropFile, addComment, patchActive, update, refreshActiveDetail, drafts } = useTickets();
+const { addComment, patchActive, update, refreshActiveDetail, drafts } = useTickets();
 
 const ticketId = computed(() => String(props.ticket?.id ?? ""));
 
@@ -127,7 +127,7 @@ const updateStatus = async (targetStatus: string) => {
       <p class="font-semibold">Yorum yaz</p>
 
       <div class="ticket-comment relative max-w-full min-w-0 bg-white">
-        <UiAttachmentList :items="draft.files" modal @remove="draft.files = dropFile(draft.files, $event.index)" />
+        <UiAttachmentDraft v-model="draftFiles" />
 
         <LazyUiEditor
           :key="ticketId"

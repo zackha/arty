@@ -26,7 +26,7 @@ const expanded = computed(() => files.value.length > 0 || input.value.includes("
 
 <template>
   <form class="m-3 mt-0 flex flex-col gap-2 bg-white shadow-md" :class="expanded ? 'rounded-3xl' : 'rounded-full'" @submit.prevent="emit('submit')" @keydown.capture="onKeydown">
-    <UiAttachmentList :items="files" modal @remove="files = files.filter((_, i) => i !== $event.index)" />
+    <UiAttachmentDraft v-model="files" />
 
     <div class="flex items-end gap-2 p-1.5">
       <!-- File attach -->

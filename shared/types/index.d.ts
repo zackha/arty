@@ -192,13 +192,16 @@ export type ChatMessage = {
   created_at: string;
   edited_at?: string | null;
   read_by: ChatMessageRead[];
-  attachments: ChatAttachment[];
+  attachments: Attachment[];
 };
 
-type ChatAttachment = AttachmentUpload & {
+// A stored ticket or chat file; an empty path means it is still uploading and its url only works on this device.
+export type Attachment = AttachmentUpload & {
   id?: string;
   mime?: string | null;
   url?: string | null;
+  uploader_id?: string;
+  created_at?: string;
 };
 
 export type TicketMailPayload = {

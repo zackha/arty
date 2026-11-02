@@ -92,7 +92,7 @@ defineExpose({ scrollToBottom });
 
               <!-- Normal view -->
               <UiMarkdown v-if="item.message.body" :value="item.message.body" class="font-medium" />
-              <UiAttachmentList v-if="item.message.attachments?.length" :items="item.message.attachments" :removable="false" variant="message" />
+              <UiAttachmentList v-if="item.message.attachments?.length" :items="item.message.attachments" class="my-2" />
 
               <!-- Time + read receipts -->
               <div class="flex items-center justify-end gap-1">

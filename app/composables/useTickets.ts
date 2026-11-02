@@ -29,6 +29,7 @@ export const useTickets = () => {
   const selectedId = useState<string | null>("tickets:selectedId", () => null);
   const drafts = useState<Record<string, { body: string; files: File[] }>>("tickets:commentDrafts", () => ({}));
   const readCursor = useState<string | null>("tickets:readCursor", () => null);
+  const detailLoadedAt = useState<number>("tickets:detail:loadedAt", () => 0);
 
   // ── Computed ──────────────────────────────────────────────────────────────
   const ticket = computed(() => {
@@ -109,6 +110,7 @@ export const useTickets = () => {
   };
 
   const setActive = (data: any) => {
+    detailLoadedAt.value = Date.now();
     active.value = data;
     cache.value[String(data.id)] = data;
     syncList(String(data.id), data);
@@ -121,9 +123,6 @@ export const useTickets = () => {
     cache.value[key] = active.value;
     syncList(key, active.value);
   };
-
-  // ── File helpers ──────────────────────────────────────────────────────────
-  const dropFile = (current: File[], index: number) => current.filter((_, i) => i !== index);
 
   // ── Selection ─────────────────────────────────────────────────────────────
   const select = (id: string | null) => {
@@ -261,6 +260,11 @@ export const useTickets = () => {
     }
   };
 
+  // Attachment links last 24 hours (server/lib/storage.ts): renews them before a ticket left open outlives them.
+  const refreshStaleDetail = () => {
+    if (detailLoadedAt.value && Date.now() - detailLoadedAt.value > 12 * 60 * 60 * 1000) void refreshActiveDetail();
+  };
+
   // ── Attachments ───────────────────────────────────────────────────────────
   const uploadAttachments = async (ticketId: string, files: File[]) => {
     if (!files.length) return [] as AttachmentUpload[];
@@ -287,7 +291,7 @@ export const useTickets = () => {
     const localId = `local-${crypto.randomUUID()}`;
     const stableKey = `comment-${localId}`;
     const actorId = actor?.auth_user_id ?? null;
-    const localAttachments = files.map((f, i) => ({ id: `local-${localId}-${i}`, name: f.name, size: f.size, mime: f.type || undefined, url: URL.createObjectURL(f) }));
+    const localAttachments = files.map((f, i) => ({ id: `local-${localId}-${i}`, path: "", name: f.name, size: f.size, mime: f.type || undefined, url: URL.createObjectURL(f) }));
     const revokeLocalUrls = () => localAttachments.forEach((a) => a.url && URL.revokeObjectURL(a.url));
     const isActive = String(ticket.value?.id ?? "") === String(ticketId);
 
@@ -332,6 +336,11 @@ export const useTickets = () => {
       return;
     }
 
+    const setCommentAttachments = (attachments: any[]) => {
+      if (String(ticket.value?.id ?? "") !== String(ticketId)) return;
+      patchActive({ comment_attachments: { ...ticket.value?.comment_attachments, [res.commentId]: attachments } });
+    };
+
     void (async () => {
       try {
         const uploaded = await uploadPreparedTicketAttachments(prepareTicketCommentAttachmentUploads(orgId(), ticketId, res.commentId, files));
@@ -340,13 +349,11 @@ export const useTickets = () => {
           method: "POST",
           body: { attachments: uploaded },
         });
-        if (localAttachments.length && String(ticket.value?.id ?? "") === String(ticketId)) {
-          const commentAttachments = { ...(ticket.value?.comment_attachments || {}) };
-          const keep = new Set((commentAttachments[res.commentId] || []).map((a: any) => `${a?.name}::${a?.size}`));
-          commentAttachments[res.commentId] = (attachmentRes.attachments || []).filter((a: any) => keep.has(`${a?.name}::${a?.size}`));
-          patchActive({ comment_attachments: commentAttachments });
-        }
+        setCommentAttachments((attachmentRes.attachments || []).map((a: any) => ({ ...a, uploader_id: actorId, created_at: new Date().toISOString() })));
       } catch {
+        // The comment is already posted, so its files can't go back to the draft as a chat message's do.
+        setCommentAttachments([]);
+        push.error(`Dosyalar yüklenemedi: ${files.map((f) => f.name).join(", ")}`);
       } finally {
         revokeLocalUrls();
       }
@@ -354,14 +361,12 @@ export const useTickets = () => {
   };
 
   const removeCommentAttachment = async (ticketId: string, commentId: string, attachment: any) => {
-    if (attachment?.url) URL.revokeObjectURL(attachment.url);
     if (String(ticket.value?.id ?? "") === String(ticketId) && ticket.value?.comment_attachments?.[commentId]) {
       const commentAttachments = { ...ticket.value.comment_attachments };
       commentAttachments[commentId] = commentAttachments[commentId]!.filter((a: any) => a.id !== attachment.id);
       if (!commentAttachments[commentId]?.length) delete commentAttachments[commentId];
       patchActive({ comment_attachments: commentAttachments });
     }
-    if (!attachment?.path || String(attachment?.id || "").startsWith("local-")) return;
     await apiFetch(`/api/tickets/${ticketId}/comment/${commentId}/${attachment.id}`, { method: "DELETE" });
   };
 
@@ -383,11 +388,11 @@ export const useTickets = () => {
     updateComment,
     deleteComment,
     refreshActiveDetail,
+    refreshStaleDetail,
     refreshList,
     reload,
     syncList,
     removeFromList,
-    dropFile,
     uploadAttachments,
     removeAttachmentFromTicket,
     addComment,

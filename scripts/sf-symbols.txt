@@ -36,3 +36,4 @@ video.fill
 video.slash.fill
 tv.fill
 tv.slash.fill
+arrow.down.to.line

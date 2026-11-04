@@ -1,5 +1,5 @@
 import type { TicketPriority, TicketStatus, WorkspaceUser } from "@shared/types";
-import { MENTION_REGEX } from "@shared/utils/ticket";
+import { IMAGE_REGEX, imageText, MENTION_REGEX } from "@shared/utils/ticket";
 
 import { personName } from "@/features/workspace/workspace.api";
 
@@ -15,10 +15,11 @@ export function isUnread(ticket: TicketListItem, myId: string) {
   return !viewedAt || new Date(event.created_at) > new Date(viewedAt);
 }
 
-// Markdown as one line of plain text, mentions as @name and links as their text.
+// Markdown as one line of plain text, mentions as @name, images and links as their text.
 const plainText = (markdown: string) =>
   markdown
     .replace(MENTION_REGEX, "@$2")
+    .replace(IMAGE_REGEX, imageText)
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/[*_~`#>]/g, "")
     .replace(/\s+/g, " ")

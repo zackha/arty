@@ -196,6 +196,7 @@ export type ChatMessage = {
 };
 
 // A stored ticket or chat file; an empty path means it is still uploading and its url only works on this device.
+// An image written into text, which Arty doesn't store, has its web address as its path.
 export type Attachment = AttachmentUpload & {
   id?: string;
   mime?: string | null;

@@ -108,7 +108,7 @@ ${OUTLOOK_FONT}
 `;
 
 // What people write in tickets, inline-styled. Their raw HTML stays as text, and only web and mail links stay links,
-// so nobody can put a form or a script link into a colleague's inbox. Images become links: they'd load from anywhere.
+// so nobody can put a form or a script link into a colleague's inbox. A web image shows in place and opens full size.
 const SAFE_LINK = /^(https?:|mailto:)/i;
 const bold = (html: string) => `<strong style="font-weight:600;">${html}</strong>`;
 const writtenLink = (html: string, href: string) => `<a class="mail-ink" href="${escapeHtml(href)}" style="color:${INK};text-decoration:underline;">${html}</a>`;
@@ -131,7 +131,9 @@ const markdown = new Marked({
       return SAFE_LINK.test(href) ? writtenLink(text, href) : text;
     },
     image({ href, text }) {
-      return SAFE_LINK.test(href) ? writtenLink(escapeHtml(text || "Görsel"), href) : escapeHtml(text);
+      if (!/^https?:/i.test(href)) return escapeHtml(text);
+      const src = escapeHtml(href);
+      return `<a href="${src}"><img src="${src}" alt="${escapeHtml(text)}" style="display:block;max-width:100%;height:auto;border:0;border-radius:8px;"></a>`;
     },
     list(token) {
       const tag = token.ordered ? "ol" : "ul";

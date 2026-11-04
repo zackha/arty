@@ -9,7 +9,10 @@ export const formatFileSize = (bytes: number) =>
 
 // Saved through a blob, not the link itself: the file keeps the name it was uploaded under whatever its type, and a dead
 // link ends in a message instead of replacing the page. Attachments are at most MAX_ATTACHMENT_SIZE, so memory is no concern.
+// An image written into text lives on another site that may not let this page read it (no CORS): it opens in a tab to be
+// saved from there, right away, as a tab opened after waiting on the network can be blocked as a popup.
 export const downloadAttachment = async (item: Attachment) => {
+  if (/^https?:/i.test(item.path)) return void window.open(item.path, "_blank", "noopener,noreferrer");
   try {
     if (!item.url) throw new Error("Attachment has no link");
     const link = document.createElement("a");

@@ -46,7 +46,7 @@ const showThumb = (el: unknown) => (el as HTMLElement | null)?.scrollIntoView({ 
             <p class="truncate text-[0.8125rem] font-medium">{{ item.name }}</p>
             <p class="flex items-center gap-1.5 truncate text-[0.6875rem] text-white/60 [&>*+*]:before:mr-1.5 [&>*+*]:before:content-['·']">
               <span v-if="items.length > 1">{{ index! + 1 }} / {{ items.length }}</span>
-              <span>{{ formatFileSize(item.size) }}</span>
+              <span v-if="item.size">{{ formatFileSize(item.size) }}</span>
               <span v-if="uploader">{{ uploader }}</span>
               <NuxtTime v-if="item.created_at" locale="tr-TR" :datetime="item.created_at" relative />
             </p>

@@ -9,12 +9,19 @@ export const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"
 
 export const MENTION_REGEX = /\[@ id="([^"]+)" label="([^"]*)"\]/g;
 
+// A markdown image, which a preview shows by its description, or as "Görsel" when pasted without one. Its closing
+// parenthesis may be missing: a list preview is the first 100 characters, which can end inside a long address.
+export const IMAGE_REGEX = /!\[([^\]]*)\]\([^)]*\)?/g;
+export const imageText = (_: string, alt: string) => alt || "Görsel";
+
 const PREVIEW_LENGTH = 140;
 
-// A one-line preview of markdown: mentions as @name, escapes ("\\[") and formatting marks dropped, shortened.
+// A one-line preview of markdown: mentions as @name, images by their description, escapes ("\\[") and formatting marks
+// dropped, shortened.
 export const textPreview = (markdown: string | null | undefined) => {
   const text = (markdown ?? "")
     .replace(MENTION_REGEX, "@$2")
+    .replace(IMAGE_REGEX, imageText)
     .replace(/\\([\\`*_{}[\]()#+\-.!>~|])/g, "$1")
     .replace(/[*_~`#>]/g, "")
     .replace(/\s+/g, " ")

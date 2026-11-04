@@ -73,6 +73,7 @@ export const highlight = (text: string, query: string): { text: string; match: b
 export const stripMarkdown = (text: string): string =>
   text
     .replace(MENTION_REGEX, "@$2")
+    .replace(IMAGE_REGEX, imageText)
     .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
     .replace(/`{1,3}[^`]*`{1,3}/g, (m) => m.replace(/`/g, "").trim())
     .replace(/^#{1,6}\s+/gm, "")

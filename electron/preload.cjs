@@ -45,4 +45,11 @@ contextBridge.exposeInMainWorld("electron", {
   systemInput: () => ipcRenderer.invoke("app:system-input"),
   setTitleBarDimmed: (dimmed) => ipcRenderer.send("app:title-bar-dimmed", dimmed),
   setUnreadCount: (count) => ipcRenderer.send("app:unread", count, process.platform === "win32" && count > 0 ? drawUnreadBadge(count) : null),
+  // The quick ticket window: shown and hidden, kept open while its file picker is, and the ticket it made. The main
+  // window says once what its shortcut does.
+  showQuickTicket: () => ipcRenderer.send("quick-ticket:show"),
+  hideQuickTicket: () => ipcRenderer.send("quick-ticket:hide"),
+  holdQuickTicket: (held) => ipcRenderer.send("quick-ticket:hold", held),
+  quickTicketCreated: (payload) => ipcRenderer.send("quick-ticket:created", payload),
+  announceQuickTicket: (payload) => ipcRenderer.send("quick-ticket:announce", payload),
 });

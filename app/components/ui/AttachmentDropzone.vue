@@ -7,7 +7,7 @@ const files = defineModel<File[]>({ required: true });
 const { to, fixed = false } = defineProps<{ to?: string; fixed?: boolean }>();
 
 const { useAttachmentDropzone } = useFileStorage();
-const { dragCounter, onFiles, onDragEnter: _enter, onDragLeave: _leave, onDragOver: _over, onDrop: _drop } = useAttachmentDropzone(files);
+const { dragCounter, onFiles, onPaste, onDragEnter: _enter, onDragLeave: _leave, onDragOver: _over, onDrop: _drop } = useAttachmentDropzone(files);
 
 const id = Symbol();
 const isTop = () => activeStack[activeStack.length - 1] === id;
@@ -72,7 +72,7 @@ onUnmounted(() => {
 
 const teleportDisabled = computed(() => !fixed);
 
-defineExpose({ onFiles });
+defineExpose({ onFiles, onPaste });
 </script>
 
 <template>

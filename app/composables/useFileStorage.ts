@@ -93,7 +93,18 @@ export const useFileStorage = () => {
       addFiles(event.dataTransfer?.files ?? []);
     };
 
-    return { dragCounter, onFiles, onDragEnter, onDragLeave, onDragOver, onDrop };
+    // Pasted files, such as a screenshot, are attached instead of reaching the text (the editor leaves a prevented paste
+    // alone). Not when the clipboard also holds text: Excel and Word put a picture of what was copied beside it.
+    const onPaste = (event: ClipboardEvent) => {
+      const data = event.clipboardData;
+      if (!data?.files.length || data.types.includes("text/plain")) return;
+      event.preventDefault();
+      const time = new Date().toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }).replace(":", ".");
+      // A screenshot comes as "image.png" from every app.
+      addFiles([...data.files].map((file) => (file.name === "image.png" ? new File([file], `Ekran görüntüsü ${time}.png`, { type: file.type }) : file)));
+    };
+
+    return { dragCounter, onFiles, onDragEnter, onDragLeave, onDragOver, onDrop, onPaste };
   };
 
   const uploadUserAvatar = async (orgId: string, userId: string, file: File) => {

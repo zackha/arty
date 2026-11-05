@@ -259,6 +259,7 @@ In the desktop app:
 - Calls work as in the browser; an incoming call also shows a notification while the window isn't focused. On Windows it is Windows' own call layout with "Kabul et" / "Reddet", and stays until the call is answered, turned down or given up. Screen sharing uses the macOS 15+ system picker, elsewhere Arty's own (`app/components/app/ScreenPicker.vue`)
 - Notifications flash the taskbar button (Windows) or bounce the Dock icon once (macOS); unread messages show as a count on the taskbar button and a dot on the tray icon (Windows) or a Dock badge (macOS)
 - Closing the window hides it so notifications keep coming: on macOS Arty stays in the Dock (Cmd+Q quits), on Windows in the notification area (its menu's "Çıkış" quits)
+- Ctrl+Alt+Space (⌃⌥Space on macOS), or "Hızlı talep" in the Windows tray menu, opens the new ticket form in a small window over any app (`app/pages/quick-ticket.vue`). Sending hides it and a notification confirms the ticket, which a click opens in Arty. A notification introduces the shortcut once on each device, and the "+" button's tooltip and the "Yeni Talep" window show it
 - On Windows, Arty starts at sign-in by default, in the notification area; turning it off in Windows' startup apps is kept, and uninstalling removes the entry (`build/installer.nsh`)
 - Each installation registers itself in `user_devices` (platform, OS and app version) through `/api/me/devices`
 - macOS shows notifications only for a code-signed build (`pnpm desktop:dist:mac:signed`)

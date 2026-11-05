@@ -161,6 +161,14 @@ export type NewTicketPayload = {
   assignedTo: string;
 };
 
+// What the new ticket form holds until it is sent: priority and assignee stay empty until chosen.
+export type NewTicketDraft = {
+  description: string;
+  priority: TicketPriority | "";
+  assignedTo: string;
+  files: File[];
+};
+
 export type NewTicket = {
   id: string;
   title: string;
@@ -320,6 +328,11 @@ declare global {
       appInfo?: () => Promise<ElectronAppInfo | null>;
       systemInput?: () => Promise<{ idleSeconds: number; locked: boolean } | null>;
       setUnreadCount?: (count: number) => void;
+      showQuickTicket?: () => void;
+      hideQuickTicket?: () => void;
+      holdQuickTicket?: (held: boolean) => void;
+      quickTicketCreated?: (payload: Pick<ElectronTicketPayload, "ticketId" | "number" | "title" | "body">) => void;
+      announceQuickTicket?: (payload: Pick<ElectronTicketPayload, "title" | "body">) => void;
     };
   }
 }

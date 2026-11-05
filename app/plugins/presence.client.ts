@@ -36,13 +36,15 @@ const readSystemVersion = async (): Promise<string | undefined> => {
 };
 
 export default defineNuxtPlugin(() => {
+  const { platform: os, isElectron, isQuickTicket } = useDesktopPlatform();
+  if (isQuickTicket) return;
+
   const supabase = useSupabaseClient();
   const { me, users, presence, load } = useWorkspace();
   const { call } = useCall();
   const callWith = () => (call.value?.state === "live" ? call.value.userId : undefined);
 
   // Where this client runs, for person cards: the system's name at once, its version once known.
-  const { platform: os, isElectron } = useDesktopPlatform();
   const platform: PresencePlatform = isElectron ? (os === "mac" ? "macos" : "windows") : "web";
   const system = ref(os === "mac" ? "macOS" : os === "win" ? "Windows" : undefined);
   void readSystemVersion().then((version) => version && (system.value = version));

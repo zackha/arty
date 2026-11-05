@@ -1,4 +1,20 @@
-const { Menu, Notification, Tray, app, BrowserWindow, desktopCapturer, dialog, ipcMain, nativeImage, net, powerMonitor, session, shell } = require("electron");
+const {
+  Menu,
+  Notification,
+  Tray,
+  app,
+  BrowserWindow,
+  desktopCapturer,
+  dialog,
+  globalShortcut,
+  ipcMain,
+  nativeImage,
+  net,
+  powerMonitor,
+  screen,
+  session,
+  shell,
+} = require("electron");
 const { autoUpdater } = require("electron-updater");
 const crypto = require("node:crypto");
 const fs = require("node:fs");
@@ -26,6 +42,13 @@ const RELAUNCH_HIDDEN_FILE = path.join(app.getPath("userData"), "relaunch-hidden
 const UPDATE_CHECK_EVERY_MS = 4 * 60 * 60 * 1000;
 // Previews in the screen picker; the page shows them at half this size.
 const SCREEN_THUMBNAIL_SIZE = { width: 480, height: 300 };
+// Opens the quick ticket window from any app, with the same keys everywhere (⌃⌥Space on macOS). Office and Windows leave
+// them free, and Space types nothing with AltGr, which Windows reports as Ctrl+Alt: a Ctrl+Alt letter would also catch
+// AltGr's character, such as @ on a Turkish keyboard.
+const QUICK_TICKET_SHORTCUT = "Control+Alt+Space";
+// Its page, which leaves out what the main window does (useDesktopPlatform's isQuickTicket).
+const QUICK_TICKET_PATH = "/quick-ticket";
+const QUICK_TICKET_SIZE = { width: 600, height: 280 };
 
 const state = {
   window: null,
@@ -46,6 +69,9 @@ const state = {
   // Latest notification per chat thread, ticket or call (null while its avatar loads); a dropped reference is garbage
   // collected and stops emitting "click".
   notifications: new Map(),
+  // The quick ticket window once first opened, and whether its file picker is open, which keeps it from hiding.
+  quickTicket: null,
+  quickTicketHeld: false,
 };
 
 function takeRelaunchHidden() {
@@ -456,10 +482,113 @@ async function openProtocolUrl(protocolUrl) {
   if (state.pendingProtocolUrl === protocolUrl) state.pendingProtocolUrl = null;
 }
 
+// Arty's new ticket form in a window of its own, over whatever is in front. Made at the first press and from then on
+// only hidden, so it opens at once and a ticket being sent keeps uploading its files; the first time, its page shows it
+// once its text can be typed into. It hides when it loses focus, other than to its own file picker.
+function createQuickTicketWindow() {
+  const window = new BrowserWindow({
+    ...QUICK_TICKET_SIZE,
+    show: false,
+    frame: false,
+    resizable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    // macOS: a panel also floats over apps in full screen.
+    ...(process.platform === "darwin" ? { type: "panel" } : {}),
+    backgroundColor: "#ffffff",
+    title: PRODUCT_NAME,
+    webPreferences: {
+      contextIsolation: true,
+      preload: path.join(__dirname, "preload.cjs"),
+      sandbox: true,
+    },
+  });
+
+  attachNavigationGuards(window);
+  window.on("blur", () => !state.quickTicketHeld && hideQuickTicket());
+  // Closing it (Alt+F4) only hides it, as with the main window.
+  window.on("close", (event) => {
+    if (state.isQuitting) return;
+    event.preventDefault();
+    hideQuickTicket();
+  });
+  window.on("closed", () => {
+    if (state.quickTicket === window) state.quickTicket = null;
+  });
+
+  // Offline at the first press, say: the next press makes it again rather than showing a page that never loaded.
+  void window.loadURL(new URL(QUICK_TICKET_PATH, `${APP_URL}/`).toString()).catch((error) => {
+    console.error("quick ticket failed to load:", error);
+    if (!window.isDestroyed()) window.destroy();
+  });
+  return window;
+}
+
+// Centred near the top of the screen the pointer is on.
+function showQuickTicket() {
+  const window = state.quickTicket;
+  if (!window) return;
+  const { workArea } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  const x = Math.round(workArea.x + (workArea.width - QUICK_TICKET_SIZE.width) / 2);
+  window.setBounds({ ...QUICK_TICKET_SIZE, x, y: Math.round(workArea.y + workArea.height / 5) });
+  window.show();
+  window.focus();
+}
+
+// Hiding it alone leaves Windows' focus on the hidden window; stepping back first hands it to the next window down,
+// which over all others would be the taskbar, so it steps down from them first and the app it opened over gets it.
+// A macOS panel never took the focus from that app.
+function hideQuickTicket() {
+  const window = state.quickTicket;
+  state.quickTicketHeld = false;
+  if (!window?.isVisible()) return;
+  const handBack = process.platform === "win32" && window.isFocused();
+  if (handBack) {
+    window.setAlwaysOnTop(false);
+    window.blur();
+  }
+  window.hide();
+  if (handBack) window.setAlwaysOnTop(true);
+}
+
+// The shortcut, or the tray's menu: opens the window, or closes it while it is in front.
+function toggleQuickTicket() {
+  if (!state.quickTicket) state.quickTicket = createQuickTicketWindow();
+  else if (state.quickTicket.isFocused()) hideQuickTicket();
+  else showQuickTicket();
+}
+
+const isFromQuickTicket = (event) => event.sender === state.quickTicket?.webContents;
+
+ipcMain.on("quick-ticket:show", (event) => isFromQuickTicket(event) && showQuickTicket());
+ipcMain.on("quick-ticket:hide", (event) => isFromQuickTicket(event) && hideQuickTicket());
+ipcMain.on("quick-ticket:hold", (event, held) => {
+  if (isFromQuickTicket(event)) state.quickTicketHeld = held === true;
+});
+
+// The ticket the window made, with Arty's title for it; clicking opens it in the main window. Arty's own Windows toast,
+// as with the brief, so a click from Notification Center still opens it.
+ipcMain.on("quick-ticket:created", (event, payload) => {
+  if (!isFromQuickTicket(event) || !payload?.ticketId || !payload.number) return;
+  const options = { title: payload.title, body: payload.body, whileFocused: true, buttons: [] };
+  void notify(`ticket:${payload.ticketId}`, options, () => state.window?.webContents.send("ticket:open", { number: payload.number }));
+});
+
+// What the shortcut does, asked for once on each device by the main window, so it shows even with Arty in front. Arty's
+// own Windows toast too, so a click from Notification Center still brings Arty.
+ipcMain.on("quick-ticket:announce", (event, payload) => {
+  if (!isFromApp(event) || !payload?.title) return;
+  void notify("quick-ticket", { title: payload.title, body: payload.body, whileFocused: true, buttons: [] });
+});
+
 function setTrayMenu() {
   state.tray?.setContextMenu(
     Menu.buildFromTemplate([
       { label: "Arty'yi aç", click: () => void ensureWindow() },
+      { label: "Hızlı talep", accelerator: QUICK_TICKET_SHORTCUT, registerAccelerator: false, click: toggleQuickTicket },
       ...(state.updateReady ? [{ label: "Güncellemeyi yükle ve yeniden başlat", click: installUpdate }] : []),
       { type: "separator" },
       { label: "Çıkış", click: () => app.quit() },
@@ -595,6 +724,8 @@ if (!hasSingleInstanceLock) {
       // first launch instead of at the first message. macOS asks only once and the choice is the user's.
       if (process.platform === "darwin") Notification.isSupported();
       handleScreenSharing();
+      // Another app may hold these keys already; on Windows the tray's menu still opens the window.
+      if (!globalShortcut.register(QUICK_TICKET_SHORTCUT, toggleQuickTicket)) console.error(`${QUICK_TICKET_SHORTCUT} is taken by another app`);
       if (process.platform === "win32") {
         createTray();
         if (app.isPackaged) startAtLogin();

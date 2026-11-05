@@ -1,4 +1,6 @@
 export default defineNuxtPlugin(() => {
+  if (useDesktopPlatform().isQuickTicket) return;
+
   const supabase = useSupabaseClient();
   const pane = useState<string>("pane");
   const { me } = useWorkspace();
@@ -9,12 +11,11 @@ export default defineNuxtPlugin(() => {
     ([orgId, currentPane], _prev, onCleanup) => {
       if (!orgId || currentPane === "tickets") return;
 
-      const uid = me.value?.auth_user_id ?? "";
-
       const channel = supabase
         .channel(`tickets:badge:${orgId}`)
-        .on("postgres_changes", { event: "INSERT", schema: "public", table: "tickets", filter: `org_id=eq.${orgId}` }, ({ new: t }) => {
-          if (String(t.created_by ?? "") !== uid) void refreshList().catch(() => {});
+        // The person's own new tickets too: one made in the quick ticket window or on another device isn't listed yet.
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "tickets", filter: `org_id=eq.${orgId}` }, () => {
+          void refreshList().catch(() => {});
         })
         .on("postgres_changes", { event: "UPDATE", schema: "public", table: "tickets", filter: `org_id=eq.${orgId}` }, () => {
           void refreshList().catch(() => {});

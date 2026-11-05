@@ -1,10 +1,11 @@
 // What only the desktop app does: register itself as a device of whoever signs in, show ticket notifications broadcast
-// by the server on the private notify:<user id> channel, and say each weekday morning what the daily brief expects of
-// them. Chat notifications are in chat-badge.
+// by the server on the private notify:<user id> channel, say each weekday morning what the daily brief expects of
+// them, and once on each device what the quick ticket shortcut does. Chat notifications are in chat-badge.
 export default defineNuxtPlugin(() => {
   const appInfo = window.electron?.appInfo;
   const notifyTicket = window.electron?.notifyTicket;
-  if (!appInfo || !notifyTicket) return;
+  const { isQuickTicket, quickTicketShortcut } = useDesktopPlatform();
+  if (!appInfo || !notifyTicket || isQuickTicket) return;
 
   const supabase = useSupabaseClient();
   const route = useRoute();
@@ -49,6 +50,14 @@ export default defineNuxtPlugin(() => {
   };
   setInterval(() => void checkBrief(), 60_000);
 
+  // Once on each device, to whoever signs in first; desktop apps older than the quick ticket window can't.
+  const announceQuickTicket = window.electron?.announceQuickTicket;
+  const announceQuickTicketOnce = () => {
+    if (!announceQuickTicket || localStorage.getItem("quick-ticket:announced")) return;
+    localStorage.setItem("quick-ticket:announced", "1");
+    announceQuickTicket({ title: "Yeni: Hızlı talep", body: `${quickTicketShortcut} ile her uygulamadan talep açın.` });
+  };
+
   // A reply typed into a ticket notification becomes a comment, as if written on the ticket.
   window.electron?.onReplyTicket?.(({ ticketId, body }) => void addComment({ ticketId, body, files: [], actor: me.value }));
 
@@ -58,6 +67,7 @@ export default defineNuxtPlugin(() => {
       if (!uid) return;
 
       void checkBrief();
+      announceQuickTicketOnce();
       void appInfo().then((info) => info && $fetch("/api/me/devices", { method: "POST", body: info }).catch(() => {}));
 
       const channel = supabase

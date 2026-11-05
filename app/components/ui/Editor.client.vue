@@ -127,7 +127,9 @@ const insertMention = () => {
     .run();
 };
 
-defineExpose({ isTaskListActive, toggleTaskList, insertMention });
+const focus = () => editorInstance.value?.commands.focus("end");
+
+defineExpose({ isTaskListActive, toggleTaskList, insertMention, focus });
 </script>
 
 <template>

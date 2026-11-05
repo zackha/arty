@@ -2,6 +2,7 @@ import { effectScope, type EffectScope } from "vue";
 
 const fetchByNumberInflight = new Map<string, Promise<void>>();
 let detailScope: EffectScope | null = null;
+const emptyNewDraft = (): NewTicketDraft => ({ description: "", priority: "", assignedTo: "", files: [] });
 
 export const useTickets = () => {
   const { users, me } = useWorkspace();
@@ -28,6 +29,7 @@ export const useTickets = () => {
   const cache = useState<Record<string, any>>("tickets:cache", () => ({}));
   const selectedId = useState<string | null>("tickets:selectedId", () => null);
   const drafts = useState<Record<string, { body: string; files: File[] }>>("tickets:commentDrafts", () => ({}));
+  const newDraft = useState<NewTicketDraft>("tickets:newDraft", emptyNewDraft);
   const readCursor = useState<string | null>("tickets:readCursor", () => null);
   const detailLoadedAt = useState<number>("tickets:detail:loadedAt", () => 0);
 
@@ -234,6 +236,26 @@ export const useTickets = () => {
     return { id: res.id, title: res.title, number: res.number };
   };
 
+  // Sends the new ticket's draft and clears it at once, so the form is free while the ticket is made; if it can't be
+  // made the draft comes back, unless something new was written meanwhile. Its files go up once the ticket exists, and
+  // files that fail leave the ticket without them (filesFailed) rather than bring the draft back for a second ticket.
+  const submitDraft = async (): Promise<NewTicket & { filesFailed: boolean }> => {
+    const draft = newDraft.value;
+    newDraft.value = emptyNewDraft();
+    let created: NewTicket;
+    try {
+      created = await create({ description: draft.description.trim(), priority: draft.priority as TicketPriority, assignedTo: draft.assignedTo });
+    } catch (error) {
+      if (!newDraft.value.description) newDraft.value = draft;
+      throw error;
+    }
+    const filesFailed = await uploadAttachments(created.id, draft.files).then(
+      () => false,
+      () => true,
+    );
+    return { ...created, filesFailed };
+  };
+
   const remove = async (idIn?: string | null) => {
     const id = idIn ?? selectedId.value;
     if (id == null) return null;
@@ -376,6 +398,7 @@ export const useTickets = () => {
     selectedId,
     ticket,
     drafts,
+    newDraft,
     readCursor,
     select,
     selectByNumber,
@@ -383,7 +406,7 @@ export const useTickets = () => {
     useList,
     useDetail,
     update,
-    create,
+    submitDraft,
     remove,
     updateComment,
     deleteComment,
@@ -393,7 +416,6 @@ export const useTickets = () => {
     reload,
     syncList,
     removeFromList,
-    uploadAttachments,
     removeAttachmentFromTicket,
     addComment,
     removeCommentAttachment,

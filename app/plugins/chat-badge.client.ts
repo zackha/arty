@@ -1,4 +1,6 @@
 export default defineNuxtPlugin(() => {
+  if (useDesktopPlatform().isQuickTicket) return;
+
   const pane = useState("pane");
   const { activeId, usersById, userName, isGroup, unreadCount } = useMessages();
   const { getPublicUrl } = useFileStorage();

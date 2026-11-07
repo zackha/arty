@@ -196,6 +196,9 @@ export const desktopBuilds = (platform: string) =>
 
 export const LANDING_VERSE = { label: "Eğer gerçekten inanmışsanız en üstün olan sizsiniz 3:139", to: "https://quran.com/ali-imran/139" };
 
+// The company's page, linked from the footer and named in the home page's structured data
+export const LANDING_LINKEDIN = "https://www.linkedin.com/company/arty-so";
+
 // server: a server route rather than a page, so the router stays out of it. newTab: another site, marked with an arrow.
 export type LandingFooterItem = { label: string; to: string; server?: boolean; newTab?: boolean };
 
@@ -203,7 +206,7 @@ export const LANDING_FOOTER_NAV: { title: string; links: LandingFooterItem[] }[]
   {
     title: "Ürün",
     links: [
-      { label: "Talepler", to: "/#talep" },
+      { label: "Talepler", to: "/talep-yonetimi" },
       { label: "Günlük özet", to: "/#ozet" },
       { label: "Mesaj ve görüşme", to: "/#konus" },
       { label: "Fiyatlandırma", to: "/#fiyat" },
@@ -223,7 +226,7 @@ export const LANDING_FOOTER_NAV: { title: string; links: LandingFooterItem[] }[]
     links: [
       { label: "Hikayemiz", to: "/story" },
       { label: "SSS", to: "/faq" },
-      { label: "LinkedIn", to: "https://www.linkedin.com/company/arty-so", newTab: true },
+      { label: "LinkedIn", to: LANDING_LINKEDIN, newTab: true },
     ],
   },
   {

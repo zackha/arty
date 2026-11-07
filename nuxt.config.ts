@@ -2,6 +2,9 @@ import pkg from "./package.json" with { type: "json" };
 
 const nitroPreset = process.env.NITRO_PRESET || "cloudflare_module";
 
+// Sign-in, setup and the desktop app's quick ticket window stay out of search results
+const noindex = { headers: { "x-robots-tag": "noindex" } };
+
 export default defineNuxtConfig({
   compatibilityDate: "2025-07-15",
 
@@ -21,6 +24,9 @@ export default defineNuxtConfig({
     //sourceMap: false,
     // server/tasks; in development run one by hand at /_nitro/tasks/<name>
     experimental: { tasks: true },
+    // Resend loads this optional peer only to render React emails, which Arty doesn't send (its mail is HTML):
+    // an empty module keeps the build from needing it and React out of the server bundle
+    alias: { "@react-email/render": "unenv/mock/empty" },
     ...(nitroPreset === "cloudflare_module"
       ? {
           // The same Wrangler config on every build, not only in Workers Builds: .output/server/wrangler.json
@@ -70,6 +76,8 @@ export default defineNuxtConfig({
   app: {
     head: {
       title: "Arty",
+      // Turkish everywhere: search engines read the language, and uppercase labels come out as BENİM, not BENIM
+      htmlAttrs: { lang: "tr" },
       meta: [{ name: "theme-color", content: "#ffffff" }],
       link: [
         { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png" },
@@ -96,6 +104,10 @@ export default defineNuxtConfig({
   routeRules: {
     // Emails load Inter from here, and a font from another origin needs this
     "/mail/**": { headers: { "access-control-allow-origin": "*" } },
+    "/login": noindex,
+    "/confirm": noindex,
+    "/onboarding": noindex,
+    "/quick-ticket": noindex,
   },
 
   ui: {

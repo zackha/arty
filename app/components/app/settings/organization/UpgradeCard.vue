@@ -16,7 +16,7 @@ const proFeatures = [
     <header class="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
       <div class="space-y-1">
         <p class="font-medium">Arty PRO planına geç</p>
-        <p class="text-black/45">$12 kullanıcı/ay</p>
+        <p class="text-black/45">{{ formatUsd(PLAN_PRICE.yearly) }}'dan başlayan fiyatlarla, kullanıcı/ay</p>
       </div>
 
       <button type="button" class="premium-button cursor-pointer rounded-full px-4 py-2 font-semibold text-white" @click="emit('upgrade')">

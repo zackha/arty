@@ -1,7 +1,7 @@
 <script setup lang="ts">
 useSeoMeta({
-  title: "Arty - Hikayemiz",
-  description: "Arty, bir yazılım fikrinden değil, yönetim deneyiminden doğdu.",
+  title: "Hikayemiz | Arty",
+  description: "Arty, büyüyen bir organizasyonda yaşadığımız görünürlük sorununu çözmek için doğdu. Kuruluş hikayemiz, ilkelerimiz ve yol haritamız.",
 });
 
 const PRINCIPLES = [

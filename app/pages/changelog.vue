@@ -1,5 +1,8 @@
 <script setup lang="ts">
-useSeoMeta({ title: "Arty - Changelog" });
+useSeoMeta({
+  title: "Changelog | Arty",
+  description: "Arty’deki yeni özellikler, iyileştirmeler ve düzeltmeler; her sürümün notları tarih sırasıyla.",
+});
 
 const { data, pending } = useFetch<GitHubRelease[]>("/api/releases");
 

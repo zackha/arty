@@ -1,5 +1,8 @@
 <script setup lang="ts">
-useSeoMeta({ title: "Arty - Kullanım Koşulları" });
+useSeoMeta({
+  title: "Kullanım Koşulları | Arty",
+  description: "Arty’yi kullanırken geçerli koşullar: hesaplar, kabul edilebilir kullanım, kurumsal veri, fikri mülkiyet ve sorumluluk sınırı.",
+});
 
 const sections: [string, string][] = [
   [

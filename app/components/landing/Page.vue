@@ -1,7 +1,20 @@
 <script setup lang="ts">
-// The frame of the public marketing pages.
-// lang makes uppercase labels Turkish: BENİM, not BENIM. Below laptops the page leaves the app's width-scaled rem.
-useHead({ htmlAttrs: { lang: "tr", class: "scroll-pt-[round(4rem,2px)] max-lg:text-[100%]" } });
+// The frame of the public marketing pages. Below laptops the page leaves the app's width-scaled rem.
+// One address per page for search engines and share cards: https, no query string, no trailing slash.
+const route = useRoute();
+const url = computed(() => `${SITE_URL}${route.path.replace(/\/+$/, "") || "/"}`);
+
+useHead({ htmlAttrs: { class: "scroll-pt-[round(4rem,2px)] max-lg:text-[100%]" }, link: [{ rel: "canonical", href: url }] });
+useSeoMeta({
+  ogUrl: url,
+  ogType: "website",
+  ogSiteName: "Arty",
+  ogLocale: "tr_TR",
+  ogImage: `${SITE_URL}/og.png`,
+  ogImageWidth: 1200,
+  ogImageHeight: 630,
+  ogImageAlt: "Arty: Ekibinizin bütün işi tek uygulamada",
+});
 </script>
 
 <template>

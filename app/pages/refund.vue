@@ -1,5 +1,8 @@
 <script setup lang="ts">
-useSeoMeta({ title: "Arty - İade Politikası" });
+useSeoMeta({
+  title: "İade Politikası | Arty",
+  description: "Arty Pro ve Enterprise aboneliklerinde iadenin hangi durumlarda değerlendirildiği ve iade talebinin nasıl yapılacağı.",
+});
 
 const sections: [string, string][] = [
   [

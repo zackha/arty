@@ -15,7 +15,7 @@ const nextBilledAt = computed(() => {
 const monthlyTotal = computed(() => {
   const seats = organization.value?.paddle_seats ?? 0;
   const price = organization.value?.paddle_plan === "yearly" ? PLAN_PRICE.yearly : PLAN_PRICE.monthly;
-  return (seats * price).toFixed(2);
+  return formatUsd(seats * price);
 });
 
 const openPortal = async () => {
@@ -53,7 +53,7 @@ const openPortal = async () => {
         <div class="flex items-center justify-between border-t border-black/6 pt-4">
           <div class="text-sm text-black/45">
             <span v-if="nextBilledAt">Sonraki fatura {{ nextBilledAt }}</span>
-            <span class="ml-2 font-medium text-black">${{ monthlyTotal }}/ay</span>
+            <span class="ml-2 font-medium text-black">{{ monthlyTotal }}/ay</span>
           </div>
           <UButton variant="ghost" size="sm" trailing-icon="i-akar-icons-arrow-up-right" :loading="portalLoading" @click="openPortal"> Ödeme yönetimi </UButton>
         </div>

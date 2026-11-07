@@ -19,16 +19,6 @@ const select = (key: (typeof TABS)[number]["key"]) => {
     state.sheet = false;
   }
 };
-
-const tabs = ref<HTMLElement>();
-// On the document: the button that had focus may be gone or disabled by the time Esc comes
-const onKeydown = (event: KeyboardEvent) => {
-  if (event.key !== "Escape" || !state.sheet) return;
-  state.sheet = false;
-  tabs.value?.querySelector<HTMLElement>('[role="tab"]')?.focus({ preventScroll: true });
-};
-onMounted(() => document.addEventListener("keydown", onKeydown));
-onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
 </script>
 
 <template>
@@ -40,7 +30,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
       Bu pencere çalışıyor: taleplere tıklayın, yorum yazın, özetten onay verin. Veriler örnektir.
     </p>
     <div class="landing-panel landing-grid max-lg:bg-size-[auto,3.5rem_3.5rem,3.5rem_3.5rem,auto]">
-      <div ref="tabs" class="grid grid-cols-4" role="tablist" aria-label="Ürün görünümü" @keydown="moveLandingTab">
+      <div class="grid grid-cols-4" role="tablist" aria-label="Ürün görünümü" @keydown="moveLandingTab">
         <button
           v-for="tab in TABS"
           :key="tab.key"
@@ -54,12 +44,7 @@ onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
         </button>
       </div>
       <div class="relative overflow-hidden p-(--g)" role="tabpanel" :aria-label="TABS.find((tab) => tab.key === current)!.label">
-        <LandingScaled
-          class="bg-desert-storm-50 rounded-xl shadow-[0_0_0_1px_rgb(255_255_255/0.12),0_24px_48px_-12px_rgb(0_0_0/0.5)]"
-          :size="[75, 48.75]"
-          :compact-size="[23.75, 38.75]">
-          <LandingDemoWindow />
-        </LandingScaled>
+        <LandingDemoFrame />
       </div>
     </div>
   </LandingSection>

@@ -1,5 +1,8 @@
 <script setup lang="ts">
-useSeoMeta({ title: "Arty - Gizlilik Politikası" });
+useSeoMeta({
+  title: "Gizlilik Politikası | Arty",
+  description: "Arty’nin hangi verileri hangi amaçla işlediği, nasıl koruduğu, ne kadar sakladığı ve verilerinizle ilgili haklarınızı nasıl kullanacağınız.",
+});
 
 const sections: [string, string][] = [
   [

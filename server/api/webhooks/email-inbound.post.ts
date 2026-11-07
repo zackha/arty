@@ -56,7 +56,13 @@ export default defineEventHandler(async (event) => {
   const { email_id: emailId, from: rawFrom, to: toArr } = payload.data ?? {};
   if (!emailId || !rawFrom || !toArr?.[0]) return { ok: true };
 
-  const { data: email } = await new Resend(resendApiKey).emails.receiving.get(emailId);
+  // Resend reports a failed read in its result rather than by throwing, and since 6.35 no longer logs it itself.
+  // Nothing is created yet, so failing the webhook is safe: Resend sends it again and the email isn't lost.
+  const { data: email, error } = await new Resend(resendApiKey).emails.receiving.get(emailId);
+  if (error) {
+    console.error("inbound email read failed:", emailId, error.message);
+    throw bad(502, error.message);
+  }
   if (!email) return { ok: true };
 
   const hdrs = email.headers ?? {};

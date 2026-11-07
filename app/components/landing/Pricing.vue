@@ -21,7 +21,6 @@ const PLANS = [
   },
 ];
 const yearly = ref(true);
-const money = (value: number) => `$${value.toFixed(2)}`;
 const SMALL = "text-[0.9375rem] leading-[round(1.375rem,2px)] tracking-[-0.006em]";
 const BAND = "min-h-[round(3.5rem,2px)] bg-[#f1efeb]";
 </script>
@@ -72,10 +71,10 @@ const BAND = "min-h-[round(3.5rem,2px)] bg-[#f1efeb]";
           <p class="mt-[round(0.5rem,2px)] text-black/60" :class="SMALL">{{ plan.about }}</p>
           <template v-if="i === 0">
             <div class="mt-[round(1.5rem,2px)] h-[round(2.5rem,2px)] text-[2rem] leading-[round(2.5rem,2px)] tracking-[-0.025em] tabular-nums">
-              {{ money(yearly ? PLAN_PRICE.yearly : PLAN_PRICE.monthly) }} <small class="text-[0.9375rem] leading-none tracking-[-0.006em] text-black/60">kullanıcı / ay</small>
+              {{ formatUsd(yearly ? PLAN_PRICE.yearly : PLAN_PRICE.monthly) }} <small class="text-[0.9375rem] leading-none tracking-[-0.006em] text-black/60">kullanıcı / ay</small>
             </div>
             <p class="mt-[round(0.25rem,2px)] text-black/60" :class="SMALL">
-              14 gün ücretsiz. {{ yearly ? `Sonra yılda kullanıcı başına ${money(PLAN_PRICE.yearly * 12)}.` : "Sonra her ay ödenir." }}
+              14 gün ücretsiz. {{ yearly ? `Sonra yılda kullanıcı başına ${formatUsd(PLAN_PRICE.yearly * 12)}.` : "Sonra her ay ödenir." }}
             </p>
             <NuxtLink to="/login" class="button mt-[round(1.5rem,2px)] h-[round(2.75rem,2px)] bg-blue-500 px-5 text-[0.9375rem]">Hemen başlayın</NuxtLink>
           </template>

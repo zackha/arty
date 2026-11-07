@@ -90,3 +90,9 @@ export const BRAND_TILES = ["#f4f8fb", "#4dabf7", "#0d79d0", "#09599b"];
 
 // Pro's price per seat per month, in dollars
 export const PLAN_PRICE = { monthly: 8.9, yearly: 6.9 } as const;
+
+// A price as Arty writes it, on the public pages and in billing: $6.90
+export const formatUsd = (value: number) => `$${value.toFixed(2)}`;
+
+// The keys that open the desktop app's quick ticket window (QUICK_TICKET_SHORTCUT in electron/main.cjs), as each OS writes them
+export const QUICK_TICKET_SHORTCUT = { mac: "⌃⌥Space", win: "Ctrl+Alt+Space" } as const;

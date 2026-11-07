@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// The download block of the hero, the start section and the footer
+// The download block of the hero, the start section, the footer and the Talep yönetimi page
 withDefaults(defineProps<{ align?: "center" | "start" | "end"; dark?: boolean }>(), { align: "center" });
 
 const { mine, other } = desktopBuilds(useDesktopPlatform().platform);

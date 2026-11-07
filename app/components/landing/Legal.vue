@@ -13,7 +13,7 @@ const index = computed(() => props.sections.map(([title], i) => ({ id: `madde-${
         <span class="text-[0.9375rem] leading-[round(2rem,2px)] text-[#0d79d0] tabular-nums">{{ i + 1 }}</span>
         <div>
           <h2 class="landing-entry-title">{{ title }}</h2>
-          <p class="mt-[round(0.5rem,2px)] max-w-[42rem] text-[1.0625rem] leading-[round(1.75rem,2px)] tracking-[-0.008em] text-pretty text-black/68">
+          <p class="landing-body mt-[round(0.5rem,2px)]">
             <template v-for="(part, j) in body.split(new RegExp(`(${MAIL})`))" :key="j">
               <a v-if="part === MAIL" :href="`mailto:${MAIL}`" class="landing-link">{{ MAIL }}</a>
               <template v-else>{{ part }}</template>

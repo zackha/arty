@@ -24,6 +24,32 @@ const go = (pane: (typeof RAIL)[number]["pane"]) => {
   state.pane = pane;
   state.sheet = false;
 };
+
+// Esc closes the brief sheet, as in the app. On the document: the button that had focus may be gone by the time Esc comes.
+const onKeydown = (event: KeyboardEvent) => {
+  if (event.key === "Escape" && state.sheet) state.sheet = false;
+};
+onMounted(() => document.addEventListener("keydown", onKeydown));
+onBeforeUnmount(() => document.removeEventListener("keydown", onKeydown));
+
+// Once the sheet closes, focus left on nothing or inside it goes back to what opened it; focus moved on (the rail) stays.
+// A tab that is no longer selected gives way to its list's selected tab. After the render, so that tab is the new one.
+let opener: Element | null = null;
+watch(
+  () => state.sheet,
+  (open) => {
+    const focused = document.activeElement;
+    if (open) {
+      opener = focused;
+      return;
+    }
+    let target = !focused || focused === document.body || focused.closest('[role="dialog"]') ? opener : focused;
+    if (target?.matches('[role="tab"]:not([aria-selected="true"])')) target = target.closest('[role="tablist"]')!.querySelector('[aria-selected="true"]');
+    if (target instanceof HTMLElement && target !== focused && target.isConnected) target.focus({ preventScroll: true });
+    opener = null;
+  },
+  { flush: "post" },
+);
 </script>
 
 <template>

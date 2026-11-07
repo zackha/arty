@@ -11,8 +11,8 @@ const step = ref<"plan" | "checkout" | "success">("plan");
 
 const seatCount = computed(() => activeUsers.value.length || 1);
 const unitPrice = computed(() => PLAN_PRICE[billing.value]);
-const total = computed(() => (seatCount.value * unitPrice.value).toFixed(2));
-const yearlyTotal = computed(() => (seatCount.value * PLAN_PRICE.yearly * 12).toFixed(2));
+const total = computed(() => formatUsd(seatCount.value * unitPrice.value));
+const yearlyTotal = computed(() => formatUsd(seatCount.value * PLAN_PRICE.yearly * 12));
 const priceId = computed(() => (billing.value === "yearly" ? config.public.paddlePriceYearly : config.public.paddlePriceMonthly));
 
 let _paddleLoaded = false;
@@ -128,8 +128,8 @@ const onStepEntered = () => {
               </div>
 
               <section aria-label="Seçili plan" class="shadow-soft rounded-2xl bg-white px-7 py-7">
-                <p class="text-5xl font-bold tracking-tight text-black tabular-nums">${{ total }}<span class="text-lg font-normal text-black/35">/ay</span></p>
-                <p class="mt-2 text-sm text-black/45">{{ seatCount }} koltuk × ${{ billing === "yearly" ? "6.90" : "8.90" }}</p>
+                <p class="text-5xl font-bold tracking-tight text-black tabular-nums">{{ total }}<span class="text-lg font-normal text-black/35">/ay</span></p>
+                <p class="mt-2 text-sm text-black/45">{{ seatCount }} koltuk × {{ formatUsd(unitPrice) }}</p>
                 <p class="mt-1 text-xs text-black/30">
                   {{ billing === "yearly" ? "Yıllık faturalandırılır" : "Her ay yenilenir" }}
                 </p>
@@ -184,7 +184,7 @@ const onStepEntered = () => {
 
               <hgroup class="space-y-1.5">
                 <h1 class="text-2xl font-semibold tracking-tight text-black">Pro aktif</h1>
-                <p class="text-sm text-black/45">{{ billing === "yearly" ? "Yıllık" : "Aylık" }} · {{ seatCount }} koltuk · ${{ total }}/ay</p>
+                <p class="text-sm text-black/45">{{ billing === "yearly" ? "Yıllık" : "Aylık" }} · {{ seatCount }} koltuk · {{ total }}/ay</p>
               </hgroup>
 
               <div class="h-px bg-black/6" role="separator" />
@@ -225,7 +225,7 @@ const onStepEntered = () => {
                       {{ billing === "yearly" ? "Yıllık" : "Aylık" }}
                     </span>
                   </div>
-                  <p class="mt-5 text-5xl font-bold tracking-tight tabular-nums">${{ total }}<span class="text-base font-normal text-black/40">/ay</span></p>
+                  <p class="mt-5 text-5xl font-bold tracking-tight tabular-nums">{{ total }}<span class="text-base font-normal text-black/40">/ay</span></p>
                   <p class="mt-1.5 text-sm text-black/40">Tüm fiyatlar USD cinsindendir</p>
                   <p class="mt-5 text-sm leading-relaxed text-black/50">
                     {{ seatCount }} kullanıcınız için Pro Plan.
@@ -236,7 +236,7 @@ const onStepEntered = () => {
                 <dl class="divide-y divide-black/6 border-y border-black/6 text-sm">
                   <div class="flex items-center justify-between py-3.5">
                     <dt class="text-black/45">Koltuk başı fiyat</dt>
-                    <dd>${{ unitPrice }}/ay</dd>
+                    <dd>{{ formatUsd(unitPrice) }}/ay</dd>
                   </div>
                   <div class="flex items-center justify-between py-3.5">
                     <dt class="text-black/45">Koltuk sayısı</dt>
@@ -245,8 +245,8 @@ const onStepEntered = () => {
                   <div class="flex items-center justify-between py-3.5">
                     <dt class="font-semibold">Toplam</dt>
                     <dd class="font-semibold">
-                      <template v-if="billing === 'yearly'">${{ yearlyTotal }}/yıl</template>
-                      <template v-else>${{ total }}/ay</template>
+                      <template v-if="billing === 'yearly'">{{ yearlyTotal }}/yıl</template>
+                      <template v-else>{{ total }}/ay</template>
                     </dd>
                   </div>
                 </dl>

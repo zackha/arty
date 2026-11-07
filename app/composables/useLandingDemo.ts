@@ -1,4 +1,5 @@
 // The landing's working window and its Günlük özet section share this state: approving in one shows in the other.
+// The Talep yönetimi page shows the same window.
 export const useLandingDemo = () => {
   const state = useState("landing-demo", landingDemoState).value;
 

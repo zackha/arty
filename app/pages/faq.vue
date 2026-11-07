@@ -1,5 +1,8 @@
 <script setup lang="ts">
-useSeoMeta({ title: "Arty - Sık Sorulan Sorular" });
+useSeoMeta({
+  title: "Sık Sorulan Sorular | Arty",
+  description: "Arty nedir, talep yönetimi nasıl çalışır, mesajlaşma ve yapay zeka ne sunar? Arty hakkında merak edilenlerin kısa yanıtları.",
+});
 
 const GROUPS = [
   {
@@ -81,6 +84,9 @@ const GROUPS = [
     ],
   },
 ];
+
+// Vizyon and Misyon are statements, not questions
+useFaqStructuredData(GROUPS.flatMap((group) => group.questions).filter((item) => item.question.endsWith("?")));
 </script>
 
 <template>
@@ -93,15 +99,11 @@ const GROUPS = [
       </p>
     </template>
     <div class="landing-entries">
-      <section v-for="(group, g) in GROUPS" :id="group.id" :key="group.id" class="landing-entry last:pb-0">
-        <span class="landing-mark mt-[calc((round(2rem,2px)-round(0.5rem,2px))/2)]" />
-        <div>
-          <h2 class="landing-entry-title">{{ group.label }}</h2>
-          <div class="shadow-rule-bottom mt-[round(1rem,2px)]">
-            <LandingFaqItem v-for="(item, i) in group.questions" :key="item.question" :question="item.question" :answer="item.answer" :open="g === 0 && i === 0" />
-          </div>
+      <LandingDocSection v-for="(group, g) in GROUPS" :id="group.id" :key="group.id" :title="group.label">
+        <div class="shadow-rule-bottom mt-[round(1rem,2px)]">
+          <LandingFaqItem v-for="(item, i) in group.questions" :key="item.question" :question="item.question" :answer="item.answer" :open="g === 0 && i === 0" />
         </div>
-      </section>
+      </LandingDocSection>
     </div>
   </LandingDoc>
 </template>

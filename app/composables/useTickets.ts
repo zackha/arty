@@ -18,6 +18,7 @@ export const useTickets = () => {
     creatorIds?: string[];
     assigneeIds?: string[];
     teamIds?: string[];
+    unread?: boolean;
   };
 
   const list = useState<any[]>("tickets:list", () => []);
@@ -25,6 +26,8 @@ export const useTickets = () => {
   const searching = useState("tickets:searching", () => false);
   // default: "all" tab without search → exclude closed
   const fetchParams = useState<FetchParams>("tickets:fetchParams", () => ({}));
+  // Tickets opened in the unread view: read now, they stay in it until the person changes the view
+  const keepIds = useState<string[]>("tickets:keepIds", () => []);
   const active = useState<any | null>("tickets:active", () => null);
   const cache = useState<Record<string, any>>("tickets:cache", () => ({}));
   const selectedId = useState<string | null>("tickets:selectedId", () => null);
@@ -82,6 +85,8 @@ export const useTickets = () => {
     if (p.creatorIds?.length) q.creator_ids = p.creatorIds.join(",");
     if (p.assigneeIds?.length) q.assignee_ids = p.assigneeIds.join(",");
     if (p.teamIds?.length) q.team_ids = p.teamIds.join(",");
+    if (p.unread) q.unread = "1";
+    if (keepIds.value.length) q.keep_ids = keepIds.value.join(",");
     return q;
   };
 
@@ -96,6 +101,7 @@ export const useTickets = () => {
 
   const reload = async (updates: Partial<FetchParams>) => {
     fetchParams.value = { ...fetchParams.value, ...updates };
+    keepIds.value = [];
     list.value = [];
     searching.value = true;
     try {
@@ -137,7 +143,8 @@ export const useTickets = () => {
     const i = list.value.findIndex((t) => String(t.id) === id);
     if (i > -1) {
       readCursor.value = list.value[i].my_viewed_at ?? null;
-      list.value[i] = { ...list.value[i], my_viewed_at: new Date().toISOString() };
+      list.value[i] = { ...list.value[i], my_viewed_at: new Date().toISOString(), is_unread: false };
+      if (fetchParams.value.unread && !keepIds.value.includes(id)) keepIds.value.push(id);
     } else {
       readCursor.value = null;
     }

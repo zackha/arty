@@ -4,12 +4,14 @@ const { list, searching, reload, useList } = useTickets();
 
 const { pending } = useList();
 
-const statuses = ref<TicketStatus[]>([]);
-const priority = ref<TicketPriority[]>([]);
-const query = ref("");
-const creatorIds = ref<string[]>([]);
-const teamIds = ref<string[]>([]);
-const assigneeIds = ref<string[]>([]);
+// Sidebar sekme değişince yeniden oluşur ama liste çekildiği filtrelerle kalır (fetchParams); kontroller de aynı kalsın diye state'te.
+const statuses = useState<TicketStatus[]>("tickets:filter:statuses", () => []);
+const priority = useState<TicketPriority[]>("tickets:filter:priority", () => []);
+const query = useState("tickets:filter:query", () => "");
+const creatorIds = useState<string[]>("tickets:filter:creatorIds", () => []);
+const teamIds = useState<string[]>("tickets:filter:teamIds", () => []);
+const assigneeIds = useState<string[]>("tickets:filter:assigneeIds", () => []);
+const unread = useState("tickets:filter:unread", () => false);
 
 const myId = computed(() => me.value?.auth_user_id ?? null);
 
@@ -43,12 +45,13 @@ const buildParams = (q = query.value) => {
     creatorIds: creatorIds.value.length ? creatorIds.value : undefined,
     assigneeIds: assigneeIds.value.length ? assigneeIds.value : undefined,
     teamIds: teamIds.value.length ? teamIds.value : undefined,
+    unread: unread.value,
   };
 };
 
 // Filtre değişince reload. Initial fetch zaten useList() tarafından yapılıyor;
 // immediate: true ikinci paralel fetch'e neden oluyordu.
-watch([statuses, priority, creatorIds, teamIds, assigneeIds], () => reload(buildParams()));
+watch([statuses, priority, creatorIds, teamIds, assigneeIds, unread], () => reload(buildParams()));
 
 // Arama 300ms debounce — clearAll sırasında yeni timer açılmasını engeller
 let queryTimer: ReturnType<typeof setTimeout> | null = null;
@@ -78,7 +81,8 @@ const allUsers = computed(() => {
   return out;
 });
 
-const isFiltered = computed(
+// Okunmamış hariç: tek başına seçiliyken boş liste kendi ekranını gösterir
+const isNarrowed = computed(
   () =>
     Boolean(query.value.trim()) ||
     statuses.value.length > 0 ||
@@ -100,6 +104,7 @@ const clearAll = () => {
   creatorIds.value = [];
   teamIds.value = [];
   assigneeIds.value = [];
+  unread.value = false;
   query.value = "";
   nextTick(() => {
     clearing = false;
@@ -120,6 +125,7 @@ const clearAll = () => {
           v-model:creatorIds="creatorIds"
           v-model:teamIds="teamIds"
           v-model:assigneeIds="assigneeIds"
+          v-model:unread="unread"
           :users="allUsers"
           :supervised-teams="supervisedTeams" />
       </div>
@@ -128,7 +134,7 @@ const clearAll = () => {
     <div class="flex-1 overflow-y-auto">
       <TicketsSidebarLoading v-if="(pending && !list.length) || searching" />
 
-      <TicketsSidebarEmpty v-else-if="!list.length" :is-filtered="isFiltered" :on-clear="clearAll" />
+      <TicketsSidebarEmpty v-else-if="!list.length" :is-filtered="unread || isNarrowed" :unread-only="unread && !isNarrowed" :on-clear="clearAll" />
 
       <TicketsSidebarList v-else :tickets="list" :query="query.trim()" />
     </div>

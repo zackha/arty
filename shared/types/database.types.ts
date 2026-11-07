@@ -913,9 +913,9 @@ export type Database = {
           size: number;
         }[];
       };
+      brief_email_input: { Args: { p_user: string }; Returns: Json };
       can_access_ticket: { Args: { p_ticket_id: string }; Returns: boolean };
       can_join_screen_channel: { Args: { p_topic: string }; Returns: boolean };
-      brief_email_input: { Args: { p_user: string }; Returns: Json };
       claim_brief_emails: {
         Args: { p_limit: number; p_today: string };
         Returns: {
@@ -1169,11 +1169,13 @@ export type Database = {
         Args: {
           p_assignee_ids?: string[];
           p_creator_ids?: string[];
+          p_keep_ids?: string[];
           p_number?: number;
           p_priorities?: string[];
           p_search?: string;
           p_statuses?: string[];
           p_team_ids?: string[];
+          p_unread?: boolean;
         };
         Returns: {
           assigned_to: string;
@@ -1183,6 +1185,7 @@ export type Database = {
           created_by_user: Json;
           description: string;
           id: string;
+          is_unread: boolean;
           last_event: Json;
           my_viewed_at: string;
           number: number;

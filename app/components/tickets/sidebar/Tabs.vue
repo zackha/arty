@@ -11,6 +11,7 @@ const priority = defineModel<TicketPriority[]>("priority", { default: () => [] }
 const creatorIds = defineModel<string[]>("creatorIds", { default: () => [] });
 const teamIds = defineModel<string[]>("teamIds", { default: () => [] });
 const assigneeIds = defineModel<string[]>("assigneeIds", { default: () => [] });
+const unread = defineModel<boolean>("unread", { default: false });
 
 const hasFilters = computed(
   () => statuses.value.length > 0 || priority.value.length > 0 || creatorIds.value.length > 0 || teamIds.value.length > 0 || assigneeIds.value.length > 0,
@@ -66,6 +67,12 @@ const clearFilters = () => {
   teamIds.value = [];
   assigneeIds.value = [];
 };
+
+// Tümü, Okunmamış'ı da Filtre menüsündekileri de temizler
+const showAll = () => {
+  unread.value = false;
+  clearFilters();
+};
 </script>
 
 <template>
@@ -74,15 +81,24 @@ const clearFilters = () => {
       <button
         type="button"
         class="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.25 text-[0.9375rem] font-medium ring-1 ring-inset"
-        :class="!hasFilters ? 'bg-blue-50 text-blue-700 ring-blue-200' : 'hover:bg-desert-storm-50 text-black/60 ring-black/20'"
-        @click="hasFilters && clearFilters()">
+        :class="!hasFilters && !unread ? 'bg-blue-50 text-blue-700 ring-blue-200' : 'hover:bg-desert-storm-50 text-black/60 ring-black/20'"
+        @click="(hasFilters || unread) && showAll()">
         Tümü
       </button>
 
-      <UPopover :content="{ side: 'bottom', align: 'start', sideOffset: 8 }" :ui="{ content: 'rounded-2xl' }">
+      <button
+        type="button"
+        class="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.25 text-[0.9375rem] font-medium ring-1 ring-inset"
+        :class="unread ? 'bg-blue-50 text-blue-700 ring-blue-200' : 'hover:bg-desert-storm-50 text-black/60 ring-black/20'"
+        :aria-pressed="unread"
+        @click="unread = !unread">
+        Okunmamış
+      </button>
+
+      <UPopover :content="{ side: 'bottom', align: 'end', sideOffset: 8 }" :ui="{ content: 'rounded-2xl' }">
         <button
           type="button"
-          class="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.25 text-[0.9375rem] font-medium ring-1 ring-inset"
+          class="ml-auto flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.25 text-[0.9375rem] font-medium ring-1 ring-inset"
           :class="hasFilters ? 'bg-blue-50 text-blue-700 ring-blue-200' : 'hover:bg-desert-storm-50 text-black/60 ring-black/20'"
           :aria-label="hasFilters ? 'Aktif filtreleri aç' : 'Filtreleri aç'">
           <UIcon name="i-akar-icons-sort" class="size-3.5" />

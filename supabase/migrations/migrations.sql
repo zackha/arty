@@ -2083,7 +2083,10 @@ create or replace function public.list_tickets (
   p_priorities text[] default null,
   p_creator_ids uuid[] default null,
   p_assignee_ids uuid[] default null,
-  p_team_ids uuid[] default null
+  p_team_ids uuid[] default null,
+  p_unread boolean default false,
+  -- Tickets opened in the unread view, which stay in it until the person changes the view
+  p_keep_ids uuid[] default null
 ) returns table (
   id uuid,
   number int,
@@ -2099,7 +2102,8 @@ create or replace function public.list_tickets (
   assigned_to_user jsonb,
   sort_group int,
   last_event jsonb,
-  my_viewed_at timestamptz
+  my_viewed_at timestamptz,
+  is_unread boolean
 ) language sql stable security definer
 set
   search_path = public as $$
@@ -2142,7 +2146,8 @@ set
       else 7
     end as sort_group,
     le.last_event,
-    tv.my_viewed_at
+    tv.my_viewed_at,
+    ur.is_unread
   from public.tickets t
   left join public.users cu on cu.org_id = public.get_current_org_id() and cu.auth_user_id = t.created_by
   left join public.users au on au.org_id = public.get_current_org_id() and au.auth_user_id = t.assigned_to
@@ -2162,7 +2167,9 @@ set
       'payload', combined.payload,
       'preview', combined.preview,
       'created_at', combined.created_at
-    ) as last_event
+    ) as last_event,
+    combined.actor_id as last_actor_id,
+    combined.created_at as last_event_at
     from (
       select
         'comment'::text as type,
@@ -2193,6 +2200,16 @@ set
     where tv_row.ticket_id = t.id
       and tv_row.user_id = auth.uid()
   ) tv on true
+  -- Unread: someone else's ticket never opened, or someone else acted on it since the last visit
+  left join lateral (
+    select
+      (tv.my_viewed_at is null and t.created_by is distinct from auth.uid())
+      or (
+        le.last_event_at is not null
+        and le.last_actor_id is distinct from auth.uid()
+        and (tv.my_viewed_at is null or le.last_event_at > tv.my_viewed_at)
+      ) as is_unread
+  ) ur on true
   where t.org_id = public.get_current_org_id()
     and (
       t.created_by = auth.uid()
@@ -2225,6 +2242,7 @@ set
           and ta.org_id = public.get_current_org_id()
       )
     )
+    and (p_unread is not true or ur.is_unread or t.id = any(p_keep_ids))
     and (p_number is null or t.number = p_number)
     and (
       p_search is null
@@ -3383,6 +3401,8 @@ revoke all on function public.list_tickets (
   text[],
   uuid[],
   uuid[],
+  uuid[],
+  boolean,
   uuid[]
 )
 from
@@ -3579,6 +3599,8 @@ execute on function public.list_tickets (
   text[],
   uuid[],
   uuid[],
+  uuid[],
+  boolean,
   uuid[]
 ) to authenticated;
 

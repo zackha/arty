@@ -3,7 +3,7 @@ const props = defineProps<{ ticket: any; query?: string }>();
 
 const titleParts = computed(() => highlight(props.ticket.title ?? "", props.query ?? ""));
 
-const { userMap, me } = useWorkspace();
+const { userMap } = useWorkspace();
 const route = useRoute();
 
 const active = computed(() => route.params.number === String(props.ticket?.number ?? ""));
@@ -29,20 +29,6 @@ const eventBadge = computed(() => {
   }
   if (ev.type === "assignee_changed") return { icon: "person.2.circle.fill", cls: "text-black/40" };
   return null;
-});
-
-const isUnread = computed(() => {
-  const myId = me.value?.auth_user_id;
-  const viewedAt = props.ticket?.my_viewed_at;
-  const ev = props.ticket?.last_event;
-
-  if (!viewedAt && props.ticket?.created_by !== myId) return true;
-
-  if (ev?.created_at && ev.actor_id !== myId) {
-    return !viewedAt || new Date(ev.created_at) > new Date(viewedAt);
-  }
-
-  return false;
 });
 
 const preview = computed(() => {
@@ -84,8 +70,8 @@ const preview = computed(() => {
 
     <div class="flex min-w-0 flex-1 items-center gap-2 text-left">
       <div class="flex min-w-0 flex-1 flex-col gap-1 font-medium">
-        <span class="flex min-w-0 items-center gap-1.5 truncate" :class="isUnread ? 'font-semibold' : 'text-black/50'">
-          <span v-if="isUnread" class="size-2 shrink-0 rounded-full bg-blue-500" />
+        <span class="flex min-w-0 items-center gap-1.5 truncate" :class="ticket.is_unread ? 'font-semibold' : 'text-black/50'">
+          <span v-if="ticket.is_unread" class="size-2 shrink-0 rounded-full bg-blue-500" />
           <span class="space-x-1 truncate"
             ><span class="opacity-55">#{{ ticket.number }}</span>
             <template v-for="(seg, i) in titleParts" :key="i"
@@ -94,7 +80,7 @@ const preview = computed(() => {
             ></span
           >
         </span>
-        <span v-if="preview" class="min-w-0 truncate text-xs" :class="isUnread ? 'text-black/60' : 'text-black/40'">{{ preview }}</span>
+        <span v-if="preview" class="min-w-0 truncate text-xs" :class="ticket.is_unread ? 'text-black/60' : 'text-black/40'">{{ preview }}</span>
       </div>
       <div class="flex shrink-0 flex-col items-end gap-2">
         <UiSystemIcon :name="STATUS_META[ticket.status as TicketStatus].icon" :class="STATUS_META[ticket.status as TicketStatus].tone" weight="medium" class="size-4" />

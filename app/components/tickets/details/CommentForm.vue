@@ -140,37 +140,22 @@ const updateStatus = async (targetStatus: string) => {
         <div class="flex items-center justify-between p-3">
           <div class="flex items-center space-x-2">
             <UTooltip :content="{ side: 'top' }" text="Görev listesi">
-              <button
-                type="button"
-                :class="[
-                  'inline-flex cursor-pointer items-center justify-center rounded-lg p-1.5 transition hover:text-black',
-                  editor?.isTaskListActive ? 'bg-black/5 text-black' : 'text-black/50',
-                ]"
-                @mousedown.prevent
-                @click="editor?.toggleTaskList?.()">
+              <button type="button" class="tool-button" :class="{ on: editor?.isTaskListActive }" @mousedown.prevent @click="editor?.toggleTaskList?.()">
                 <UIcon name="i-lucide-list-checks" class="size-4.5" />
               </button>
             </UTooltip>
             <UTooltip :content="{ side: 'top' }" text="Dosya ekle">
-              <label
-                :class="[
-                  'inline-flex cursor-pointer items-center justify-center rounded-lg p-1.5 transition hover:text-black',
-                  draft.files.length ? 'bg-black/5 text-black' : 'text-black/50',
-                ]">
+              <label class="tool-button" :class="{ on: draft.files.length > 0 }">
                 <UiSystemIcon name="paperclip" weight="medium" class="size-4.5" />
                 <input type="file" multiple class="hidden" @change="dropzone?.onFiles" />
               </label>
             </UTooltip>
             <UTooltip :content="{ side: 'top' }" text="Kişi etiketle">
-              <button
-                type="button"
-                class="inline-flex cursor-pointer items-center justify-center rounded-lg p-1.5 text-black/50 transition hover:text-black"
-                @mousedown.prevent
-                @click="editor?.insertMention?.()">
+              <button type="button" class="tool-button" @mousedown.prevent @click="editor?.insertMention?.()">
                 <UiSystemIcon name="at" weight="medium" class="size-4.5" />
               </button>
             </UTooltip>
-            <UiAiTextEditor v-model="draft.body" plain />
+            <UiAiTextEditor v-model="draft.body" />
           </div>
           <div class="flex items-center space-x-2">
             <div class="flex overflow-hidden rounded-full border border-black/10 text-black shadow-xs select-none">

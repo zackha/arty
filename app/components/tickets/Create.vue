@@ -26,6 +26,10 @@ const create = async () => {
     notification.reject("Talep oluşturulamadı.");
   }
 };
+
+// ProseMirror marks every Esc as handled, so the modal wouldn't close from the text. An Esc that still reaches the
+// modal closes it; the mention menu stops its own Esc, and an open menu or popover takes it as the top layer.
+const onEscapeKeyDown = (e: KeyboardEvent) => e.defaultPrevented && emit("update:modelValue", false);
 </script>
 
 <template>
@@ -33,7 +37,8 @@ const create = async () => {
     :open="modelValue"
     title="Yeni Talep Oluştur"
     description="Yeni bir destek talebi oluşturun"
-    :ui="{ content: 'overflow-visible' }"
+    :content="{ onEscapeKeyDown }"
+    :ui="{ content: 'max-w-140 overflow-visible' }"
     @update:open="emit('update:modelValue', $event)">
     <template #content>
       <TicketsCreateForm @submit="create" />

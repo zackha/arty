@@ -6,7 +6,6 @@ const PRESETS = [
   { label: "Özetle", icon: "i-lucide-align-left", instruction: "Summarize concisely" },
 ];
 
-defineProps<{ plain?: boolean }>();
 const model = defineModel<string>({ required: true });
 const open = ref(false);
 const customInstruction = ref("");
@@ -40,20 +39,7 @@ const runCustom = () => {
 <template>
   <UPopover v-model:open="open" :content="{ align: 'end', side: 'right' }" :ui="{ content: 'rounded-2xl -mb-1' }">
     <UTooltip :content="{ side: 'top' }" text="Yapay zeka ile düzenle">
-      <button
-        type="button"
-        :disabled="!model.trim()"
-        :class="
-          plain
-            ? [
-                'inline-flex cursor-pointer items-center justify-center rounded-lg p-1.5 transition hover:text-black disabled:cursor-default disabled:opacity-40',
-                open ? 'bg-black/5 text-black' : 'text-black/50',
-              ]
-            : [
-                'ring-accented hover:bg-elevated flex size-8 cursor-pointer items-center justify-center rounded-full text-black/60 shadow-sm ring ring-inset disabled:cursor-default disabled:opacity-40',
-                open && 'bg-elevated text-black',
-              ]
-        ">
+      <button type="button" :disabled="!model.trim()" class="tool-button" :class="{ on: open }">
         <UiSystemIcon name="sparkles.2" weight="medium" class="size-4.5" />
       </button>
     </UTooltip>

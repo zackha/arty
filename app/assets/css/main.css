@@ -110,6 +110,15 @@
       translate: -50% -50%;
     }
   }
+
+  /* An editor's quiet icon tools (attach, mention, AI); .on while what it controls is in use */
+  .tool-button {
+    @apply inline-flex cursor-pointer items-center justify-center rounded-lg p-1.5 text-black/50 transition hover:text-black disabled:cursor-default disabled:opacity-40;
+
+    &.on {
+      @apply bg-black/5 text-black;
+    }
+  }
 }
 
 /* Unlayered on purpose: the transition, editor content and note states below must win over utility classes. */

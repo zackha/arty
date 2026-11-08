@@ -131,13 +131,13 @@ const clearAll = () => {
       </div>
     </div>
 
-    <div class="flex-1 overflow-y-auto">
+    <UiScrollFade color="white" class="flex-1">
       <TicketsSidebarLoading v-if="(pending && !list.length) || searching" />
 
       <TicketsSidebarEmpty v-else-if="!list.length" :is-filtered="unread || isNarrowed" :unread-only="unread && !isNarrowed" :on-clear="clearAll" />
 
       <TicketsSidebarList v-else :tickets="list" :query="query.trim()" />
-    </div>
+    </UiScrollFade>
 
     <TicketsSidebarDownload />
   </aside>

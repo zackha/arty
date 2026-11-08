@@ -22,7 +22,7 @@ const openSettingsDialog = () => (settingsOpen.value = true);
       <div class="flex min-h-0 flex-1 flex-col gap-2">
         <AppSidebarNavigation />
         <div class="h-px w-full shrink-0 bg-zinc-800/10"></div>
-        <AppSidebarPeopleList class="min-h-0 flex-1 overflow-y-auto" />
+        <AppSidebarPeopleList class="min-h-0 flex-1" />
       </div>
     </div>
 

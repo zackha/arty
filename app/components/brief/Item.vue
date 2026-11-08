@@ -67,7 +67,7 @@ const menu = computed(() => [
           <div v-for="(q, n) in item.quotes" :key="q.id + q.text" class="flex gap-2.5">
             <!-- A run of quotes from one message shows who and when once -->
             <span v-if="sameSource(n)" class="w-6 shrink-0" />
-            <UiAvatar v-else-if="q.by" :path="userMap.get(q.by)?.avatar_path" :name="nameOf(q.by)" size="xs" />
+            <UiAvatar v-else-if="q.by" :user="userMap.get(q.by)" size="xs" />
             <div class="min-w-0 flex-1">
               <div v-if="q.by && !sameSource(n)" class="flex gap-1 text-[0.8125rem]">
                 <span class="font-semibold text-(--brief-label)">{{ nameOf(q.by) }}</span>

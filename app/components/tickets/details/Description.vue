@@ -85,11 +85,7 @@ const removeAttachment = async (attachment: any) => {
 <template>
   <article class="flex space-x-4">
     <UPopover v-if="ticket?.created_by_user?.auth_user_id" mode="hover" :content="{ side: 'right', align: 'start' }" :ui="{ content: 'w-71 rounded-3xl' }">
-      <UiAvatar
-        class="cursor-pointer"
-        size="xl"
-        :path="ticket?.created_by_user?.avatar_path"
-        :name="`${ticket?.created_by_user?.first_name ?? ''} ${ticket?.created_by_user?.last_name ?? ''}`.trim()" />
+      <UiAvatar class="cursor-pointer" size="xl" :user="ticket?.created_by_user" />
       <template #content>
         <UiPersonCard :user-id="ticket.created_by_user.auth_user_id" />
       </template>
@@ -98,7 +94,7 @@ const removeAttachment = async (attachment: any) => {
     <div class="ticket-description flex-1 overflow-auto">
       <header class="flex items-center justify-between gap-2 px-4 py-2">
         <div class="flex items-center space-x-2">
-          <span class="font-semibold">{{ ticket?.created_by_user?.first_name }} {{ ticket?.created_by_user?.last_name }}</span>
+          <span class="font-semibold">{{ personName(ticket?.created_by_user) }}</span>
           <div class="flex items-center space-x-1.5 text-black/40">
             <UTooltip :content="{ side: 'top' }">
               <NuxtTime locale="tr-TR" :datetime="ticket?.created_at" relative class="cursor-pointer" />

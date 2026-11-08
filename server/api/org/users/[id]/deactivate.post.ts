@@ -38,7 +38,7 @@ export default defineEventHandler(async (event) => {
         ]);
         const nameOf = (userId: string) => {
           const person = people?.find((p) => p.auth_user_id === userId);
-          return person ? `${person.first_name} ${person.last_name}`.trim() : null;
+          return person ? personName(person) : null;
         };
         const assigneeFromName = nameOf(id);
         const assigneeToName = nameOf(reassignTo);

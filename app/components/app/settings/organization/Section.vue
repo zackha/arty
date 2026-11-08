@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { getPublicUrl, uploadOrgLogo, removeFromBucket } = useFileStorage();
+const { getPublicUrl, uploadOrgLogo, uploadAndSave, removeFromBucket } = useFileStorage();
 const { organization, updateOrganization } = useWorkspace();
 
 const saving = ref(false);
@@ -68,16 +68,18 @@ const save = async () => {
   saving.value = true;
   const prevName = organization.value.name ?? "";
   const prevLogoPath = organization.value.logo_path ?? "";
+  const orgId = organization.value.id;
 
   try {
     const oldLogoPath = initialLogoPath.value;
-    let newLogoPath = form.logoPath;
+    const saveOrganization = (logoPath: string) => {
+      organization.value = { ...organization.value, name: nextName, logo_path: logoPath || null };
+      return updateOrganization({ name: nextName, logoPath });
+    };
 
-    if (selectedFile.value) newLogoPath = await uploadOrgLogo(organization.value.id, selectedFile.value, true);
-    if (removeLogo.value) newLogoPath = "";
-
-    organization.value = { ...organization.value, name: nextName, logo_path: newLogoPath || null };
-    await updateOrganization({ name: nextName, logoPath: newLogoPath });
+    let newLogoPath = removeLogo.value ? "" : form.logoPath;
+    if (selectedFile.value) newLogoPath = await uploadAndSave("org-logos", uploadOrgLogo(orgId, selectedFile.value, true), saveOrganization);
+    else await saveOrganization(newLogoPath);
 
     if (oldLogoPath && oldLogoPath !== newLogoPath) await removeFromBucket("org-logos", [oldLogoPath]);
 

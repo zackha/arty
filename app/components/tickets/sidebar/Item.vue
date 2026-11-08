@@ -45,7 +45,7 @@ const preview = computed(() => {
   if (ev.type === "priority_changed") return `${by} önceliği ${PRIORITY_META[ev.payload?.to as TicketPriority]?.label ?? ev.payload?.to} olarak güncelledi`;
   if (ev.type === "assignee_changed") {
     const a = userMap.value.get(ev.payload?.to);
-    const n = a ? `${a.first_name ?? ""} ${a.last_name ?? ""}`.trim() : "";
+    const n = personName(a);
     return n ? `${by} sorumluyu ${n} olarak güncelledi` : `${by} sorumluyu güncelledi`;
   }
   if (ev.type === "comment_updated") return `${by} bir yorumu düzenledi`;
@@ -59,10 +59,7 @@ const preview = computed(() => {
     :class="active ? 'bg-desert-storm-50' : ''"
     @click="navigateTo(`/ticket/${ticket.number}`)">
     <div class="relative shrink-0">
-      <UiAvatar
-        :path="ticket.created_by_user?.avatar_path ?? null"
-        :name="`${ticket.created_by_user?.first_name ?? ''} ${ticket.created_by_user?.last_name ?? ''}`.trim()"
-        size="xl" />
+      <UiAvatar :user="ticket.created_by_user" size="xl" />
       <div v-if="eventBadge" :class="eventBadge.cls" class="absolute -right-1 -bottom-1 flex size-4.5 items-center justify-center rounded-full bg-white p-0.5">
         <UiSystemIcon :name="eventBadge.icon" weight="medium" class="size-4.5" />
       </div>

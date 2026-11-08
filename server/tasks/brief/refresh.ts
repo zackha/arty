@@ -45,7 +45,7 @@ async function loadInput(a: Admin, row: BriefRow): Promise<{ input: BriefInput; 
   if (usersErr) throw usersErr;
   const active = (users ?? []).filter((u) => !u.deactivated_at);
   const listed = (users ?? []).filter((u) => ids.has(u.auth_user_id) || (active.length <= MAX_PEOPLE && !u.deactivated_at));
-  const people = listed.map((u) => ({ id: u.auth_user_id, name: `${u.first_name} ${u.last_name}`.trim() }));
+  const people = listed.map((u) => ({ id: u.auth_user_id, name: personName(u) }));
   const name = (id: string) => people.find((p) => p.id === id)?.name ?? "?";
 
   const thread: BriefThreadItem[] = [

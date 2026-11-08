@@ -27,7 +27,7 @@ const extraCount = computed(() => Math.max(0, allMembers.value.length - MAX_VISI
           <span class="rounded-full bg-black/10 px-1 text-[9px] text-black/60">{{ allMembers.length }}</span>
         </div>
         <div class="text-muted truncate text-xs">
-          <template v-if="team.supervisors.length">{{ team.supervisors.map((s) => `${s.first_name} ${s.last_name}`).join(", ") }}</template>
+          <template v-if="team.supervisors.length">{{ team.supervisors.map(personName).join(", ") }}</template>
           <span v-else class="text-black/25">Sorumlu yok</span>
         </div>
       </div>
@@ -39,8 +39,7 @@ const extraCount = computed(() => Math.max(0, allMembers.value.length - MAX_VISI
         <UiAvatar
           v-for="(member, i) in visibleMembers"
           :key="member.auth_user_id"
-          :path="member.avatar_path"
-          :name="[member.first_name, member.last_name].filter(Boolean).join(' ')"
+          :user="member"
           size="sm"
           class="ring-2 ring-white"
           :style="{ marginLeft: i === 0 ? '0' : '-6px', zIndex: visibleMembers.length - i }" />

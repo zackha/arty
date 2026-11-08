@@ -182,7 +182,7 @@ onBeforeUnmount(() => {
           class="w-full rounded-lg border border-black/10 bg-white px-3 py-2 outline-none"
           @change="addUser">
           <option value="">Kullanıcı seç</option>
-          <option v-for="user in availableUsers" :key="user.auth_user_id" :value="user.auth_user_id">{{ user.first_name }} {{ user.last_name }}</option>
+          <option v-for="user in availableUsers" :key="user.auth_user_id" :value="user.auth_user_id">{{ personName(user) }}</option>
         </select>
 
         <div v-if="teamUsers.length" class="overflow-hidden rounded-2xl border border-black/10">

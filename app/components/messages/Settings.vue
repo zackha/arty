@@ -232,7 +232,7 @@ onBeforeUnmount(() => {
                 class="flex cursor-pointer items-center justify-between gap-3 rounded-xl p-3 select-none hover:bg-white/70"
                 @click="addUser(user.auth_user_id)">
                 <div class="flex min-w-0 items-center gap-3">
-                  <UiAvatar :path="user.avatar_path" :name="userName(user)" size="sm" />
+                  <UiAvatar :user="user" size="sm" />
                   <div class="min-w-0 flex-1">
                     <div class="truncate text-sm font-medium">{{ userName(user) }}</div>
                     <div v-if="user.description" class="truncate text-xs text-black/40">{{ user.description }}</div>
@@ -250,7 +250,7 @@ onBeforeUnmount(() => {
               class="flex cursor-pointer items-center justify-between gap-3 rounded-xl bg-white p-3 ring-1 ring-black/15 select-none ring-inset"
               @click="user.auth_user_id === meId ? leaveGroup() : removeUser(user.auth_user_id)">
               <div class="flex min-w-0 items-center gap-3">
-                <UiAvatar :path="user.avatar_path" :name="userName(user)" size="sm" />
+                <UiAvatar :user="user" size="sm" />
                 <div class="min-w-0 flex-1">
                   <div class="truncate text-sm font-medium">{{ userName(user) }}</div>
                   <div class="truncate text-xs text-black/40">{{ user.auth_user_id === meId ? "Sen" : user.description || "Üye" }}</div>

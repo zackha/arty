@@ -15,16 +15,15 @@ const { deactivateUser } = useWorkspace();
 const reassignTo = ref<string>();
 const submitting = ref(false);
 
-const fullName = (user?: WorkspaceUser) => `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim();
 const userById = (id?: string) => props.users.find((user) => user.auth_user_id === id);
 
 // Kept from when the dialog opened: once removed, they are no longer in the list while it closes.
 const name = ref("");
-const items = computed(() => props.users.filter((user) => user.auth_user_id !== props.userId).map((user) => ({ label: fullName(user), value: user.auth_user_id })));
+const items = computed(() => props.users.filter((user) => user.auth_user_id !== props.userId).map((user) => ({ label: personName(user), value: user.auth_user_id })));
 
 watch(open, (isOpen) => {
   reassignTo.value = undefined;
-  if (isOpen) name.value = fullName(userById(props.userId));
+  if (isOpen) name.value = personName(userById(props.userId));
 });
 
 const remove = async () => {
@@ -68,15 +67,10 @@ const remove = async () => {
           :content="{ align: 'start' }"
           class="w-full">
           <template #leading="{ ui }">
-            <UiAvatar
-              v-if="reassignTo"
-              :path="userById(reassignTo)?.avatar_path"
-              :name="fullName(userById(reassignTo))"
-              :class="ui.leadingAvatar()"
-              :size="ui.leadingAvatarSize()" />
+            <UiAvatar v-if="reassignTo" :user="userById(reassignTo)" :class="ui.leadingAvatar()" :size="ui.leadingAvatarSize()" />
           </template>
           <template #item-leading="{ item }">
-            <UiAvatar :path="userById(item.value)?.avatar_path" :name="item.label" size="2xs" />
+            <UiAvatar :user="userById(item.value)" size="2xs" />
           </template>
         </USelectMenu>
 

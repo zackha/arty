@@ -56,7 +56,7 @@ export default defineEventHandler(async (event) => {
       },
     };
 
-    const actor = `${me.first_name} ${me.last_name}`;
+    const actor = personName(me);
     const mentioned = await notifyMentions(a, me.org_id, mentionIds, uid, {
       email: (mail) => sendTicketMentionEmail({ ...ticketPayload, ...mail, comment: b.description ?? "" }),
       push: ticketPush(ticket, `${actor} senden bahsetti: ${textPreview(b.description)}`, uid),

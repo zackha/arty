@@ -120,11 +120,7 @@ const removeAttachment = async (attachment: any) => {
 <template>
   <article class="flex min-w-0 space-x-4">
     <UPopover v-if="item?.actor_id" mode="hover" :content="{ side: 'right', align: 'start' }" :ui="{ content: 'w-71 rounded-3xl' }">
-      <UiAvatar
-        class="cursor-pointer"
-        size="xl"
-        :path="ticket?.user_map?.[item?.actor_id]?.avatar_path"
-        :name="`${ticket?.user_map?.[item?.actor_id]?.first_name ?? ''} ${ticket?.user_map?.[item?.actor_id]?.last_name ?? ''}`.trim()" />
+      <UiAvatar class="cursor-pointer" size="xl" :user="ticket?.user_map?.[item?.actor_id]" />
       <template #content>
         <UiPersonCard :user-id="item.actor_id" />
       </template>
@@ -133,7 +129,7 @@ const removeAttachment = async (attachment: any) => {
     <div class="ticket-comment min-w-0 flex-1 overflow-hidden" :class="isNew ? 'border border-blue-400' : ''">
       <header class="flex items-center justify-between gap-2 px-4 py-2">
         <div class="flex items-center space-x-2">
-          <span class="font-semibold">{{ ticket?.user_map?.[item?.actor_id]?.first_name }} {{ ticket?.user_map?.[item?.actor_id]?.last_name }}</span>
+          <span class="font-semibold">{{ personName(ticket?.user_map?.[item?.actor_id]) }}</span>
 
           <div class="flex items-center space-x-1.5 text-black/40">
             <UTooltip :content="{ side: 'top' }">

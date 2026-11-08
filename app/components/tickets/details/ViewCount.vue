@@ -28,12 +28,9 @@ const filteredViews = computed(() => {
       <template #content>
         <div class="min-w-48 space-y-0.5 p-1.5">
           <div v-for="view in filteredViews" :key="view.user_id" class="flex items-center gap-1.5 rounded-lg px-2.5 py-1.5">
-            <UiAvatar
-              size="3xs"
-              :path="userMap?.[view.user_id]?.avatar_path"
-              :name="`${userMap?.[view.user_id]?.first_name ?? ''} ${userMap?.[view.user_id]?.last_name ?? ''}`.trim()" />
+            <UiAvatar size="3xs" :user="userMap?.[view.user_id]" />
 
-            <p class="truncate text-xs font-medium">{{ userMap?.[view.user_id]?.first_name }} {{ userMap?.[view.user_id]?.last_name }}</p>
+            <p class="truncate text-xs font-medium">{{ personName(userMap?.[view.user_id]) }}</p>
             <p class="text-xs text-black/40"><NuxtTime locale="tr-TR" :datetime="view.viewed_at" relative /></p>
           </div>
         </div>

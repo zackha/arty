@@ -40,11 +40,11 @@ const items = computed(() => [
 
 <template>
   <div class="flex items-center gap-3 border-t border-black/8 px-3 py-2.5 first:border-t-0">
-    <UiAvatar :path="user.avatar_path" :name="[user.first_name, user.last_name].filter(Boolean).join(' ')" size="lg" />
+    <UiAvatar :user="user" size="lg" />
 
     <div class="min-w-0 flex-1">
       <div class="flex min-w-0 flex-1 items-center gap-2">
-        <p class="min-w-0 truncate font-medium">{{ user.first_name }} {{ user.last_name }}</p>
+        <p class="min-w-0 truncate font-medium">{{ personName(user) }}</p>
         <span v-if="teamRole === 'supervisor'" class="rounded-full bg-black/5 px-2 py-0.5 text-[9px] font-medium text-black/60">Sorumlu</span>
       </div>
 

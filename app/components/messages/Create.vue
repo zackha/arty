@@ -134,7 +134,7 @@ onBeforeUnmount(() => setIcon(null));
               :class="selectedSet.has(user.auth_user_id) ? 'bg-white ring-1 ring-black/15 ring-inset' : 'hover:bg-white/70'"
               @click="toggleUser(user.auth_user_id)">
               <div class="flex min-w-0 items-center gap-3">
-                <UiAvatar :path="user.avatar_path" :name="userName(user)" size="sm" class="shrink-0" />
+                <UiAvatar :user="user" size="sm" class="shrink-0" />
                 <div class="min-w-0 flex-1">
                   <p class="truncate font-medium">{{ userName(user) }}</p>
                   <p v-if="user.description" class="truncate text-xs text-black/45">{{ user.description }}</p>

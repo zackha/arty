@@ -1,7 +1,6 @@
 import type { TicketPriority, TicketStatus, WorkspaceUser } from "@shared/types";
+import { personName } from "@shared/utils/person";
 import { IMAGE_REGEX, imageText, MENTION_REGEX } from "@shared/utils/ticket";
-
-import { personName } from "@/features/workspace/workspace.api";
 
 import { TICKET_PRIORITY, TICKET_STATUS } from "./ticket-meta";
 import type { TicketListItem } from "./tickets.types";

@@ -14,14 +14,13 @@ const priorityItems = Object.entries(PRIORITY_META).map(([value, meta]) => ({
   icon: meta.icon,
   ui: { itemLeadingIcon: meta.menuIconClass },
 })) satisfies SelectMenuItem[];
-const userName = (user?: any) => `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim();
 const userById = (id: unknown) => userMap.value.get(id as string);
 const assigneeUser = computed(() => userById(assignee.value) ?? props.ticket?.assigned_to_user);
 const assigneeItems = computed(() =>
   users.value.map((u: any) => {
     const isSelf = u.auth_user_id === me.value?.auth_user_id;
     return {
-      label: isSelf ? `${userName(u)} (Ben)` : userName(u),
+      label: isSelf ? `${personName(u)} (Ben)` : personName(u),
       value: u.auth_user_id,
     } satisfies SelectMenuItem;
   }),
@@ -107,10 +106,10 @@ const priority = computed({
   <div class="flex">
     <USelectMenu v-model="assignee" value-key="value" :content="{ align: 'start' }" :items="assigneeItems" :search-input="{ placeholder: 'Kullanıcı ara...' }">
       <template #leading="{ ui }">
-        <UiAvatar v-if="assigneeUser" :path="assigneeUser.avatar_path" :name="userName(assigneeUser)" :class="ui.leadingAvatar()" :size="ui.leadingAvatarSize()" />
+        <UiAvatar v-if="assigneeUser" :user="assigneeUser" :class="ui.leadingAvatar()" :size="ui.leadingAvatarSize()" />
       </template>
       <template #item-leading="{ item }">
-        <UiAvatar :path="userById(item.value)?.avatar_path" :name="userName(userById(item.value))" size="2xs" />
+        <UiAvatar :user="userById(item.value)" size="2xs" />
       </template>
     </USelectMenu>
   </div>

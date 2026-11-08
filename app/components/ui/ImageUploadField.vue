@@ -23,7 +23,7 @@ const inputRef = ref<HTMLInputElement | null>(null);
 
 const openPicker = () => inputRef.value?.click();
 
-const onFileChange = (event: Event) => {
+const onFileChange = async (event: Event) => {
   const target = event.target as HTMLInputElement;
   const file = target.files?.[0];
   target.value = "";
@@ -40,7 +40,12 @@ const onFileChange = (event: Event) => {
     return;
   }
 
-  emit("select", file);
+  // What the preview shows is what gets uploaded
+  try {
+    emit("select", await squareImage(file));
+  } catch {
+    push.error("Görsel okunamadı, başka bir görsel deneyin.");
+  }
 };
 </script>
 

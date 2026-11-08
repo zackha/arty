@@ -10,7 +10,7 @@ async function getUserDisplayNames(a: ReturnType<typeof admin>, orgId: string, u
   if (!ids.length) return new Map();
   const { data } = await a.from("users").select("auth_user_id, first_name, last_name").eq("org_id", orgId).in("auth_user_id", ids);
   const map = new Map<string, string>();
-  for (const row of data ?? []) map.set(row.auth_user_id, `${row.first_name} ${row.last_name}`.trim());
+  for (const row of data ?? []) map.set(row.auth_user_id, personName(row));
   return map;
 }
 
@@ -19,7 +19,7 @@ export default defineEventHandler(async (event) => {
   const a = admin(event);
 
   const [me, uid, b, supa] = await Promise.all([meLite(event), mustUid(event), body(event, UpdateTicketSchema), serverSupabaseClient(event)]);
-  const actor = `${me.first_name} ${me.last_name}`;
+  const actor = personName(me);
 
   const { data, error } = await supa.rpc("update_ticket", {
     p_ticket_id: id,

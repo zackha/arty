@@ -7,7 +7,7 @@ import type { SelectMenuItem } from "@nuxt/ui";
 
 const emit = defineEmits<{ (e: "submit"): void; (e: "ready"): void }>();
 const { newDraft: draft } = useTickets();
-const { me, activeUsers: users } = useWorkspace();
+const { me, activeUsers: users, userMap } = useWorkspace();
 const dropzone = useTemplateRef<{ onFiles: (e: Event) => void; onPaste: (e: ClipboardEvent) => void }>("dropzone");
 const editor = useTemplateRef<{ focus: () => void }>("editor");
 
@@ -21,7 +21,7 @@ const priorityItems = Object.entries(PRIORITY_META).map(([value, meta]) => ({
 const assigneeItems = computed(() =>
   users.value.map((u: any) => {
     const isSelf = u.auth_user_id === me.value?.auth_user_id;
-    return { label: isSelf ? `${u.first_name} ${u.last_name}`.trim() + " (Ben)" : `${u.first_name} ${u.last_name}`.trim(), value: u.auth_user_id } satisfies SelectMenuItem;
+    return { label: isSelf ? `${personName(u)} (Ben)` : personName(u), value: u.auth_user_id } satisfies SelectMenuItem;
   }),
 );
 
@@ -80,15 +80,10 @@ defineExpose({ focus: () => editor.value?.focus() });
           :search-input="{ placeholder: 'Kullanıcı ara...' }"
           :content="{ align: 'start' }">
           <template #leading="{ ui }">
-            <UiAvatar
-              v-if="assigneeUser"
-              :path="assigneeUser.avatar_path"
-              :name="`${assigneeUser.first_name} ${assigneeUser.last_name}`.trim()"
-              :class="ui.leadingAvatar()"
-              :size="ui.leadingAvatarSize()" />
+            <UiAvatar v-if="assigneeUser" :user="assigneeUser" :class="ui.leadingAvatar()" :size="ui.leadingAvatarSize()" />
           </template>
           <template #item-leading="{ item }">
-            <UiAvatar :path="(users ?? []).find((u: any) => u.auth_user_id === item.value)?.avatar_path" :name="item.label" size="2xs" />
+            <UiAvatar :user="userMap.get(item.value)" size="2xs" />
           </template>
         </USelectMenu>
 

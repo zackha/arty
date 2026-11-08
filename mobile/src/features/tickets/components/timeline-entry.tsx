@@ -1,7 +1,7 @@
 import type { WorkspaceUser } from "@shared/types";
+import { personName } from "@shared/utils/person";
 import { StyleSheet, Text, View } from "react-native";
 
-import { personName } from "@/features/workspace/workspace.api";
 import { dateTime, shortDate } from "@/lib/date";
 import { colors, type } from "@/lib/theme";
 import { Avatar } from "@/ui/avatar";

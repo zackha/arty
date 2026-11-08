@@ -13,8 +13,6 @@ const getResend = () => {
 
 const getMailFrom = () => `Arty <${useRuntimeConfig().mailFrom}>`;
 
-const avatarUrl = (path: string | null) => (path ? `${useRuntimeConfig().public.supabase.url}/storage/v1/object/public/user-avatars/${encodeURI(path)}` : null);
-
 // One conversation per ticket: every email, the first too, refers to the same id. The mail provider replaces any
 // Message-ID we set, so the first email can't carry it itself.
 const threadHeaders = (ticketId: string): Record<string, string> => {
@@ -29,7 +27,7 @@ const sendTicketMail = async (payload: TicketMailPayload, mail: TicketMail) => {
     to: payload.to,
     cc: payload.cc,
     subject: `${payload.ticket.title} #${payload.ticket.number}`,
-    html: ticketMailHtml(useRuntimeConfig().appUrl, avatarUrl(payload.avatarPath), payload, mail),
+    html: ticketMailHtml(useRuntimeConfig().appUrl, payload.avatarPath ? avatarUrl(useRuntimeConfig().public.supabase.url, payload.avatarPath) : null, payload, mail),
     headers: threadHeaders(payload.ticket.id),
   });
   if (error) console.error("ticket email failed:", payload.ticket.number, error.message);

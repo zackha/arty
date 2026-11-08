@@ -79,7 +79,7 @@ defineExpose({ scrollToBottom });
         <div v-else class="flex items-end gap-2" :class="isMine(item.message) ? 'justify-end' : 'justify-start'">
           <!-- Sender avatar (groups only, others' messages) -->
           <div v-if="inGroup && !isMine(item.message)" class="shrink-0 self-start">
-            <UiAvatar :path="sender(item.message)?.avatar_path" bucket="user-avatars" :name="userName(sender(item.message))" size="xs" />
+            <UiAvatar :user="sender(item.message)" size="xs" />
           </div>
 
           <!-- Bubble -->
@@ -107,7 +107,7 @@ defineExpose({ scrollToBottom });
                   <template #content>
                     <div class="flex max-h-48 flex-col gap-2 overflow-y-auto px-3 py-2">
                       <div v-for="r in item.message.read_by" :key="r.user_id" class="flex items-center gap-2">
-                        <UiAvatar :path="usersById.get(r.user_id)?.avatar_path" bucket="user-avatars" :name="userName(usersById.get(r.user_id))" size="xs" />
+                        <UiAvatar :user="usersById.get(r.user_id)" size="xs" />
                         <div class="flex flex-col">
                           <span class="text-xs font-medium">{{ userName(usersById.get(r.user_id)) }}</span>
                           <NuxtTime :datetime="r.read_at" locale="tr-TR" relative class="text-xs text-black/40" />

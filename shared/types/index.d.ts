@@ -11,13 +11,6 @@ import type {
   UpdateTeamSchema,
 } from "../utils/schemas";
 
-export type AvatarUi = {
-  root?: string;
-  fallback?: string;
-  image?: string;
-  icon?: string;
-};
-
 export type AppRole = "staff" | "manager";
 
 export type AuthSentKind = "login" | "signup" | "reset";
@@ -50,6 +43,9 @@ export type PresencePlace = { platform: PresencePlatform; system?: string; locat
 // activeAt is when they last did something: how long an idle person has been away.
 // callWith is who they're on a call with, while status is "call".
 export type Presence = { status: PresenceStatus; activeAt: string; callWith?: string; places: PresencePlace[] };
+
+// Any row that names a person, with their photo when it has one: workspace users, a ticket's user map, a chat sender
+export type Person = { first_name?: string | null; last_name?: string | null; avatar_path?: string | null };
 
 export type WorkspaceUser = {
   auth_user_id: string;

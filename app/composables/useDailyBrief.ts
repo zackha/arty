@@ -135,10 +135,7 @@ export const useDailyBrief = () => {
     open.value = false;
   }
 
-  const nameOf = (id: string) => {
-    const u = userMap.value.get(id);
-    return u ? `${u.first_name} ${u.last_name}`.trim() : "";
-  };
+  const nameOf = (id: string) => personName(userMap.value.get(id));
 
   return { data, enabled, open, expected, done, stuck, acted, toast, load, show, close, act, snooze, undo, flush, openTicket, nameOf };
 };

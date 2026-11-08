@@ -12,7 +12,7 @@ export const useWorkspaceUser = (userId: MaybeRefOrGetter<string>) => {
   const id = computed(() => toValue(userId));
 
   const user = computed(() => users.value.find((u) => u.auth_user_id === id.value));
-  const name = computed(() => (user.value ? [user.value.first_name, user.value.last_name].filter(Boolean).join(" ").trim() || user.value.email || "İsimsiz kullanıcı" : ""));
+  const name = computed(() => (user.value ? personName(user.value) || user.value.email || "İsimsiz kullanıcı" : ""));
   const status = computed(() => presence.value[id.value]?.status);
   // How long an idle person has been away.
   const idleFor = computed(() => {

@@ -87,7 +87,7 @@ const openTicket = () => {
 <template>
   <div class="flex flex-col bg-white text-black">
     <div class="flex flex-col items-center px-4 pt-5.5 pb-4 text-center">
-      <UiAvatar :name="name" :path="user?.avatar_path" loading="lazy" size="3xl" class="mb-3 size-21" />
+      <UiAvatar :user="user" loading="lazy" size="3xl" class="mb-3 size-21" />
       <p class="text-lg leading-tight font-semibold tracking-tight">{{ name }}</p>
       <p v-if="user?.description" class="mt-0.5 text-xs text-black/50">{{ user.description }}</p>
       <p class="mt-1.5 flex items-center gap-1.5 text-xs text-black/50">

@@ -121,7 +121,7 @@ const updateStatus = async (targetStatus: string) => {
 
 <template>
   <section class="flex min-w-0 space-x-4">
-    <UiAvatar :path="me?.avatar_path" :name="`${me?.first_name ?? ''} ${me?.last_name ?? ''}`.trim()" size="xl" />
+    <UiAvatar :user="me" size="xl" />
 
     <div class="mt-2 flex min-w-0 flex-1 flex-col space-y-4">
       <p class="font-semibold">Yorum yaz</p>

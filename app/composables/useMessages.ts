@@ -25,7 +25,7 @@ export const useMessages = () => {
   // ── Pure helpers ───────────────────────────────────────────────────────────
   const isPending = (id = activeId.value) => id === PENDING_ID;
   const isGroup = (thread?: ChatThread | null) => !!thread?.title?.trim() || (thread?.participant_user_ids?.length ?? 0) > 1;
-  const userName = (user?: { first_name?: string | null; last_name?: string | null } | null) => `${user?.first_name ?? ""} ${user?.last_name ?? ""}`.trim() || "İsimsiz";
+  const userName = (user?: Person | null) => personName(user) || "İsimsiz";
   const threadTitle = (thread?: ChatThread | null) => thread?.display_title || "Sohbet";
   const threadAvatar = (thread?: ChatThread | null) =>
     isGroup(thread) ? (thread?.icon_path ?? null) : (users.value.find((u) => u.auth_user_id === thread?.participant_user_ids?.[0])?.avatar_path ?? null);

@@ -1,12 +1,12 @@
 // Sample data behind the landing's working window: a made-up company, nothing here touches real data.
 export const LANDING_PEOPLE = {
-  // Picked colours instead of Avatar.vue's by-name palette, which would make three of the six the same cyan
-  mehmet: { name: "Mehmet Öztürk", first: "Mehmet", bg: "bg-zinc-300", text: "text-zinc-700" },
-  ayse: { name: "Ayşe Yılmaz", first: "Ayşe", bg: "bg-sky-300", text: "text-sky-700" },
-  selin: { name: "Selin Aydın", first: "Selin", bg: "bg-orange-300", text: "text-orange-700" },
-  zeynep: { name: "Zeynep Arslan", first: "Zeynep", bg: "bg-violet-300", text: "text-violet-700" },
-  burak: { name: "Burak Demir", first: "Burak", bg: "bg-emerald-300", text: "text-emerald-700" },
-  elif: { name: "Elif Kaya", first: "Elif", bg: "bg-rose-300", text: "text-rose-700" },
+  // Picked hues instead of the ones from the names, which would make three of the six the same cyan
+  mehmet: { name: "Mehmet Öztürk", first: "Mehmet", hue: "zinc" },
+  ayse: { name: "Ayşe Yılmaz", first: "Ayşe", hue: "sky" },
+  selin: { name: "Selin Aydın", first: "Selin", hue: "orange" },
+  zeynep: { name: "Zeynep Arslan", first: "Zeynep", hue: "violet" },
+  burak: { name: "Burak Demir", first: "Burak", hue: "emerald" },
+  elif: { name: "Elif Kaya", first: "Elif", hue: "rose" },
 } as const;
 
 export type LandingPerson = keyof typeof LANDING_PEOPLE;

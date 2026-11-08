@@ -2,6 +2,7 @@
 // because that is all classic Outlook and Gmail reliably render; the <style> blocks only add dark mode, phone
 // spacing and Inter where a client honours them. Only plain imports, so a local script can render these too.
 import { Marked } from "marked";
+import { AVATAR_COLORS, avatarHue, avatarInitials } from "../../shared/utils/avatar.ts";
 import { briefDuration, daysSince } from "../../shared/utils/brief.ts";
 import { MENTION_REGEX, TICKET_PRIORITY_LABELS, TICKET_STATUS_LABELS, textPreview } from "../../shared/utils/ticket.ts";
 import type { TicketMailPayload, TicketPriority, TicketStatus } from "../../shared/types";
@@ -48,7 +49,6 @@ const STYLE = `<style>
     .mail-muted { color: #8f99a1 !important; }
     .mail-rule { background: #262f36 !important; }
     .mail-cell { border-color: #262f36 !important; }
-    .mail-avatar { background: #2a343b !important; color: #dce3e8 !important; }
     .mail-due { color: #ff8a5c !important; }
   }
 </style>`;
@@ -158,8 +158,6 @@ const renderMarkdown = (value: string) => {
   return (markdown.parse(text) as string).replace(/\x00(\d+)\x00/g, (_, i) => bold(`@${escapeHtml(mentions[Number(i)]!)}`));
 };
 
-const initials = (firstName: string, lastName: string) => `${firstName[0] ?? ""}${lastName[0] ?? ""}`.toLocaleUpperCase("tr");
-
 const REASON_TICKET = "Bu bildirimi, talep size atandığı, sorumlusu olduğunuz takımın bir üyesine atandığı veya bu üyelerden biri tarafından oluşturulduğu için alıyorsunuz.";
 export const REASON_MENTION = "Bu bildirimi, bu talep içinde sizden bahsedildiği için alıyorsunuz.";
 
@@ -179,9 +177,11 @@ export type TicketMail = {
 
 export const ticketMailHtml = (base: string, avatarUrl: string | null, payload: Pick<TicketMailPayload, "firstName" | "lastName" | "ticket">, mail: TicketMail) => {
   const name = `${payload.firstName} ${payload.lastName}`.trim();
+  // Without a photo, the app's avatar: initials on the colour picked from the name (Outlook shows the flat bgcolor)
+  const { top, bottom, text } = AVATAR_COLORS[avatarHue(name)];
   const avatar = avatarUrl
     ? `<td width="32" style="width:32px;min-width:32px;vertical-align:middle;"><img src="${escapeHtml(avatarUrl)}" width="32" height="32" alt="" style="display:block;width:32px;height:32px;border:0;border-radius:16px;"></td>`
-    : `<td class="mail-avatar" width="32" height="32" align="center" bgcolor="#d4d4d8" style="width:32px;min-width:32px;height:32px;background:#d4d4d8;border-radius:16px;font-size:12px;font-weight:500;color:#3f3f46;vertical-align:middle;">${escapeHtml(initials(payload.firstName, payload.lastName))}</td>`;
+    : `<td width="32" height="32" align="center" bgcolor="${bottom}" style="width:32px;min-width:32px;height:32px;background:${bottom};background-image:linear-gradient(${top},${bottom});border-radius:16px;font-size:14px;font-weight:600;color:${text};vertical-align:middle;">${escapeHtml(avatarInitials(name))}</td>`;
   const actor = `<table ${TABLE}><tr>${avatar}<td width="10" style="width:10px;font-size:0;">&nbsp;</td><td class="mail-muted" style="font-size:15px;line-height:20px;letter-spacing:-0.006em;color:${MUTED};vertical-align:middle;"><span class="mail-ink" style="color:${INK};font-weight:500;">${escapeHtml(name)}</span> ${escapeHtml(mail.action)}</td></tr></table>`;
 
   const content = mail.markdown ? renderMarkdown(mail.markdown) : "";

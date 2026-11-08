@@ -18,7 +18,7 @@ const emit = defineEmits<{
 }>();
 
 const { me, teams, updateMe, createUser, updateUser, addTeamMember, removeTeamMember, removeTeamSupervisor } = useWorkspace();
-const { uploadUserAvatar, removeFromBucket, getPublicUrl } = useFileStorage();
+const { uploadUserAvatar, uploadAndSave, removeFromBucket, getPublicUrl } = useFileStorage();
 
 const saving = ref(false);
 const selectedTeams = ref<{ label: string; id: string }[]>([]);
@@ -119,7 +119,6 @@ const save = async () => {
   try {
     if (newPassword.value && newPassword.value.length < 8) throw new Error("Şifre en az 8 karakter olmalı.");
 
-    let newAvatarPath = form.avatarPath;
     const oldAvatar = initialAvatarPath.value;
     const targetOrgId = props.orgId || selectedUser.value?.org_id || me.value?.org_id;
 
@@ -133,16 +132,16 @@ const save = async () => {
       });
 
       if (selectedFile.value && createdUserId && targetOrgId) {
-        const createdAvatarPath = await uploadUserAvatar(targetOrgId, createdUserId, selectedFile.value);
-
-        await updateUser(createdUserId, {
-          firstName: form.firstName.trim(),
-          lastName: form.lastName.trim(),
-          email: form.email.trim(),
-          role: form.role,
-          description: form.description.trim(),
-          avatarPath: createdAvatarPath,
-        });
+        await uploadAndSave("user-avatars", uploadUserAvatar(targetOrgId, createdUserId, selectedFile.value), (avatarPath) =>
+          updateUser(createdUserId, {
+            firstName: form.firstName.trim(),
+            lastName: form.lastName.trim(),
+            email: form.email.trim(),
+            role: form.role,
+            description: form.description.trim(),
+            avatarPath,
+          }),
+        );
       }
 
       for (const team of selectedTeams.value) {
@@ -154,57 +153,54 @@ const save = async () => {
       return;
     }
 
+    // Someone else's profile (edit), or none for one's own (self)
+    const userId = props.mode === "self" ? null : props.userId;
+    if (props.mode !== "self" && !userId) return;
+
+    const previousEmail = (selectedUser.value?.email || "").trim().toLowerCase();
+    const nextEmail = form.email.trim().toLowerCase();
+
+    const saveProfile = (avatarPath: string) =>
+      userId
+        ? updateUser(userId, {
+            firstName: form.firstName.trim(),
+            lastName: form.lastName.trim(),
+            email: form.email.trim(),
+            role: form.role,
+            description: form.description.trim(),
+            avatarPath,
+            newPassword: newPassword.value || undefined,
+          })
+        : updateMe({ firstName: form.firstName.trim(), lastName: form.lastName.trim(), description: form.description.trim(), avatarPath });
+
+    let newAvatarPath = removeAvatar.value ? "" : form.avatarPath;
     if (selectedFile.value && targetUserId.value && targetOrgId) {
-      newAvatarPath = await uploadUserAvatar(targetOrgId, targetUserId.value, selectedFile.value);
+      newAvatarPath = await uploadAndSave("user-avatars", uploadUserAvatar(targetOrgId, targetUserId.value, selectedFile.value), saveProfile);
+    } else {
+      await saveProfile(newAvatarPath);
     }
 
-    if (removeAvatar.value) newAvatarPath = "";
+    if (oldAvatar && oldAvatar !== newAvatarPath) await removeFromBucket("user-avatars", [oldAvatar]);
 
-    if (props.mode === "self") {
-      await updateMe({
-        firstName: form.firstName.trim(),
-        lastName: form.lastName.trim(),
-        description: form.description.trim(),
-        avatarPath: newAvatarPath,
-      });
-
-      if (oldAvatar && oldAvatar !== newAvatarPath) await removeFromBucket("user-avatars", [oldAvatar]);
-
+    if (!userId) {
       syncForm();
       push.success("Profil kaydedildi.");
       return;
     }
 
-    if (!props.userId) return;
-
-    const previousEmail = (selectedUser.value?.email || "").trim().toLowerCase();
-    const nextEmail = form.email.trim().toLowerCase();
-
-    await updateUser(props.userId, {
-      firstName: form.firstName.trim(),
-      lastName: form.lastName.trim(),
-      email: form.email.trim(),
-      role: form.role,
-      description: form.description.trim(),
-      avatarPath: newAvatarPath,
-      newPassword: newPassword.value || undefined,
-    });
-
-    const originalIds = new Set(teams.value.filter((t) => !t.is_default && hasTeamUser(t, props.userId)).map((t) => t.id));
+    const originalIds = new Set(teams.value.filter((t) => !t.is_default && hasTeamUser(t, userId)).map((t) => t.id));
     const currentIds = new Set(selectedTeams.value.map((t) => t.id));
 
     for (const id of currentIds) {
-      if (!originalIds.has(id)) await addTeamMember(id, { userId: props.userId });
+      if (!originalIds.has(id)) await addTeamMember(id, { userId });
     }
     for (const id of originalIds) {
       if (!currentIds.has(id)) {
         const team = teams.value.find((t) => t.id === id);
-        if (team?.members.some((m) => m.auth_user_id === props.userId)) await removeTeamMember(id, props.userId);
-        if (team?.supervisors.some((s) => s.auth_user_id === props.userId)) await removeTeamSupervisor(id, props.userId);
+        if (team?.members.some((m) => m.auth_user_id === userId)) await removeTeamMember(id, userId);
+        if (team?.supervisors.some((s) => s.auth_user_id === userId)) await removeTeamSupervisor(id, userId);
       }
     }
-
-    if (oldAvatar && oldAvatar !== newAvatarPath) await removeFromBucket("user-avatars", [oldAvatar]);
 
     push.success(previousEmail !== nextEmail ? "Yeni giriş linki güncel e-posta adresine gönderildi." : "Kullanıcı kaydedildi.");
     emit("back");

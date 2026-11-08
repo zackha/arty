@@ -35,6 +35,19 @@ export const useFileStorage = () => {
     await $fetch("/api/storage/delete", { method: "POST", body: { bucket, paths: list } });
   };
 
+  // Saves a just-uploaded file's path; if saving fails the file is removed again, so no upload is left without the
+  // row that points at it. Returns the path.
+  const uploadAndSave = async (bucket: StorageBucket, upload: Promise<string>, save: (path: string) => Promise<unknown>) => {
+    const path = await upload;
+    try {
+      await save(path);
+    } catch (error) {
+      await removeFromBucket(bucket, [path]).catch(() => {});
+      throw error;
+    }
+    return path;
+  };
+
   const useAttachmentDropzone = (files: { value: File[] }, maxSize = MAX_ATTACHMENT_SIZE) => {
     const dragCounter = ref(0);
 
@@ -150,6 +163,7 @@ export const useFileStorage = () => {
     useAttachmentDropzone,
     getPublicUrl,
     removeFromBucket,
+    uploadAndSave,
     uploadUserAvatar,
     uploadOrgLogo,
     uploadChatThreadIcon,

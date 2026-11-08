@@ -9,8 +9,8 @@ export const colors = {
   label: platformColor(Color.ios.label, Color.android.dynamic.onSurface),
   secondaryLabel: platformColor(Color.ios.secondaryLabel, Color.android.dynamic.onSurfaceVariant),
   tertiaryLabel: platformColor(Color.ios.tertiaryLabel, Color.android.dynamic.outline),
-  // The gray fill iOS gives filled controls that can't be used yet.
-  disabledFill: platformColor(Color.ios.tertiarySystemFill, Color.android.dynamic.surfaceContainerHighest),
+  // The gray iOS fills medium-size shapes with: a control that can't be used yet, an avatar behind its photo.
+  fill: platformColor(Color.ios.tertiarySystemFill, Color.android.dynamic.surfaceContainerHighest),
   placeholder: platformColor(Color.ios.placeholderText, Color.android.dynamic.onSurfaceVariant),
   background: platformColor(Color.ios.systemGroupedBackground, Color.android.dynamic.surface),
   cell: platformColor(Color.ios.secondarySystemGroupedBackground, Color.android.dynamic.surfaceContainer),

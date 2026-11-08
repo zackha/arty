@@ -6,7 +6,7 @@ import { TaskItem } from "@tiptap/extension-task-item";
 const props = defineProps<{
   placeholder?: string;
   ui?: Record<string, any>;
-  users?: Array<{ auth_user_id: string; first_name?: string | null; last_name?: string | null; avatar_path?: string | null }>;
+  users?: Array<Person & { auth_user_id: string }>;
 }>();
 
 const { me } = useWorkspace();
@@ -22,32 +22,15 @@ const mentionConfig = {
 const model = defineModel<string>({ default: "" });
 const editorInstance = shallowRef<any | null>(null);
 const isTaskListActive = ref(false);
-const supabase = useSupabaseClient();
+const { getPublicUrl } = useFileStorage();
 
 const extensions = [TaskList, TaskItem.configure({ nested: true })] as any[];
 
-const PALETTES = [
-  ["bg-rose-300", "text-rose-700"],
-  ["bg-orange-300", "text-orange-700"],
-  ["bg-yellow-300", "text-yellow-700"],
-  ["bg-lime-300", "text-lime-700"],
-  ["bg-emerald-300", "text-emerald-700"],
-  ["bg-cyan-300", "text-cyan-700"],
-  ["bg-sky-300", "text-sky-700"],
-  ["bg-blue-300", "text-blue-700"],
-  ["bg-indigo-300", "text-indigo-700"],
-  ["bg-violet-300", "text-violet-700"],
-  ["bg-fuchsia-300", "text-fuchsia-700"],
-  ["bg-zinc-300", "text-zinc-700"],
-  ["bg-stone-300", "text-stone-700"],
-] as const;
-
+// The mention menu draws UAvatar itself, so it gets UiAvatar's initials and colours here
 const mentionItems = computed(() =>
   (props.users ?? []).map((u) => {
-    const label = `${u.first_name ?? ""} ${u.last_name ?? ""}`.trim();
-    const src = u.avatar_path ? supabase.storage.from("user-avatars").getPublicUrl(u.avatar_path).data.publicUrl : undefined;
-    const [bg, text] = PALETTES[Array.from(label || "?").reduce((s, c) => s + c.charCodeAt(0), 0) % PALETTES.length]!;
-    return { id: u.auth_user_id, label, avatar: { src, alt: label, ui: { root: bg, fallback: text } } };
+    const label = personName(u);
+    return { id: u.auth_user_id, label, avatar: { src: getPublicUrl("user-avatars", u.avatar_path), alt: label, ui: AVATAR_UI, ...avatarFallback(label) } };
   }),
 );
 

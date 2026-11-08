@@ -5,10 +5,5 @@ const who = computed(() => LANDING_PEOPLE[props.person]);
 </script>
 
 <template>
-  <UiAvatar
-    :name="who.name"
-    class="shrink-0"
-    :style="{ width: `${size / 16}rem`, height: `${size / 16}rem`, '--avatar-text': `${Math.round(size * 0.42) / 16}rem` }"
-    :ui="{ root: who.bg, fallback: `${who.text} text-(length:--avatar-text)` }"
-    aria-hidden="true" />
+  <UiAvatar :name="who.name" :hue="who.hue" class="shrink-0" :style="{ width: `${size / 16}rem`, height: `${size / 16}rem` }" aria-hidden="true" />
 </template>

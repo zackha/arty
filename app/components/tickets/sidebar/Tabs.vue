@@ -1,5 +1,5 @@
 <script setup lang="ts">
-type FilterUser = { id: string; name: string; avatarPath?: string | null; isMe?: boolean };
+type FilterUser = { id: string; name: string; user: WorkspaceUser; isMe?: boolean };
 
 const props = defineProps<{
   users: FilterUser[];
@@ -34,7 +34,7 @@ const priorityItems = computed(() =>
   })),
 );
 
-const userCommandItems = computed(() => props.users.map((u) => ({ id: u.id, label: u.isMe ? `${u.name} (Ben)` : u.name, avatarPath: u.avatarPath ?? null })));
+const userCommandItems = computed(() => props.users.map((u) => ({ id: u.id, label: u.isMe ? `${u.name} (Ben)` : u.name, user: u.user })));
 const teamCommandItems = computed(() => props.supervisedTeams.map((t) => ({ id: t.id, label: t.name })));
 
 const selectedCreators = computed({
@@ -204,7 +204,7 @@ const showAll = () => {
                     :groups="[{ id: 'assignees', items: userCommandItems }]"
                     :ui="{ input: '[&>input]:h-8', item: 'items-center p-2', itemTrailingIcon: 'size-3.5 text-blue-500' }">
                     <template #item-leading="{ item }">
-                      <UiAvatar :path="item.avatarPath" :name="item.label" size="2xs" class="shrink-0" />
+                      <UiAvatar :user="item.user" size="2xs" class="shrink-0" />
                     </template>
                   </UCommandPalette>
                 </template>
@@ -238,7 +238,7 @@ const showAll = () => {
                     :groups="[{ id: 'creators', items: userCommandItems }]"
                     :ui="{ input: '[&>input]:h-8', item: 'items-center p-2', itemTrailingIcon: 'size-3.5 text-blue-500' }">
                     <template #item-leading="{ item }">
-                      <UiAvatar :path="item.avatarPath" :name="item.label" size="2xs" class="shrink-0" />
+                      <UiAvatar :user="item.user" size="2xs" class="shrink-0" />
                     </template>
                   </UCommandPalette>
                 </template>
@@ -324,7 +324,7 @@ const showAll = () => {
         type="button"
         class="group inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-black/5 py-0.5 pr-1.5 pl-1 text-[11px] leading-3.5 font-medium text-black/60 hover:bg-black/8 hover:text-black/75 focus-visible:ring-2 focus-visible:ring-black/10 focus-visible:outline-none"
         @click="selectedAssignees = selectedAssignees.filter((i) => i.id !== item.id)">
-        <UiAvatar :path="item.avatarPath" :name="item.label" size="2xs" class="shrink-0" />
+        <UiAvatar :user="item.user" size="2xs" class="shrink-0" />
         <span class="shrink-0 text-black/35 transition group-hover:text-black/45">Sorumlu</span>
         <span class="max-w-28 min-w-0 truncate text-black/65">{{ item.label }}</span>
         <span class="flex size-4 shrink-0 items-center justify-center rounded-full text-black/25 transition group-hover:bg-black/8 group-hover:text-black/45">
@@ -338,7 +338,7 @@ const showAll = () => {
         type="button"
         class="group inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-black/5 py-0.5 pr-1.5 pl-1 text-[11px] leading-3.5 font-medium text-black/60 hover:bg-black/8 hover:text-black/75 focus-visible:ring-2 focus-visible:ring-black/10 focus-visible:outline-none"
         @click="selectedCreators = selectedCreators.filter((i) => i.id !== item.id)">
-        <UiAvatar :path="item.avatarPath" :name="item.label" size="2xs" class="shrink-0" />
+        <UiAvatar :user="item.user" size="2xs" class="shrink-0" />
         <span class="shrink-0 text-black/35 transition group-hover:text-black/45">Oluşturan</span>
         <span class="max-w-28 min-w-0 truncate text-black/65">{{ item.label }}</span>
         <span class="flex size-4 shrink-0 items-center justify-center rounded-full text-black/25 transition group-hover:bg-black/8 group-hover:text-black/45">

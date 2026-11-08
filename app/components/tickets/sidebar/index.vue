@@ -67,14 +67,14 @@ watch(query, (q) => {
 
 const allUsers = computed(() => {
   const seen = new Set<string>();
-  const out: { id: string; name: string; avatarPath: string | null; isMe: boolean }[] = [];
+  const out: { id: string; name: string; user: WorkspaceUser; isMe: boolean }[] = [];
   for (const u of [...users.value, ...(me.value ? [me.value] : [])]) {
     if (!u.auth_user_id || seen.has(u.auth_user_id)) continue;
     seen.add(u.auth_user_id);
     out.push({
       id: u.auth_user_id,
-      name: `${u.first_name ?? ""} ${u.last_name ?? ""}`.trim() || u.auth_user_id,
-      avatarPath: u.avatar_path ?? null,
+      name: personName(u) || u.auth_user_id,
+      user: u,
       isMe: u.auth_user_id === myId.value,
     });
   }

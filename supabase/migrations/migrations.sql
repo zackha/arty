@@ -3854,8 +3854,7 @@ values
     array[
       'image/jpeg',
       'image/png',
-      'image/webp',
-      'image/gif'
+      'image/webp'
     ]
   ),
   (
@@ -3866,8 +3865,7 @@ values
     array[
       'image/jpeg',
       'image/png',
-      'image/webp',
-      'image/gif'
+      'image/webp'
     ]
   ),
   (
@@ -3878,8 +3876,7 @@ values
     array[
       'image/jpeg',
       'image/png',
-      'image/webp',
-      'image/gif'
+      'image/webp'
     ]
   ),
   (

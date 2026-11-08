@@ -6,7 +6,7 @@ const supabase = useSupabaseClient();
 const requestFetch = useRequestFetch();
 const { signOut } = useAuth();
 const { updateMe, updateOrganization, updateUser } = useWorkspace();
-const { uploadUserAvatar, uploadOrgLogo } = useFileStorage();
+const { uploadUserAvatar, uploadOrgLogo, uploadAndSave } = useFileStorage();
 
 const authUser = (await supabase.auth.getUser()).data.user;
 const authEmail = `${authUser?.email ?? ""}`.trim();
@@ -179,16 +179,13 @@ const submit = async () => {
       body: { firstName: owner.firstName, lastName: owner.lastName, organizationName: state.organizationName.trim(), users },
     });
 
-    await updateMe({
-      firstName: owner.firstName,
-      lastName: owner.lastName,
-      avatarPath: state.avatarFile ? await uploadUserAvatar(result.orgId, result.ownerUserId, state.avatarFile) : undefined,
-    });
+    const saveOwner = (avatarPath?: string) => updateMe({ firstName: owner.firstName, lastName: owner.lastName, avatarPath });
+    if (state.avatarFile) await uploadAndSave("user-avatars", uploadUserAvatar(result.orgId, result.ownerUserId, state.avatarFile), saveOwner);
+    else await saveOwner();
 
-    await updateOrganization({
-      name: state.organizationName.trim(),
-      logoPath: state.logoFile ? await uploadOrgLogo(result.orgId, state.logoFile) : undefined,
-    });
+    const saveOrganization = (logoPath?: string) => updateOrganization({ name: state.organizationName.trim(), logoPath });
+    if (state.logoFile) await uploadAndSave("org-logos", uploadOrgLogo(result.orgId, state.logoFile), saveOrganization);
+    else await saveOrganization();
 
     const createdByEmail = new Map(result.createdUsers.map((user) => [user.email.toLowerCase(), user]));
 
@@ -199,16 +196,16 @@ const submit = async () => {
         if (!created) return [];
         const file = invite.avatarFile;
         return [
-          (async () => {
-            await updateUser(created.auth_user_id, {
+          uploadAndSave("user-avatars", uploadUserAvatar(result.orgId, created.auth_user_id, file), (avatarPath) =>
+            updateUser(created.auth_user_id, {
               firstName: created.first_name,
               lastName: created.last_name,
               email: created.email,
               role: created.role,
               description: created.description ?? undefined,
-              avatarPath: await uploadUserAvatar(result.orgId, created.auth_user_id, file),
-            });
-          })(),
+              avatarPath,
+            }),
+          ),
         ];
       }),
     );

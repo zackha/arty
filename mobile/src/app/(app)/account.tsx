@@ -1,4 +1,5 @@
 import { Button, Host } from "@expo/ui/swift-ui";
+import { personName } from "@shared/utils/person";
 import { buttonStyle, controlSize } from "@expo/ui/swift-ui/modifiers";
 import { StyleSheet, Text, View, useColorScheme } from "react-native";
 
@@ -13,7 +14,7 @@ export default function AccountSheet() {
   const { data: me } = useMe();
   if (!me) return null;
 
-  const name = `${me.first_name} ${me.last_name}`;
+  const name = personName(me);
   const organization = (me.organization as { name?: string } | null)?.name;
 
   return (

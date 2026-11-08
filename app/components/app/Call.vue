@@ -97,7 +97,7 @@ const elapsed = computed(() => {
     <div class="flex flex-col gap-2">
       <div class="pointer-events-auto flex items-center gap-2">
         <div class="call-glass flex h-10 items-center gap-2 pr-4 pl-1.5 text-[13px] font-semibold whitespace-nowrap">
-          <UiAvatar :name="name" :path="user?.avatar_path" size="2xs" class="size-7" />
+          <UiAvatar :user="user" size="2xs" class="size-7" />
           <p class="max-w-40 truncate">{{ name }}</p>
           <template v-if="live">
             <!-- Keeps its place when off: the row sets the preview's width, which shouldn't jump when they mute. -->

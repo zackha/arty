@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
   separator: { height: StyleSheet.hairlineWidth, backgroundColor: colors.separator, marginLeft: 16 },
   error: { ...type.footnote, color: colors.destructive, textAlign: "center", marginTop: 14 },
   button: { height: 52, borderRadius: 26, backgroundColor: colors.tint, alignItems: "center", justifyContent: "center", marginTop: 26 },
-  buttonDisabled: { backgroundColor: colors.disabledFill },
+  buttonDisabled: { backgroundColor: colors.fill },
   pressed: { opacity: 0.8 },
   buttonLabel: { ...type.headline, color: colors.onTint },
   buttonLabelDisabled: { color: colors.tertiaryLabel },

@@ -28,7 +28,7 @@ const assignee = computed(() => props.ticket?.user_map?.[props.item?.data?.to]);
       </template>
       <template v-else>
         <span class="mr-1 inline-flex translate-y-[-0.1em] align-middle">
-          <UiAvatar size="3xs" class="size-4.5" :path="actor?.avatar_path" :name="`${actor?.first_name ?? ''} ${actor?.last_name ?? ''}`.trim()" />
+          <UiAvatar size="3xs" class="size-4.5" :user="actor" />
         </span>
         <span class="font-medium text-black">{{ actor?.first_name }}</span>
       </template>
@@ -59,11 +59,11 @@ const assignee = computed(() => props.ticket?.user_map?.[props.item?.data?.to]);
 
     <div class="min-w-0 leading-6 wrap-break-word">
       <span class="mr-1 inline-flex translate-y-[-0.1em] align-middle">
-        <UiAvatar size="3xs" class="size-4.5" :path="actor?.avatar_path" :name="`${actor?.first_name ?? ''} ${actor?.last_name ?? ''}`.trim()" />
+        <UiAvatar size="3xs" class="size-4.5" :user="actor" />
       </span>
       <span class="font-medium text-black">{{ actor?.first_name }}</span>
       sorumluyu
-      <span class="font-medium text-black underline">{{ assignee?.first_name }} {{ assignee?.last_name }}</span>
+      <span class="font-medium text-black underline">{{ personName(assignee) }}</span>
       olarak güncelledi
       <UTooltip :content="{ side: 'top' }">
         <NuxtTime locale="tr-TR" :datetime="item?.created_at" relative class="cursor-pointer text-black/30 underline" />
@@ -89,7 +89,7 @@ const assignee = computed(() => props.ticket?.user_map?.[props.item?.data?.to]);
 
     <div class="min-w-0 leading-6 wrap-break-word">
       <span class="mr-1 inline-flex translate-y-[-0.1em] align-middle">
-        <UiAvatar size="3xs" class="size-4.5" :path="actor?.avatar_path" :name="`${actor?.first_name ?? ''} ${actor?.last_name ?? ''}`.trim()" />
+        <UiAvatar size="3xs" class="size-4.5" :user="actor" />
       </span>
       <span class="font-medium text-black">{{ actor?.first_name }}</span>
       önceliği

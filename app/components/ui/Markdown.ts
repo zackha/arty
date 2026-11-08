@@ -58,7 +58,7 @@ export default defineComponent({
     };
 
     return () => {
-      const myName = me.value ? `${me.value.first_name ?? ""} ${me.value.last_name ?? ""}`.trim() : null;
+      const myName = me.value ? personName(me.value) : null;
       const rawText = props.value.trim();
 
       if (!rawText) return h("div", { ...attrs, class: ["mark", attrs.class], innerHTML: "" });

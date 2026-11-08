@@ -77,7 +77,7 @@ watch(
     <template #content>
       <div v-if="incoming" class="flex flex-col items-center px-5 pt-6.5 pb-4.5 text-center">
         <div class="pulse relative mb-2.5">
-          <UiAvatar :name="name" :path="user?.avatar_path" size="3xl" class="size-19" />
+          <UiAvatar :user="user" size="3xl" class="size-19" />
         </div>
         <p class="text-[17px] font-semibold tracking-tight">{{ name }}</p>
         <p class="mt-0.5 text-[13px] text-white/60">{{ ASKS[incoming.intent] }}</p>

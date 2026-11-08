@@ -35,12 +35,7 @@ const open = (entry: { content: string; actorId: string; date: string; label: st
   modalOpen.value = true;
 };
 
-const userName = (actorId: string) => {
-  const u = props.ticket?.user_map?.[actorId];
-  return u ? `${u.first_name ?? ""} ${u.last_name ?? ""}`.trim() : "";
-};
-
-const userAvatar = (actorId: string) => props.ticket?.user_map?.[actorId]?.avatar_path;
+const actor = (actorId: string) => props.ticket?.user_map?.[actorId];
 </script>
 
 <template>
@@ -50,9 +45,9 @@ const userAvatar = (actorId: string) => props.ticket?.user_map?.[actorId]?.avata
     <template #content>
       <div class="max-h-60 space-y-0.5 overflow-y-auto p-1.5">
         <button v-for="(entry, i) in allEntries" :key="i" class="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left hover:bg-black/5" @click="open(entry)">
-          <UiAvatar size="3xs" :path="userAvatar(entry.actorId)" :name="userName(entry.actorId)" />
+          <UiAvatar size="3xs" :user="actor(entry.actorId)" />
           <p class="min-w-0 flex-1 truncate text-xs">
-            <span class="font-semibold">{{ userName(entry.actorId) }}</span>
+            <span class="font-semibold">{{ personName(actor(entry.actorId)) }}</span>
             <span class="text-black/40"> · <NuxtTime locale="tr-TR" :datetime="entry.date" relative /></span>
           </p>
         </button>
@@ -65,9 +60,9 @@ const userAvatar = (actorId: string) => props.ticket?.user_map?.[actorId]?.avata
       <section class="space-y-4 p-5">
         <header class="flex items-center justify-between gap-3">
           <div class="flex items-center gap-2.5">
-            <UiAvatar v-if="selected" size="sm" :path="userAvatar(selected.actorId)" :name="userName(selected.actorId)" />
+            <UiAvatar v-if="selected" size="sm" :user="actor(selected.actorId)" />
             <div v-if="selected">
-              <p class="text-sm leading-snug font-semibold">{{ userName(selected.actorId) }}</p>
+              <p class="text-sm leading-snug font-semibold">{{ personName(actor(selected.actorId)) }}</p>
               <p class="text-xs text-black/40"><NuxtTime locale="tr-TR" :datetime="selected.date" relative /> · {{ selected.label }}</p>
             </div>
           </div>

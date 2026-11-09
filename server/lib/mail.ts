@@ -177,11 +177,12 @@ export type TicketMail = {
 
 export const ticketMailHtml = (base: string, avatarUrl: string | null, payload: Pick<TicketMailPayload, "firstName" | "lastName" | "ticket">, mail: TicketMail) => {
   const name = `${payload.firstName} ${payload.lastName}`.trim();
-  // Without a photo, the app's avatar: initials on the colour picked from the name (Outlook shows the flat bgcolor)
-  const { top, bottom, text } = AVATAR_COLORS[avatarHue(name)];
+  // Without a photo, the app's avatar: initials on the colour picked from the name. Flat, not the app's gradient: Gmail's
+  // dark mode turns the letters light but leaves a gradient pale, which would hide them.
+  const { bottom, text } = AVATAR_COLORS[avatarHue(name)];
   const avatar = avatarUrl
     ? `<td width="32" style="width:32px;min-width:32px;vertical-align:middle;"><img src="${escapeHtml(avatarUrl)}" width="32" height="32" alt="" style="display:block;width:32px;height:32px;border:0;border-radius:16px;"></td>`
-    : `<td width="32" height="32" align="center" bgcolor="${bottom}" style="width:32px;min-width:32px;height:32px;background:${bottom};background-image:linear-gradient(${top},${bottom});border-radius:16px;font-size:14px;font-weight:600;color:${text};vertical-align:middle;">${escapeHtml(avatarInitials(name))}</td>`;
+    : `<td width="32" height="32" align="center" bgcolor="${bottom}" style="width:32px;min-width:32px;height:32px;background:${bottom};border-radius:16px;font-size:14px;font-weight:600;color:${text};vertical-align:middle;">${escapeHtml(avatarInitials(name))}</td>`;
   const actor = `<table ${TABLE}><tr>${avatar}<td width="10" style="width:10px;font-size:0;">&nbsp;</td><td class="mail-muted" style="font-size:15px;line-height:20px;letter-spacing:-0.006em;color:${MUTED};vertical-align:middle;"><span class="mail-ink" style="color:${INK};font-weight:500;">${escapeHtml(name)}</span> ${escapeHtml(mail.action)}</td></tr></table>`;
 
   const content = mail.markdown ? renderMarkdown(mail.markdown) : "";

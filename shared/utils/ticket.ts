@@ -1,4 +1,4 @@
-import type { TicketPriority, TicketStatus } from "../types";
+import type { TicketPriority, TicketStatus, TicketView } from "../types";
 
 // Shared by ticket comments and chat messages
 export const MAX_ATTACHMENT_SIZE = 1024 * 1024;
@@ -43,3 +43,7 @@ export const TICKET_PRIORITY_LABELS: Record<TicketPriority, string> = {
   high: "Yüksek",
   urgent: "Acil",
 };
+
+// Who has seen a ticket item: each person's latest visit is kept, so anyone who opened the ticket since the item
+// appeared has seen it. Its author and the person looking are left out.
+export const seenBy = (views: TicketView[], since: string, excluded: (string | undefined)[]) => views.filter((view) => view.viewed_at >= since && !excluded.includes(view.user_id));

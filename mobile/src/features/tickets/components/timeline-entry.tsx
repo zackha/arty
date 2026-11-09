@@ -10,10 +10,12 @@ import { Markdown } from "@/ui/markdown";
 
 import { TICKET_STATUS } from "../ticket-meta";
 import type { TimelineItem } from "../tickets.timeline";
+import { SeenBy } from "./seen-by";
 import { StatusIcon } from "./status-icon";
 
-// A comment as its own grouped cell; a status change as a quiet system line between them.
-export function TimelineEntry({ item, author }: { item: TimelineItem; author: WorkspaceUser | undefined }) {
+// A comment as its own grouped cell, with who has seen it; a status change as a quiet system line between them.
+export function TimelineEntry({ item, users }: { item: TimelineItem; users: Map<string, WorkspaceUser> | undefined }) {
+  const author = users?.get(item.actorId);
   const name = personName(author);
   const stamp = `${dateTime(item.at)}${item.kind === "comment" && item.edited ? " · düzenlendi" : ""}`;
 
@@ -40,6 +42,7 @@ export function TimelineEntry({ item, author }: { item: TimelineItem; author: Wo
           </View>
         </View>
         <Markdown value={item.body} />
+        <SeenBy views={item.seen} users={users} style={styles.seen} />
       </View>
     </Group>
   );
@@ -54,4 +57,5 @@ const styles = StyleSheet.create({
   author: { flexDirection: "row", alignItems: "center", gap: 10 },
   name: { ...type.subheadline, fontWeight: "600", color: colors.label },
   meta: { ...type.footnote, color: colors.secondaryLabel },
+  seen: { alignSelf: "flex-end" },
 });

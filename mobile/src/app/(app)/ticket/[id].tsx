@@ -1,9 +1,11 @@
 import { Stack, useLocalSearchParams } from "expo-router";
 import { ActivityIndicator, ScrollView, StyleSheet, View, useColorScheme } from "react-native";
 
+import { useMe } from "@/features/me/use-me";
+import { SeenBy } from "@/features/tickets/components/seen-by";
 import { TicketHeader } from "@/features/tickets/components/ticket-header";
 import { TimelineEntry } from "@/features/tickets/components/timeline-entry";
-import { toTimeline } from "@/features/tickets/tickets.timeline";
+import { seenDescription, toTimeline } from "@/features/tickets/tickets.timeline";
 import { useListedTicket, useTicket } from "@/features/tickets/use-tickets";
 import { useUsers } from "@/features/workspace/use-users";
 import { ApiError } from "@/lib/api";
@@ -17,9 +19,10 @@ export default function TicketScreen() {
   const ticket = useTicket(id);
   const listed = useListedTicket(id);
   const users = useUsers();
+  const { data: me } = useMe();
   // The list already has the header's facts, so the header shows at once and the thread follows.
   const summary = ticket.data ?? listed.data;
-  const timeline = ticket.data ? toTimeline(ticket.data) : [];
+  const timeline = ticket.data ? toTimeline(ticket.data, me?.auth_user_id) : [];
 
   return (
     <>
@@ -33,11 +36,12 @@ export default function TicketScreen() {
             <Group>
               <View style={styles.description}>
                 <Markdown value={ticket.data.description} />
+                <SeenBy views={seenDescription(ticket.data, me?.auth_user_id)} users={users.data} style={styles.seen} />
               </View>
             </Group>
             {timeline.length > 0 && <SectionHeader title="ETKİNLİK" />}
             {timeline.map((item) => (
-              <TimelineEntry key={item.id} item={item} author={users.data?.get(item.actorId)} />
+              <TimelineEntry key={item.id} item={item} users={users.data} />
             ))}
           </>
         ) : ticket.error instanceof ApiError && ticket.error.status === 404 ? (
@@ -64,6 +68,7 @@ export default function TicketScreen() {
 }
 
 const styles = StyleSheet.create({
-  description: { padding: 16 },
+  description: { padding: 16, gap: 8 },
+  seen: { alignSelf: "flex-end" },
   state: { marginTop: 40 },
 });

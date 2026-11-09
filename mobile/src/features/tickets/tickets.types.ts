@@ -1,5 +1,5 @@
 import type { Database } from "@shared/types/database.types";
-import type { TicketPriority, TicketStatus } from "@shared/types";
+import type { TicketPriority, TicketStatus, TicketView } from "@shared/types";
 
 type ListRow = Database["public"]["Functions"]["list_tickets"]["Returns"][number];
 type DetailRow = Database["public"]["Functions"]["get_ticket"]["Returns"][number];
@@ -30,6 +30,7 @@ export type TicketDetail = Omit<DetailRow, "status" | "priority" | "comments" | 
   priority: TicketPriority;
   comments: TicketComment[];
   events: TicketEvent[];
+  views: TicketView[];
 };
 
 // What the list already knows, so the detail header can show before the full ticket arrives.

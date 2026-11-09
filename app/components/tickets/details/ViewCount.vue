@@ -10,10 +10,7 @@ const props = defineProps<{
 
 const { me } = useWorkspace();
 
-const filteredViews = computed(() => {
-  const meId = me.value?.auth_user_id;
-  return props.views.filter((v) => v.viewed_at >= props.since && v.user_id !== props.excludeUserId && v.user_id !== meId);
-});
+const filteredViews = computed(() => seenBy(props.views, props.since, [props.excludeUserId, me.value?.auth_user_id]));
 </script>
 
 <template>

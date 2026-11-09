@@ -79,14 +79,15 @@ defineExpose({ focus: () => editor.value?.focus() });
 <template>
   <div class="relative flex max-h-screen flex-col overflow-hidden" @keydown.capture="onKeydown" @paste.capture="dropzone?.onPaste">
     <div class="min-h-0 flex-1 overflow-y-auto">
-      <div class="flex w-full flex-col">
+      <!-- In a window of fixed height (the quick ticket's) the text fills what is left, so the files sit on the footer -->
+      <div class="flex min-h-full w-full flex-col">
         <LazyUiEditor
           ref="editor"
           v-model="draft.description"
           autofocus
           :users="users"
           placeholder="Sorunu ya da isteğinizi anlatın… Başlığı Arty çıkarır."
-          :ui="{ base: 'min-h-36 pt-3 p-4 sm:p-4 sm:pt-3' }"
+          :ui="{ root: 'flex flex-1 flex-col', content: 'flex flex-col', base: 'min-h-36 flex-1 pt-3 p-4 sm:p-4 sm:pt-3' }"
           @mount="emit('ready')" />
         <UiAttachmentDraft v-model="draft.files" class="pb-3" />
       </div>

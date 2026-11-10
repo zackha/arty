@@ -8,10 +8,6 @@ const { userMap } = useWorkspace();
 const today = computed(() => data.value?.today ?? localToday());
 
 const buttons = computed(() => briefButtons(props.section, props.item, nameOf));
-// A reminder also reaches the person it tags
-const notified = computed(() =>
-  [...new Set([...(props.section === "stuck" && props.item.holder.user_id ? [props.item.holder.user_id] : []), ...props.item.notify])].map(nameOf).filter(Boolean),
-);
 const days = computed(() => daysSince(props.item.waiting_since, today.value));
 const sub = computed(() => {
   if (props.section === "stuck") return props.item.holder.user_id ? nameOf(props.item.holder.user_id) : (props.item.holder.outsider ?? undefined);
@@ -78,8 +74,8 @@ const menu = computed(() => [
           </div>
         </div>
         <div class="space-y-1">
-          <p v-for="b in buttons.filter((b) => briefEffect(b, notified))" :key="b.label" class="text-[0.8125rem] leading-[1.125rem] text-(--brief-secondary)">
-            <span class="font-semibold">{{ b.label }}:</span> {{ briefEffect(b, notified) }}
+          <p v-for="b in buttons.filter((b) => briefEffect(b))" :key="b.label" class="text-[0.8125rem] leading-[1.125rem] text-(--brief-secondary)">
+            <span class="font-semibold">{{ b.label }}:</span> {{ briefEffect(b) }}
           </p>
         </div>
       </div>

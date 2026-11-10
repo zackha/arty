@@ -1,3 +1,7 @@
+// Everyone is in Turkey for now, which is UTC+3 all year: the time there, read through the UTC getters, for the
+// brief's server tasks (the app counts from the person's own clock)
+export const turkeyNow = () => new Date(Date.now() + 3 * 3_600_000);
+
 // Whole calendar days from a timestamp's date to today, as "3 gün" reads; the daily brief counts every wait with it,
 // on the server (server/lib/brief.ts) and in the app (components/brief)
 export const daysSince = (at: string, today: string) => Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${at.slice(0, 10)}T00:00:00Z`)) / 86_400_000);

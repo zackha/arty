@@ -540,7 +540,8 @@ before insert or update of assigned_to on public.tickets for each row
 execute function public.ensure_ticket_assignee_active ();
 
 -- Queues a ticket when something the AI reads changes: its title, description, status or assignee, or a comment
--- added, edited or deleted. Priority alone doesn't count, nor do tickets of an organization with the brief off.
+-- added, edited or deleted. Priority alone doesn't count, nor do closed tickets (reopening one queues it, through
+-- its status change) or tickets of an organization with the brief off.
 -- tg_argv[0] names the column that holds the ticket id: id on tickets, ticket_id on comments.
 create or replace function public.mark_ticket_brief_stale () returns trigger language plpgsql security definer
 set
@@ -550,12 +551,13 @@ declare
   v_ticket_id uuid := (r ->> tg_argv[0])::uuid;
   v_org_id uuid := (r ->> 'org_id')::uuid;
 begin
-  -- A comment deleted along with its ticket leaves nothing to queue.
+  -- A comment deleted along with its ticket leaves nothing to queue, and a closed ticket isn't read.
   if not exists (
     select 1
     from public.tickets t
     join public.organizations o on o.id = t.org_id
     where t.id = v_ticket_id
+      and t.status <> 'closed'
       and o.ai_brief_enabled
   ) then
     return null;

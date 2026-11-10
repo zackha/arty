@@ -5,8 +5,6 @@ import { sendDailyBriefEmail } from "~~/server/utils/mailer";
 // People handled per run (every minute); with brief:refresh in the same run this stays within Workers Free's 50
 // subrequests: the claim, then the input and the email for each.
 const BATCH = 8;
-// Everyone is in Turkey for now, which is UTC+3 all year
-const UTC_OFFSET_MS = 3 * 3_600_000;
 const FROM_MINUTE = 8 * 60 + 30;
 // A morning email is of no use later; if sending was down until then, that day's is skipped
 const UNTIL_MINUTE = 12 * 60;
@@ -16,7 +14,7 @@ export default defineTask({
   async run() {
     if (!useRuntimeConfig().resendApiKey) return { result: "skipped: no Resend key" };
 
-    const local = new Date(Date.now() + UTC_OFFSET_MS);
+    const local = turkeyNow();
     const minute = local.getUTCHours() * 60 + local.getUTCMinutes();
     if (local.getUTCDay() === 0 || local.getUTCDay() === 6 || minute < FROM_MINUTE || minute >= UNTIL_MINUTE) return { result: "skipped: outside the morning" };
     const today = local.toISOString().slice(0, 10);

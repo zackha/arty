@@ -1,6 +1,6 @@
 import { serverSupabaseClient } from "#supabase/server";
 import { admin, bad, meLite } from "~~/server/lib/app";
-import { buildDailyBrief, type BriefReading } from "~~/server/lib/brief";
+import { buildDailyBrief, type BriefReading, type BriefTicket } from "~~/server/lib/brief";
 import type { Database } from "~~/shared/types/database.types";
 
 // The signed-in person's daily brief. `today` is the client's local date, so "today" and durations match what
@@ -25,7 +25,7 @@ export default defineEventHandler(async (event) => {
   const brief = buildDailyBrief({
     me: me.auth_user_id,
     today,
-    tickets: (ticketsRes.data ?? []).map((t) => ({ ...t, last_event: t.last_event as { actor_id: string; created_at: string } | null })),
+    tickets: (ticketsRes.data ?? []).map((t) => ({ ...t, last_event: t.last_event as BriefTicket["last_event"] })),
     readings: (readingsRes.data ?? []) as BriefReading[],
   });
   // Who wrote each quote and when, so a quote reads like the message it came from; and who passed the move on

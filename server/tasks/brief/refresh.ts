@@ -58,7 +58,7 @@ async function loadInput(a: Admin, row: BriefRow): Promise<{ input: BriefInput; 
 
   return {
     input: {
-      today: new Date().toISOString().slice(0, 10),
+      today: turkeyNow().toISOString().slice(0, 10),
       ticket: {
         number: ticket.number,
         title: ticket.title,
@@ -81,7 +81,7 @@ async function refresh(a: Admin, claude: Anthropic, row: BriefRow) {
     const loaded = await loadInput(a, row);
     if (!loaded) return;
     const { brief, usage } = await extractTicketBrief(claude, loaded.input);
-    console.log(`brief #${loaded.input.ticket.number}: ${usage.input_tokens} in, ${usage.output_tokens} out`);
+    console.log(`brief #${loaded.input.ticket.number}: ${usage.input_tokens} in, ${usage.cache_read_input_tokens ?? 0} cached, ${usage.output_tokens} out`);
     const { error: saveErr } = await a
       .from("ticket_briefs")
       .update({

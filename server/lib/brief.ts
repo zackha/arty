@@ -12,7 +12,7 @@ export type BriefTicket = {
   created_at: string;
   created_by: string;
   assigned_to: string;
-  last_event: { actor_id: string; created_at: string } | null;
+  last_event: { type: string; actor_id: string; created_at: string } | null;
 };
 export type BriefReading = { ticket_id: string; brief: TicketBrief | null; source_at: string | null };
 
@@ -32,10 +32,10 @@ export type BriefItem = {
   issue: { kind: string; text: string } | null;
   // For a finished ticket still in someone's list: the status that closes it out
   status_to: "resolved" | "closed" | null;
+  // What a done button posts for the person, when the reading has words for it
+  done: { label: string; note: string } | null;
   // The nearest dated item within a week, when the ticket has one
   due: string | null;
-  // Who a comment or status change on the ticket notifies besides the person: its creator and assignee
-  notify: string[];
   issues: TicketBrief["issues"];
   quotes: TicketBrief["quotes"];
 };
@@ -61,8 +61,11 @@ const CALENDAR_DAYS_OFFICIAL = 90;
 // A ticket waiting on a later deadline or meeting asks nothing of anyone until this close to it
 const DATE_BOUND_DAYS = 7;
 const ISSUE_KINDS = new Set(["unanswered", "contradiction", "wrong_date"]);
-// Work carried out after a decision; a ticket handed on for one of these no longer needs its assignee
-const CARRY_OUT = new Set(["pay", "plan", "process", "apply", "deliver", "close", "other"]);
+// Someone waiting for something to happen first is left alone while the ticket moves, and asked again once it has
+// been quiet this long
+const WAIT_QUIET_DAYS = 14;
+// What the AI reads again when it changes (the brief_stale triggers); a priority change, for one, isn't
+const READ_EVENTS = new Set(["comment", "comment_updated", "updated", "status_changed", "assignee_changed"]);
 const IMPACT_RANK: Record<string, number> = { official: 0, outside_party: 1, money: 2, blocks_person: 3, internal: 4 };
 
 const DAY = 86_400_000;
@@ -122,12 +125,9 @@ export function buildDailyBrief({ me, today, tickets, readings }: { me: string; 
     }
 
     // The person wrote after the AI's reading: what was expected of them is likely done; the next reading will tell
-    const actedSince = !!t.last_event && t.last_event.actor_id === me && !!reading.source_at && t.last_event.created_at > reading.source_at;
-    const due =
-      b.dated
-        .map((d) => d.date)
-        .filter((d): d is string => !!d && d >= today && d <= addDays(today, 7))
-        .sort()[0] ?? null;
+    const actedSince = !!t.last_event && READ_EVENTS.has(t.last_event.type) && t.last_event.actor_id === me && !!reading.source_at && t.last_event.created_at > reading.source_at;
+    const wait = b.next.wait;
+    const due = [...b.dated.map((d) => d.date), wait?.date ?? null].filter((d): d is string => !!d && d >= today && d <= addDays(today, 7)).sort()[0] ?? null;
     const item = (issue: BriefItem["issue"] = null, status_to: BriefItem["status_to"] = null): BriefItem => ({
       ticket_id: t.id,
       number: t.number,
@@ -141,8 +141,8 @@ export function buildDailyBrief({ me, today, tickets, readings }: { me: string; 
       impact: b.impact,
       issue,
       status_to,
+      done: b.next.done ?? null,
       due,
-      notify: [...new Set([t.created_by, t.assigned_to])].filter((id) => id !== me),
       issues: b.issues,
       quotes: b.quotes,
     });
@@ -154,30 +154,31 @@ export function buildDailyBrief({ me, today, tickets, readings }: { me: string; 
     const later = b.dated.some((d) => (d.kind === "deadline" || d.kind === "meeting") && (d.date ? d.date > soon : !!d.month && d.month > today.slice(0, 7)));
     const dateBound = later && !near;
 
-    // A payment or cheque still ahead keeps a ticket open until it is made ("Ödeme tamamlanınca talebi kapatacaksınız")
-    const paymentsAhead = b.dated.some((d) => (d.kind === "payment" || d.kind === "cheque") && (d.date ?? `${d.month}-31`) >= today);
+    // Waiting for a day: off every list until then. Waiting for something else to happen first: off them while the
+    // ticket moves, back once it has gone quiet.
+    const quietSince = t.last_event?.created_at ?? reading.source_at ?? t.created_at;
+    const waiting = wait?.kind === "date" ? !!wait.date && wait.date > today : wait?.kind === "condition" && daysSince(quietSince, today) < WAIT_QUIET_DAYS;
+
+    // A payment or cheque still to be made keeps a ticket open until it is ("Ödeme tamamlanınca talebi kapatacaksınız");
+    // a cheque already handed over leaves nothing to do, whatever its due date
+    const paymentsAhead = b.dated.some((d) => (d.kind === "payment" || d.kind === "cheque") && !d.settled && (d.date ?? `${d.month}-31`) >= today);
 
     const mine = b.next.holder === "person" && b.next.user_id === me;
-    const ownsStatus = t.created_by === me || t.assigned_to === me;
-    const statusWrong = !b.status.ok && (b.status.should_be === "resolved" || b.status.should_be === "closed") && t.status !== b.status.should_be;
-    const myIssue = b.issues.find((i) => i.resolver_id === me && ISSUE_KINDS.has(i.kind));
+    // Nothing is left for anyone but closing, so changing the status takes nothing from anyone
+    const finished = (b.next.holder === "nobody" && !paymentsAhead) || b.next.action === "close";
+    // Closing is the creator's call, once the other side has resolved it or only closing is left for them; the
+    // assignee marks finished work resolved
+    const closeTo = t.created_by === me ? "closed" : "resolved";
+    const closeOut = finished && (t.created_by === me ? t.status === "resolved" || mine : t.assigned_to === me && (t.status === "open" || t.status === "in_progress"));
+    // Only a point that holds up the next move, on a ticket still being worked
+    const myIssue = t.status !== "resolved" ? b.issues.find((i) => i.resolver_id === me && ISSUE_KINDS.has(i.kind) && i.blocks) : undefined;
 
-    if (actedSince || dateBound) {
+    if (actedSince || dateBound || waiting) {
       if (!dated) info++;
     } else if (mine && b.next.action !== "close") expected.push(item());
-    else if (mine && b.next.action === "close") done.push(item(null, "closed"));
-    else if (ownsStatus && statusWrong) done.push(item(null, b.status.should_be as "resolved" | "closed"));
+    // Finished for everyone but still in the person's list
+    else if (closeOut) done.push(item(null, closeTo));
     else if (myIssue) expected.push(item({ kind: myIssue.kind, text: myIssue.text }));
-    // Finished for the person but still in their list: a request they opened that the other side resolved, or a
-    // ticket assigned to them whose decision they made and someone else now carries out
-    else if (t.created_by === me && t.status === "resolved" && b.next.holder === "nobody") done.push(item(null, "closed"));
-    else if (
-      t.assigned_to === me &&
-      t.created_by !== me &&
-      (t.status === "open" || t.status === "in_progress") &&
-      ((b.next.holder === "nobody" && !paymentsAhead) || (!!b.next.action && CARRY_OUT.has(b.next.action)))
-    )
-      done.push(item(null, "resolved"));
     else if (b.next.holder !== "nobody" && !mine) {
       const it = item();
       const limit = b.impact === "outside_party" ? STUCK_DAYS_OUTSIDE : STUCK_DAYS;

@@ -26,15 +26,6 @@ export const briefMonth = (date: string) => MONTHS[Number(date.slice(5, 7)) - 1]
 
 export const briefMoney = (value: number) => `${value.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} TL`;
 
-// Comments the buttons post, written as people in Arty write them
-const DONE_ACTIONS: Record<string, { label: string; body: string; done: string }> = {
-  pay: { label: "Ödendi", body: "Ödeme yapılmıştır.", done: "Ödendi olarak yazıldı" },
-  plan: { label: "Planlandı", body: "Planlamaya alınmıştır.", done: "Planlandı olarak yazıldı" },
-  process: { label: "İşlendi", body: "İşlem yapılmıştır.", done: "İşlendi olarak yazıldı" },
-  apply: { label: "Uygulandı", body: "Uygulanmıştır.", done: "Uygulandı olarak yazıldı" },
-  deliver: { label: "Gönderildi", body: "Gönderilmiştir.", done: "Gönderildi olarak yazıldı" },
-};
-
 export function briefButtons(section: BriefSection, item: DailyBriefItem, nameOf: (id: string) => string): BriefButton[] {
   if (section === "done") return [{ label: "Kapat", status: item.status_to ?? "closed", done: "Talep kapatıldı" }];
   if (section === "stuck") {
@@ -47,15 +38,16 @@ export function briefButtons(section: BriefSection, item: DailyBriefItem, nameOf
       { label: "Onayla", primary: true, body: "Onaylıyorum.", done: "Onaylandı" },
       { label: "Reddet", body: "Şimdilik uygun değil.", done: "Reddedildi" },
     ];
-  const done = !item.issue && item.action ? DONE_ACTIONS[item.action] : undefined;
-  if (done) return [{ ...done, primary: true }];
-  // Answers, decisions and anything that needs the person's own words happen in the ticket
+  // Work carried out is reported in the words the AI found for it (checked in server/lib/ticket-brief.ts)
+  if (!item.issue && item.done) return [{ label: item.done.label, primary: true, body: item.done.note, done: `${item.done.label} olarak yazıldı` }];
+  // Answers, decisions and anything else that needs the person's own words happen in the ticket
   return [{ label: "Yanıtla", primary: true, open: true, done: "" }];
 }
 
-// What a button will do and who hears about it, shown before it is pressed
-export function briefEffect(button: BriefButton, notified: string[]) {
-  const who = notified.length ? ` Bildirim: ${notified.join(", ")}.` : "";
+// What a button will do, shown before it is pressed. Who hears about it follows the ticket's own rules (server/lib/notify.ts),
+// so it isn't listed by name.
+export function briefEffect(button: BriefButton) {
+  const who = " Talebi takip edenlere bildirim gider.";
   if (button.body) return `Talebe “${button.body.replace(MENTION_REGEX, "@$2")}” yazılır.${who}`;
   if (button.status) return `Talep ${TICKET_STATUS_LABELS[button.status]} yapılır.${who}`;
   return "";

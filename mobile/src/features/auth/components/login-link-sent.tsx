@@ -4,7 +4,7 @@ import { SymbolView } from "expo-symbols";
 import { useEffect, useState } from "react";
 import { StyleSheet, Text, View, useColorScheme } from "react-native";
 
-import { colors, type } from "@/lib/theme";
+import { FORM_MAX_WIDTH, colors, type } from "@/lib/theme";
 
 // As on the web: another link can be asked for a minute after the last one.
 const RESEND_SECONDS = 60;
@@ -30,35 +30,49 @@ export function LoginLinkSent({ email, error, onResend, onChangeEmail }: Props) 
 
   return (
     <View style={styles.screen}>
-      <SymbolView name={{ ios: "envelope.badge", android: "mark_email_unread" }} size={56} tintColor={colors.tint} animationSpec={{ effect: { type: "bounce" } }} style={styles.symbol} />
-      <Text style={styles.title}>E-postanı kontrol et</Text>
-      <Text style={styles.body}>
-        <Text style={styles.email}>{email}</Text> adresine giriş bağlantısını gönderdik. Bağlantıyı bu telefonda aç.
-      </Text>
+      <View style={styles.content}>
+        <SymbolView
+          name={{ ios: "envelope.badge", android: "mark_email_unread" }}
+          size={56}
+          tintColor={colors.tint}
+          animationSpec={{ effect: { type: "bounce" } }}
+          style={styles.symbol}
+        />
+        <Text style={styles.title}>E-postanı kontrol et</Text>
+        <Text style={styles.body}>
+          <Text style={styles.email}>{email}</Text> adresine giriş bağlantısını gönderdik. Bağlantıyı bu telefonda aç.
+        </Text>
 
-      {/* One above the other and centred: a host puts its content top-leading unless told otherwise. */}
-      <Host matchContents={{ vertical: true }} alignment="top" style={styles.actions}>
-        <VStack spacing={14}>
-          {/* The seconds roll down in place; tabular digits keep the label from shifting. */}
-          <Button onPress={resend} modifiers={[buttonStyle("borderless"), disabled(secondsLeft > 0)]}>
-            <SwiftText
-              modifiers={[font({ textStyle: "subheadline" }), monospacedDigit(), contentTransition("numericText", { countsDown: true }), animation(Animation.smooth(), secondsLeft)]}>
-              {secondsLeft > 0 ? `Tekrar gönder ${countdown}` : "Tekrar gönder"}
-            </SwiftText>
-          </Button>
-          <Button onPress={onChangeEmail} modifiers={[buttonStyle("borderless")]}>
-            <SwiftText modifiers={[font({ textStyle: "subheadline" })]}>Başka e-posta kullan</SwiftText>
-          </Button>
-        </VStack>
-      </Host>
+        {/* One above the other and centred: a host puts its content top-leading unless told otherwise. */}
+        <Host matchContents={{ vertical: true }} alignment="top" ignoreSafeArea="container" style={styles.actions}>
+          <VStack spacing={14}>
+            {/* The seconds roll down in place; tabular digits keep the label from shifting. */}
+            <Button onPress={resend} modifiers={[buttonStyle("borderless"), disabled(secondsLeft > 0)]}>
+              <SwiftText
+                modifiers={[
+                  font({ textStyle: "subheadline" }),
+                  monospacedDigit(),
+                  contentTransition("numericText", { countsDown: true }),
+                  animation(Animation.smooth(), secondsLeft),
+                ]}>
+                {secondsLeft > 0 ? `Tekrar gönder ${countdown}` : "Tekrar gönder"}
+              </SwiftText>
+            </Button>
+            <Button onPress={onChangeEmail} modifiers={[buttonStyle("borderless")]}>
+              <SwiftText modifiers={[font({ textStyle: "subheadline" })]}>Başka e-posta kullan</SwiftText>
+            </Button>
+          </VStack>
+        </Host>
 
-      {error && <Text style={styles.error}>{error}</Text>}
+        {error && <Text style={styles.error}>{error}</Text>}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, justifyContent: "center", paddingHorizontal: 20, backgroundColor: colors.background },
+  screen: { flex: 1, justifyContent: "center", backgroundColor: colors.background },
+  content: { alignSelf: "center", width: "100%", maxWidth: FORM_MAX_WIDTH, paddingHorizontal: 20 },
   symbol: { alignSelf: "center" },
   title: { ...type.title, color: colors.label, textAlign: "center", marginTop: 22 },
   body: { ...type.subheadline, color: colors.secondaryLabel, textAlign: "center", marginTop: 8, marginHorizontal: 12 },

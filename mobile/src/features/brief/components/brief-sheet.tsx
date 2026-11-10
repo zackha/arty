@@ -103,7 +103,7 @@ export function EntryDetail({ entry, today, stuck, onOpen }: { entry: DailyBrief
         </>
       )}
 
-      <Host matchContents={{ vertical: true }} style={styles.action}>
+      <Host matchContents={{ vertical: true }} ignoreSafeArea="container" style={styles.action}>
         <Button onPress={onOpen} modifiers={[buttonStyle("glassProminent"), controlSize("large")]}>
           <SwiftText modifiers={[frame({ maxWidth: Infinity })]}>Talebi Aç</SwiftText>
         </Button>

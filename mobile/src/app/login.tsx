@@ -10,7 +10,7 @@ import { useReducedMotion } from "react-native-reanimated";
 import { loginLinkErrorMessage, sendLoginLink, signIn, signInErrorMessage } from "@/features/auth/auth.api";
 import { LoginLinkSent } from "@/features/auth/components/login-link-sent";
 import { useLoginLink } from "@/features/auth/login-link";
-import { colors, type } from "@/lib/theme";
+import { FORM_MAX_WIDTH, colors, type } from "@/lib/theme";
 import { ContentUnavailable } from "@/ui/content-unavailable";
 import { WavingIcon } from "@/ui/launch-icon";
 import { LaunchLogo, LaunchReveal } from "@/ui/launch-screen";
@@ -177,8 +177,10 @@ export default function LoginScreen() {
 
           {request.error && <Text style={styles.error}>{usesPassword ? signInErrorMessage(request.error) : loginLinkErrorMessage(request.error)}</Text>}
 
-          {/* Dimmed by the system until the form is filled in; the spinner takes the label's place while it works. */}
-          <Host matchContents={{ vertical: true }} style={styles.button}>
+          {/* Dimmed by the system until the form is filled in; the spinner takes the label's place while it works. As
+              wide as the form, which already keeps clear of the screen's edges: SwiftUI mustn't keep clear of them again
+              (an iPhone Duo's side inset would make the button that much narrower). */}
+          <Host matchContents={{ vertical: true }} ignoreSafeArea="container" style={styles.button}>
             <Button onPress={submit} modifiers={[buttonStyle("glassProminent"), controlSize("large"), disabled(!canSubmit)]}>
               {request.isPending ? (
                 // Regular size, the height of the label it replaces; it would take the button's large size otherwise.
@@ -201,7 +203,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   centered: { alignItems: "center", justifyContent: "center" },
-  content: { flexGrow: 1, justifyContent: "center", paddingHorizontal: 20, paddingVertical: 40 },
+  content: { flexGrow: 1, justifyContent: "center", alignSelf: "center", width: "100%", maxWidth: FORM_MAX_WIDTH, paddingHorizontal: 20, paddingVertical: 40 },
   logo: { width: 104, height: 104, alignSelf: "center" },
   title: { ...type.title, color: colors.label, textAlign: "center", marginTop: 22 },
   subtitle: { ...type.subheadline, color: colors.secondaryLabel, textAlign: "center", marginTop: 8, marginBottom: 28 },

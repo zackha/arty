@@ -39,3 +39,7 @@ export const type = {
   subheadline: { fontSize: 15 },
   footnote: { fontSize: 13 },
 } as const;
+
+// The widest iPhone's width. The sign-in screens keep to it, so on an iPad or an unfolded iPhone Duo they look as on a
+// phone instead of stretching across.
+export const FORM_MAX_WIDTH = 440;

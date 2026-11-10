@@ -16,15 +16,19 @@ const priorityItems = Object.entries(PRIORITY_META).map(([value, meta]) => ({
 })) satisfies SelectMenuItem[];
 const userById = (id: unknown) => userMap.value.get(id as string);
 const assigneeUser = computed(() => userById(assignee.value) ?? props.ticket?.assigned_to_user);
-const assigneeItems = computed(() =>
-  users.value.map((u: any) => {
+// Only active people can be given a ticket. An assignee who has left stays listed but unselectable, so the picker can still name them.
+const assigneeItems = computed(() => {
+  const current = userById(assignee.value);
+  const people = current?.deactivated_at ? [...users.value, current] : users.value;
+  return people.map((u: any) => {
     const isSelf = u.auth_user_id === me.value?.auth_user_id;
     return {
       label: isSelf ? `${personName(u)} (Ben)` : personName(u),
       value: u.auth_user_id,
+      disabled: Boolean(u.deactivated_at),
     } satisfies SelectMenuItem;
-  }),
-);
+  });
+});
 
 const assignee = computed({
   get: () => (props.ticket?.assigned_to ? String(props.ticket.assigned_to) : ""),

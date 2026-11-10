@@ -8,12 +8,8 @@ const { userMap } = useWorkspace();
 const today = computed(() => data.value?.today ?? localToday());
 
 const buttons = computed(() => briefButtons(props.section, props.item, nameOf));
-const days = computed(() => daysSince(props.item.waiting_since, today.value));
-const sub = computed(() => {
-  if (props.section === "stuck") return props.item.holder.user_id ? nameOf(props.item.holder.user_id) : (props.item.holder.outsider ?? undefined);
-  // Who is waiting on the person: whoever passed the move to them
-  return props.item.issue?.text ?? (props.item.since_by ? nameOf(props.item.since_by) : undefined);
-});
+const wait = computed(() => briefWait(props.item, today.value));
+const sub = computed(() => briefItemSub(props.item, props.section === "stuck", nameOf));
 
 const sameSource = (n: number) => n > 0 && props.item.quotes[n - 1]?.id === props.item.quotes[n]?.id;
 
@@ -27,10 +23,7 @@ const menu = computed(() => [
 
 <template>
   <BriefRow :title="item.title" :sub="sub" :divider="divider" :open="open" @toggle="$emit('toggle')">
-    <span v-if="item.due === today" class="shrink-0 text-[0.8125rem] text-(--brief-red)">Bugün</span>
-    <span v-else class="shrink-0 text-[0.8125rem]" :class="days >= 14 ? 'text-(--brief-red)' : 'text-(--brief-secondary)'">
-      {{ briefDuration(days) }}
-    </span>
+    <span class="shrink-0 text-[0.8125rem]" :class="wait.late ? 'text-(--brief-red)' : 'text-(--brief-secondary)'">{{ wait.text }}</span>
     <span class="flex gap-2">
       <button
         v-for="b in buttons"

@@ -1,6 +1,6 @@
 import { Resend } from "resend";
 import { briefMailHtml, briefMailSubject, prioritySide, REASON_MENTION, statusSide, ticketMailHtml, type TicketMail } from "~~/server/lib/mail";
-import type { DailyBrief } from "~~/server/lib/brief";
+import type { DailyBrief } from "~~/shared/types";
 
 let resend: Resend | null = null;
 

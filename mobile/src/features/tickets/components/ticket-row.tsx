@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { listDate } from "@/lib/date";
 import { colors, type } from "@/lib/theme";
+import { RowSeparator } from "@/ui/grouped";
 
 import { TICKET_PRIORITY, TICKET_STATUS } from "../ticket-meta";
 import type { TicketListItem } from "../tickets.types";
@@ -25,7 +26,8 @@ export function TicketRow({ ticket, preview, isUnread, isFirst, isLast, onPress 
       accessibilityLabel={summary.filter(Boolean).join(", ")}>
       <View style={styles.unread}>{isUnread && <View style={styles.dot} />}</View>
       <StatusIcon status={ticket.status} />
-      <View style={[styles.body, !isLast && styles.separator]}>
+      <View style={styles.body}>
+        {!isFirst && <RowSeparator />}
         <View style={styles.titleLine}>
           <Text style={[styles.title, isUnread && styles.titleUnread]} numberOfLines={1}>
             {ticket.title}
@@ -51,7 +53,6 @@ const styles = StyleSheet.create({
   unread: { width: 16, alignItems: "center" },
   dot: { width: 9, height: 9, borderRadius: 4.5, backgroundColor: colors.tint },
   body: { flex: 1, gap: 3, marginLeft: 12, paddingVertical: 11, paddingRight: 16 },
-  separator: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.separator },
   titleLine: { flexDirection: "row", alignItems: "center", gap: 6 },
   title: { ...type.body, color: colors.label, flex: 1 },
   titleUnread: { fontWeight: "600" },

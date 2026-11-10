@@ -40,6 +40,11 @@ function RootStack() {
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Protected guard={!!session} redirectTo="/login">
               <Stack.Screen name="(app)" />
+              {/* Over the tabs, so it opens from any of them. A clear background lets iOS 26 draw the sheet as Liquid Glass. */}
+              <Stack.Screen
+                name="account"
+                options={{ presentation: "formSheet", sheetAllowedDetents: "fitToContents", sheetGrabberVisible: true, contentStyle: { backgroundColor: "transparent" } }}
+              />
             </Stack.Protected>
             <Stack.Protected guard={!session}>
               <Stack.Screen name="login" />

@@ -5,6 +5,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
+import type { BriefQuote } from "../../shared/types";
 import { daysSince } from "../../shared/utils/brief";
 
 export const BRIEF_MODEL = "claude-opus-5-5";
@@ -76,7 +77,6 @@ const ExtractedSchema = z.object({
 
 type Extracted = z.infer<typeof ExtractedSchema>;
 const FORMAT = betaZodOutputFormat(ExtractedSchema);
-export type BriefQuote = { id: string; text: string };
 
 // What is stored in ticket_briefs.brief: refs resolved to real ids, anything that failed a check left out.
 export type TicketBrief = {

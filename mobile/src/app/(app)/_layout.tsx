@@ -1,32 +1,33 @@
-import { Stack } from "expo-router";
+import { NativeTabs } from "expo-router/native-tabs";
 import { useColorScheme } from "react-native";
 
+import { useBrief } from "@/features/brief/use-brief";
 import { useMe } from "@/features/me/use-me";
 import { useTicketsRealtime } from "@/features/tickets/tickets.realtime";
-import { colors } from "@/lib/theme";
 
-// Signed-in screens. Ticket updates stream in here once, for every screen below.
+// Signed-in screens, in the system's tab bar (Liquid Glass on iOS 26, shrinking while a list scrolls down). Ticket
+// updates stream in here once, for every tab.
 export default function SignedInLayout() {
   useColorScheme();
   const { data: me } = useMe();
+  const { data: brief } = useBrief();
   useTicketsRealtime(me?.org_id);
 
+  // How much is waiting on the person, on the brief's tab
+  const expected = brief?.enabled ? brief.expected.length : 0;
+
   return (
-    // Content scrolling under the bar fades into a soft blur (iOS 26), as in Mail, instead of a hard cut and line.
-    <Stack screenOptions={{ contentStyle: { backgroundColor: colors.background }, scrollEdgeEffects: { top: "soft" } }}>
-      <Stack.Screen name="index" options={{ title: "Talepler", headerLargeTitleEnabled: true }} />
-      <Stack.Screen name="ticket/[id]" options={{ title: "" }} />
-      {/* A clear background lets iOS 26 draw the sheet as Liquid Glass. */}
-      <Stack.Screen
-        name="account"
-        options={{
-          presentation: "formSheet",
-          sheetAllowedDetents: "fitToContents",
-          sheetGrabberVisible: true,
-          headerShown: false,
-          contentStyle: { backgroundColor: "transparent" },
-        }}
-      />
-    </Stack>
+    <NativeTabs minimizeBehavior="onScrollDown">
+      <NativeTabs.Trigger name="(tickets)">
+        <NativeTabs.Trigger.Icon sf={{ default: "tray.full", selected: "tray.full.fill" }} md="inbox" />
+        <NativeTabs.Trigger.Label>Talepler</NativeTabs.Trigger.Label>
+      </NativeTabs.Trigger>
+      {/* Gone only once the organization is known to have the brief off: hiding a tab resets the navigation. */}
+      <NativeTabs.Trigger name="(brief)" hidden={brief?.enabled === false}>
+        <NativeTabs.Trigger.Icon sf="sparkles" md="auto_awesome" />
+        <NativeTabs.Trigger.Label>Özet</NativeTabs.Trigger.Label>
+        {expected > 0 && <NativeTabs.Trigger.Badge>{String(expected)}</NativeTabs.Trigger.Badge>}
+      </NativeTabs.Trigger>
+    </NativeTabs>
   );
 }

@@ -1,18 +1,19 @@
 import { serverSupabaseClient } from "#supabase/server";
 import { admin, bad, meLite } from "~~/server/lib/app";
 import { buildDailyBrief, type BriefReading, type BriefTicket } from "~~/server/lib/brief";
+import type { DailyBriefResponse } from "~~/shared/types";
 import type { Database } from "~~/shared/types/database.types";
 
 // The signed-in person's daily brief. `today` is the client's local date, so "today" and durations match what
 // they see on their clock. Reads tickets through list_tickets, which doesn't mark anything read.
-export default defineEventHandler(async (event) => {
+export default defineEventHandler(async (event): Promise<DailyBriefResponse> => {
   const me = await meLite(event);
   const q = getQuery(event);
   const today = typeof q.today === "string" && /^\d{4}-\d{2}-\d{2}$/.test(q.today) ? q.today : new Date().toISOString().slice(0, 10);
 
   const { data: org, error: orgErr } = await admin(event).from("organizations").select("ai_brief_enabled").eq("id", me.org_id).maybeSingle();
   if (orgErr) throw bad(400, orgErr.message);
-  if (!org?.ai_brief_enabled) return { enabled: false as const };
+  if (!org?.ai_brief_enabled) return { enabled: false };
 
   const supa = await serverSupabaseClient<Database>(event);
   const [ticketsRes, readingsRes] = await Promise.all([
@@ -44,7 +45,7 @@ export default defineEventHandler(async (event) => {
   });
 
   return {
-    enabled: true as const,
+    enabled: true,
     today,
     ...brief,
     expected: brief.expected.map(withSources),

@@ -339,3 +339,58 @@ export type TicketAssigneeUpdatedMailPayload = TicketMailPayload & {
 };
 
 export type StickyNote = Pick<Tables<"notes">, "id" | "body" | "color" | "updated_at"> & { key?: string };
+
+// The daily brief: built per person by server/lib/brief.ts from the AI's reading of each ticket (server/lib/ticket-brief.ts),
+// sent by /api/brief, shown by the web app, the mobile app and the morning email.
+
+// An exact excerpt of a ticket's description ("description") or of one of its comments, by id
+export type BriefQuote = { id: string; text: string };
+
+export type BriefItem = {
+  ticket_id: string;
+  number: number;
+  title: string;
+  summary: string;
+  action: string | null;
+  object: string | null;
+  holder: { user_id: string | null; outsider: string | null };
+  // The comment that passed the move to its holder, and when; durations are counted from here
+  since_id: string | null;
+  waiting_since: string;
+  impact: string | null;
+  // Set when the item comes from an issue the person can settle rather than from the next move
+  issue: { kind: string; text: string } | null;
+  // For a finished ticket still in someone's list: the status that closes it out
+  status_to: "resolved" | "closed" | null;
+  // What a done button posts for the person, when the reading has words for it
+  done: { label: string; note: string } | null;
+  // The nearest dated item within a week, when the ticket has one
+  due: string | null;
+  issues: { kind: string; text: string; resolver_id: string | null; blocks?: boolean; quotes: BriefQuote[] }[];
+  quotes: BriefQuote[];
+};
+export type BriefDayItem = { ticket_id: string; number: number; label: string; amount: string | null; value: number | null; kind: string; official: boolean; disputed: boolean };
+// total: what the day's payments add up to (cheques and deadlines aren't counted)
+export type BriefDay = { date: string | null; month: string | null; items: BriefDayItem[]; total: number | null };
+export type DailyBrief = {
+  expected: BriefItem[];
+  done: BriefItem[];
+  stuck: BriefItem[];
+  calendar: BriefDay[];
+  // Tickets that ask nothing of the person right now
+  info: number;
+  // Tickets the AI hasn't read yet
+  unread: number;
+};
+
+// An item as /api/brief sends it: who passed the move on, and who wrote each quote and when
+export type DailyBriefItem = Omit<BriefItem, "quotes"> & { since_by: string | null; quotes: (BriefQuote & { by?: string; at?: string })[] };
+// The brief as /api/brief sends it when the organization has it on, counted from the client's `today`
+export type DailyBriefData = Omit<DailyBrief, "expected" | "done" | "stuck"> & {
+  enabled: true;
+  today: string;
+  expected: DailyBriefItem[];
+  done: DailyBriefItem[];
+  stuck: DailyBriefItem[];
+};
+export type DailyBriefResponse = { enabled: false } | DailyBriefData;

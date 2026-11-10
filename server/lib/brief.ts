@@ -1,6 +1,7 @@
 // Builds one person's daily brief from the tickets they can see and the AI's reading of each ticket
 // (ticket_briefs, written by server/tasks/brief/refresh.ts). Plain rules, no AI: the same tickets and readings give
 // everyone the same facts, grouped by what each person has to do. Only plain imports, so a local script can run it.
+import type { BriefDay, BriefItem, DailyBrief } from "../../shared/types";
 import { daysSince } from "../../shared/utils/brief";
 import type { TicketBrief } from "./ticket-brief";
 
@@ -15,43 +16,6 @@ export type BriefTicket = {
   last_event: { type: string; actor_id: string; created_at: string } | null;
 };
 export type BriefReading = { ticket_id: string; brief: TicketBrief | null; source_at: string | null };
-
-export type BriefItem = {
-  ticket_id: string;
-  number: number;
-  title: string;
-  summary: string;
-  action: TicketBrief["next"]["action"];
-  object: string | null;
-  holder: { user_id: string | null; outsider: string | null };
-  // The comment that passed the move to its holder, and when; durations are counted from here
-  since_id: string | null;
-  waiting_since: string;
-  impact: TicketBrief["impact"];
-  // Set when the item comes from an issue the person can settle rather than from the next move
-  issue: { kind: string; text: string } | null;
-  // For a finished ticket still in someone's list: the status that closes it out
-  status_to: "resolved" | "closed" | null;
-  // What a done button posts for the person, when the reading has words for it
-  done: { label: string; note: string } | null;
-  // The nearest dated item within a week, when the ticket has one
-  due: string | null;
-  issues: TicketBrief["issues"];
-  quotes: TicketBrief["quotes"];
-};
-export type BriefDayItem = { ticket_id: string; number: number; label: string; amount: string | null; value: number | null; kind: string; official: boolean; disputed: boolean };
-// total: what the day's payments add up to (cheques and deadlines aren't counted)
-export type BriefDay = { date: string | null; month: string | null; items: BriefDayItem[]; total: number | null };
-export type DailyBrief = {
-  expected: BriefItem[];
-  done: BriefItem[];
-  stuck: BriefItem[];
-  calendar: BriefDay[];
-  // Tickets that ask nothing of the person right now
-  info: number;
-  // Tickets the AI hasn't read yet
-  unread: number;
-};
 
 const STUCK_DAYS = 7;
 // A customer or supplier waiting can't sit as long

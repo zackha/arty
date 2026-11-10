@@ -3,10 +3,10 @@
 // spacing and Inter where a client honours them. Only plain imports, so a local script can render these too.
 import { Marked } from "marked";
 import { AVATAR_COLORS, avatarHue, avatarInitials } from "../../shared/utils/avatar.ts";
-import { briefDuration, daysSince } from "../../shared/utils/brief.ts";
+import { briefHolder, briefWait } from "../../shared/utils/brief.ts";
 import { MENTION_REGEX, TICKET_PRIORITY_LABELS, TICKET_STATUS_LABELS, textPreview } from "../../shared/utils/ticket.ts";
 import type { TicketMailPayload, TicketPriority, TicketStatus } from "../../shared/types";
-import type { BriefDay, BriefItem, DailyBrief } from "./brief";
+import type { BriefDay, BriefItem, DailyBrief } from "../../shared/types";
 
 const FONT = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const INK = "#18181b";
@@ -239,11 +239,11 @@ export const briefMailSubject = (brief: DailyBrief) => `Bugün sizden ${brief.ex
 
 export const briefMailHtml = (base: string, { today, brief, nameOf }: { today: string; brief: DailyBrief; nameOf: (id: string) => string }) => {
   const ticketUrl = (number: number) => `${base}/ticket/${number}`;
-  const wait = (item: BriefItem) => (item.due === today ? "Bugün" : briefDuration(daysSince(item.waiting_since, today)));
+  const wait = (item: BriefItem) => briefWait(item, today).text;
   const heading = briefMailSubject(brief);
   const expected = brief.expected.map((item): BriefRow => ({ lead: `#${item.number}`, text: item.title, end: wait(item), due: item.due === today, href: ticketUrl(item.number) }));
   const stuck = brief.stuck.map((item): BriefRow => {
-    const holder = item.holder.user_id ? nameOf(item.holder.user_id) : item.holder.outsider;
+    const holder = briefHolder(item, nameOf);
     return { lead: `#${item.number}`, text: holder ? `${item.title} · ${holder}` : item.title, end: wait(item), href: ticketUrl(item.number) };
   });
   const calendar = brief.calendar.flatMap((day) =>

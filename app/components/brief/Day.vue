@@ -6,18 +6,8 @@ defineEmits<{ toggle: [] }>();
 
 const { openTicket } = useDailyBrief();
 
-const KINDS: Record<string, string> = { deadline: "Son tarih", meeting: "Toplantı", cheque: "Çek", other: "Tarih" };
-// "Akal Batu nakit ödeme" → "Akal Batu": the name at the start of a label
-const nameOf = (label: string) => label.match(/^(\p{Lu}\S*\s?)+/u)?.[0].trim() || label;
-
-const title = computed(() => (props.row.payments ? "Kasadan çıkacak" : props.row.items[0]!.label));
-const sub = computed(() => {
-  const [first] = props.row.items;
-  if (!props.row.payments) return `${KINDS[first!.kind] ?? "Tarih"} · #${first!.number}`;
-  const disputed = props.row.items.filter((i) => i.disputed);
-  const unsure = disputed.length === 1 ? `${nameOf(disputed[0]!.label)} belirsiz` : disputed.length ? `${disputed.length} belirsiz` : "";
-  return [`${props.row.items.length} ödeme`, unsure].filter(Boolean).join(" · ");
-});
+const title = computed(() => briefCalendarTitle(props.row));
+const sub = computed(() => briefCalendarSub(props.row));
 </script>
 
 <template>

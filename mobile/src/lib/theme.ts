@@ -18,6 +18,15 @@ export const colors = {
   separator: platformColor(Color.ios.separator, Color.android.dynamic.outlineVariant),
   tint: platformColor(Color.ios.systemBlue, Color.android.dynamic.primary),
   destructive: platformColor(Color.ios.systemRed, Color.android.dynamic.error),
+  // The system's hues, for what is told by colour: a ticket's status and priority, a late or unsure brief item.
+  // Android takes the web's colours for them.
+  red: platformColor(Color.ios.systemRed, "#dc2626"),
+  orange: platformColor(Color.ios.systemOrange, "#f97316"),
+  green: platformColor(Color.ios.systemGreen, "#16a34a"),
+  teal: platformColor(Color.ios.systemTeal, "#0ea5e9"),
+  blue: platformColor(Color.ios.systemBlue, "#3b82f6"),
+  purple: platformColor(Color.ios.systemPurple, "#9333ea"),
+  gray: platformColor(Color.ios.systemGray, "#71717a"),
 };
 
 // iOS text styles, in points.

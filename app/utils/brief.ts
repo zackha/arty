@@ -1,30 +1,14 @@
-// Formatting and one-tap actions for the daily brief (components/brief, composables/useDailyBrief.ts).
-import type { InternalApi } from "nitropack/types";
-
-export type DailyBriefData = Extract<InternalApi["/api/brief"]["get"], { enabled: true }>;
-export type DailyBriefItem = DailyBriefData["expected"][number];
-export type DailyBriefDay = DailyBriefData["calendar"][number];
+// The web app's one-tap actions for the daily brief (components/brief, composables/useDailyBrief.ts); the formatting
+// both apps share is in shared/utils/brief.ts, the types in shared/types.
 export type BriefSection = "expected" | "done" | "stuck";
 
 // What a button does: post a comment, set the status, or just open the ticket
 export type BriefButton = { label: string; primary?: boolean; done: string; body?: string; status?: TicketStatus; open?: boolean };
 
-const MONTHS = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"];
-
-// The client's own calendar date, which /api/brief counts "today" from
-export const localToday = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
-
 export const briefHeaderDate = (today: string) => {
   const d = new Date(`${today}T12:00:00`);
   return `${d.toLocaleDateString("tr-TR", { weekday: "long" })}, ${d.getDate()} ${d.toLocaleDateString("tr-TR", { month: "long" })}`;
 };
-
-export const briefMonth = (date: string) => MONTHS[Number(date.slice(5, 7)) - 1] ?? "";
-
-export const briefMoney = (value: number) => `${value.toLocaleString("tr-TR", { maximumFractionDigits: 2 })} TL`;
 
 export function briefButtons(section: BriefSection, item: DailyBriefItem, nameOf: (id: string) => string): BriefButton[] {
   if (section === "done") return [{ label: "Kapat", status: item.status_to ?? "closed", done: "Talep kapatıldı" }];
@@ -52,18 +36,3 @@ export function briefEffect(button: BriefButton) {
   if (button.status) return `Talep ${TICKET_STATUS_LABELS[button.status]} yapılır.${who}`;
   return "";
 }
-
-// A calendar row: a day's payments together, or one other dated item (a deadline, a meeting, a cheque)
-export type BriefCalendarRow = { key: string; date: string | null; month: string | null; items: DailyBriefDay["items"]; total: number | null; payments: boolean };
-
-export const briefCalendarRows = (days: DailyBriefDay[]): BriefCalendarRow[] =>
-  days.flatMap((d) => {
-    const at = d.date ?? d.month;
-    const payments = d.items.filter((i) => i.kind === "payment");
-    return [
-      ...(payments.length ? [{ key: `${at}:payments`, date: d.date, month: d.month, items: payments, total: d.total, payments: true }] : []),
-      ...d.items
-        .filter((i) => i.kind !== "payment")
-        .map((i) => ({ key: `${at}:${i.ticket_id}:${i.label}`, date: d.date, month: d.month, items: [i], total: i.value, payments: false })),
-    ];
-  });

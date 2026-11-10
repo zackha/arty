@@ -17,7 +17,6 @@ export const colors = {
   cellPressed: platformColor(Color.ios.systemGray4, Color.android.dynamic.surfaceContainerHighest),
   separator: platformColor(Color.ios.separator, Color.android.dynamic.outlineVariant),
   tint: platformColor(Color.ios.systemBlue, Color.android.dynamic.primary),
-  onTint: platformColor("#ffffff", Color.android.dynamic.onPrimary),
   destructive: platformColor(Color.ios.systemRed, Color.android.dynamic.error),
 };
 

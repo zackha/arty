@@ -1,6 +1,6 @@
 import { serverSupabaseClient, serverSupabaseServiceRole } from "#supabase/server";
 import { admin, body, mapRpcError, mustUid, meLite } from "~~/server/lib/app";
-import { getUserAndSupervisorRecipients, mergeTicketRecipients, notifyMentions, notifyTicket, ticketPush } from "~~/server/lib/notify";
+import { getTicketRecipients, getUserAndSupervisorRecipients, mergeTicketRecipients, notifyMentions, notifyTicket, ticketPush } from "~~/server/lib/notify";
 import { parseMentionIds, syncDescriptionMentions } from "~~/server/lib/ticket-access";
 import { sendTicketAssigneeUpdatedEmail, sendTicketMentionEmail, sendTicketPriorityUpdatedEmail, sendTicketStatusUpdatedEmail } from "~~/server/utils/mailer";
 import { UpdateTicketSchema } from "~~/shared/utils/schemas";
@@ -79,13 +79,9 @@ export default defineEventHandler(async (event) => {
     };
 
     try {
-      const [creatorRecipients, oldAssigneeRecipients] = await Promise.all([
-        getUserAndSupervisorRecipients(a, me.org_id, old.created_by, uid),
-        getUserAndSupervisorRecipients(a, me.org_id, old.old_assigned_to, uid),
-      ]);
+      const recipients = await getTicketRecipients(a, me.org_id, { id, created_by: old.created_by, assigned_to: old.old_assigned_to }, uid);
 
       if (statusChanged || priorityChanged) {
-        const recipients = mergeTicketRecipients(creatorRecipients, oldAssigneeRecipients);
         await Promise.all([
           statusChanged
             ? notifyTicket(a, me.org_id, recipients, {
@@ -108,9 +104,8 @@ export default defineEventHandler(async (event) => {
           getUserAndSupervisorRecipients(a, me.org_id, newAssigneeId, uid),
           getUserDisplayNames(a, me.org_id, [old.old_assigned_to, newAssigneeId]),
         ]);
-        const recipients = mergeTicketRecipients(creatorRecipients, oldAssigneeRecipients, newAssigneeRecipients);
         const assigneeToName = newAssigneeId ? (names.get(newAssigneeId) ?? null) : null;
-        await notifyTicket(a, me.org_id, recipients, {
+        await notifyTicket(a, me.org_id, mergeTicketRecipients(recipients, newAssigneeRecipients), {
           email: (mail) =>
             sendTicketAssigneeUpdatedEmail({
               ...ticketPayload,

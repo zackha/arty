@@ -1,6 +1,6 @@
 import { serverSupabaseClient, serverSupabaseServiceRole } from "#supabase/server";
 import { admin, bad, body, mapRpcError, mustUid, meLite } from "~~/server/lib/app";
-import { getUserAndSupervisorRecipients, mergeTicketRecipients, noRecipients, notifyMentions, notifyTicket, ticketPush, withoutUsers } from "~~/server/lib/notify";
+import { getTicketRecipients, notifyMentions, notifyTicket, ticketPush, withoutUsers } from "~~/server/lib/notify";
 import { assertTicketAttachmentPaths, insertCommentMentions } from "~~/server/lib/ticket-access";
 import { sendTicketCommentEmail, sendTicketMentionEmail, sendTicketStatusUpdatedEmail } from "~~/server/utils/mailer";
 import { inferTicketStatus } from "~~/server/utils/ai";
@@ -43,11 +43,7 @@ export default defineEventHandler(async (event) => {
   // Comment email + mention emails: hızlı, response'tan önce
   if (ticket) {
     try {
-      const [creatorRecipients, assigneeRecipients] = await Promise.all([
-        getUserAndSupervisorRecipients(a, me.org_id, ticket.created_by, uid),
-        ticket.assigned_to ? getUserAndSupervisorRecipients(a, me.org_id, ticket.assigned_to, uid) : noRecipients(),
-      ]);
-      const recipients = mergeTicketRecipients(creatorRecipients, assigneeRecipients);
+      const recipients = await getTicketRecipients(a, me.org_id, ticket, uid);
       const ticketPayload = {
         firstName: me.first_name,
         lastName: me.last_name,
@@ -93,11 +89,7 @@ export default defineEventHandler(async (event) => {
           });
           if (statusErr) return;
 
-          const [creatorRecipients, assigneeRecipients] = await Promise.all([
-            getUserAndSupervisorRecipients(a, me.org_id, ticket.created_by, uid),
-            ticket.assigned_to ? getUserAndSupervisorRecipients(a, me.org_id, ticket.assigned_to, uid) : noRecipients(),
-          ]);
-          await notifyTicket(a, me.org_id, mergeTicketRecipients(creatorRecipients, assigneeRecipients), {
+          await notifyTicket(a, me.org_id, await getTicketRecipients(a, me.org_id, ticket, uid), {
             email: (mail) =>
               // Arty changed it, not the person who commented
               sendTicketStatusUpdatedEmail({

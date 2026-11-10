@@ -1,6 +1,6 @@
 import { serverSupabaseClient } from "#supabase/server";
 import { admin, bad, body, mapRpcError, mustManager } from "~~/server/lib/app";
-import { getUserAndSupervisorRecipients, mergeTicketRecipients, notifyTicket, ticketPush } from "~~/server/lib/notify";
+import { getTicketRecipients, getUserAndSupervisorRecipients, mergeTicketRecipients, notifyTicket, ticketPush } from "~~/server/lib/notify";
 import { sendTicketAssigneeUpdatedEmail } from "~~/server/utils/mailer";
 import { syncOrgSeats } from "~~/server/utils/paddle";
 import { DeactivateOrgUserSchema } from "~~/shared/utils/schemas";
@@ -31,9 +31,8 @@ export default defineEventHandler(async (event) => {
   if (moved?.length) {
     event.waitUntil(
       (async () => {
-        const [fromRecipients, toRecipients, { data: people }] = await Promise.all([
+        const [fromRecipients, { data: people }] = await Promise.all([
           getUserAndSupervisorRecipients(a, me.org_id, id, me.auth_user_id),
-          getUserAndSupervisorRecipients(a, me.org_id, reassignTo, me.auth_user_id),
           a.from("users").select("auth_user_id, first_name, last_name").eq("org_id", me.org_id).in("auth_user_id", [id, reassignTo]),
         ]);
         const nameOf = (userId: string) => {
@@ -45,7 +44,7 @@ export default defineEventHandler(async (event) => {
 
         for (const ticket of moved) {
           try {
-            const creatorRecipients = await getUserAndSupervisorRecipients(a, me.org_id, ticket.created_by, me.auth_user_id);
+            const recipients = await getTicketRecipients(a, me.org_id, ticket, me.auth_user_id);
             const ticketPayload = {
               firstName: me.first_name,
               lastName: me.last_name,
@@ -57,7 +56,7 @@ export default defineEventHandler(async (event) => {
                 description: ticket.description,
               },
             };
-            await notifyTicket(a, me.org_id, mergeTicketRecipients(creatorRecipients, fromRecipients, toRecipients), {
+            await notifyTicket(a, me.org_id, mergeTicketRecipients(recipients, fromRecipients), {
               email: (mail) => sendTicketAssigneeUpdatedEmail({ ...ticketPayload, ...mail, assigneeFromName, assigneeToName }),
               push: ticketPush(ticketPayload.ticket, `Sorumlu ${assigneeToName ?? "başka bir kullanıcı"} olarak güncellendi`, me.auth_user_id),
             });

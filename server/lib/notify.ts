@@ -2,7 +2,7 @@ import { bad } from "~~/server/lib/app";
 import { sendPush } from "~~/server/utils/push";
 
 // Who hears about ticket activity is decided here once, as user ids; each channel then reaches them its own way.
-// The to/cc shape is email's: the person the ticket concerns in "to", their team supervisors in "cc".
+// The to/cc shape is email's: the person the ticket concerns in "to", their team supervisors and the ticket's followers in "cc".
 export type TicketRecipients = { to: string[]; cc: string[] };
 
 // A push notification about a ticket: titled with the ticket, opening it when tapped. actorId is whoever did it, when a person did.
@@ -19,8 +19,6 @@ export const ticketPush = (ticket: { id: string; number: number; title: string }
   body,
   actorId,
 });
-
-export const noRecipients = (): TicketRecipients => ({ to: [], cc: [] });
 
 export function mergeTicketRecipients(...groups: TicketRecipients[]): TicketRecipients {
   return {
@@ -82,6 +80,44 @@ export async function getUserAndSupervisorRecipients(supa: any, orgId: string, u
   return { to: first ? [first] : [], cc: rest };
 }
 
+// Everyone who hears about activity on a ticket: its creator and assignee with their supervisors, and, like GitHub,
+// everyone mentioned on it, in "cc" per their mention setting. Creator and assignee follow their own setting instead.
+export async function getTicketRecipients(
+  supa: any,
+  orgId: string,
+  ticket: { id: string; created_by: string; assigned_to: string },
+  excludeUserId: string,
+): Promise<TicketRecipients> {
+  const [creatorRecipients, assigneeRecipients, mentionedIds] = await Promise.all([
+    getUserAndSupervisorRecipients(supa, orgId, ticket.created_by, excludeUserId),
+    getUserAndSupervisorRecipients(supa, orgId, ticket.assigned_to, excludeUserId),
+    getMentionedUserIds(supa, orgId, ticket.id),
+  ]);
+
+  const skip = [excludeUserId, ticket.created_by, ticket.assigned_to];
+  const followers = await withMentionNotifications(
+    supa,
+    orgId,
+    mentionedIds.filter((id) => !skip.includes(id)),
+  );
+  return mergeTicketRecipients(creatorRecipients, assigneeRecipients, { to: [], cc: followers });
+}
+
+async function getMentionedUserIds(supa: any, orgId: string, ticketId: string): Promise<string[]> {
+  const { data, error } = await supa.from("ticket_mentions").select("user_id").eq("org_id", orgId).eq("ticket_id", ticketId);
+  if (error) throw bad(400, error.message);
+  return [...new Set(((data ?? []) as Array<{ user_id: string }>).map((row) => row.user_id))];
+}
+
+// Of these people, the active ones who keep mention notifications on.
+async function withMentionNotifications(supa: any, orgId: string, userIds: string[]): Promise<string[]> {
+  if (!userIds.length) return [];
+
+  const { data, error } = await supa.from("users").select("auth_user_id, mention_notifications").eq("org_id", orgId).is("deactivated_at", null).in("auth_user_id", userIds);
+  if (error) throw bad(400, error.message);
+  return ((data ?? []) as Array<{ auth_user_id: string; mention_notifications: boolean }>).filter((user) => user.mention_notifications !== false).map((user) => user.auth_user_id);
+}
+
 async function emailsByUser(supa: any, orgId: string, userIds: string[]) {
   const { data, error } = await supa.from("users").select("auth_user_id, email").eq("org_id", orgId).in("auth_user_id", userIds);
   if (error) throw bad(400, error.message);
@@ -139,13 +175,12 @@ export async function notifyTicket(supa: any, orgId: string, recipients: TicketR
 // Everyone mentioned, except the author and those who turned mention notifications off, each told on their own.
 // Returns who was told, so the same activity doesn't reach them a second time as a plain update (withoutUsers).
 export async function notifyMentions(supa: any, orgId: string, mentionIds: string[], excludeUserId: string, channels: TicketChannels): Promise<string[]> {
-  const ids = mentionIds.filter((id) => id !== excludeUserId);
-  if (!ids.length) return [];
+  const mentioned = await withMentionNotifications(
+    supa,
+    orgId,
+    mentionIds.filter((id) => id !== excludeUserId),
+  ).catch(() => [] as string[]);
 
-  const { data, error } = await supa.from("users").select("auth_user_id, mention_notifications").eq("org_id", orgId).is("deactivated_at", null).in("auth_user_id", ids);
-  if (error) return [];
-  const mentioned = ((data ?? []) as Array<{ auth_user_id: string; mention_notifications: boolean }>).filter((user) => user.mention_notifications !== false);
-
-  await Promise.all(mentioned.map((user) => notifyTicket(supa, orgId, { to: [user.auth_user_id], cc: [] }, channels)));
-  return mentioned.map((user) => user.auth_user_id);
+  await Promise.all(mentioned.map((userId) => notifyTicket(supa, orgId, { to: [userId], cc: [] }, channels)));
+  return mentioned;
 }

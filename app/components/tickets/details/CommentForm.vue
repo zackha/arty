@@ -54,10 +54,11 @@ const ACTIONS = {
 } as const;
 
 const currentStatus = computed(() => props.ticket?.status ?? "open");
-// Closing is the creator's call; once they have left the organization it passes to the assignee.
+// Closing is the creator's call, and as on GitHub an admin may close any ticket they can see. Once the creator has
+// left the organization the assignee may close it too.
 const canClose = computed(() => {
   const myId = me.value?.auth_user_id;
-  if (myId === props.ticket?.created_by) return true;
+  if (myId === props.ticket?.created_by || me.value?.role === "manager") return true;
   return myId === props.ticket?.assigned_to && Boolean(userMap.value.get(props.ticket?.created_by)?.deactivated_at);
 });
 

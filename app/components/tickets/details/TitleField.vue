@@ -13,8 +13,7 @@ watchEffect(() => {
   title.value = props.ticket.title ?? "";
 });
 
-let timer: ReturnType<typeof setTimeout> | null = null;
-
+// Saved when the field is left; an empty title goes back to the saved one.
 const save = async () => {
   if (!props.ticket) return;
 
@@ -34,30 +33,33 @@ const save = async () => {
   }
 };
 
-const queueSave = () => {
-  if (timer) clearTimeout(timer);
-  timer = setTimeout(save, 250);
+// Enter saves, Escape drops the edit; both leave the field.
+const onKeydown = (e: KeyboardEvent) => {
+  if (e.isComposing || (e.key !== "Enter" && e.key !== "Escape")) return;
+  e.preventDefault();
+  if (e.key === "Escape") title.value = props.ticket?.title ?? "";
+  (e.target as HTMLTextAreaElement).blur();
 };
-
-onBeforeUnmount(() => {
-  if (timer) clearTimeout(timer);
-});
 
 useAppTitle(computed(() => (props.ticket?.title ? String(props.ticket.title) : "")));
 </script>
 
 <template>
-  <div class="relative min-h-8">
-    <div class="pointer-events-none space-x-2 px-14 text-2xl font-semibold tracking-tight wrap-break-word whitespace-pre-wrap">
+  <!-- The text shows through a transparent textarea laid over it, so the field wraps and grows like the heading.
+       -ml-px sets the first letter's side bearing on the chips' edge. The field hugs the title, up to the full width. -->
+  <div
+    class="relative -mx-2 w-fit max-w-[calc(100%+1rem)] rounded-[0.625rem] focus-within:bg-white focus-within:ring-4 focus-within:ring-blue-500/20 focus-within:outline focus-within:outline-blue-500 hover:not-focus-within:bg-black/4">
+    <div class="pointer-events-none -ml-px px-2 py-0.5 text-2xl/7.5 font-semibold tracking-[-0.02em] wrap-break-word whitespace-pre-wrap">
       <span>{{ title }}</span>
-      <span class="text-black/40">#{{ ticket?.number }}</span>
+      <span class="text-black/40"> #{{ ticket?.number }}</span>
     </div>
 
     <textarea
       v-model="title"
       rows="1"
-      class="absolute inset-0 resize-none overflow-hidden bg-transparent px-14 text-2xl font-semibold tracking-tight text-transparent caret-black outline-none"
-      @input="queueSave"
+      aria-label="Talep başlığı"
+      class="absolute inset-0 -ml-px resize-none overflow-hidden bg-transparent px-2 py-0.5 text-2xl/7.5 font-semibold tracking-[-0.02em] text-transparent caret-black outline-none"
+      @keydown="onKeydown"
       @focus="isFocused = true"
       @blur="
         isFocused = false;

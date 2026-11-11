@@ -5,9 +5,10 @@ defineProps<{
 </script>
 
 <template>
-  <!-- Its parts are cells of the detail grid. -->
-  <header class="contents">
-    <TicketsDetailsTitleField :ticket="ticket" class="col-span-full" />
-    <TicketsDetailsStatus :ticket="ticket" class="@3xl:col-span-full" />
+  <!-- In line with the cards, past their avatars. The properties stand here only while the pane is too narrow for their
+       own column (see index). -->
+  <header class="flex flex-col gap-3.5 pl-14">
+    <TicketsDetailsTitleField :ticket="ticket" />
+    <TicketsDetailsProperties :ticket="ticket" class="@3xl:hidden" />
   </header>
 </template>

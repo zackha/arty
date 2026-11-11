@@ -32,7 +32,7 @@ export function TicketRow({ ticket, preview, isUnread, isFirst, isLast, onPress 
           <Text style={[styles.title, isUnread && styles.titleUnread]} numberOfLines={1}>
             {ticket.title}
           </Text>
-          {isUrgent && <SymbolView name={{ ios: "exclamationmark.square.fill", android: "error" }} tintColor={TICKET_PRIORITY.urgent.color} size={15} />}
+          {isUrgent && <SymbolView name={{ ios: "exclamationmark.circle.fill", android: "error" }} tintColor={TICKET_PRIORITY.urgent.color} size={15} />}
           <Text style={styles.secondary}>{date}</Text>
           <SymbolView name={{ ios: "chevron.right", android: "chevron_right" }} tintColor={colors.tertiaryLabel} size={13} weight="semibold" />
         </View>

@@ -19,7 +19,9 @@ const parts = (title: string) => {
 };
 const ticket = computed(() => state.tickets.find((item) => item.id === state.ticketId)!);
 
-const PILL = "flex min-h-8 items-center gap-1.5 rounded-full border border-black/10 bg-white pr-2.5 pl-1.25 leading-4 whitespace-nowrap";
+// The detail's property chips at the demo's scale: inside the 1px border a glyph sits 7px in and an avatar 5px, so both
+// are concentric with the pill's end, as in the detail.
+const PILL = "flex min-h-8 items-center gap-1.5 rounded-full border border-black/10 bg-white pr-2.5 leading-4 whitespace-nowrap";
 
 const thread = ref<HTMLElement>();
 const open = (item: (typeof state.tickets)[number]) => {
@@ -104,10 +106,9 @@ const send = async () => {
   </div>
   <div class="relative min-w-0 flex-1 bg-neutral-50 in-[.compact]:hidden">
     <div ref="thread" class="absolute inset-0 grid grid-cols-[minmax(0,1fr)_14rem] content-start gap-x-6 overflow-y-auto px-6 pt-7 pb-25">
-      <h3 class="col-span-full mb-3 ml-14 text-xl leading-[1.625rem] font-semibold tracking-[-0.016em]">
+      <h3 class="col-span-full mb-6 ml-14 text-xl leading-[1.625rem] font-semibold tracking-[-0.016em]">
         {{ ticket.title }} <em class="font-medium text-black/35 not-italic">#{{ ticket.id }}</em>
       </h3>
-      <TicketsDetailsStatus :ticket="ticket" class="col-span-full mb-6" />
       <div class="min-w-0">
         <div class="relative min-w-0 space-y-3 before:absolute before:inset-y-0 before:left-[4.75rem] before:w-px before:bg-black/10">
           <LandingDemoEntry v-for="(entry, i) in ticket.entries" :key="i" :entry="entry" />
@@ -137,16 +138,18 @@ const send = async () => {
         </div>
       </div>
       <aside class="sticky top-0 flex flex-col items-start gap-2.5 self-start pt-0.5 text-xs font-medium">
-        <div :class="PILL">
-          <LandingDemoAvatar :person="ticket.assignee" :size="20" />
-          {{ LANDING_PEOPLE[ticket.assignee].name }}{{ ticket.assignee === "mehmet" ? " (Ben)" : "" }}
+        <div :class="PILL" class="pl-1.75">
+          <UiSystemIcon :name="STATUS_META[ticket.status].icon" weight="medium" class="size-4" :class="STATUS_META[ticket.status].tone" />
+          {{ STATUS_META[ticket.status].label }}
         </div>
-        <div :class="PILL">
-          <UIcon :name="PRIORITY_META[ticket.priority].icon" class="size-5" :class="PRIORITY_META[ticket.priority].menuIconClass" />
+        <div :class="PILL" class="pl-1.25">
+          <LandingDemoAvatar :person="ticket.assignee" :size="20" />
+          {{ LANDING_PEOPLE[ticket.assignee].name }}
+        </div>
+        <div :class="PILL" class="pl-1.75">
+          <UiSystemIcon :name="PRIORITY_META[ticket.priority].icon" weight="bold" class="size-4" :class="PRIORITY_META[ticket.priority].menuIconClass" />
           {{ PRIORITY_META[ticket.priority].label }}
         </div>
-        <span class="mt-2 ml-1 flex items-center gap-2"><UiSystemIcon name="heart" weight="medium" class="size-3.75" />Geri Bildirim</span>
-        <span class="ml-1 flex items-center gap-2 text-red-500"><UiSystemIcon name="trash" weight="medium" class="size-3.75" />Talebi Sil</span>
       </aside>
     </div>
     <button

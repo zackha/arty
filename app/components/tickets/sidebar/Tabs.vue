@@ -167,7 +167,7 @@ const showAll = () => {
                       class="flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg px-2 py-1.5 hover:bg-black/5"
                       @click.stop="togglePriority(p.value)">
                       <div class="flex items-center gap-2.5">
-                        <UIcon :name="p.icon" class="size-3.5 shrink-0" :class="p.iconClass" />
+                        <UiSystemIcon :name="p.icon" weight="bold" class="size-3.5" :class="p.iconClass" />
                         <span>{{ p.label }}</span>
                       </div>
                       <UIcon v-if="priority.includes(p.value)" name="i-akar-icons-circle-check-fill" class="size-3.5 text-blue-500" />
@@ -310,7 +310,7 @@ const showAll = () => {
         type="button"
         class="group inline-flex h-6 max-w-full cursor-pointer items-center gap-1.5 rounded-full bg-black/5 py-0.5 pr-1.5 pl-2 text-[11px] leading-3.5 font-medium text-black/60 hover:bg-black/8 hover:text-black/75 focus-visible:ring-2 focus-visible:ring-black/10 focus-visible:outline-none"
         @click="togglePriority(p)">
-        <UIcon :name="PRIORITY_META[p].icon" class="size-3 shrink-0" :class="priorityItems.find((i) => i.value === p)?.iconClass" />
+        <UiSystemIcon :name="PRIORITY_META[p].icon" weight="bold" class="size-3" :class="priorityItems.find((i) => i.value === p)?.iconClass" />
         <span class="shrink-0 text-black/35 transition group-hover:text-black/45">Öncelik</span>
         <span class="min-w-0 truncate">{{ PRIORITY_META[p].label }}</span>
         <span class="flex size-4 shrink-0 items-center justify-center rounded-full text-black/25 transition group-hover:bg-black/8 group-hover:text-black/45">

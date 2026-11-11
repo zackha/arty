@@ -1,29 +1,38 @@
+// icon: a UiSystemIcon name, drawn with weight="bold" (the dot and the alert share one size).
 export const PRIORITY_META = {
   low: {
     label: TICKET_PRIORITY_LABELS.low,
-    icon: "i-akar-icons-circle-fill",
+    icon: "circle.fill",
     tone: "text-zinc-700 ring ring-inset ring-zinc-600 bg-zinc-200",
     menuIconClass: "text-zinc-400 group-data-highlighted:not-group-data-disabled:text-zinc-600",
   },
   medium: {
     label: TICKET_PRIORITY_LABELS.medium,
-    icon: "i-akar-icons-circle-fill",
+    icon: "circle.fill",
     tone: "text-sky-700 ring ring-inset ring-sky-600 bg-sky-200",
     menuIconClass: "text-sky-500 group-data-highlighted:not-group-data-disabled:text-sky-600",
   },
   high: {
     label: TICKET_PRIORITY_LABELS.high,
-    icon: "i-akar-icons-circle-fill",
+    icon: "circle.fill",
     tone: "text-orange-700 ring ring-inset ring-orange-600 bg-orange-200",
     menuIconClass: "text-orange-500 group-data-highlighted:not-group-data-disabled:text-orange-600",
   },
   urgent: {
     label: TICKET_PRIORITY_LABELS.urgent,
-    icon: "i-akar-icons-circle-alert-fill",
+    icon: "exclamationmark.circle.fill",
     tone: "text-red-600 ring ring-inset ring-red-300 bg-red-50",
     menuIconClass: "text-red-600 group-data-highlighted:not-group-data-disabled:text-red-700",
   },
 } as const satisfies Record<TicketPriority, { label: string; icon: string; tone: string; menuIconClass: string }>;
+
+// The priorities as select menu items: the new ticket form's and the ticket's priority chip.
+export const PRIORITY_ITEMS = Object.entries(PRIORITY_META).map(([value, meta]) => ({
+  value,
+  label: meta.label,
+  icon: meta.icon,
+  ui: { itemLeadingIcon: meta.menuIconClass },
+}));
 
 export const STATUS_META = {
   all: {
@@ -62,6 +71,10 @@ export const STATUS_META = {
     menuIconClass: "text-purple-600 group-data-highlighted:not-group-data-disabled:text-purple-700",
   },
 } as const satisfies Record<TicketWorkspaceTab, { label: string; icon: string; tone: string; tab: string; menuIconClass: string }>;
+
+// A ticket property's chip (status, assignee, priority, files): a 32px pill whose glyph, 8px in (an avatar 6px), sits
+// concentric with its end. The detail opens a menu from it; the landing shows it as it is.
+export const TICKET_CHIP = "inline-flex h-8 items-center gap-1.5 rounded-full bg-white ps-2 pe-2.5 text-sm/5 font-medium ring ring-black/10 ring-inset";
 
 export const highlight = (text: string, query: string): { text: string; match: boolean }[] => {
   const q = query.trim();

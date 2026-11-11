@@ -3,8 +3,8 @@ const props = defineProps<{
   ticket?: any;
 }>();
 
-const { me, activeUsers: users, userMap } = useWorkspace();
-const { addComment, patchActive, update, refreshActiveDetail, drafts } = useTickets();
+const { me, activeUsers: users } = useWorkspace();
+const { addComment, changeActive, canClose: canCloseTicket, drafts } = useTickets();
 
 const ticketId = computed(() => String(props.ticket?.id ?? ""));
 
@@ -54,13 +54,7 @@ const ACTIONS = {
 } as const;
 
 const currentStatus = computed(() => props.ticket?.status ?? "open");
-// Closing is the creator's call, and as on GitHub an admin may close any ticket they can see. Once the creator has
-// left the organization the assignee may close it too.
-const canClose = computed(() => {
-  const myId = me.value?.auth_user_id;
-  if (myId === props.ticket?.created_by || me.value?.role === "manager") return true;
-  return myId === props.ticket?.assigned_to && Boolean(userMap.value.get(props.ticket?.created_by)?.deactivated_at);
-});
+const canClose = computed(() => canCloseTicket(props.ticket));
 
 const primaryAction = computed(() => {
   const s = currentStatus.value;
@@ -91,32 +85,9 @@ const dropdownItems = computed(() => {
   }
 });
 
-const updateStatus = async (targetStatus: string) => {
-  if (!props.ticket || props.ticket.status === targetStatus) return;
+const updateStatus = (targetStatus: string) => {
   dropdownOpen.value = false;
-
-  const localId = crypto.randomUUID();
-  patchActive({
-    status: targetStatus,
-    events: [
-      ...(props.ticket.events || []),
-      {
-        id: `local-${localId}`,
-        __key: `status-${localId}`,
-        type: "status_changed",
-        actor_id: me.value?.auth_user_id ?? null,
-        created_at: new Date().toISOString(),
-        data: { from: props.ticket.status, to: targetStatus },
-      },
-    ],
-  });
-
-  try {
-    await update({ status: targetStatus }, props.ticket.id);
-  } catch {
-    push.error("Durum güncellenemedi");
-    await refreshActiveDetail();
-  }
+  void changeActive("status", targetStatus);
 };
 </script>
 

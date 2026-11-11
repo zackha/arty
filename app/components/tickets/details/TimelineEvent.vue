@@ -96,7 +96,7 @@ const assignee = computed(() => props.ticket?.user_map?.[props.item?.data?.to]);
       <span
         class="inline-flex items-center justify-center gap-1 rounded-full px-2 py-0.5 align-middle text-xs font-semibold"
         :class="PRIORITY_META[item.data?.to as TicketPriority]?.tone">
-        <UIcon v-if="item?.data?.to === 'urgent'" :name="PRIORITY_META[item.data?.to as TicketPriority]?.icon" class="size-3" />
+        <UiSystemIcon v-if="item?.data?.to === 'urgent'" :name="PRIORITY_META.urgent.icon" weight="bold" class="size-3" />
         {{ PRIORITY_META[item.data?.to as TicketPriority]?.label }}
       </span>
       olarak güncelledi

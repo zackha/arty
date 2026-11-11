@@ -18,20 +18,23 @@ provide("dropzoneActive", isDragging);
       <Transition name="page" mode="out-in">
         <TicketsDetailsEmptyState v-if="!ticket" key="empty" />
 
-        <!-- Wide: the meta column sits beside the thread. Narrow: it moves up into the status row (see Sidebar). -->
-        <div v-else key="detail" class="mx-auto grid max-w-[59rem] grid-cols-[auto_1fr] gap-x-2 gap-y-3 px-6 py-7 @3xl:grid-cols-[5fr_2fr] @3xl:gap-x-9">
-          <TicketsDetailsHeader :ticket="ticket" />
+        <!-- Wide: the properties stand in their own column beside the thread, in view as it scrolls. Narrow: they sit
+             under the title (see Header). -->
+        <div v-else key="detail" class="mx-auto grid max-w-[59rem] px-6 pt-8 pb-7 @3xl:grid-cols-[5fr_2fr] @3xl:gap-x-9">
+          <TicketsDetailsHeader :ticket="ticket" class="mb-7 @3xl:col-span-full" />
 
-          <main class="col-span-full mt-4 min-w-0 space-y-6 @3xl:col-span-1">
+          <div class="min-w-0">
             <section>
               <TicketsDetailsDescription :ticket="ticket" />
               <TicketsDetailsTimeline :ticket="ticket" :pending="pending" />
             </section>
 
-            <TicketsDetailsCommentForm :ticket="ticket" />
-          </main>
+            <TicketsDetailsCommentForm :ticket="ticket" class="mt-6" />
+          </div>
 
-          <TicketsDetailsSidebar :ticket="ticket" />
+          <aside class="hidden @3xl:block">
+            <TicketsDetailsProperties :ticket="ticket" column class="sticky top-6" />
+          </aside>
         </div>
       </Transition>
     </div>

@@ -4,33 +4,17 @@
 // (caught before the editor would take it as a line break) send it, or open what is still to be chosen. A pasted
 // screenshot is attached.
 // ready: the editor, loaded on its own, can be typed into.
-import type { SelectMenuItem } from "@nuxt/ui";
-
 const emit = defineEmits<{ (e: "submit"): void; (e: "ready"): void }>();
 const { newDraft: draft } = useTickets();
-const { me, activeUsers: users, userMap } = useWorkspace();
+const { activeUsers: users, userMap } = useWorkspace();
 const { platform } = useDesktopPlatform();
 const dropzone = useTemplateRef<{ onFiles: (e: Event) => void; onPaste: (e: ClipboardEvent) => void }>("dropzone");
 const editor = useTemplateRef<{ focus: () => void }>("editor");
 
 const sendKey = platform === "mac" ? "⌘↵" : "Ctrl+↵";
 
-const priorityItems = Object.entries(PRIORITY_META).map(([value, meta]) => ({
-  label: meta.label,
-  value,
-  icon: meta.icon,
-  ui: { itemLeadingIcon: meta.menuIconClass },
-})) satisfies SelectMenuItem[];
-
-// The person's description (their role or department) stands to the right of the name, and search finds it too
-const assigneeItems = computed(() =>
-  users.value.map(
-    (u) => ({ label: personName(u), value: u.auth_user_id, description: u.description ?? undefined, isSelf: u.auth_user_id === me.value?.auth_user_id }) satisfies SelectMenuItem,
-  ),
-);
-
 const assigneeUser = computed(() => userMap.value.get(draft.value.assignedTo));
-const priorityItem = computed(() => priorityItems.find((item) => item.value === draft.value.priority));
+const priorityItem = computed(() => PRIORITY_ITEMS.find((item) => item.value === draft.value.priority));
 
 const assigneeOpen = ref(false);
 const priorityOpen = ref(false);
@@ -38,12 +22,8 @@ const canSubmit = computed(() => draft.value.description.trim().length > 0 && !!
 
 // A required field waits dashed; once a send finds it empty it turns red, until it's chosen
 const tried = ref(false);
-const fieldUi = (filled: boolean) =>
-  filled
-    ? {}
-    : tried.value
-      ? { base: "bg-red-50/60 ring-red-300", placeholder: "text-red-600", leadingIcon: "text-red-500" }
-      : { base: "shadow-none ring-0 outline-1 -outline-offset-1 outline-dashed outline-black/25" };
+const missingUi = { base: "bg-red-50/60 ring-red-300", placeholder: "text-red-600", leadingIcon: "text-red-500" };
+const fieldUi = (filled: boolean) => (filled ? {} : tried.value ? missingUi : { base: "shadow-none ring-0 outline-1 -outline-offset-1 outline-dashed outline-black/25" });
 
 const submit = () => {
   tried.value = !canSubmit.value;
@@ -62,7 +42,7 @@ const onKeydown = (e: KeyboardEvent) => {
 // With the priority menu open, 1–4 choose in its order
 defineShortcuts(
   Object.fromEntries(
-    priorityItems.map((item, i) => [
+    PRIORITY_ITEMS.map((item, i) => [
       String(i + 1),
       () => {
         if (!priorityOpen.value) return;
@@ -95,49 +75,39 @@ defineExpose({ focus: () => editor.value?.focus() });
 
     <div class="flex shrink-0 items-center justify-between gap-3 border-t border-black/5 bg-black/1 p-3">
       <div class="flex min-w-0 items-center gap-2">
-        <USelectMenu
+        <TicketsAssigneeSelect
           v-model="draft.assignedTo"
           v-model:open="assigneeOpen"
           class="min-w-0"
-          value-key="value"
-          :items="assigneeItems"
-          :filter-fields="['label', 'description']"
           :placeholder="tried ? 'Sorumlu seçin' : 'Sorumlu'"
           icon="i-solar-user-circle-bold"
-          :search-input="{ placeholder: 'İsim ya da departman' }"
           :content="{ align: 'start' }"
-          :ui="{
-            content: 'w-96',
-            itemWrapper: 'flex-row items-center gap-3',
-            itemLabel: 'max-w-3/4 shrink-0',
-            itemDescription: 'ms-auto text-xs text-black/40',
-            ...fieldUi(!!draft.assignedTo),
-          }">
+          :ui="fieldUi(!!draft.assignedTo)">
           <template #leading="{ ui }">
             <UiAvatar v-if="assigneeUser" :user="assigneeUser" :class="ui.leadingAvatar()" :size="ui.leadingAvatarSize()" />
           </template>
-          <template #item-leading="{ item }">
-            <UiAvatar :user="userMap.get(item.value)" size="2xs" />
-          </template>
-          <template #item-label="{ item }">
-            {{ item.label }}
-            <span v-if="item.isSelf" class="ms-1 rounded-md bg-black/6 px-1.5 py-px text-[11px] font-medium text-black/50">Ben</span>
-          </template>
-        </USelectMenu>
+        </TicketsAssigneeSelect>
 
         <USelectMenu
           v-model="draft.priority"
           v-model:open="priorityOpen"
           class="shrink-0"
-          icon="i-akar-icons-circle-alert-fill"
           value-key="value"
-          :items="priorityItems"
+          :items="PRIORITY_ITEMS"
           :search-input="false"
           :placeholder="tried ? 'Öncelik seçin' : 'Öncelik'"
           :content="{ align: 'start' }"
           :ui="fieldUi(!!draft.priority)">
-          <template #leading>
-            <UIcon v-if="priorityItem" data-slot="leadingIcon" :name="priorityItem.icon" :class="['size-4 shrink-0', priorityItem.ui.itemLeadingIcon]" />
+          <!-- Empty, the alert stands for the field in the placeholder's colour -->
+          <template #leading="{ ui }">
+            <UiSystemIcon
+              data-slot="leadingIcon"
+              :name="priorityItem?.icon ?? PRIORITY_META.urgent.icon"
+              weight="bold"
+              :class="priorityItem ? ['size-4', priorityItem.ui.itemLeadingIcon] : ui.leadingIcon({ class: tried && missingUi.leadingIcon })" />
+          </template>
+          <template #item-leading="{ item, ui }">
+            <UiSystemIcon :name="item.icon" weight="bold" :class="ui.itemLeadingIcon({ class: item.ui.itemLeadingIcon })" />
           </template>
           <template #item-trailing="{ index }">
             <span class="text-xs text-black/35 tabular-nums">{{ index + 1 }}</span>

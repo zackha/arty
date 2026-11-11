@@ -84,7 +84,7 @@ const preview = computed(() => {
         <div class="flex items-center gap-1">
           <UiSystemIcon
             v-if="ticket.priority === 'urgent'"
-            name="exclamationmark.square.fill"
+            :name="PRIORITY_META.urgent.icon"
             weight="bold"
             class="-mt-px size-3.5 text-red-500"
             :title="PRIORITY_META.urgent.label" />

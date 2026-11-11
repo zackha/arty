@@ -66,7 +66,7 @@ useFaqStructuredData(FAQ);
 
       <LandingDocSection id="durumlar" :title="SECTIONS.durumlar">
         <div class="mt-[round(1rem,2px)] flex flex-wrap gap-2">
-          <TicketsDetailsStatus v-for="status in STATUSES" :key="status" :ticket="{ status }" class="pl-0!" />
+          <LandingStatus v-for="status in STATUSES" :key="status" :status="status" />
         </div>
         <p class="landing-body mt-[round(1rem,2px)]">
           Talep açılınca tek bir kişiye atanır; sorumluya e-posta ve masaüstü bildirimi gider. Sorumlu “Çalışmaya Başla” dediğinde talep İşleniyor’a geçer, iş bitince Tamamlandı

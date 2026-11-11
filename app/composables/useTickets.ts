@@ -5,7 +5,7 @@ let detailScope: EffectScope | null = null;
 const emptyNewDraft = (): NewTicketDraft => ({ description: "", priority: "", assignedTo: "", files: [] });
 
 export const useTickets = () => {
-  const { users, me } = useWorkspace();
+  const { users, me, userMap } = useWorkspace();
   const { prepareTicketAttachmentUploads, prepareTicketCommentAttachmentUploads, uploadPreparedTicketAttachments } = useFileStorage();
   const apiFetch = useRequestFetch();
 
@@ -289,6 +289,52 @@ export const useTickets = () => {
     }
   };
 
+  // A field of the open ticket that the timeline records, changed at once with its event; if the server refuses, the
+  // detail is fetched again. `patch` carries what else the change shows (the new assignee's user).
+  const FIELD_EVENTS = {
+    status: { type: "status_changed", body: "status", error: "Durum güncellenemedi" },
+    priority: { type: "priority_changed", body: "priority", error: "Öncelik güncellenemedi" },
+    assigned_to: { type: "assignee_changed", body: "assignedTo", error: "Sorumlu güncellenemedi" },
+  } as const;
+
+  const changeActive = async (field: keyof typeof FIELD_EVENTS, value: string, patch: Record<string, any> = {}) => {
+    const current = active.value;
+    if (!current?.id || current[field] === value) return;
+
+    const { type, body, error } = FIELD_EVENTS[field];
+    const localId = crypto.randomUUID();
+    patchActive({
+      ...patch,
+      [field]: value,
+      events: [
+        ...(current.events || []),
+        {
+          id: `local-${localId}`,
+          __key: `${type}-${localId}`,
+          type,
+          actor_id: me.value?.auth_user_id ?? null,
+          created_at: new Date().toISOString(),
+          data: { from: current[field], to: value },
+        },
+      ],
+    });
+
+    try {
+      await update({ [body]: value }, current.id);
+    } catch {
+      push.error(error);
+      await refreshActiveDetail();
+    }
+  };
+
+  // Closing is the creator's call, and as on GitHub an admin may close any ticket they can see. Once the creator has
+  // left the organization the assignee may close it too.
+  const canClose = (t: any) => {
+    const myId = me.value?.auth_user_id;
+    if (myId === t?.created_by || me.value?.role === "manager") return true;
+    return myId === t?.assigned_to && Boolean(userMap.value.get(t?.created_by)?.deactivated_at);
+  };
+
   // Attachment links last 24 hours (server/lib/storage.ts): renews them before a ticket left open outlives them.
   const refreshStaleDetail = () => {
     if (detailLoadedAt.value && Date.now() - detailLoadedAt.value > 12 * 60 * 60 * 1000) void refreshActiveDetail();
@@ -410,6 +456,8 @@ export const useTickets = () => {
     select,
     selectByNumber,
     patchActive,
+    changeActive,
+    canClose,
     useList,
     useDetail,
     update,

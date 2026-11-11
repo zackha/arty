@@ -167,6 +167,37 @@ create table public.ticket_mentions (
   constraint ticket_mentions_unique unique nulls not distinct (ticket_id, user_id, comment_id)
 );
 
+-- A person's emoji reaction to a ticket's description (comment_id null) or to one of its comments. The reaction is a
+-- key of TICKET_REACTIONS (shared/utils/ticket.ts); the app draws its emoji.
+create table public.ticket_reactions (
+  id uuid primary key default gen_random_uuid(),
+  org_id uuid not null,
+  ticket_id uuid not null,
+  comment_id uuid,
+  user_id uuid not null,
+  reaction text not null,
+  created_at timestamptz not null default now(),
+  constraint ticket_reactions_reaction_check check (
+    reaction = any (
+      array[
+        'thumbs_up',
+        'heart',
+        'smile',
+        'party',
+        'eyes',
+        'pray'
+      ]
+    )
+  ),
+  constraint ticket_reactions_ticket_fkey foreign key (org_id, ticket_id) references public.tickets (org_id, id) on delete cascade,
+  constraint ticket_reactions_comment_fkey foreign key (org_id, ticket_id, comment_id) references public.ticket_comments (org_id, ticket_id, id) on delete cascade,
+  constraint ticket_reactions_user_fkey foreign key (org_id, user_id) references public.users (org_id, auth_user_id) on delete cascade,
+  constraint ticket_reactions_unique unique nulls not distinct (ticket_id, comment_id, user_id, reaction)
+);
+
+-- Lets the realtime DELETE event be filtered by organization; it still carries only the id.
+alter table public.ticket_reactions replica identity full;
+
 create table public.ticket_events (
   id uuid primary key default gen_random_uuid(),
   org_id uuid not null,
@@ -676,6 +707,10 @@ select
 grant
 select
   on public.ticket_mentions to authenticated;
+
+grant
+select
+  on public.ticket_reactions to authenticated;
 
 grant
 select
@@ -2274,7 +2309,8 @@ create or replace function public.get_ticket (p_ticket_id uuid) returns table (
   comment_attachments jsonb,
   comments jsonb,
   events jsonb,
-  views jsonb
+  views jsonb,
+  reactions jsonb
 ) language plpgsql security definer
 set
   search_path = public as $$
@@ -2409,7 +2445,23 @@ begin
           and tv.ticket_id = p_ticket_id
       ),
       '[]'::jsonb
-    ) as views
+    ) as views,
+    coalesce(
+      (
+        select jsonb_agg(
+          jsonb_build_object(
+            'id', r.id,
+            'comment_id', r.comment_id,
+            'user_id', r.user_id,
+            'reaction', r.reaction
+          ) order by r.created_at
+        )
+        from public.ticket_reactions r
+        where r.org_id = v_org
+          and r.ticket_id = p_ticket_id
+      ),
+      '[]'::jsonb
+    ) as reactions
   from public.tickets t
   where t.org_id = v_org
     and t.id = p_ticket_id;
@@ -2699,6 +2751,67 @@ begin
   set updated_at = v_now
   where org_id = v_org_id
     and id = p_ticket_id;
+end;
+$$;
+
+-- Gives (p_on) or takes back the caller's reaction. It sets the reaction rather than flipping it, so a repeated request
+-- changes nothing. The ticket's updated_at stays: a reaction neither marks the ticket unread nor moves it in the list.
+create or replace function public.set_ticket_reaction (
+  p_ticket_id uuid,
+  p_reaction text,
+  p_on boolean,
+  p_comment_id uuid default null
+) returns void language plpgsql security definer
+set
+  search_path = public as $$
+declare
+  v_auth_uid uuid := auth.uid();
+  v_org_id uuid := public.get_current_org_id();
+begin
+  if v_auth_uid is null then
+    raise exception 'Unauthorized' using errcode = '28000';
+  end if;
+
+  if v_org_id is null then
+    raise exception 'Invalid organization' using errcode = '42501';
+  end if;
+
+  if not exists (
+    select 1
+    from public.tickets t
+    where t.org_id = v_org_id
+      and t.id = p_ticket_id
+  ) then
+    raise exception 'Ticket not found' using errcode = 'P0002';
+  end if;
+
+  if not public.can_access_ticket(p_ticket_id) then
+    raise exception 'Forbidden' using errcode = '42501';
+  end if;
+
+  if p_comment_id is not null
+  and not exists (
+    select 1
+    from public.ticket_comments c
+    where c.org_id = v_org_id
+      and c.ticket_id = p_ticket_id
+      and c.id = p_comment_id
+  ) then
+    raise exception 'Comment not found' using errcode = 'P0002';
+  end if;
+
+  if p_on then
+    insert into public.ticket_reactions (org_id, ticket_id, comment_id, user_id, reaction)
+    values (v_org_id, p_ticket_id, p_comment_id, v_auth_uid, p_reaction)
+    on conflict on constraint ticket_reactions_unique do nothing;
+  else
+    delete from public.ticket_reactions
+    where org_id = v_org_id
+      and ticket_id = p_ticket_id
+      and comment_id is not distinct from p_comment_id
+      and user_id = v_auth_uid
+      and reaction = p_reaction;
+  end if;
 end;
 $$;
 
@@ -3434,6 +3547,10 @@ revoke all on function public.delete_ticket_comment (uuid, uuid)
 from
   public;
 
+revoke all on function public.set_ticket_reaction (uuid, text, boolean, uuid)
+from
+  public;
+
 revoke all on function public.delete_ticket (uuid)
 from
   public;
@@ -3625,6 +3742,9 @@ grant
 execute on function public.delete_ticket_comment (uuid, uuid) to authenticated;
 
 grant
+execute on function public.set_ticket_reaction (uuid, text, boolean, uuid) to authenticated;
+
+grant
 execute on function public.delete_ticket (uuid) to authenticated;
 
 grant
@@ -3684,6 +3804,9 @@ add table public.ticket_comments;
 alter publication supabase_realtime
 add table public.ticket_comment_attachments;
 
+alter publication supabase_realtime
+add table public.ticket_reactions;
+
 alter table public.organizations enable row level security;
 
 alter table public.users enable row level security;
@@ -3697,6 +3820,8 @@ alter table public.tickets enable row level security;
 alter table public.ticket_comments enable row level security;
 
 alter table public.ticket_mentions enable row level security;
+
+alter table public.ticket_reactions enable row level security;
 
 alter table public.ticket_events enable row level security;
 
@@ -3749,6 +3874,10 @@ select
   to authenticated using (org_id = public.get_current_org_id ());
 
 create policy ticket_mentions_select_own on public.ticket_mentions for
+select
+  to authenticated using (org_id = public.get_current_org_id ());
+
+create policy ticket_reactions_select_same_org on public.ticket_reactions for
 select
   to authenticated using (org_id = public.get_current_org_id ());
 

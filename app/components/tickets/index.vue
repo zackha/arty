@@ -35,7 +35,12 @@ watch(
   ([org], _prev, onCleanup) => {
     if (!org) return;
 
-    let attachmentTimer: ReturnType<typeof setTimeout> | null = null;
+    // Changes that come in bursts (a comment's files, reactions) share one refresh of the open ticket.
+    let detailTimer: ReturnType<typeof setTimeout> | null = null;
+    const refreshDetailSoon = () => {
+      if (detailTimer) clearTimeout(detailTimer);
+      detailTimer = setTimeout(() => void refreshActiveDetail(), 250);
+    };
 
     const ch = supabase
       .channel(`tickets:${org}`)
@@ -73,11 +78,17 @@ watch(
           void refreshActiveDetail();
         }
       })
-      // A comment's files arrive after the comment. One upload inserts them together, so they share a single refresh.
+      // A comment's files arrive after the comment, inserted together by one upload.
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "ticket_comment_attachments", filter: `org_id=eq.${org}` }, ({ new: a }) => {
-        if (!selectedId.value || String(a.ticket_id) !== selectedId.value || a.uploader_id === me.value?.auth_user_id) return;
-        if (attachmentTimer) clearTimeout(attachmentTimer);
-        attachmentTimer = setTimeout(() => void refreshActiveDetail(), 250);
+        if (selectedId.value && String(a.ticket_id) === selectedId.value && a.uploader_id !== me.value?.auth_user_id) refreshDetailSoon();
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "ticket_reactions", filter: `org_id=eq.${org}` }, ({ new: r }) => {
+        if (selectedId.value && String(r.ticket_id) === selectedId.value && r.user_id !== me.value?.auth_user_id) refreshDetailSoon();
+      })
+      // A taken-back reaction comes with its id alone; one the open ticket shows was taken back by someone else (the
+      // person's own is gone from it already).
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "ticket_reactions", filter: `org_id=eq.${org}` }, ({ old: r }) => {
+        if (ticket.value?.reactions?.some((x: TicketReaction) => x.id === r.id)) refreshDetailSoon();
       })
       .subscribe((status) => {
         if (status === "SUBSCRIBED") scheduleReconcile(0);
@@ -97,7 +108,7 @@ watch(
 
     onCleanup(() => {
       if (reconcileTimer) clearTimeout(reconcileTimer);
-      if (attachmentTimer) clearTimeout(attachmentTimer);
+      if (detailTimer) clearTimeout(detailTimer);
       if (import.meta.client) {
         window.removeEventListener("online", reconcileWhenVisible);
         window.removeEventListener("pageshow", reconcileWhenVisible);

@@ -661,6 +661,58 @@ export type Database = {
           },
         ];
       };
+      ticket_reactions: {
+        Row: {
+          comment_id: string | null;
+          created_at: string;
+          id: string;
+          org_id: string;
+          reaction: string;
+          ticket_id: string;
+          user_id: string;
+        };
+        Insert: {
+          comment_id?: string | null;
+          created_at?: string;
+          id?: string;
+          org_id: string;
+          reaction: string;
+          ticket_id: string;
+          user_id: string;
+        };
+        Update: {
+          comment_id?: string | null;
+          created_at?: string;
+          id?: string;
+          org_id?: string;
+          reaction?: string;
+          ticket_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ticket_reactions_comment_fkey";
+            columns: ["org_id", "ticket_id", "comment_id"];
+            isOneToOne: false;
+            referencedRelation: "ticket_comments";
+            referencedColumns: ["org_id", "ticket_id", "id"];
+          },
+          {
+            foreignKeyName: "ticket_reactions_ticket_fkey";
+            columns: ["org_id", "ticket_id"];
+            isOneToOne: false;
+            referencedRelation: "tickets";
+            referencedColumns: ["org_id", "id"];
+          },
+          {
+            foreignKeyName: "ticket_reactions_user_fkey";
+            columns: ["org_id", "user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["org_id", "auth_user_id"];
+          },
+        ];
+      };
       ticket_views: {
         Row: {
           org_id: string;
@@ -1100,6 +1152,7 @@ export type Database = {
           id: string;
           number: number;
           priority: string;
+          reactions: Json;
           status: string;
           title: string;
           updated_at: string;
@@ -1243,6 +1296,15 @@ export type Database = {
           id: string;
           read_by: Json;
         }[];
+      };
+      set_ticket_reaction: {
+        Args: {
+          p_comment_id?: string;
+          p_on: boolean;
+          p_reaction: string;
+          p_ticket_id: string;
+        };
+        Returns: undefined;
       };
       show_limit: { Args: never; Returns: number };
       show_trgm: { Args: { "": string }; Returns: string[] };

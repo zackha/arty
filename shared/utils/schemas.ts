@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { MAX_ATTACHMENT_SIZE } from "./ticket";
+import type { TicketReactionKey } from "../types";
+import { MAX_ATTACHMENT_SIZE, TICKET_REACTIONS } from "./ticket";
 
 const TicketPrioritySchema = z.enum(["low", "medium", "high", "urgent"]);
 const TicketStatusSchema = z.enum(["open", "in_progress", "resolved", "closed"]);
@@ -103,6 +104,13 @@ export const CreateTicketCommentSchema = z.object({
 
 export const UpdateTicketCommentSchema = z.object({
   body: z.string().trim().min(1).max(5000),
+});
+
+// commentId null: the ticket's description
+export const SetTicketReactionSchema = z.object({
+  commentId: z.string().uuid().nullable(),
+  reaction: z.enum(Object.keys(TICKET_REACTIONS) as [TicketReactionKey, ...TicketReactionKey[]]),
+  on: z.boolean(),
 });
 
 export const CreateChatMessageSchema = z.object({

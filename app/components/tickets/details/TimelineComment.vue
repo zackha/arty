@@ -153,21 +153,24 @@ const removeAttachment = async (attachment: any) => {
           </div>
         </div>
 
-        <UPopover arrow :content="{ align: 'center', side: 'bottom', sideOffset: 4 }">
-          <UButton icon="i-akar-icons-more-horizontal" size="xs" class="cursor-pointer" variant="ghost" color="neutral" />
-          <template #content>
-            <div class="space-y-0.5 p-1.5">
-              <button class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm hover:bg-black/5" @click="startEdit">
-                <UIcon name="i-akar-icons-pencil" class="size-3.5 shrink-0 text-black/50" />
-                Düzenle
-              </button>
-              <button class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-red-500 hover:bg-red-50" @click="removeComment">
-                <UIcon name="i-akar-icons-trash-can" class="size-3.5 shrink-0" />
-                Sil
-              </button>
-            </div>
-          </template>
-        </UPopover>
+        <div class="flex items-center gap-0.5">
+          <TicketsDetailsReactionPicker :ticket="ticket" :comment-id="commentId" />
+          <UPopover arrow :content="{ align: 'center', side: 'bottom', sideOffset: 4 }">
+            <UButton icon="i-akar-icons-more-horizontal" size="xs" class="cursor-pointer" variant="ghost" color="neutral" />
+            <template #content>
+              <div class="space-y-0.5 p-1.5">
+                <button class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm hover:bg-black/5" @click="startEdit">
+                  <UIcon name="i-akar-icons-pencil" class="size-3.5 shrink-0 text-black/50" />
+                  Düzenle
+                </button>
+                <button class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm text-red-500 hover:bg-red-50" @click="removeComment">
+                  <UIcon name="i-akar-icons-trash-can" class="size-3.5 shrink-0" />
+                  Sil
+                </button>
+              </div>
+            </template>
+          </UPopover>
+        </div>
       </header>
 
       <div class="flex w-full min-w-0 shrink-0 flex-col overflow-hidden rounded-t-xl border-t border-black/10 bg-white">
@@ -189,6 +192,7 @@ const removeAttachment = async (attachment: any) => {
           <div v-if="ticket?.comment_attachments?.[item?.data?.commentId]?.length" class="p-3 pt-0">
             <UiAttachmentList :items="ticket.comment_attachments[item.data.commentId]" />
           </div>
+          <TicketsDetailsReactions :ticket="ticket" :comment-id="commentId" />
         </template>
       </div>
     </div>

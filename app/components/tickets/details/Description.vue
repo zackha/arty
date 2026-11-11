@@ -122,20 +122,23 @@ const removeAttachment = async (attachment: any) => {
           </div>
         </div>
 
-        <UPopover arrow :content="{ align: 'center', side: 'bottom', sideOffset: 4 }">
-          <UButton icon="i-akar-icons-more-horizontal" size="xs" class="cursor-pointer" variant="ghost" color="neutral" />
-          <template #content>
-            <div class="space-y-0.5 p-1.5">
-              <button
-                :disabled="editing"
-                class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm hover:bg-black/5 disabled:opacity-40"
-                @click="startEdit">
-                <UIcon name="i-akar-icons-pencil" class="size-3.5 shrink-0 text-black/50" />
-                Düzenle
-              </button>
-            </div>
-          </template>
-        </UPopover>
+        <div class="flex items-center gap-0.5">
+          <TicketsDetailsReactionPicker :ticket="ticket" :comment-id="null" />
+          <UPopover arrow :content="{ align: 'center', side: 'bottom', sideOffset: 4 }">
+            <UButton icon="i-akar-icons-more-horizontal" size="xs" class="cursor-pointer" variant="ghost" color="neutral" />
+            <template #content>
+              <div class="space-y-0.5 p-1.5">
+                <button
+                  :disabled="editing"
+                  class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm hover:bg-black/5 disabled:opacity-40"
+                  @click="startEdit">
+                  <UIcon name="i-akar-icons-pencil" class="size-3.5 shrink-0 text-black/50" />
+                  Düzenle
+                </button>
+              </div>
+            </template>
+          </UPopover>
+        </div>
       </header>
 
       <div class="flex w-full shrink-0 flex-col overflow-hidden rounded-t-xl border-t border-black/10 bg-white">
@@ -157,6 +160,7 @@ const removeAttachment = async (attachment: any) => {
           <div v-if="ticket?.attachments?.length" class="p-3 pt-0">
             <UiAttachmentList :items="ticket.attachments" />
           </div>
+          <TicketsDetailsReactions :ticket="ticket" :comment-id="null" />
         </template>
       </div>
     </div>

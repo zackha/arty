@@ -335,6 +335,29 @@ export const useTickets = () => {
     return myId === t?.assigned_to && Boolean(userMap.value.get(t?.created_by)?.deactivated_at);
   };
 
+  // Gives (on) or takes back the person's reaction to the open ticket's description (commentId null) or a comment, at
+  // once; if the server refuses, the detail is fetched again. A comment still being sent has no id to react to yet.
+  const react = async (commentId: string | null, reaction: TicketReactionKey, on: boolean) => {
+    const current = active.value;
+    const myId = me.value?.auth_user_id;
+    if (!current?.id || !myId || commentId?.startsWith("local-")) return;
+
+    const reactions: TicketReaction[] = current.reactions ?? [];
+    const isThis = (r: TicketReaction) => r.comment_id === commentId && r.user_id === myId && r.reaction === reaction;
+    if (reactions.some(isThis) === on) return;
+
+    patchActive({
+      reactions: on ? [...reactions, { id: `local-${crypto.randomUUID()}`, comment_id: commentId, user_id: myId, reaction }] : reactions.filter((r) => !isThis(r)),
+    });
+
+    try {
+      await apiFetch(`/api/tickets/${current.id}/reactions`, { method: "POST", body: { commentId, reaction, on } });
+    } catch {
+      push.error("Tepki kaydedilemedi");
+      await refreshActiveDetail();
+    }
+  };
+
   // Attachment links last 24 hours (server/lib/storage.ts): renews them before a ticket left open outlives them.
   const refreshStaleDetail = () => {
     if (detailLoadedAt.value && Date.now() - detailLoadedAt.value > 12 * 60 * 60 * 1000) void refreshActiveDetail();
@@ -458,6 +481,7 @@ export const useTickets = () => {
     patchActive,
     changeActive,
     canClose,
+    react,
     useList,
     useDetail,
     update,

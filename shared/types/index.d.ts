@@ -138,6 +138,16 @@ export type TicketView = {
   viewed_at: string;
 };
 
+export type TicketReactionKey = "thumbs_up" | "heart" | "smile" | "party" | "eyes" | "pray";
+
+// A person's reaction to a ticket's description (comment_id null) or to one of its comments.
+export type TicketReaction = {
+  id: string;
+  comment_id: string | null;
+  user_id: string;
+  reaction: TicketReactionKey;
+};
+
 export type TicketStatus = "open" | "in_progress" | "resolved" | "closed";
 
 export type TicketWorkspaceTab = "all" | TicketStatus;

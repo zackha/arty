@@ -24,8 +24,8 @@ export type TicketComment = { id: string; actor_id: string; created_at: string; 
 // ai marks a status Arty changed from a comment; the commenter is then the event's actor.
 export type TicketEvent = { id: string; type: string; actor_id: string; created_at: string; data: { to?: unknown; ai?: boolean } };
 
-// get_ticket's JSON columns narrowed the same way. Attachments are left out until the app shows them.
-export type TicketDetail = Omit<DetailRow, "status" | "priority" | "comments" | "events" | "attachments" | "comment_attachments" | "views"> & {
+// get_ticket's JSON columns narrowed the same way. Attachments and reactions are left out until the app shows them.
+export type TicketDetail = Omit<DetailRow, "status" | "priority" | "comments" | "events" | "attachments" | "comment_attachments" | "views" | "reactions"> & {
   status: TicketStatus;
   priority: TicketPriority;
   comments: TicketComment[];

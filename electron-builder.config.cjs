@@ -6,13 +6,13 @@ module.exports = {
   productName: "Arty",
   asar: true,
   directories: {
-    // The packaged app is electron/ with its own package.json, so only electron-updater ships, not the web app's dependencies.
+    // The packaged app is electron/ with its own package.json, so only its dependencies ship, not the web app's.
     app: "electron",
     buildResources: "build",
     output: "dist-electron",
   },
   // A shell around the hosted app: no server bundle or env file.
-  files: ["main.cjs", "preload.cjs"],
+  files: ["main.cjs", "preload.cjs", "control-strip.html", "control-strip.cjs", "windows-input.cjs"],
   // Installers and their latest*.yml live on R2 (scripts/release.mjs uploads them); the app checks here for updates.
   publish: { provider: "generic", url: "https://downloads.arty.so" },
   npmRebuild: false,

@@ -38,3 +38,4 @@ tv.fill
 tv.slash.fill
 arrow.down.to.line
 face.smiling
+pointer.arrow.rays

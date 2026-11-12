@@ -5,6 +5,8 @@ packages:
 allowBuilds:
   electron-winstaller: true
   esbuild: true
+  # Loads its binary from its platform package at run time; its install script would only look for it.
+  koffi: false
   vue-demi: true
   workerd: true
 

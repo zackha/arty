@@ -19,6 +19,15 @@ export const useCall = () => {
   const call = useState<Call | null>("call", () => null);
   // expiresAt: when the caller gives up, so the card can count down and close itself if they vanish.
   const incoming = useState<{ userId: string; intent: CallIntent; expiresAt: number } | null>("call:incoming", () => null);
+  const { getPublicUrl } = useFileStorage();
+  // The person on the other end, as the desktop app's control strip shows them outside the page: their name as Arty
+  // writes it, their photo, and the initials and colours their avatar falls back to.
+  const other = useWorkspaceUser(() => call.value?.userId ?? "");
+  const otherPerson = (): ElectronControlPerson => {
+    const name = other.name.value;
+    const { top, bottom, text } = AVATAR_COLORS[avatarHue(name)];
+    return { name, photo: getPublicUrl("user-avatars", other.user.value?.avatar_path), initials: avatarInitials(name), colors: [top, bottom, text] };
+  };
   const privateChannel = (topic: string) => supabase.channel(topic, { config: { private: true } });
   // A call that has ended only lingers to show its closing message; it doesn't make anyone busy.
   const busy = () => ["ringing", "connecting", "live"].includes(call.value?.state ?? "");
@@ -46,16 +55,20 @@ export const useCall = () => {
       setTimeout(() => current() && (call.value = null), FAREWELL_MS);
     };
 
-    const peer = callPeer(channel, {
-      connected: () => {
-        const live = current();
-        if (!live || live.state === "live") return;
-        live.state = "live";
-        live.since = Date.now();
-        devicesOnConnect.forEach((device) => void peer.toggle(device));
+    const peer = callPeer(
+      channel,
+      {
+        connected: () => {
+          const live = current();
+          if (!live || live.state === "live") return;
+          live.state = "live";
+          live.since = Date.now();
+          devicesOnConnect.forEach((device) => void peer.toggle(device));
+        },
+        failed: () => end(current()?.state === "live" ? "ended" : "failed"),
       },
-      failed: () => end(current()?.state === "live" ? "ended" : "failed"),
-    });
+      otherPerson,
+    );
     channel.on("broadcast", { event: "hangup" }, () => end("ended"));
     const setup = setTimeout(() => {
       const pending = current();

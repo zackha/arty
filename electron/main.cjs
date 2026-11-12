@@ -49,6 +49,13 @@ const QUICK_TICKET_SHORTCUT = "Control+Alt+Space";
 // Its page, which leaves out what the main window does (useDesktopPlatform's isQuickTicket).
 const QUICK_TICKET_PATH = "/quick-ticket";
 const QUICK_TICKET_SIZE = { width: 600, height: 280 };
+// Screen control turns another person's pointer and keys into this computer's input, with Accessibility permission on
+// macOS, which an unsigned build loses at every update; so only Windows for now (preload.cjs offers it there alone).
+const CAN_CONTROL_SCREEN = process.platform === "win32";
+// Hands control of the screen back from whoever has it.
+const CONTROL_TAKE_BACK_SHORTCUT = "Control+Alt+Escape";
+// A click on the strip this soon after it appears was meant for what was under it.
+const CONTROL_STRIP_ARMED_AFTER_MS = 500;
 
 const state = {
   window: null,
@@ -72,6 +79,10 @@ const state = {
   // The quick ticket window once first opened, and whether its file picker is open, which keeps it from hiding.
   quickTicket: null,
   quickTicketHeld: false,
+  // The display shared through Arty's picker, by its id; null for a window, or when macOS' own picker chose.
+  sharedDisplayId: null,
+  // The screen control in progress, from the request on (see "control:ask").
+  control: null,
 };
 
 function takeRelaunchHidden() {
@@ -294,9 +305,12 @@ function pickScreen(sources) {
 }
 
 // getDisplayMedia: macOS 15+ opens its own picker (the handler isn't called then); elsewhere the page shows Arty's.
+// A new share ends control of the last one.
 function handleScreenSharing() {
   session.defaultSession.setDisplayMediaRequestHandler(
     async (_request, callback) => {
+      endControl(true);
+      state.sharedDisplayId = null;
       try {
         const sources = await desktopCapturer.getSources({ types: ["screen", "window"], thumbnailSize: SCREEN_THUMBNAIL_SIZE, fetchWindowIcons: true });
         // A minimized window has no preview and would share as black.
@@ -312,6 +326,7 @@ function handleScreenSharing() {
             })),
         );
         const source = sources.find((candidate) => candidate.id === id);
+        if (source?.id.startsWith("screen:") && source.display_id) state.sharedDisplayId = source.display_id;
         callback(source ? { video: source } : null);
       } catch (error) {
         console.error("screen sharing failed:", error);
@@ -320,6 +335,188 @@ function handleScreenSharing() {
     },
     { useSystemPicker: true },
   );
+}
+
+// Screen control: the other side of a call moves this computer's pointer and types on its keyboard, on the screen shared
+// through Arty's picker. The page carries their request and input over the call; consent is given here alone, on a strip
+// of Arty's own (control-strip.html) that no web page can draw or click. state.control, from the request on:
+// { display, person, strip, phase: "asking" | "active", shownAt, since, answer, held: { buttons, keys } }.
+let input = null;
+// Loaded at the first control allowed, so a computer that never allows one never loads the native library.
+const loadInput = () => (input ??= require("./windows-input.cjs"));
+
+const isFromMainWindow = (event) => isFromApp(event) && event.sender === state.window?.webContents;
+const findSharedDisplay = () => screen.getAllDisplays().find((display) => String(display.id) === state.sharedDisplayId) ?? null;
+const isUnit = (value) => Number.isFinite(value) && value >= 0 && value <= 1;
+const isWheel = (value) => Number.isFinite(value) && Math.abs(value) < 10_000;
+const isMods = (mods) => Array.isArray(mods) && mods.every((mod) => typeof mod === "string");
+
+ipcMain.handle("control:available", (event) => isFromMainWindow(event) && CAN_CONTROL_SCREEN && Boolean(findSharedDisplay()));
+
+// Shows who asks on a strip at the top of the shared screen; true once allowed there, false when turned down or ended
+// first. One at a time.
+ipcMain.handle("control:ask", (event, person) => {
+  const display = findSharedDisplay();
+  if (!isFromMainWindow(event) || !CAN_CONTROL_SCREEN || state.control || !display || typeof person?.name !== "string") return false;
+  return new Promise((answer) => {
+    state.control = { display, person, strip: createControlStrip(), phase: "asking", shownAt: 0, since: 0, answer, held: { buttons: new Set(), keys: new Map() } };
+  });
+});
+
+ipcMain.on("control:input", (event, received) => {
+  const control = state.control;
+  if (!isFromMainWindow(event) || control?.phase !== "active") return;
+  try {
+    applyControlInput(control, received);
+  } catch (error) {
+    console.error("screen control input failed:", error);
+  }
+});
+
+ipcMain.on("control:end", (event) => isFromMainWindow(event) && endControl(false));
+
+ipcMain.on("control:ignore-menu-shortcuts", (event, ignore) => isFromMainWindow(event) && event.sender.setIgnoreMenuShortcuts(ignore === true));
+
+// Never taking the focus from what is being worked on. It shows in the shared picture too: the other side sees what is
+// there instead of clicking into it unawares.
+function createControlStrip() {
+  const strip = new BrowserWindow({
+    show: false,
+    frame: false,
+    transparent: true,
+    hasShadow: false,
+    resizable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    focusable: false,
+    alwaysOnTop: true,
+    webPreferences: {
+      contextIsolation: true,
+      preload: path.join(__dirname, "control-strip.cjs"),
+      sandbox: true,
+    },
+  });
+  strip.setAlwaysOnTop(true, "screen-saver");
+  // A file dropped on it would replace the page, buttons and all.
+  strip.webContents.on("will-navigate", (event) => event.preventDefault());
+  strip.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  strip.webContents.once("did-finish-load", showControlStripState);
+  void strip.loadFile(path.join(__dirname, "control-strip.html"));
+  return strip;
+}
+
+function showControlStripState() {
+  const { strip, phase, person, since } = state.control ?? {};
+  strip?.webContents.send("control-strip:state", { phase, person, since });
+}
+
+const isFromControlStrip = (event) => event.sender === state.control?.strip.webContents;
+
+// The strip says how big it drew itself: centred at the bottom of the shared screen's work area the first time, above
+// the taskbar and clear of Arty's own call strip at the top, as browsers place their screen sharing bar; after that
+// around its own centre, wherever it was dragged. Its page leaves room for the shadow below it.
+ipcMain.on("control-strip:size", (event, width, height) => {
+  if (!isFromControlStrip(event) || !Number.isInteger(width) || !Number.isInteger(height)) return;
+  const control = state.control;
+  const { workArea } = control.display;
+  const shown = control.strip.isVisible() ? control.strip.getBounds() : null;
+  const centre = shown ? shown.x + shown.width / 2 : workArea.x + workArea.width / 2;
+  control.strip.setBounds({ x: Math.round(centre - width / 2), y: shown?.y ?? workArea.y + workArea.height - height, width, height });
+  if (shown) return;
+  control.strip.showInactive();
+  control.shownAt = Date.now();
+});
+
+ipcMain.on("control-strip:answer", (event, allow) => {
+  const control = state.control;
+  if (!isFromControlStrip(event) || control.phase !== "asking" || !control.shownAt || Date.now() - control.shownAt < CONTROL_STRIP_ARMED_AFTER_MS) return;
+  if (allow !== true) return endControl(false);
+  try {
+    loadInput();
+  } catch (error) {
+    console.error("screen control unavailable:", error);
+    return endControl(false);
+  }
+  control.phase = "active";
+  control.since = Date.now();
+  if (!globalShortcut.register(CONTROL_TAKE_BACK_SHORTCUT, () => endControl(true))) console.error(`${CONTROL_TAKE_BACK_SHORTCUT} is taken by another app`);
+  showControlStripState();
+  control.answer(true);
+});
+
+ipcMain.on("control-strip:take-back", (event) => isFromControlStrip(event) && endControl(true));
+
+// One event from the other side, checked as untrusted: anything unexpected is dropped.
+function applyControlInput(control, event) {
+  const { held } = control;
+  switch (event?.type) {
+    case "move":
+      if (isUnit(event.x) && isUnit(event.y)) input.move(control.display, event.x, event.y);
+      return;
+    // A button or key is let go of only while held, a key with the modifiers it was pressed with: a stray release must not
+    // end something this computer's own user is doing.
+    case "button":
+      if (typeof event.down !== "boolean" || (!event.down && !held.buttons.has(event.button)) || !input.button(event.button, event.down)) return;
+      if (event.down) held.buttons.add(event.button);
+      else held.buttons.delete(event.button);
+      return;
+    case "wheel":
+      if (isWheel(event.dx) && isWheel(event.dy)) input.wheel(event.dx, event.dy);
+      return;
+    case "key": {
+      if (typeof event.key !== "string" || typeof event.down !== "boolean") return;
+      const mods = event.down ? event.mods : held.keys.get(event.key);
+      if (!isMods(mods) || !input.key(event.key, mods, event.down)) return;
+      if (event.down) held.keys.set(event.key, mods);
+      else held.keys.delete(event.key);
+      return;
+    }
+    case "text":
+      if (typeof event.text === "string" && event.text.length <= 32) input.type(event.text);
+      return;
+    // The other side's window lost the focus: its key and button releases won't come.
+    case "release":
+      return releaseHeld(control);
+  }
+}
+
+function releaseHeld({ held }) {
+  try {
+    for (const button of held.buttons) input.button(button, false);
+    for (const [key, mods] of held.keys) input.key(key, mods, false);
+  } catch (error) {
+    console.error("screen control release failed:", error);
+  }
+  held.buttons.clear();
+  held.keys.clear();
+}
+
+// Ends the request or the control, however it ends, letting go of anything still held down. notifyPage tells the page
+// when control it was using ends from here (the strip, the shortcut, the shared screen gone) rather than from the call.
+function endControl(notifyPage) {
+  const control = state.control;
+  if (!control) return;
+  state.control = null;
+  if (control.phase === "active") {
+    releaseHeld(control);
+    globalShortcut.unregister(CONTROL_TAKE_BACK_SHORTCUT);
+    if (notifyPage) state.window?.webContents.send("control:ended");
+  }
+  control.answer(false);
+  if (!control.strip.isDestroyed()) control.strip.destroy();
+}
+
+// The shared screen can change size or scale, or go away, while it is controlled.
+function watchSharedDisplay() {
+  const refresh = () => {
+    if (!state.control) return;
+    const display = findSharedDisplay();
+    if (display) state.control.display = display;
+    else endControl(true);
+  };
+  for (const event of ["display-added", "display-removed", "display-metrics-changed"]) screen.on(event, refresh);
 }
 
 // One id per installation, kept with its user data so it survives updates; user_devices knows this desktop app by it.
@@ -419,7 +616,12 @@ async function createWindow() {
   state.window = window;
 
   attachNavigationGuards(window);
-  window.webContents.on("did-navigate", () => setTitleBarDimmed(false));
+  // A new page starts undimmed, and without screen control: the call that allowed it went with the old one.
+  window.webContents.on("did-navigate", () => {
+    setTitleBarDimmed(false);
+    endControl(false);
+  });
+  window.webContents.on("render-process-gone", () => endControl(false));
 
   window.once("ready-to-show", () => {
     if (!state.openedAtLogin) window.show();
@@ -705,8 +907,10 @@ if (!hasSingleInstanceLock) {
     void openProtocolUrl(protocolUrl).catch((error) => showError(`${PRODUCT_NAME} could not open link`, error));
   });
 
+  // Quitting, also to install an update, lets go of anything the other side of a call still holds down here.
   app.on("before-quit", () => {
     state.isQuitting = true;
+    endControl(false);
   });
 
   app.on("window-all-closed", () => {
@@ -724,6 +928,7 @@ if (!hasSingleInstanceLock) {
       // first launch instead of at the first message. macOS asks only once and the choice is the user's.
       if (process.platform === "darwin") Notification.isSupported();
       handleScreenSharing();
+      if (CAN_CONTROL_SCREEN) watchSharedDisplay();
       // Another app may hold these keys already; on Windows the tray's menu still opens the window.
       if (!globalShortcut.register(QUICK_TICKET_SHORTCUT, toggleQuickTicket)) console.error(`${QUICK_TICKET_SHORTCUT} is taken by another app`);
       if (process.platform === "win32") {

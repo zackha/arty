@@ -1,0 +1,145 @@
+<!doctype html>
+<!-- The screen control strip (main.cjs createControlStrip): the request, then who has control and "Geri al". Drawn like
+     the call controls (main.css .call-glass, .call-pill) without a blur, which a window can't take from the screen behind
+     it. No script of its own: control-strip.cjs fills it in. -->
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src https:; style-src 'unsafe-inline'" />
+    <title>Arty</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        background: transparent;
+      }
+      body {
+        display: inline-block;
+        font:
+          13px "Segoe UI Variable Text",
+          "Segoe UI",
+          system-ui,
+          sans-serif;
+        color: #fff;
+        -webkit-font-smoothing: antialiased;
+        user-select: none;
+      }
+      /* Room for the shadows inside the window, which ends where they fade. */
+      main {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 14px 22px;
+      }
+      .glass {
+        display: flex;
+        height: 40px;
+        box-sizing: border-box;
+        align-items: center;
+        gap: 8px;
+        padding: 0 16px 0 6px;
+        border-radius: 9999px;
+        background: rgb(44 44 44 / 0.96);
+        box-shadow:
+          inset 0 0 0 1px rgb(255 255 255 / 0.14),
+          0 6px 18px rgb(0 0 0 / 0.22);
+        font-weight: 600;
+        white-space: nowrap;
+        app-region: drag;
+      }
+      .avatar {
+        display: grid;
+        width: 28px;
+        height: 28px;
+        flex-shrink: 0;
+        place-items: center;
+        overflow: hidden;
+        border-radius: 9999px;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .avatar img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .muted {
+        font-weight: 400;
+        color: rgb(255 255 255 / 0.6);
+      }
+      .icon {
+        width: 15px;
+        height: 15px;
+        color: #38bdf8;
+      }
+      #since {
+        font-variant-numeric: tabular-nums;
+      }
+      button {
+        height: 40px;
+        padding: 0 22px;
+        border: 0;
+        border-radius: 9999px;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 500;
+        color: #fff;
+        white-space: nowrap;
+        cursor: pointer;
+        box-shadow:
+          inset 0 0 7px 1px rgb(255 255 255 / 0.36),
+          0 6px 18px rgb(0 0 0 / 0.2);
+        transition: transform 150ms;
+      }
+      button:active {
+        transform: scale(0.95);
+      }
+      #deny {
+        background: #e93232;
+      }
+      #deny:hover {
+        background: #f04545;
+      }
+      #allow {
+        background: #1fa64a;
+      }
+      #allow:hover {
+        background: #27b856;
+      }
+      #take-back {
+        background: #fff;
+        color: #000;
+        box-shadow:
+          inset 0 0 0 1px rgb(0 0 0 / 0.08),
+          0 6px 18px rgb(0 0 0 / 0.2);
+      }
+      #take-back:hover {
+        background: #e4e4e7;
+      }
+      [data-phase="asking"] .active,
+      [data-phase="active"] .asking,
+      body:not([data-phase]) main {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div class="glass">
+        <span class="avatar"></span>
+        <span><span id="name"></span><span class="asking muted"> ekranını kontrol etmek istiyor</span><span class="active"> kontrol ediyor</span></span>
+        <!-- pointer.arrow.rays, as public/icons has it for the call strip -->
+        <svg class="icon active" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            transform="matrix(0.765664722596082, 0, 0, 0.765664722596082, 0.3938986092418124, 18.907867705090847)"
+            d="M15.15-15.57C15.80-15.57 16.34-16.11 16.34-16.75L16.34-20.34C16.34-20.99 15.80-21.53 15.15-21.53C14.52-21.53 13.98-20.99 13.98-20.34L13.98-16.75C13.98-16.11 14.52-15.57 15.15-15.57ZM20.18-13.49C20.64-13.03 21.40-13.03 21.84-13.49L24.39-16.03C24.84-16.49 24.84-17.24 24.39-17.70C23.94-18.14 23.18-18.14 22.73-17.70L20.18-15.15C19.73-14.71 19.73-13.93 20.18-13.49ZM10.14-13.49C10.58-13.93 10.58-14.71 10.14-15.15L7.58-17.70C7.14-18.14 6.38-18.14 5.92-17.70C5.47-17.24 5.47-16.49 5.92-16.03L8.47-13.49C8.92-13.03 9.68-13.03 10.14-13.49ZM20.12 3.40C20.68 3.16 20.95 2.54 20.71 1.98L18.95-2.10L21.36-2.16C21.86-2.17 22.10-2.66 21.75-3.04L15.39-9.54C15.06-9.87 14.55-9.68 14.54-9.20L14.43 0.04C14.41 0.54 15 0.71 15.34 0.38L17.02-1.32L18.69 2.81C18.90 3.36 19.56 3.63 20.12 3.40ZM22.27-8.46C22.27-7.83 22.80-7.29 23.45-7.29L27.05-7.29C27.68-7.29 28.22-7.83 28.22-8.46C28.22-9.11 27.68-9.63 27.05-9.63L23.45-9.63C22.80-9.63 22.27-9.11 22.27-8.46ZM8.05-8.46C8.05-9.11 7.51-9.63 6.87-9.63L3.27-9.63C2.64-9.63 2.10-9.11 2.10-8.46C2.10-7.83 2.64-7.29 3.27-7.29L6.87-7.29C7.51-7.29 8.05-7.83 8.05-8.46ZM10.14-3.43C9.68-3.89 8.92-3.89 8.47-3.43L5.92-0.89C5.47-0.43 5.47 0.32 5.92 0.77C6.38 1.22 7.14 1.22 7.58 0.77L10.14-1.77C10.58-2.23 10.58-2.99 10.14-3.43Z"
+            fill="currentColor" />
+        </svg>
+        <span id="since" class="active muted"></span>
+      </div>
+      <button id="deny" class="asking" type="button">Reddet</button>
+      <button id="allow" class="asking" type="button">İzin ver</button>
+      <button id="take-back" class="active" type="button">Geri al</button>
+    </main>
+  </body>
+</html>

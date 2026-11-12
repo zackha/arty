@@ -291,6 +291,17 @@ export type ElectronScreenSource = {
   icon: string | null;
 };
 
+// Screen control (app/utils/call.ts): who asks, as the desktop app's own strip shows them outside the page, and the
+// input the viewer sends once allowed. x and y run from 0 to 1 across the shared screen; wheel deltas are in pixels.
+export type ElectronControlPerson = { name: string; photo: string; initials: string; colors: [top: string, bottom: string, text: string] };
+export type ElectronControlInput =
+  | { type: "move"; x: number; y: number }
+  | { type: "button"; button: "left" | "middle" | "right"; down: boolean }
+  | { type: "wheel"; dx: number; dy: number }
+  | { type: "key"; key: string; down: boolean; mods: ("control" | "shift" | "alt")[] }
+  | { type: "text"; text: string }
+  | { type: "release" };
+
 type ElectronAppInfo = {
   installId: string;
   platform: "macos" | "windows";
@@ -341,6 +352,14 @@ declare global {
       holdQuickTicket?: (held: boolean) => void;
       quickTicketCreated?: (payload: Pick<ElectronTicketPayload, "ticketId" | "number" | "title" | "body">) => void;
       announceQuickTicket?: (payload: Pick<ElectronTicketPayload, "title" | "body">) => void;
+      ignoreMenuShortcuts?: (ignore: boolean) => void;
+      control?: {
+        available: () => Promise<boolean>;
+        ask: (person: ElectronControlPerson) => Promise<boolean>;
+        input: (input: ElectronControlInput) => void;
+        end: () => void;
+        onEnd: (handler: () => void) => () => void;
+      };
     };
   }
 }

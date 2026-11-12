@@ -52,4 +52,23 @@ contextBridge.exposeInMainWorld("electron", {
   holdQuickTicket: (held) => ipcRenderer.send("quick-ticket:hold", held),
   quickTicketCreated: (payload) => ipcRenderer.send("quick-ticket:created", payload),
   announceQuickTicket: (payload) => ipcRenderer.send("quick-ticket:announce", payload),
+  // While this window controls another computer, its own menu shortcuts (reload, close) stay off: those keys go there.
+  ignoreMenuShortcuts: (ignore) => ipcRenderer.send("control:ignore-menu-shortcuts", ignore),
+  // Screen control, on Windows alone for now (main.cjs CAN_CONTROL_SCREEN): whether the screen just shared can be
+  // controlled, asking this person through Arty's own strip, the other side's input once allowed, and ending it from
+  // here; onEnd hears when it ends there instead, and returns a function that stops listening.
+  control:
+    process.platform === "win32"
+      ? {
+          available: () => ipcRenderer.invoke("control:available"),
+          ask: (person) => ipcRenderer.invoke("control:ask", person),
+          input: (input) => ipcRenderer.send("control:input", input),
+          end: () => ipcRenderer.send("control:end"),
+          onEnd: (handler) => {
+            const listener = () => handler();
+            ipcRenderer.on("control:ended", listener);
+            return () => ipcRenderer.removeListener("control:ended", listener);
+          },
+        }
+      : undefined,
 });

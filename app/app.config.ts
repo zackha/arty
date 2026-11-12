@@ -35,7 +35,8 @@ export default defineAppConfig({
         base: "w-auto rounded-full cursor-pointer shadow-sm",
         trailing: "hidden",
         content: "w-auto rounded-xl",
-        item: "items-center data-highlighted:not-data-disabled:before:bg-black/7 before:rounded-lg",
+        // A disabled item reads as one: Nuxt UI's 75% opacity barely sets it apart
+        item: "items-center data-highlighted:not-data-disabled:before:bg-black/7 before:rounded-lg data-disabled:opacity-50",
         itemTrailing: "ms-1.5",
         placeholder: "text-black/45",
         leadingIcon: "text-black/45",

@@ -289,35 +289,42 @@ export const useTickets = () => {
     }
   };
 
-  // A field of the open ticket that the timeline records, changed at once with its event; if the server refuses, the
-  // detail is fetched again. `patch` carries what else the change shows (the new assignee's user).
+  // The fields of a ticket that the timeline records: the event, the request's field and the error shown when it fails
   const FIELD_EVENTS = {
     status: { type: "status_changed", body: "status", error: "Durum güncellenemedi" },
     priority: { type: "priority_changed", body: "priority", error: "Öncelik güncellenemedi" },
     assigned_to: { type: "assignee_changed", body: "assignedTo", error: "Sorumlu güncellenemedi" },
   } as const;
 
-  const changeActive = async (field: keyof typeof FIELD_EVENTS, value: string, patch: Record<string, any> = {}) => {
+  // The open ticket's `field` set to `value`, with the event the timeline shows for it until the server's arrives
+  const fieldChange = (field: keyof typeof FIELD_EVENTS, value: string, at = new Date()) => {
     const current = active.value;
-    if (!current?.id || current[field] === value) return;
-
-    const { type, body, error } = FIELD_EVENTS[field];
+    const { type } = FIELD_EVENTS[field];
     const localId = crypto.randomUUID();
-    patchActive({
-      ...patch,
+    return {
       [field]: value,
       events: [
-        ...(current.events || []),
+        ...(current?.events || []),
         {
           id: `local-${localId}`,
           __key: `${type}-${localId}`,
           type,
           actor_id: me.value?.auth_user_id ?? null,
-          created_at: new Date().toISOString(),
-          data: { from: current[field], to: value },
+          created_at: at.toISOString(),
+          data: { from: current?.[field], to: value },
         },
       ],
-    });
+    };
+  };
+
+  // A field of the open ticket that the timeline records, changed at once with its event; if the server refuses, the
+  // detail is fetched again. `patch` carries what else the change shows (the new assignee's user).
+  const changeActive = async (field: keyof typeof FIELD_EVENTS, value: string, patch: Record<string, any> = {}) => {
+    const current = active.value;
+    if (!current?.id || current[field] === value) return;
+
+    const { body, error } = FIELD_EVENTS[field];
+    patchActive({ ...patch, ...fieldChange(field, value) });
 
     try {
       await update({ [body]: value }, current.id);
@@ -327,13 +334,11 @@ export const useTickets = () => {
     }
   };
 
-  // Closing is the creator's call, and as on GitHub an admin may close any ticket they can see. Once the creator has
-  // left the organization the assignee may close it too.
-  const canClose = (t: any) => {
-    const myId = me.value?.auth_user_id;
-    if (myId === t?.created_by || me.value?.role === "manager") return true;
-    return myId === t?.assigned_to && Boolean(userMap.value.get(t?.created_by)?.deactivated_at);
-  };
+  // Whose call closing a ticket is: its creator's, or once the creator has left the organization, its assignee's.
+  const closerOf = (t: any): string | null => (userMap.value.get(t?.created_by)?.deactivated_at ? t?.assigned_to : t?.created_by) ?? null;
+
+  // As on GitHub, an admin may also close any ticket they can see.
+  const canClose = (t: any) => me.value?.auth_user_id === closerOf(t) || me.value?.role === "manager";
 
   // Gives (on) or takes back the person's reaction to the open ticket's description (commentId null) or a comment, at
   // once; if the server refuses, the detail is fetched again. A comment still being sent has no id to react to yet.
@@ -382,7 +387,8 @@ export const useTickets = () => {
   };
 
   // ── Comments ──────────────────────────────────────────────────────────────
-  const addComment = async ({ ticketId, body, files, actor }: { ticketId: string; body: string; files: File[]; actor?: any }) => {
+  // `status`: the step the comment is sent with ("Yorumla ve kapat"), shown at once like the comment itself
+  const addComment = async ({ ticketId, body, files, actor, status }: { ticketId: string; body: string; files: File[]; actor?: any; status?: TicketStatus }) => {
     const message = body.trim();
     if (!message) return;
 
@@ -392,6 +398,7 @@ export const useTickets = () => {
     const localAttachments = files.map((f, i) => ({ id: `local-${localId}-${i}`, path: "", name: f.name, size: f.size, mime: f.type || undefined, url: URL.createObjectURL(f) }));
     const revokeLocalUrls = () => localAttachments.forEach((a) => a.url && URL.revokeObjectURL(a.url));
     const isActive = String(ticket.value?.id ?? "") === String(ticketId);
+    const sentAt = new Date();
 
     if (isActive) {
       const userMap = { ...(ticket.value?.user_map || {}) };
@@ -402,18 +409,26 @@ export const useTickets = () => {
         user_map: userMap,
         comments: [
           ...(ticket.value?.comments || []),
-          { id: localId, __key: stableKey, type: "comment", actor_id: actorId, created_at: new Date().toISOString(), updated_at: null, data: { commentId: localId, message } },
+          { id: localId, __key: stableKey, type: "comment", actor_id: actorId, created_at: sentAt.toISOString(), updated_at: null, data: { commentId: localId, message } },
         ],
         comment_attachments: commentAttachments,
+        // Just before the comment, as the server records it
+        ...(status && status !== ticket.value?.status ? fieldChange("status", status, new Date(sentAt.getTime() - 1)) : {}),
       });
     }
 
     // Not: AI status inference server'da background'da çalışıyor; status_changed event'i
     // realtime üzerinden gelecek (tickets/index.vue'deki ticket_events INSERT handler'ı reconcile yapacak).
-    const res = await apiFetch<{ ok: boolean; commentId: string }>(`/api/tickets/${ticketId}/comment`, {
+    const res = await apiFetch<{ ok: boolean; commentId: string; statusFailed: boolean }>(`/api/tickets/${ticketId}/comment`, {
       method: "POST",
-      body: { body: message, attachments: [] },
+      body: { body: message, attachments: [], status },
     });
+
+    // The comment went through without its status: the detail shows what the server kept
+    if (res.statusFailed) {
+      push.error(FIELD_EVENTS.status.error);
+      if (isActive) void refreshActiveDetail();
+    }
 
     if (isActive) {
       patchActive({
@@ -481,6 +496,7 @@ export const useTickets = () => {
     patchActive,
     changeActive,
     canClose,
+    closerOf,
     react,
     useList,
     useDetail,

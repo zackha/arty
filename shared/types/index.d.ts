@@ -235,8 +235,10 @@ export type TicketMailPayload = {
 
 export type TicketMailRecipients = Pick<TicketMailPayload, "to" | "cc">;
 
+// status: the change the comment was sent with ("Yorumla ve kapat"), shown above it
 export type TicketCommentMailPayload = TicketMailPayload & {
   comment: string;
+  status?: { from: TicketStatus; to: TicketStatus };
 };
 
 export type TicketStatusUpdatedMailPayload = TicketMailPayload & {

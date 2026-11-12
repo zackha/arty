@@ -97,9 +97,12 @@ export const UpdateTicketSchema = z.object({
   status: TicketStatusSchema.optional(),
 });
 
+// status: the step the comment is sent with ("Yorumla ve kapat"). A blank body is refused here, before the status is
+// recorded, not later by the database.
 export const CreateTicketCommentSchema = z.object({
-  body: z.string().min(1),
+  body: z.string().trim().min(1),
   attachments: z.array(AttachmentSchema).optional(),
+  status: TicketStatusSchema.optional(),
 });
 
 export const UpdateTicketCommentSchema = z.object({

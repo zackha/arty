@@ -35,13 +35,26 @@ const sendTicketMail = async (payload: TicketMailPayload, mail: TicketMail) => {
 
 export const sendTicketAssignedEmail = (payload: TicketMailPayload) => sendTicketMail(payload, { action: "bir talep oluşturdu", markdown: payload.ticket.description });
 
-export const sendTicketCommentEmail = (payload: TicketCommentMailPayload) => sendTicketMail(payload, { action: "yorum yaptı", markdown: payload.comment });
+const statusChange = (from: TicketStatus, to: TicketStatus) => ({ label: "Durum", from: statusSide(from), to: statusSide(to) });
+
+// A comment sent with a status ("Yorumla ve kapat") is one email: the change above the comment
+export const sendTicketCommentEmail = (payload: TicketCommentMailPayload) =>
+  sendTicketMail(payload, {
+    action: payload.status ? "yorum yaptı ve durumu güncelledi" : "yorum yaptı",
+    markdown: payload.comment,
+    change: payload.status && statusChange(payload.status.from, payload.status.to),
+  });
 
 export const sendTicketMentionEmail = (payload: TicketCommentMailPayload) =>
-  sendTicketMail(payload, { action: "sizden bahsetti", markdown: payload.comment, reason: REASON_MENTION });
+  sendTicketMail(payload, {
+    action: "sizden bahsetti",
+    markdown: payload.comment,
+    change: payload.status && statusChange(payload.status.from, payload.status.to),
+    reason: REASON_MENTION,
+  });
 
 export const sendTicketStatusUpdatedEmail = (payload: TicketStatusUpdatedMailPayload) =>
-  sendTicketMail(payload, { action: "durumu güncelledi", change: { label: "Durum", from: statusSide(payload.statusFrom), to: statusSide(payload.statusTo) } });
+  sendTicketMail(payload, { action: "durumu güncelledi", change: statusChange(payload.statusFrom, payload.statusTo) });
 
 export const sendTicketPriorityUpdatedEmail = (payload: TicketPriorityUpdatedMailPayload) =>
   sendTicketMail(payload, { action: "önceliği güncelledi", change: { label: "Öncelik", from: prioritySide(payload.priorityFrom), to: prioritySide(payload.priorityTo) } });

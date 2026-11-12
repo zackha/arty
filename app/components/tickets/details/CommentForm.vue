@@ -3,8 +3,8 @@ const props = defineProps<{
   ticket?: any;
 }>();
 
-const { me, activeUsers: users } = useWorkspace();
-const { addComment, changeActive, canClose: canCloseTicket, drafts } = useTickets();
+const { me, activeUsers: users, userMap } = useWorkspace();
+const { addComment, changeActive, closerOf, drafts } = useTickets();
 
 const ticketId = computed(() => String(props.ticket?.id ?? ""));
 
@@ -26,7 +26,8 @@ const draftFiles = computed({
 const editor = ref<any | null>(null);
 const dropzone = useTemplateRef<{ onFiles: (e: Event) => void }>("dropzone");
 
-const submit = async () => {
+// `status`: the step the comment goes with ("Yorumla ve kapat")
+const submit = async (status?: TicketStatus) => {
   if (!props.ticket?.id) return;
 
   const message = draft.value.body.trim();
@@ -40,54 +41,41 @@ const submit = async () => {
     body: message,
     files: pickedFiles,
     actor: me.value,
+    status,
   });
 };
 
-const dropdownOpen = ref(false);
-
-const ACTIONS = {
-  toOpen: { label: "Talebi geri aç", description: "Talebi yeniden açık duruma al", status: "open", icon: STATUS_META.open.icon },
-  toInProgress: { label: "Çalışmaya Başla", description: "Talep üzerinde aktif olarak çalışılıyor", status: "in_progress", icon: STATUS_META.in_progress.icon },
-  toInProgressBack: { label: "Çalışmaya geri dön", description: "Talebi tekrar işleme al", status: "in_progress", icon: STATUS_META.in_progress.icon },
-  toResolved: { label: "Tamamlandı işaretle", description: "Sorun çözüldü, onay bekleniyor", status: "resolved", icon: STATUS_META.resolved.icon },
-  toClosed: { label: "Onayla ve Kapat", description: "Talep onaylandı ve kapatıldı", status: "closed", icon: STATUS_META.closed.icon },
-} as const;
-
-const currentStatus = computed(() => props.ticket?.status ?? "open");
-const canClose = computed(() => canCloseTicket(props.ticket));
-
-const primaryAction = computed(() => {
-  const s = currentStatus.value;
-  if (s === "open") return ACTIONS.toInProgress;
-  if (s === "in_progress") return ACTIONS.toResolved;
-  if (s === "resolved") return canClose.value ? ACTIONS.toClosed : ACTIONS.toResolved;
-  return canClose.value ? ACTIONS.toClosed : ACTIONS.toOpen; // closed
-});
-
-const statusIconColor = (status: string) => {
-  const meta = STATUS_META[status as keyof typeof STATUS_META];
-  return meta?.menuIconClass?.split(" ")[0] ?? "text-zinc-500";
-};
-
-const dropdownItems = computed(() => {
-  const s = currentStatus.value;
-  const closable = canClose.value;
-  switch (s) {
-    case "open":
-      return [{ ...ACTIONS.toInProgress, selected: true }, { ...ACTIONS.toResolved, selected: false }, ...(closable ? [{ ...ACTIONS.toClosed, selected: false }] : [])];
-    case "in_progress":
-      return [{ ...ACTIONS.toOpen, selected: false }, { ...ACTIONS.toResolved, selected: true }, ...(closable ? [{ ...ACTIONS.toClosed, selected: false }] : [])];
-    case "resolved":
-    case "closed":
-      return [{ ...ACTIONS.toOpen, selected: false }, { ...ACTIONS.toInProgressBack, selected: false }, ...(closable ? [{ ...ACTIONS.toClosed, selected: true }] : [])];
-    default:
-      return [];
+// The person's next step, as on GitHub: whoever closes the ticket (closerOf) closes, approves or reopens it; everyone
+// else moves the work on. The ticket's own status is never a step, and any other status is the status chip's.
+const REOPEN = { status: "open", label: "Geri aç" } as const;
+const closer = computed(() => closerOf(props.ticket));
+const steps = computed<{ status: TicketStatus; label: string }[]>(() => {
+  const status = props.ticket?.status;
+  if (me.value?.auth_user_id === closer.value) {
+    if (status === "closed") return [REOPEN];
+    return status === "resolved" ? [REOPEN, { status: "closed", label: "Onayla ve kapat" }] : [{ status: "closed", label: "Kapat" }];
   }
+  if (status === "open") return [{ status: "in_progress", label: "Çalışmaya başla" }];
+  if (status === "in_progress") return [{ status: "resolved", label: "Tamamlandı olarak işaretle" }];
+  return [];
 });
+// Done and waiting for whoever closes it: their first name
+const awaiting = computed(() => (props.ticket?.status === "resolved" && me.value?.auth_user_id !== closer.value ? userMap.value.get(closer.value ?? "")?.first_name : null));
 
-const updateStatus = (targetStatus: string) => {
-  dropdownOpen.value = false;
-  void changeActive("status", targetStatus);
+// With a comment written, a step sends it too
+const WITH_COMMENT: Record<TicketStatus, string> = {
+  open: "Yorumla ve geri aç",
+  in_progress: "Yorumla ve başla",
+  resolved: "Yorumla ve tamamla",
+  closed: "Yorumla ve kapat",
+};
+const hasText = computed(() => Boolean(draft.value.body.trim()));
+
+// A double click is one step: its second click would land on the step that has just taken this one's place (Kapat,
+// then Geri aç). A key press has no click count and always counts.
+const step = (status: TicketStatus, event: MouseEvent) => {
+  if (event.detail > 1) return;
+  void (hasText.value ? submit(status) : changeActive("status", status));
 };
 </script>
 
@@ -129,43 +117,15 @@ const updateStatus = (targetStatus: string) => {
             </UTooltip>
             <UiAiTextEditor v-model="draft.body" />
           </div>
-          <div class="flex items-center space-x-2">
-            <div class="flex overflow-hidden rounded-full border border-black/10 text-black shadow-xs select-none">
-              <button
-                type="button"
-                class="flex cursor-pointer items-center gap-1.5 px-2 py-1.5 font-medium transition hover:bg-black/5 active:scale-95"
-                @click="updateStatus(primaryAction.status)">
-                <UiSystemIcon :name="primaryAction.icon" weight="medium" :class="['size-4 shrink-0', statusIconColor(primaryAction.status)]" />
-                {{ primaryAction.label }}
-              </button>
-              <span class="w-px self-stretch bg-black/10" />
-              <UPopover v-model:open="dropdownOpen" :content="{ align: 'end' }" :ui="{ content: 'rounded-2xl' }">
-                <UTooltip :content="{ side: 'top' }" text="Durum seç">
-                  <button type="button" class="flex cursor-pointer items-center justify-center px-2 py-1.5 pr-2.5 text-black/60 transition hover:bg-black/5 active:scale-95">
-                    <UIcon name="i-akar-icons-triangle-down-fill" :class="['size-3.5 transition-transform duration-150', dropdownOpen ? 'rotate-180' : '']" />
-                  </button>
-                </UTooltip>
-                <template #content>
-                  <div class="min-w-44 p-1.5">
-                    <button
-                      v-for="item in dropdownItems"
-                      :key="item.status"
-                      type="button"
-                      :class="['flex w-full cursor-pointer items-start gap-2.5 rounded-xl px-3 py-2 hover:bg-black/5', item.selected ? 'text-zinc-900' : 'text-zinc-600']"
-                      @click="updateStatus(item.status)">
-                      <UiSystemIcon :name="item.icon" weight="medium" :class="['mt-px size-4 shrink-0', statusIconColor(item.status)]" />
-                      <span class="flex-1 text-left font-medium">
-                        <span :class="['block leading-snug', item.selected ? 'font-semibold' : '']">{{ item.label }}</span>
-                        <span class="block text-xs leading-snug text-zinc-400">{{ item.description }}</span>
-                      </span>
-                    </button>
-                  </div>
-                </template>
-              </UPopover>
-            </div>
+          <div class="flex items-center gap-2">
+            <span v-if="awaiting" class="text-sm whitespace-nowrap text-black/40">{{ awaiting }} onaylayacak</span>
+            <button v-for="item in steps" :key="item.status" type="button" :class="TICKET_CHIP_BUTTON" @click="step(item.status, $event)">
+              <UiSystemIcon :name="STATUS_META[item.status].icon" weight="medium" class="size-4" :class="STATUS_META[item.status].tone" />
+              {{ hasText ? WITH_COMMENT[item.status] : item.label }}
+            </button>
 
             <UTooltip :content="{ side: 'top' }" text="Gönder">
-              <button :class="['button px-2', draft.body.trim().length ? 'bg-blue-500' : 'bg-blue-300']" :disabled="!draft.body.trim().length" @click="submit">
+              <button :class="['button px-2', hasText ? 'bg-blue-500' : 'bg-blue-300']" :disabled="!hasText" @click="submit()">
                 <UiSystemIcon name="arrow.left" weight="bold" class="size-4 rotate-90 py-2.5" />
               </button>
             </UTooltip>

@@ -185,15 +185,17 @@ export const ticketMailHtml = (base: string, avatarUrl: string | null, payload: 
     : `<td width="32" height="32" align="center" bgcolor="${bottom}" style="width:32px;min-width:32px;height:32px;background:${bottom};border-radius:16px;font-size:14px;font-weight:600;color:${text};vertical-align:middle;">${escapeHtml(avatarInitials(name))}</td>`;
   const actor = `<table ${TABLE}><tr>${avatar}<td width="10" style="width:10px;font-size:0;">&nbsp;</td><td class="mail-muted" style="font-size:15px;line-height:20px;letter-spacing:-0.006em;color:${MUTED};vertical-align:middle;"><span class="mail-ink" style="color:${INK};font-weight:500;">${escapeHtml(name)}</span> ${escapeHtml(mail.action)}</td></tr></table>`;
 
+  // A change, a comment, or both (a comment sent with a status): the change above the comment
   const content = mail.markdown ? renderMarkdown(mail.markdown) : "";
-  const body = mail.change
+  const change = mail.change
     ? `${gap(20)}<table ${TABLE} width="100%" style="font-size:15px;line-height:20px;letter-spacing:-0.006em;"><tr>
         <td class="mail-cell mail-muted" width="88" style="padding:14px 8px 14px 0;border-top:1px solid ${LINE};border-bottom:1px solid ${LINE};color:${MUTED};">${escapeHtml(mail.change.label)}</td>
         <td class="mail-cell mail-muted" style="padding:14px 0;border-top:1px solid ${LINE};border-bottom:1px solid ${LINE};color:${MUTED};">${side(mail.change.from)}&nbsp;&nbsp;&rarr;&nbsp;&nbsp;<span class="mail-ink" style="color:${INK};">${side(mail.change.to)}</span></td>
-      </tr></table>${gap(32)}`
-    : content
-      ? `${gap(20)}<div class="mail-ink" style="font-size:16px;line-height:26px;letter-spacing:-0.008em;color:${INK};word-break:break-word;">${content}</div>${gap(20)}`
-      : gap(32);
+      </tr></table>`
+    : "";
+  const body = content
+    ? `${change}${gap(20)}<div class="mail-ink" style="font-size:16px;line-height:26px;letter-spacing:-0.008em;color:${INK};word-break:break-word;">${content}</div>${gap(20)}`
+    : `${change}${gap(32)}`;
 
   return page({
     base,

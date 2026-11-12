@@ -76,6 +76,10 @@ export const STATUS_META = {
 // concentric with its end. The detail opens a menu from it; the landing shows it as it is.
 export const TICKET_CHIP = "inline-flex h-8 items-center gap-1.5 rounded-full bg-white ps-2 pe-2.5 text-sm/5 font-medium ring ring-black/10 ring-inset";
 
+// The chip as a button: a menu's in the detail, or a status step in the comment box. Hover has no transition; a press
+// scales.
+export const TICKET_CHIP_BUTTON = `${TICKET_CHIP} cursor-pointer shadow-none hover:bg-zinc-100 aria-expanded:bg-zinc-100 transition-transform active:scale-97`;
+
 export const highlight = (text: string, query: string): { text: string; match: boolean }[] => {
   const q = query.trim();
   if (!q) return [{ text, match: false }];

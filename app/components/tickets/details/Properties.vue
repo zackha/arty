@@ -9,20 +9,26 @@ const props = defineProps<{
 }>();
 
 const { userMap } = useWorkspace();
-const { changeActive, canClose } = useTickets();
+const { changeActive, canClose, closerOf } = useTickets();
 
+// Worded for any ticket, a request or a note passed on, not only a problem to solve.
 const STATUS_HINTS: Record<TicketStatus, string> = {
   open: "Henüz başlanmadı",
   in_progress: "Üzerinde çalışılıyor",
-  resolved: "Çözüldü, onay bekliyor",
+  resolved: "Gereği yapıldı, onay bekliyor",
   closed: "Onaylandı ve kapandı",
 };
 
-// Closing stays in the list for everyone; whoever may not close sees why.
+// Closing stays in the list for everyone; whoever may not close sees who does.
+const lockReason = computed(() => {
+  const closer = closerOf(props.ticket);
+  if (!closer) return "Yönetici kapatır";
+  return `${closer === props.ticket?.created_by ? "Talebi açan" : "Sorumlu"} ${userMap.value.get(closer)?.first_name ?? "kişi"} kapatır`;
+});
 const statusItems = computed(() =>
   (Object.keys(STATUS_HINTS) as TicketStatus[]).map((value) => {
     const locked = value === "closed" && props.ticket?.status !== "closed" && !canClose(props.ticket);
-    return { value, label: STATUS_META[value].label, description: locked ? "Talebi açan kişi kapatır" : STATUS_HINTS[value], disabled: locked } satisfies SelectMenuItem;
+    return { value, label: STATUS_META[value].label, description: locked ? lockReason.value : STATUS_HINTS[value], disabled: locked } satisfies SelectMenuItem;
   }),
 );
 const statusMeta = computed(() => STATUS_META[(props.ticket?.status ?? "open") as TicketStatus]);
@@ -57,8 +63,6 @@ const openFile = (item: Attachment) => {
   else openAttachmentFile(item);
 };
 
-// The chip, as a menu's button. Hover has no transition; a press scales.
-const chip = `${TICKET_CHIP} cursor-pointer shadow-none hover:bg-zinc-100 aria-expanded:bg-zinc-100 transition-transform active:scale-97`;
 // Arty's down chevron, as in the list's group headers.
 const chevron = { name: "chevron.right", weight: "bold", class: "size-2.5 rotate-90 text-black/40" } as const;
 // Menus open 6px below a chip, shifted so their leading glyph (10px into them) falls on the chip's own. In the column,
@@ -77,7 +81,7 @@ const menuAt = (chipInset: number) => (props.column ? END_MENU : { align: "start
       :search-input="false"
       :content="menuAt(8)"
       :ui="{
-        base: chip,
+        base: TICKET_CHIP_BUTTON,
         item: 'items-start',
         itemDescription: 'text-[0.8125rem]/4.5 text-black/60',
       }"
@@ -93,7 +97,7 @@ const menuAt = (chipInset: number) => (props.column ? END_MENU : { align: "start
     <TicketsAssigneeSelect
       v-model="assignee"
       :content="menuAt(6)"
-      :ui="{ base: `${chip} ps-1.5` }"
+      :ui="{ base: `${TICKET_CHIP_BUTTON} ps-1.5` }"
       :aria-label="assigneeUser ? `Sorumlu: ${personName(assigneeUser)}` : 'Sorumlu ata'">
       <UiAvatar v-if="assigneeUser" :user="assigneeUser" size="2xs" />
       <UiSystemIcon v-else name="plus.circle" weight="medium" class="size-5 text-black/60" />
@@ -107,7 +111,7 @@ const menuAt = (chipInset: number) => (props.column ? END_MENU : { align: "start
       :items="PRIORITY_ITEMS"
       :search-input="false"
       :content="menuAt(8)"
-      :ui="{ base: chip }"
+      :ui="{ base: TICKET_CHIP_BUTTON }"
       :aria-label="`Öncelik: ${priorityItem?.label}`">
       <UiSystemIcon v-if="priorityItem" :name="priorityItem.icon" weight="bold" class="size-4" :class="priorityItem.ui.itemLeadingIcon" />
       <span :class="{ 'text-red-600': priorityItem?.value === 'urgent' }">{{ priorityItem?.label }}</span>
@@ -118,7 +122,7 @@ const menuAt = (chipInset: number) => (props.column ? END_MENU : { align: "start
     </USelectMenu>
 
     <UPopover v-if="files.length" :content="END_MENU">
-      <button type="button" :class="chip" :aria-label="`Ekler: ${files.length}`">
+      <button type="button" :class="TICKET_CHIP_BUTTON" :aria-label="`Ekler: ${files.length}`">
         <UiSystemIcon name="paperclip" weight="medium" class="size-4 text-black/60" />
         <span class="tabular-nums">{{ files.length }} ek</span>
       </button>

@@ -39,3 +39,5 @@ tv.slash.fill
 arrow.down.to.line
 face.smiling
 pointer.arrow.rays
+play.fill
+arrow.counterclockwise

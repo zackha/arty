@@ -71,6 +71,11 @@
     @apply flex h-10 cursor-pointer items-center justify-center rounded-full px-5.5 text-sm font-medium text-white transition-transform active:scale-95;
   }
 
+  /* A small hint laid over video: the call's preview and stage, the screen control video. */
+  .call-hint {
+    @apply flex h-7.5 items-center gap-1.5 rounded-full bg-black/60 px-3 text-xs font-semibold whitespace-nowrap text-white ring-1 ring-white/20 ring-inset;
+  }
+
   .input {
     @apply h-11 w-full rounded-full border border-black/12 bg-white px-4 text-[0.9375rem] text-zinc-900 shadow-xs outline-none placeholder:text-black/40 hover:border-black/20 focus:border-blue-500 focus:ring-3 focus:ring-blue-500/20 aria-invalid:border-red-600 aria-invalid:focus:ring-red-600/15;
   }

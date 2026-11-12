@@ -25,6 +25,7 @@ const PANE_TITLES: Record<string, string> = { tickets: "Talepler", messages: "Me
     <AppCallIncoming />
     <AppCall />
     <AppScreenPicker />
+    <AppScreenControlVideo />
   </div>
   <div v-if="strip" class="fixed inset-x-0 top-0 flex items-center justify-center text-xs font-semibold text-black/50 [-webkit-app-region:drag]" :style="{ height: `${strip}px` }">
     {{ PANE_TITLES[pane] }}

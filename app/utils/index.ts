@@ -111,5 +111,8 @@ export const PLAN_PRICE = { monthly: 8.9, yearly: 6.9 } as const;
 // A price as Arty writes it, on the public pages and in billing: $6.90
 export const formatUsd = (value: number) => `$${value.toFixed(2)}`;
 
+// Seconds left as Arty counts them down: 1:05 (the login link's resend wait, the screen control video's time left)
+export const formatCountdown = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
 // The keys that open the desktop app's quick ticket window (QUICK_TICKET_SHORTCUT in electron/main.cjs), as each OS writes them
 export const QUICK_TICKET_SHORTCUT = { mac: "⌃⌥Space", win: "Ctrl+Alt+Space" } as const;

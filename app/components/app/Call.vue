@@ -219,8 +219,7 @@ const elapsed = computed(() => {
         @click="grow">
         <video :srcObject="media.theirs.screen ? media.screen : media.face" autoplay muted playsinline class="aspect-video w-full object-contain" />
         <span class="absolute inset-0 grid place-items-center bg-black/0 transition-colors duration-200 group-hover:bg-black/30">
-          <span
-            class="flex h-7.5 items-center gap-1.5 rounded-full bg-black/60 px-3 text-xs font-semibold text-white opacity-0 ring-1 ring-white/20 transition-opacity duration-200 ring-inset group-hover:opacity-100">
+          <span class="call-hint opacity-0 transition-opacity duration-200 group-hover:opacity-100">
             <UIcon name="i-akar-icons-full-screen" class="size-3" />
             Büyüt
           </span>
@@ -266,9 +265,9 @@ const elapsed = computed(() => {
       <!-- Beside it, control is asked for right where it's used, and shrinking gives it back. The button takes clicks only
            while it shows. -->
       <div
-        class="pointer-events-none absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 text-xs font-semibold whitespace-nowrap text-white transition-opacity duration-200"
+        class="pointer-events-none absolute bottom-4 left-1/2 flex -translate-x-1/2 items-center gap-2 transition-opacity duration-200"
         :class="hintVisible ? 'opacity-100' : 'opacity-0'">
-        <span class="flex h-7.5 items-center gap-1.5 rounded-full bg-black/60 px-3 ring-1 ring-white/20 ring-inset">
+        <span class="call-hint">
           <template v-if="control === 'on'">
             <UiSystemIcon name="pointer.arrow.rays" weight="medium" class="size-3.5" />
             Kontrol sende · Fare ve klavyen onun ekranında
@@ -283,7 +282,7 @@ const elapsed = computed(() => {
           v-if="canControl && control !== 'on'"
           type="button"
           :disabled="control === 'asking'"
-          class="flex h-7.5 cursor-pointer items-center gap-1.5 rounded-full bg-black/60 px-3 ring-1 ring-white/20 ring-inset hover:bg-black/80 disabled:cursor-default disabled:hover:bg-black/60"
+          class="call-hint cursor-pointer hover:bg-black/80 disabled:cursor-default disabled:hover:bg-black/60"
           :class="hintVisible ? 'pointer-events-auto' : 'pointer-events-none'"
           @click.stop="call.peer.askControl()"
           @pointerenter="holdHint"

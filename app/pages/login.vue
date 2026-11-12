@@ -151,7 +151,7 @@ const useOtherEmail = async () => {
                 class="cursor-pointer tabular-nums hover:text-black disabled:cursor-default disabled:hover:text-black/55"
                 :disabled="resendIn > 0"
                 @click="resend">
-                {{ resendIn > 0 ? `Tekrar gönder · ${Math.floor(resendIn / 60)}:${String(resendIn % 60).padStart(2, "0")}` : "Tekrar gönder" }}
+                {{ resendIn > 0 ? `Tekrar gönder · ${formatCountdown(resendIn)}` : "Tekrar gönder" }}
               </button>
               <span class="size-0.75 rounded-full bg-black/25" aria-hidden="true" />
               <button type="button" class="cursor-pointer hover:text-black" @click="useOtherEmail">Başka email kullan</button>

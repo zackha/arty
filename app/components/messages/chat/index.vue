@@ -26,7 +26,7 @@ defineExpose({ scrollToBottom });
 <template>
   <main class="flex min-w-0 flex-1 flex-col bg-white">
     <!-- Empty state -->
-    <div v-if="!activeThread" class="bg-desert-storm-50 flex h-full flex-col items-center justify-between px-6 py-10 text-center">
+    <div v-if="!activeThread" class="flex h-full flex-col items-center justify-between bg-desert-storm-50 px-6 py-10 text-center">
       <div />
       <div class="flex flex-col items-center">
         <UiSystemIcon name="bubble.left.and.text.bubble.right.fill" weight="medium" class="size-40 text-black/20" />
@@ -40,7 +40,7 @@ defineExpose({ scrollToBottom });
     </div>
 
     <!-- Chat -->
-    <div id="message-chat-main" v-else class="bg-desert-storm-75 relative flex h-full flex-col bg-[url(/chat-bg.svg)] bg-size-[300px]">
+    <div id="message-chat-main" v-else class="relative flex h-full flex-col bg-desert-storm-75 bg-[url(/chat-bg.svg)] bg-size-[300px]">
       <MessagesChatHeader @settings="emit('settings')" @remove="emit('remove')" />
 
       <MessagesChatList ref="listEl" @remove="emit('remove-message', $event)" />

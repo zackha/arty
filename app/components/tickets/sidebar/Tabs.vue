@@ -81,7 +81,7 @@ const showAll = () => {
       <button
         type="button"
         class="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.25 text-[0.9375rem] font-medium ring-1 ring-inset"
-        :class="!hasFilters && !unread ? 'bg-blue-50 text-blue-700 ring-blue-200' : 'hover:bg-desert-storm-50 text-black/60 ring-black/20'"
+        :class="!hasFilters && !unread ? 'bg-blue-50 text-blue-700 ring-blue-200' : 'text-black/60 ring-black/20 hover:bg-desert-storm-50'"
         @click="(hasFilters || unread) && showAll()">
         Tümü
       </button>
@@ -89,7 +89,7 @@ const showAll = () => {
       <button
         type="button"
         class="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.25 text-[0.9375rem] font-medium ring-1 ring-inset"
-        :class="unread ? 'bg-blue-50 text-blue-700 ring-blue-200' : 'hover:bg-desert-storm-50 text-black/60 ring-black/20'"
+        :class="unread ? 'bg-blue-50 text-blue-700 ring-blue-200' : 'text-black/60 ring-black/20 hover:bg-desert-storm-50'"
         :aria-pressed="unread"
         @click="unread = !unread">
         Okunmamış
@@ -99,7 +99,7 @@ const showAll = () => {
         <button
           type="button"
           class="ml-auto flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.25 text-[0.9375rem] font-medium ring-1 ring-inset"
-          :class="hasFilters ? 'bg-blue-50 text-blue-700 ring-blue-200' : 'hover:bg-desert-storm-50 text-black/60 ring-black/20'"
+          :class="hasFilters ? 'bg-blue-50 text-blue-700 ring-blue-200' : 'text-black/60 ring-black/20 hover:bg-desert-storm-50'"
           :aria-label="hasFilters ? 'Aktif filtreleri aç' : 'Filtreleri aç'">
           <UIcon name="i-akar-icons-sort" class="size-3.5" />
           <span>Filtre</span>

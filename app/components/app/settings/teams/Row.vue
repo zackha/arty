@@ -26,7 +26,7 @@ const extraCount = computed(() => Math.max(0, allMembers.value.length - MAX_VISI
           <span class="min-w-0 truncate font-medium">{{ team.name }}</span>
           <span class="rounded-full bg-black/10 px-1 text-[9px] text-black/60">{{ allMembers.length }}</span>
         </div>
-        <div class="text-muted truncate text-xs">
+        <div class="truncate text-xs text-muted">
           <template v-if="team.supervisors.length">{{ team.supervisors.map(personName).join(", ") }}</template>
           <span v-else class="text-black/25">Sorumlu yok</span>
         </div>

@@ -4,7 +4,7 @@ defineProps<{ active?: boolean }>();
 
 <template>
   <aside
-    class="from-night-from to-night-to [container-type:size] relative m-3 mr-0 hidden flex-col justify-between overflow-hidden rounded-2xl bg-linear-to-b p-10 text-white lg:flex">
+    class="[container-type:size] relative m-3 mr-0 hidden flex-col justify-between overflow-hidden rounded-2xl bg-linear-to-b from-night-from to-night-to p-10 text-white lg:flex">
     <UiBrandField
       :active="active"
       class="absolute"

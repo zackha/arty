@@ -100,7 +100,7 @@ const onStepEntered = () => {
 
         <Transition name="step" mode="out-in" @after-enter="onStepEntered">
           <!-- Step 1: plan selection -->
-          <main v-if="step === 'plan'" key="plan" class="bg-desert-storm-50 flex flex-1 flex-col items-center justify-center px-6 py-12">
+          <main v-if="step === 'plan'" key="plan" class="flex flex-1 flex-col items-center justify-center bg-desert-storm-50 px-6 py-12">
             <div class="w-full max-w-sm space-y-6">
               <hgroup class="space-y-1.5 text-center">
                 <h1 class="text-2xl font-semibold tracking-tight text-black">Pro'ya Geçin</h1>
@@ -127,7 +127,7 @@ const onStepEntered = () => {
                 </button>
               </div>
 
-              <section aria-label="Seçili plan" class="shadow-soft rounded-2xl bg-white px-7 py-7">
+              <section aria-label="Seçili plan" class="rounded-2xl bg-white px-7 py-7 shadow-soft">
                 <p class="text-5xl font-bold tracking-tight text-black tabular-nums">{{ total }}<span class="text-lg font-normal text-black/35">/ay</span></p>
                 <p class="mt-2 text-sm text-black/45">{{ seatCount }} koltuk × {{ formatUsd(unitPrice) }}</p>
                 <p class="mt-1 text-xs text-black/30">
@@ -175,7 +175,7 @@ const onStepEntered = () => {
             key="success"
             role="status"
             aria-live="polite"
-            class="bg-desert-storm-50 flex flex-1 flex-col items-center justify-center px-6 py-12">
+            class="flex flex-1 flex-col items-center justify-center bg-desert-storm-50 px-6 py-12">
             <div class="w-full max-w-sm space-y-8 text-center">
               <svg viewBox="0 0 64 64" fill="none" class="mx-auto size-16" aria-hidden="true">
                 <circle cx="32" cy="32" r="28" stroke="#22c55e" stroke-width="2.5" class="draw-circle" />
@@ -216,7 +216,7 @@ const onStepEntered = () => {
               <div class="checkout-frame px-16 pt-10 pb-28" />
             </section>
 
-            <aside aria-label="Sipariş özeti" class="bg-desert-storm-50 hidden flex-1 flex-col items-center justify-center px-8 md:flex">
+            <aside aria-label="Sipariş özeti" class="hidden flex-1 flex-col items-center justify-center bg-desert-storm-50 px-8 md:flex">
               <div class="w-full max-w-xl space-y-9">
                 <hgroup>
                   <div class="flex items-center gap-2">

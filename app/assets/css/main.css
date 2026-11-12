@@ -693,10 +693,10 @@
   }
   /* A hairline over the panel's edge, above whatever fills its corners */
   .landing-panel {
-    @apply after:shadow-rule relative overflow-hidden rounded-xl after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit];
+    @apply relative overflow-hidden rounded-xl after:pointer-events-none after:absolute after:inset-0 after:rounded-[inherit] after:shadow-rule;
   }
   .landing-cells {
-    @apply shadow-rule grid rounded-xl;
+    @apply grid rounded-xl shadow-rule;
 
     > * + * {
       @apply shadow-rule-left max-lg:shadow-rule-top;

@@ -45,7 +45,7 @@ onBeforeUnmount(() => clearInterval(timer));
       lead="Mail zincirinde, WhatsApp grubunda ya da birinin aklında kalmaz. Söylenen her şey, verilen her karar ve eklenen her dosya aynı talebin altında birikir."
       figure="line" />
     <!-- The steps beside one ticket's timeline; the selected step opens into the stage -->
-    <div ref="panel" class="landing-panel bg-desert-storm-100 grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] max-lg:grid-cols-1">
+    <div ref="panel" class="landing-panel grid grid-cols-[minmax(0,1fr)_minmax(0,2fr)] bg-desert-storm-100 max-lg:grid-cols-1">
       <div class="grid auto-rows-fr max-lg:order-2" role="tablist" aria-label="Talebin adımları" @keydown="moveLandingTab">
         <button
           v-for="(item, i) in STEPS"
@@ -54,7 +54,7 @@ onBeforeUnmount(() => clearInterval(timer));
           role="tab"
           :aria-selected="i === step"
           :tabindex="i === step ? 0 : -1"
-          class="bg-desert-storm-50 hover:bg-desert-storm-100 not-first:shadow-rule-top max-lg:shadow-rule-top relative flex cursor-pointer flex-col justify-center px-[round(2rem,2px)] py-[round(1.5rem,2px)] text-left text-black/60 hover:text-zinc-900 focus-visible:-outline-offset-4 aria-selected:bg-transparent aria-selected:text-zinc-900 max-lg:px-[round(1.5rem,2px)] max-lg:py-[round(1.25rem,2px)]"
+          class="relative flex cursor-pointer flex-col justify-center bg-desert-storm-50 px-[round(2rem,2px)] py-[round(1.5rem,2px)] text-left text-black/60 not-first:shadow-rule-top hover:bg-desert-storm-100 hover:text-zinc-900 focus-visible:-outline-offset-4 aria-selected:bg-transparent aria-selected:text-zinc-900 max-lg:px-[round(1.5rem,2px)] max-lg:py-[round(1.25rem,2px)] max-lg:shadow-rule-top"
           @click="pick(i)">
           <span v-if="i === step" class="absolute inset-y-0 left-0 w-0.5 origin-top bg-blue-500" :class="{ 'animate-[landing-step_7s_linear]': !still }" />
           <span class="landing-subtitle">{{ item.title }}</span>

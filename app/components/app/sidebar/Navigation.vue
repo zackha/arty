@@ -28,7 +28,7 @@ const isNotes = computed(() => pane.value === "notes");
         <UiSystemIcon :name="isMessages ? 'ellipsis.bubble.fill' : 'ellipsis.bubble'" weight="medium" class="size-6" />
         <span
           v-if="unreadCount"
-          class="bg-snowy-mint-600 absolute -top-1 -right-1 flex size-5 min-w-4 items-center justify-center rounded-full text-center text-xs font-extrabold text-white ring-2">
+          class="absolute -top-1 -right-1 flex size-5 min-w-4 items-center justify-center rounded-full bg-snowy-mint-600 text-center text-xs font-extrabold text-white ring-2">
           {{ unreadCount > 99 ? "99+" : unreadCount }}
         </span>
       </button>

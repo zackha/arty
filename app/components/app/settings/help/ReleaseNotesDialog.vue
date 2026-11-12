@@ -21,7 +21,7 @@ watch(
   <UModal :open="modelValue" title="Sürüm notları" description="Son yayınlanan değişiklikleri ve güncellemeleri inceleyin" @update:open="emit('update:modelValue', $event)">
     <template #content>
       <section class="flex h-[50vh] flex-col">
-        <header class="bg-desert-storm-50 shrink-0 border-b border-black/10 p-5">
+        <header class="shrink-0 border-b border-black/10 bg-desert-storm-50 p-5">
           <div class="flex items-center justify-between gap-3">
             <div class="space-y-1">
               <p class="font-semibold">Sürüm notları</p>

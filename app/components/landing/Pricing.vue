@@ -34,7 +34,7 @@ const BAND = "min-h-[round(3.5rem,2px)] bg-[#f1efeb]";
       </p>
     </div>
     <div class="landing-panel bg-white">
-      <div class="shadow-rule-bottom flex items-center justify-between gap-4 px-[round(0.75rem,2px)] max-[1100px]:justify-center" :class="BAND">
+      <div class="flex items-center justify-between gap-4 px-[round(0.75rem,2px)] shadow-rule-bottom max-[1100px]:justify-center" :class="BAND">
         <div class="flex items-center gap-1.5 text-[0.875rem] tracking-[-0.006em] max-[1100px]:hidden">
           <template v-for="(module, i) in MODULES" :key="module.label">
             <b v-if="i" class="font-normal text-black/40">+</b>
@@ -95,7 +95,7 @@ const BAND = "min-h-[round(3.5rem,2px)] bg-[#f1efeb]";
         </div>
       </div>
       <p
-        class="shadow-rule-top flex flex-wrap items-center justify-center gap-x-[0.3em] px-4 text-[0.9375rem] tracking-[-0.006em] text-black/60 max-lg:py-3 max-lg:text-center"
+        class="flex flex-wrap items-center justify-center gap-x-[0.3em] px-4 text-[0.9375rem] tracking-[-0.006em] text-black/60 shadow-rule-top max-lg:py-3 max-lg:text-center"
         :class="BAND">
         <b class="font-medium text-zinc-900">Karar vermeden önce sorunuz mu var?</b> Bize yazın:
         <a href="mailto:destek@arty.so" class="landing-link">destek@arty.so</a>

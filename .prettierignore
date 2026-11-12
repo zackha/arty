@@ -1,2 +1,8 @@
 # Generated, and formatting breaks the Outlook conditional comments in them
 supabase/templates
+
+# Mobile generated files (prettier reads only the root .gitignore, not mobile/.gitignore)
+mobile/ios
+mobile/android
+mobile/.expo
+mobile/expo-env.d.ts

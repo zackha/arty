@@ -83,7 +83,7 @@ useFaqStructuredData(FAQ);
           Yorumlar, dosyalar ve kararlar talebin altında birikir. @ ile andığınız kişiye bildirim gider, her yorumun yanında kaç kişinin okuduğu yazar, değişen açıklama ya da
           yorumun eski hâli saklanır.
         </p>
-        <div class="landing-panel bg-desert-storm-100 mt-[round(1.5rem,2px)] py-[round(2.5rem,2px)] max-lg:py-[round(1.5rem,2px)]"><LandingStory status="resolved" /></div>
+        <div class="landing-panel mt-[round(1.5rem,2px)] bg-desert-storm-100 py-[round(2.5rem,2px)] max-lg:py-[round(1.5rem,2px)]"><LandingStory status="resolved" /></div>
       </LandingDocSection>
 
       <LandingDocSection id="liste" :title="SECTIONS.liste">
@@ -102,7 +102,7 @@ useFaqStructuredData(FAQ);
       </LandingDocSection>
 
       <LandingDocSection id="sss" :title="SECTIONS.sss">
-        <div class="shadow-rule-bottom mt-[round(1rem,2px)]">
+        <div class="mt-[round(1rem,2px)] shadow-rule-bottom">
           <LandingFaqItem v-for="item in FAQ" :key="item.question" :question="item.question" :answer="item.answer" />
         </div>
       </LandingDocSection>

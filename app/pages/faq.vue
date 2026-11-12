@@ -100,7 +100,7 @@ useFaqStructuredData(GROUPS.flatMap((group) => group.questions).filter((item) =>
     </template>
     <div class="landing-entries">
       <LandingDocSection v-for="(group, g) in GROUPS" :id="group.id" :key="group.id" :title="group.label">
-        <div class="shadow-rule-bottom mt-[round(1rem,2px)]">
+        <div class="mt-[round(1rem,2px)] shadow-rule-bottom">
           <LandingFaqItem v-for="(item, i) in group.questions" :key="item.question" :question="item.question" :answer="item.answer" :open="g === 0 && i === 0" />
         </div>
       </LandingDocSection>

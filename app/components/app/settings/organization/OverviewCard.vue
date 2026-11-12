@@ -5,7 +5,7 @@ defineProps<{
 </script>
 
 <template>
-  <article class="bg-desert-storm-50 rounded-xl border border-black/10 px-4 py-3">
+  <article class="rounded-xl border border-black/10 bg-desert-storm-50 px-4 py-3">
     <div class="flex items-center justify-between gap-4">
       <div class="flex flex-col gap-1">
         <p class="font-medium">Arty Free</p>

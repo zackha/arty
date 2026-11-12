@@ -49,7 +49,7 @@ const send = async () => {
         v-model="state.query"
         placeholder="Talep ara veya #numara ile git"
         aria-label="Talep ara"
-        class="bg-desert-storm-50 h-10 w-full rounded-full pr-4 pl-12 text-sm outline-none placeholder:text-black/55 focus:shadow-[0_0_0_2px_rgb(43_127_255/0.5)]" />
+        class="h-10 w-full rounded-full bg-desert-storm-50 pr-4 pl-12 text-sm outline-none placeholder:text-black/55 focus:shadow-[0_0_0_2px_rgb(43_127_255/0.5)]" />
     </div>
     <div class="flex gap-1.5 px-5 pt-3 pb-2 font-medium">
       <span class="inline-flex h-8 items-center rounded-full border border-blue-200 bg-blue-50 px-3 text-blue-700">Tümü</span>
@@ -68,7 +68,7 @@ const send = async () => {
           v-for="item in group.tickets"
           :key="item.id"
           type="button"
-          class="hover:bg-desert-storm-50 aria-[current=true]:bg-desert-storm-50 flex w-full cursor-pointer gap-2.5 rounded-xl p-3.5 text-left"
+          class="flex w-full cursor-pointer gap-2.5 rounded-xl p-3.5 text-left hover:bg-desert-storm-50 aria-[current=true]:bg-desert-storm-50"
           :aria-current="item.id === state.ticketId ? 'true' : undefined"
           @click="open(item)">
           <span class="relative flex shrink-0">

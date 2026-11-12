@@ -22,7 +22,7 @@ const pick = (reaction: TicketReactionKey) => {
 
 <template>
   <UPopover v-model:open="open" :content="{ align: 'end', sideOffset: 6 }">
-    <UButton square size="xs" variant="ghost" color="neutral" class="aria-expanded:bg-elevated cursor-pointer" aria-label="Tepki ekle">
+    <UButton square size="xs" variant="ghost" color="neutral" class="cursor-pointer aria-expanded:bg-elevated" aria-label="Tepki ekle">
       <UiSystemIcon name="face.smiling" weight="medium" class="size-4" />
     </UButton>
 

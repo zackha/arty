@@ -25,7 +25,7 @@ const part = ref(0);
         <span class="brief-glow max-lg:before:scale-[30]" />
         <div class="relative p-[round(2.5rem,2px)] max-lg:px-4 max-lg:pt-7 max-lg:pb-5"><LandingBriefCard :highlight="part" /></div>
       </div>
-      <div class="shadow-rule-bottom grid auto-rows-fr max-lg:auto-rows-auto" role="tablist" aria-orientation="vertical" aria-label="Özet bölümleri" @keydown="moveLandingTab">
+      <div class="grid auto-rows-fr shadow-rule-bottom max-lg:auto-rows-auto" role="tablist" aria-orientation="vertical" aria-label="Özet bölümleri" @keydown="moveLandingTab">
         <button
           v-for="(item, i) in PARTS"
           :key="item.title"
@@ -33,7 +33,7 @@ const part = ref(0);
           role="tab"
           :aria-selected="i === part"
           :tabindex="i === part ? 0 : -1"
-          class="shadow-rule-top flex w-full cursor-pointer flex-col justify-center py-[round(1.5rem,2px)] text-left text-black/60 hover:text-zinc-900 aria-selected:text-zinc-900 aria-selected:shadow-[inset_0_2px_0_var(--color-blue-500)]"
+          class="flex w-full cursor-pointer flex-col justify-center py-[round(1.5rem,2px)] text-left text-black/60 shadow-rule-top hover:text-zinc-900 aria-selected:text-zinc-900 aria-selected:shadow-[inset_0_2px_0_var(--color-blue-500)]"
           @click="part = i">
           <span class="landing-subtitle">{{ item.title }}</span>
           <span class="landing-text" :class="{ 'text-black/65': i === part }">{{ item.text }}</span>

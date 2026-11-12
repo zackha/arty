@@ -53,7 +53,7 @@ watch(
 </script>
 
 <template>
-  <div class="bg-desert-storm-50 relative h-full text-[0.8125rem] leading-[1.125rem] text-black in-[.compact]:text-sm">
+  <div class="relative h-full bg-desert-storm-50 text-[0.8125rem] leading-[1.125rem] text-black in-[.compact]:text-sm">
     <div class="absolute inset-x-0 top-0 z-2 flex h-7 items-center justify-center text-xs font-semibold text-black/50 in-[.compact]:hidden">
       <span class="absolute top-2 left-3.5 flex gap-2 *:size-3 *:rounded-full *:shadow-[inset_0_0_0_0.5px_rgb(0_0_0/0.14)]"
         ><span class="bg-[#ff5f57]" /><span class="bg-[#febc2e]" /><span class="bg-[#28c840]"
@@ -73,7 +73,7 @@ watch(
           <UiSystemIcon :name="state.pane === item.pane ? item.on : item.icon" weight="medium" class="size-6" />
           <span
             v-if="item.pane === 'messages' && state.pane !== 'messages'"
-            class="bg-snowy-mint-600 ring-desert-storm-50 absolute -top-0.75 -right-0.75 grid size-4.5 place-items-center rounded-full text-[0.6875rem] font-extrabold text-white ring-2"
+            class="absolute -top-0.75 -right-0.75 grid size-4.5 place-items-center rounded-full bg-snowy-mint-600 text-[0.6875rem] font-extrabold text-white ring-2 ring-desert-storm-50"
             >1</span
           >
         </button>
@@ -81,7 +81,7 @@ watch(
         <div class="flex flex-col items-center gap-5 pt-2">
           <span v-for="item in ONLINE" :key="item.person" class="relative flex">
             <LandingDemoAvatar :person="item.person" :size="24" />
-            <span class="ring-desert-storm-50 absolute -right-px -bottom-px size-2 rounded-full ring-2" :class="item.dot" />
+            <span class="absolute -right-px -bottom-px size-2 rounded-full ring-2 ring-desert-storm-50" :class="item.dot" />
           </span>
           <LandingDemoAvatar v-for="person in AWAY" :key="person" :person="person" :size="24" class="opacity-20" />
         </div>

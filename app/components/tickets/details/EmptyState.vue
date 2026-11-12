@@ -23,7 +23,7 @@ const download = !isElectron && platform ? downloads[platform] : null;
 </script>
 
 <template>
-  <div class="bg-desert-storm-50 flex h-full flex-col items-center justify-between px-6 py-10 text-center">
+  <div class="flex h-full flex-col items-center justify-between bg-desert-storm-50 px-6 py-10 text-center">
     <div />
 
     <div v-if="download" class="flex w-full max-w-[26.875rem] flex-col items-center rounded-[1.75rem] bg-white px-8 pt-10 pb-8">

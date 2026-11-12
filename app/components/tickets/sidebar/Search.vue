@@ -8,7 +8,7 @@ const clear = () => (query.value = "");
   <UInput
     v-model="query"
     placeholder="Talep ara veya #numara ile git"
-    class="bg-desert-storm-50 w-full rounded-full"
+    class="w-full rounded-full bg-desert-storm-50"
     :ui="{ trailing: 'pe-1', leading: 'ps-4.5', base: 'py-2 ps-12 pe-9 placeholder:text-black/55 placeholder:text-[0.9375rem]' }"
     size="xl"
     variant="none">

@@ -28,14 +28,14 @@ const helpLinks = [
     </div>
 
     <nav class="mt-4 flex flex-col gap-3">
-      <a v-for="item in helpLinks" :key="item.title" :href="item.href" class="bg-desert-storm-50 flex flex-col gap-1 rounded-md border border-black/5 p-3 hover:bg-black/5">
+      <a v-for="item in helpLinks" :key="item.title" :href="item.href" class="flex flex-col gap-1 rounded-md border border-black/5 bg-desert-storm-50 p-3 hover:bg-black/5">
         <span class="font-semibold text-black/60">{{ item.title }}</span>
         <span class="text-black/40">{{ item.description }}</span>
       </a>
 
       <button
         type="button"
-        class="bg-desert-storm-50 flex cursor-pointer flex-col gap-1 rounded-md border border-black/5 p-3 text-left hover:bg-black/5"
+        class="flex cursor-pointer flex-col gap-1 rounded-md border border-black/5 bg-desert-storm-50 p-3 text-left hover:bg-black/5"
         @click="$emit('open-release-notes')">
         <span class="font-semibold text-black/60">Sürüm notları</span>
         <span class="text-black/40">Arty'nin en son güncellemelerinin sürüm notları</span>

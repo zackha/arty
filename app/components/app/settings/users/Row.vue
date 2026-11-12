@@ -31,7 +31,7 @@ const userTeams = computed(() =>
           <span class="min-w-0 truncate font-medium">{{ personName(user) }}</span>
           <span v-if="user.role === 'manager'" class="rounded-full bg-black/10 px-1 text-[9px] text-black/60">Admin</span>
         </div>
-        <div class="text-muted truncate text-xs">{{ user.description }}</div>
+        <div class="truncate text-xs text-muted">{{ user.description }}</div>
       </div>
     </button>
 
@@ -42,7 +42,7 @@ const userTeams = computed(() =>
           <span class="min-w-0 truncate font-medium">{{ personName(user) }}</span>
           <span v-if="user.role === 'manager'" class="rounded-full bg-black/10 px-1 text-[9px] text-black/60">Admin</span>
         </div>
-        <div class="text-muted truncate text-xs">{{ user.email }}</div>
+        <div class="truncate text-xs text-muted">{{ user.email }}</div>
       </div>
     </div>
 

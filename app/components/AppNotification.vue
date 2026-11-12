@@ -13,7 +13,7 @@ const isPromise = computed(() => isLoading.value || isResolve.value || isReject.
     <div
       v-if="isLoading"
       key="loading"
-      class="shadow-card flex items-center gap-2.5 rounded-2xl bg-white px-4 py-3.5"
+      class="flex items-center gap-2.5 rounded-2xl bg-white px-4 py-3.5 shadow-card"
       :aria-live="item.ariaLive"
       :role="item.ariaRole"
       aria-atomic="true">
@@ -22,7 +22,7 @@ const isPromise = computed(() => isLoading.value || isResolve.value || isReject.
     </div>
 
     <!-- Resolve -->
-    <div v-else-if="isResolve" key="resolve" class="shadow-card w-72 overflow-hidden rounded-2xl bg-white" :aria-live="item.ariaLive" :role="item.ariaRole" aria-atomic="true">
+    <div v-else-if="isResolve" key="resolve" class="w-72 overflow-hidden rounded-2xl bg-white shadow-card" :aria-live="item.ariaLive" :role="item.ariaRole" aria-atomic="true">
       <div class="flex items-start gap-2.5 px-4 pt-4 pb-3">
         <UIcon name="i-akar-icons-circle-check-fill" class="size-4.5 shrink-0 text-green-500" />
         <div class="min-w-0 flex-1">
@@ -45,7 +45,7 @@ const isPromise = computed(() => isLoading.value || isResolve.value || isReject.
     <div
       v-else
       key="reject"
-      class="shadow-card flex w-72 items-center gap-2.5 rounded-2xl bg-white px-4 py-3.5"
+      class="flex w-72 items-center gap-2.5 rounded-2xl bg-white px-4 py-3.5 shadow-card"
       :aria-live="item.ariaLive"
       :role="item.ariaRole"
       aria-atomic="true">

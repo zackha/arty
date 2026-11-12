@@ -1,6 +1,6 @@
 <template>
   <!-- The login panel's night, 15 squares tall: the line sits on row 9, the nav columns on the squares, the diamond's right tip on the page's edge -->
-  <footer class="from-night-from to-night-to relative mx-3 mb-3 overflow-hidden rounded-2xl bg-linear-to-b text-white max-lg:mx-2 max-lg:mb-2 max-lg:[--g:24px]">
+  <footer class="relative mx-3 mb-3 overflow-hidden rounded-2xl bg-linear-to-b from-night-from to-night-to text-white max-lg:mx-2 max-lg:mb-2 max-lg:[--g:24px]">
     <div class="landing-wrap relative flex min-h-[calc(var(--g)*15)] flex-col max-lg:min-h-0">
       <UiBrandField class="absolute -top-[calc(var(--g)*7)] -right-[calc(var(--g)*8)] w-[calc(var(--g)*23)] max-lg:-top-[calc(var(--g)*8)]" />
       <div class="relative min-h-[calc(var(--g)*9)] pt-[round(6rem,2px)] max-lg:min-h-0 max-lg:pt-50 max-lg:pb-[round(4rem,2px)]">

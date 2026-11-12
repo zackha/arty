@@ -34,7 +34,7 @@ const BODY = "text-[1.125rem] leading-[round(1.75rem,2px)] tracking-[-0.01em] te
   <LandingPage>
     <main>
       <!-- The headline opens around the logo, as the logo opens from its centre -->
-      <section class="bg-desert-storm-50 relative overflow-hidden bg-[radial-gradient(38rem_30rem_at_50%_50%,rgb(77_171_247/0.16),rgb(77_171_247/0))]">
+      <section class="relative overflow-hidden bg-desert-storm-50 bg-[radial-gradient(38rem_30rem_at_50%_50%,rgb(77_171_247/0.16),rgb(77_171_247/0))]">
         <LandingCorners muted />
         <h1
           class="landing-wrap relative grid min-h-[round(46rem,2px)] grid-rows-[auto_auto] py-[round(4.5rem,2px)] max-lg:min-h-0 max-lg:grid-rows-none max-lg:gap-[round(1rem,2px)] max-lg:pt-[round(2rem,2px)] max-lg:pb-[round(3rem,2px)]">
@@ -75,7 +75,7 @@ const BODY = "text-[1.125rem] leading-[round(1.75rem,2px)] tracking-[-0.01em] te
         </div>
         <div class="grid grid-cols-3 gap-[round(1rem,2px)] max-lg:grid-cols-1">
           <figure v-for="item in PRINCIPLES" :key="item.title">
-            <div class="bg-desert-storm-100 relative h-[round(calc((var(--wrap)-2rem)/3*0.625),2px)] overflow-hidden rounded-xl max-lg:aspect-16/10 max-lg:h-auto">
+            <div class="relative h-[round(calc((var(--wrap)-2rem)/3*0.625),2px)] overflow-hidden rounded-xl bg-desert-storm-100 max-lg:aspect-16/10 max-lg:h-auto">
               <img :src="item.image" alt="" width="1056" height="660" loading="lazy" class="size-full object-cover select-none" />
             </div>
             <figcaption class="landing-subtitle mt-[round(1rem,2px)] text-[1.25rem] leading-[round(1.75rem,2px)]">{{ item.title }}</figcaption>

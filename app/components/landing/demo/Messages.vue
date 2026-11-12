@@ -20,7 +20,7 @@ const send = () => {
         v-for="item in state.chats"
         :key="item.with"
         type="button"
-        class="hover:bg-desert-storm-50 block w-full cursor-pointer rounded-xl text-left"
+        class="block w-full cursor-pointer rounded-xl text-left hover:bg-desert-storm-50"
         :aria-current="item === chat ? 'true' : undefined"
         @click="state.chatWith = item.with">
         <LandingDemoChat :chat="item" :active="item === chat" />
@@ -32,7 +32,7 @@ const send = () => {
       <div class="flex h-15 items-center gap-2.5 border-b border-black/10 bg-white/92 px-4 text-[0.9375rem] font-semibold">
         <LandingDemoAvatar :person="chat.with" :size="36" />
         {{ LANDING_PEOPLE[chat.with].name }}
-        <span class="bg-desert-storm-50 ml-auto grid size-9 place-items-center rounded-full"><UiSystemIcon name="video.fill" weight="medium" class="size-4" /></span>
+        <span class="ml-auto grid size-9 place-items-center rounded-full bg-desert-storm-50"><UiSystemIcon name="video.fill" weight="medium" class="size-4" /></span>
       </div>
     </template>
     <form class="mx-4 mb-4 flex h-12 items-center gap-2 rounded-full bg-white pr-1.5 pl-4.5 shadow-[0_1px_2px_rgb(0_0_0/0.1)]" @submit.prevent="send">

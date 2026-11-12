@@ -3982,33 +3982,21 @@ values
     'user-avatars',
     true,
     5242880,
-    array[
-      'image/jpeg',
-      'image/png',
-      'image/webp'
-    ]
+    array['image/jpeg', 'image/png', 'image/webp']
   ),
   (
     'org-logos',
     'org-logos',
     true,
     5242880,
-    array[
-      'image/jpeg',
-      'image/png',
-      'image/webp'
-    ]
+    array['image/jpeg', 'image/png', 'image/webp']
   ),
   (
     'chat-thread-icons',
     'chat-thread-icons',
     true,
     5242880,
-    array[
-      'image/jpeg',
-      'image/png',
-      'image/webp'
-    ]
+    array['image/jpeg', 'image/png', 'image/webp']
   ),
   (
     'chat-attachments',

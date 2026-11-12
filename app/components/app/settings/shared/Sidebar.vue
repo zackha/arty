@@ -33,7 +33,7 @@ const sections = computed(() => [
 </script>
 
 <template>
-  <aside class="bg-desert-storm-50 flex h-full flex-col border-r border-black/5 p-3">
+  <aside class="flex h-full flex-col border-r border-black/5 bg-desert-storm-50 p-3">
     <button type="button" class="mb-3 inline-flex size-9 items-center justify-center rounded-xl hover:bg-black/5" aria-label="Ayarları kapat" @click="$emit('close')">
       <UIcon name="i-akar-icons-cross" class="size-4" />
     </button>

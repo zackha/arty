@@ -26,7 +26,7 @@ const CELL = "px-3.5 py-1.5 whitespace-nowrap";
       figure="pair" />
     <!-- The stage is 22 x 12 squares, the call window 15 x 10 -->
     <div class="landing-panel">
-      <div class="bg-desert-storm-100 relative overflow-hidden p-(--g)">
+      <div class="relative overflow-hidden bg-desert-storm-100 p-(--g)">
         <div
           class="absolute top-[calc(var(--g)*2)] left-(--g) z-3 w-[calc(var(--g)*6)] rounded-2xl bg-white px-2 pb-2.5 text-[0.8125rem] leading-[1.125rem] shadow-[0_0_0_1px_rgb(0_0_0/0.08),0_30px_60px_-20px_rgb(0_0_0/0.4)] max-[1100px]:hidden"
           aria-hidden="true">
@@ -34,7 +34,7 @@ const CELL = "px-3.5 py-1.5 whitespace-nowrap";
           <LandingDemoChat v-for="(chat, i) in state.chats" :key="chat.with" :chat="chat" :active="i === 0" />
         </div>
         <LandingScaled
-          class="bg-desert-storm-50 ml-[calc(var(--g)*5)] rounded-xl shadow-[0_0_0_1px_rgb(0_0_0/0.1),0_30px_60px_-28px_rgb(0_0_0/0.3)] max-[1100px]:ml-0"
+          class="ml-[calc(var(--g)*5)] rounded-xl bg-desert-storm-50 shadow-[0_0_0_1px_rgb(0_0_0/0.1),0_30px_60px_-28px_rgb(0_0_0/0.3)] max-[1100px]:ml-0"
           :size="[56.25, 37.5]"
           :compact-size="[40, 32.5]"
           role="img"
@@ -79,11 +79,11 @@ const CELL = "px-3.5 py-1.5 whitespace-nowrap";
           </div>
         </LandingScaled>
       </div>
-      <div class="shadow-rule-top grid grid-cols-3 max-lg:grid-cols-1">
+      <div class="grid grid-cols-3 shadow-rule-top max-lg:grid-cols-1">
         <div
           v-for="cell in CELLS"
           :key="cell.title"
-          class="not-first:shadow-rule-left max-lg:not-first:shadow-rule-top p-[round(2rem,2px)] max-lg:px-[round(1.5rem,2px)] max-lg:py-[round(1.25rem,2px)]">
+          class="p-[round(2rem,2px)] not-first:shadow-rule-left max-lg:px-[round(1.5rem,2px)] max-lg:py-[round(1.25rem,2px)] max-lg:not-first:shadow-rule-top">
           <h3 class="landing-subtitle">{{ cell.title }}</h3>
           <p class="landing-text text-black/60">{{ cell.text }}</p>
         </div>

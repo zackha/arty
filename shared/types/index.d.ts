@@ -44,8 +44,9 @@ export type PresencePlace = { platform: PresencePlatform; system?: string; locat
 // callWith is who they're on a call with, while status is "call".
 export type Presence = { status: PresenceStatus; activeAt: string; callWith?: string; places: PresencePlace[] };
 
-// Any row that names a person, with their photo when it has one: workspace users, a ticket's user map, a chat sender
-export type Person = { first_name?: string | null; last_name?: string | null; avatar_path?: string | null };
+// Any row that names a person, with their photo when it has one: workspace users, a ticket's user map, a chat sender.
+// deactivated_at, when the row has it, marks someone who has left the organization.
+export type Person = { first_name?: string | null; last_name?: string | null; avatar_path?: string | null; deactivated_at?: string | null };
 
 export type WorkspaceUser = {
   auth_user_id: string;

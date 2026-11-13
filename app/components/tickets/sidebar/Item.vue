@@ -59,7 +59,7 @@ const preview = computed(() => {
     :class="active ? 'bg-desert-storm-50' : ''"
     @click="navigateTo(`/ticket/${ticket.number}`)">
     <div class="relative shrink-0">
-      <UiAvatar :user="ticket.created_by_user" size="xl" />
+      <UiAvatar :user="userMap.get(ticket.created_by) ?? ticket.created_by_user" size="xl" />
       <div v-if="eventBadge" :class="eventBadge.cls" class="absolute -right-1 -bottom-1 flex size-4.5 items-center justify-center rounded-full bg-white p-0.5">
         <UiSystemIcon :name="eventBadge.icon" weight="medium" class="size-4.5" />
       </div>

@@ -7,6 +7,13 @@ export const AVATAR_UI = {
     "flex size-full items-center justify-center rounded-[inherit] bg-linear-to-b from-(--avatar-top) to-(--avatar-bottom) text-(color:--avatar-text) text-[length:calc(38cqw+2px)] leading-none font-semibold",
 };
 
+// Someone who has left the organization: a white ghost on grey in place of their photo and initials, sized like the
+// initials by the avatar's width.
+export const DEPARTED_AVATAR = {
+  icon: "i-solar-ghost-bold",
+  ui: { root: `${AVATAR_UI.root} bg-linear-to-b from-zinc-300 to-zinc-400`, icon: "size-[56cqw] text-white" },
+};
+
 // A name's initials and the colours AVATAR_UI reads, set on the avatar's root: for UiAvatar and the editor's mention
 // menu, which draws UAvatar itself. The palette is the one the mobile app and emails share.
 export const avatarFallback = (name: string, hue = avatarHue(name)) => {

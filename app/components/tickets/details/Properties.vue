@@ -19,11 +19,13 @@ const STATUS_HINTS: Record<TicketStatus, string> = {
   closed: "Onaylandı ve kapandı",
 };
 
-// Closing stays in the list for everyone; whoever may not close sees who does.
+// Closing stays in the list for everyone; whoever may not close sees who does and, once the creator has left, why.
 const lockReason = computed(() => {
+  const creator = userMap.value.get(props.ticket?.created_by);
   const closer = closerOf(props.ticket);
-  if (!closer) return "Yönetici kapatır";
-  return `${closer === props.ticket?.created_by ? "Talebi açan" : "Sorumlu"} ${userMap.value.get(closer)?.first_name ?? "kişi"} kapatır`;
+  if (!creator?.deactivated_at) return closer ? `Talebi açan ${creator?.first_name ?? "kişi"} kapatır` : "Yönetici kapatır";
+  const who = closer ? `sorumlu ${userMap.value.get(closer)?.first_name ?? "kişi"}` : "yönetici";
+  return `${creator.first_name ?? "Talebi açan"} ayrıldığı için ${who} kapatır`;
 });
 const statusItems = computed(() =>
   (Object.keys(STATUS_HINTS) as TicketStatus[]).map((value) => {
@@ -37,10 +39,10 @@ const status = computed({
   set: (value) => changeActive("status", value),
 });
 
-const assigneeUser = computed(() => userMap.value.get(props.ticket?.assigned_to) ?? props.ticket?.assigned_to_user);
+const assigneeUser = computed(() => props.ticket?.assigned_to_user);
 const assignee = computed({
   get: () => (props.ticket?.assigned_to ?? "") as string,
-  set: (value) => changeActive("assigned_to", value, { assigned_to_user: userMap.value.get(value) }),
+  set: (value) => changeActive("assigned_to", value),
 });
 
 const priorityItem = computed(() => PRIORITY_ITEMS.find((item) => item.value === props.ticket?.priority));

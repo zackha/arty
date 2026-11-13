@@ -130,6 +130,7 @@ const removeAttachment = async (attachment: any) => {
       <header class="flex items-center justify-between gap-2 px-4 py-2">
         <div class="flex items-center space-x-2">
           <span class="font-semibold">{{ personName(ticket?.user_map?.[item?.actor_id]) }}</span>
+          <UiDepartedBadge :user="ticket?.user_map?.[item?.actor_id]" />
 
           <div class="flex items-center space-x-1.5 text-black/40">
             <UTooltip :content="{ side: 'top' }">

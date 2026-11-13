@@ -88,7 +88,10 @@ const openTicket = () => {
   <div class="flex flex-col bg-white text-black">
     <div class="flex flex-col items-center px-4 pt-5.5 pb-4 text-center">
       <UiAvatar :user="user" loading="lazy" size="3xl" class="mb-3 size-21" />
-      <p class="text-lg leading-tight font-semibold tracking-tight">{{ name }}</p>
+      <div class="flex flex-wrap items-center justify-center gap-1.5">
+        <p class="text-lg leading-tight font-semibold tracking-tight">{{ name }}</p>
+        <UiDepartedBadge :user="user" />
+      </div>
       <p v-if="user?.description" class="mt-0.5 text-xs text-black/50">{{ user.description }}</p>
       <p class="mt-1.5 flex items-center gap-1.5 text-xs text-black/50">
         <span
@@ -102,7 +105,7 @@ const openTicket = () => {
       </p>
     </div>
 
-    <div v-if="!isMe" class="grid grid-cols-3 gap-1.5 px-3.5 pb-3.5">
+    <div v-if="!isMe && !user?.deactivated_at" class="grid grid-cols-3 gap-1.5 px-3.5 pb-3.5">
       <button
         v-for="action in calls"
         :key="action.id"

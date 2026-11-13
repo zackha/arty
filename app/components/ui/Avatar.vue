@@ -26,9 +26,10 @@ const props = withDefaults(
 
 const { getPublicUrl } = useFileStorage();
 
+const departed = computed(() => Boolean(props.user?.deactivated_at));
 const resolvedName = computed(() => props.name ?? personName(props.user));
 const resolvedAlt = computed(() => props.alt ?? resolvedName.value);
-const resolvedSrc = computed(() => props.src || getPublicUrl(props.bucket, props.path ?? props.user?.avatar_path));
+const resolvedSrc = computed(() => (departed.value ? "" : props.src || getPublicUrl(props.bucket, props.path ?? props.user?.avatar_path)));
 const fallback = computed(() => avatarFallback(resolvedName.value || resolvedAlt.value, props.hue ?? undefined));
 const statusColors: Record<PresenceStatus, string> = { active: "bg-emerald-500", call: "bg-violet-500", idle: "bg-orange-400" };
 const attrs = useAttrs();
@@ -40,9 +41,16 @@ const resolvedChip = computed(() => {
   return { color: "success" as const, inset: true, size: small ? ("md" as const) : ("3xl" as const), position: "bottom-right" as const, ui: { base } };
 });
 // Without a name (still loading, or a form not filled in yet) the neutral root shows, as it does behind a photo
-const resolvedUi = computed(() => ({ root: AVATAR_UI.root, fallback: fallback.value.text ? AVATAR_UI.fallback : "hidden" }));
+const resolvedUi = computed(() => (departed.value ? DEPARTED_AVATAR.ui : { root: AVATAR_UI.root, fallback: fallback.value.text ? AVATAR_UI.fallback : "hidden" }));
 </script>
 
 <template>
-  <UAvatar :src="resolvedSrc" :alt="resolvedAlt" :text="fallback.text" :chip="resolvedChip" :style="fallback.style" :ui="resolvedUi" />
+  <UAvatar
+    :src="resolvedSrc"
+    :alt="resolvedAlt"
+    :icon="departed ? DEPARTED_AVATAR.icon : undefined"
+    :text="fallback.text"
+    :chip="resolvedChip"
+    :style="fallback.style"
+    :ui="resolvedUi" />
 </template>

@@ -48,10 +48,11 @@ export const useTickets = () => {
       ...(source.user_map || {}),
     };
 
+    // The workspace's own row first: it is kept current and knows who has left; the list's copy stands in until it loads.
     return {
       ...source,
-      created_by_user: source.created_by_user ?? userMap[source.created_by] ?? null,
-      assigned_to_user: source.assigned_to_user ?? userMap[source.assigned_to] ?? null,
+      created_by_user: userMap[source.created_by] ?? source.created_by_user ?? null,
+      assigned_to_user: userMap[source.assigned_to] ?? source.assigned_to_user ?? null,
       user_map: userMap,
     };
   });
@@ -318,13 +319,13 @@ export const useTickets = () => {
   };
 
   // A field of the open ticket that the timeline records, changed at once with its event; if the server refuses, the
-  // detail is fetched again. `patch` carries what else the change shows (the new assignee's user).
-  const changeActive = async (field: keyof typeof FIELD_EVENTS, value: string, patch: Record<string, any> = {}) => {
+  // detail is fetched again.
+  const changeActive = async (field: keyof typeof FIELD_EVENTS, value: string) => {
     const current = active.value;
     if (!current?.id || current[field] === value) return;
 
     const { body, error } = FIELD_EVENTS[field];
-    patchActive({ ...patch, ...fieldChange(field, value) });
+    patchActive(fieldChange(field, value));
 
     try {
       await update({ [body]: value }, current.id);

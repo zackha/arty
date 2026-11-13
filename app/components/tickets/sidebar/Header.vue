@@ -7,7 +7,7 @@ const { runtimeLabel, quickTicketShortcut } = useDesktopPlatform();
 
 <template>
   <div class="mb-3.5 flex items-center justify-between gap-2">
-    <div class="text-[1.375rem] font-bold">{{ runtimeLabel }}</div>
+    <div class="font-['Helvetica_Neue',Helvetica,Arial,sans-serif] text-[1.375rem] font-bold tracking-[-0.02em] text-blue-500">{{ runtimeLabel }}</div>
 
     <!-- In the desktop app it also says that a ticket can be opened from anywhere, in the quick ticket window. -->
     <UTooltip :disabled="!quickTicketShortcut" :ui="{ content: 'h-auto flex-col items-start gap-0 py-1.5' }">

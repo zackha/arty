@@ -73,34 +73,25 @@ const showAll = () => {
   unread.value = false;
   clearFilters();
 };
+
+// A view pill, as WhatsApp's chat filters: the chosen one tinted in Arty's blue. Semibold matches
+// their stroke weight; the label is lifted the half pixel Inter sits below theirs (only a transform moves text by
+// less than a pixel).
+const pill = (on: boolean) => [
+  "flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.25 text-sm font-semibold ring-1 ring-inset [&>span]:-translate-y-[0.5px]",
+  on ? "bg-blue-100 text-blue-800 ring-blue-300" : "text-black/60 ring-black/20 hover:bg-desert-storm-50",
+];
 </script>
 
 <template>
   <div class="space-y-2">
     <div class="flex items-center gap-2">
-      <button
-        type="button"
-        class="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.25 text-[0.9375rem] font-medium ring-1 ring-inset"
-        :class="!hasFilters && !unread ? 'bg-blue-50 text-blue-700 ring-blue-200' : 'text-black/60 ring-black/20 hover:bg-desert-storm-50'"
-        @click="(hasFilters || unread) && showAll()">
-        Tümü
-      </button>
+      <button type="button" title="Tümü" :class="pill(!hasFilters && !unread)" @click="(hasFilters || unread) && showAll()"><span>Tümü</span></button>
 
-      <button
-        type="button"
-        class="flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.25 text-[0.9375rem] font-medium ring-1 ring-inset"
-        :class="unread ? 'bg-blue-50 text-blue-700 ring-blue-200' : 'text-black/60 ring-black/20 hover:bg-desert-storm-50'"
-        :aria-pressed="unread"
-        @click="unread = !unread">
-        Okunmamış
-      </button>
+      <button type="button" title="Okunmamış" :class="pill(unread)" :aria-pressed="unread" @click="unread = !unread"><span>Okunmamış</span></button>
 
       <UPopover :content="{ side: 'bottom', align: 'end', sideOffset: 8 }" :ui="{ content: 'rounded-2xl' }">
-        <button
-          type="button"
-          class="ml-auto flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.25 text-[0.9375rem] font-medium ring-1 ring-inset"
-          :class="hasFilters ? 'bg-blue-50 text-blue-700 ring-blue-200' : 'text-black/60 ring-black/20 hover:bg-desert-storm-50'"
-          :aria-label="hasFilters ? 'Aktif filtreleri aç' : 'Filtreleri aç'">
+        <button type="button" title="Filtre" class="ml-auto" :class="pill(hasFilters)" :aria-label="hasFilters ? 'Aktif filtreleri aç' : 'Filtreleri aç'">
           <UIcon name="i-akar-icons-sort" class="size-3.5" />
           <span>Filtre</span>
         </button>

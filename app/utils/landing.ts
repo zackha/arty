@@ -49,7 +49,6 @@ const landingTickets = () => [
   {
     id: 1041,
     group: "Onay bekliyor",
-    alert: true,
     by: "ayse" as LandingPerson,
     status: "in_progress" as LandingStatus,
     unread: true,
@@ -57,7 +56,6 @@ const landingTickets = () => [
     time: "1 gün",
     assignee: "mehmet" as LandingPerson,
     priority: "high" as TicketPriority,
-    badge: "bubble.circle.fill",
     entries: [
       { by: "ayse", when: "3 gün önce", views: 3, text: OPENING, file: QUOTES },
       assign("ayse", "selin", "a", "3 gün önce"),
@@ -128,7 +126,6 @@ const landingTickets = () => [
     time: "1 gün",
     assignee: "selin" as LandingPerson,
     priority: "medium" as TicketPriority,
-    badge: "clock.fill",
     entries: [
       { by: "burak", when: "4 gün önce", views: 3, text: "Yeni mağazanın açılış bütçesini netleştirmemiz gerekiyor." },
       { by: "selin", when: "1 gün önce", views: 2, text: "Revize tabloyu ekledim. Kalemleri kontrol eder misiniz?", file: "Açılış bütçesi.xlsx" },

@@ -1,23 +1,15 @@
 <template>
   <div class="skeleton-group flex w-full gap-2.5 rounded-xl p-3.5">
     <!-- Avatar (UiAvatar size="xl" = size-10) -->
-    <div class="relative shrink-0">
-      <div class="skeleton-line size-10 rounded-full" />
-    </div>
+    <div class="skeleton-line size-10 shrink-0 rounded-full" />
 
-    <!-- Content -->
-    <div class="flex min-w-0 flex-1 items-center gap-2 text-left">
-      <!-- Title + preview -->
-      <div class="flex min-w-0 flex-1 flex-col gap-1">
+    <!-- Title with the date on its line, the preview under both, as in Item.vue -->
+    <div class="flex min-w-0 flex-1 flex-col justify-center gap-1">
+      <div class="flex h-5 items-center gap-2">
         <div class="skeleton-line h-4 w-3/4 rounded-full" />
-        <div class="skeleton-line h-3 w-1/2 rounded-full" />
+        <div class="skeleton-line ms-auto h-3 w-8 shrink-0 rounded-full" />
       </div>
-
-      <!-- Status icon + date -->
-      <div class="flex shrink-0 flex-col items-end gap-2">
-        <div class="skeleton-line size-4 rounded-full" />
-        <div class="skeleton-line h-3 w-8 rounded-full" />
-      </div>
+      <div class="skeleton-line h-3 w-1/2 rounded-full" />
     </div>
   </div>
 </template>

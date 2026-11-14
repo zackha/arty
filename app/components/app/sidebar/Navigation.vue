@@ -26,11 +26,7 @@ const isNotes = computed(() => pane.value === "notes");
         :class="isMessages ? 'bg-zinc-800/10 text-black' : 'text-black/60'"
         @click="((pane = 'messages'), navigateTo('/messages'))">
         <UiSystemIcon :name="isMessages ? 'ellipsis.bubble.fill' : 'ellipsis.bubble'" weight="medium" class="size-6" />
-        <span
-          v-if="unreadCount"
-          class="absolute -top-1 -right-1 flex size-5 min-w-4 items-center justify-center rounded-full bg-snowy-mint-600 text-center text-xs font-extrabold text-white ring-2">
-          {{ unreadCount > 99 ? "99+" : unreadCount }}
-        </span>
+        <UiCountBadge :count="unreadCount" class="absolute -top-1 -right-1 bg-snowy-mint-600 ring-2" />
       </button>
     </UTooltip>
 

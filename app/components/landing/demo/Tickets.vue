@@ -3,12 +3,12 @@ const { state } = useLandingDemo();
 
 const needle = computed(() => state.query.trim().toLocaleLowerCase("tr-TR").replace(/^#/, ""));
 const groups = computed(() => {
-  const out: { name: string; alert?: boolean; tickets: typeof state.tickets }[] = [];
+  const out: { name: string; tickets: typeof state.tickets }[] = [];
   for (const ticket of state.tickets) {
     if (needle.value && !ticket.title.toLocaleLowerCase("tr-TR").includes(needle.value) && !String(ticket.id).includes(needle.value)) continue;
     const last = out[out.length - 1];
     if (last?.name === ticket.group) last.tickets.push(ticket);
-    else out.push({ name: ticket.group, alert: ticket.alert, tickets: [ticket] });
+    else out.push({ name: ticket.group, tickets: [ticket] });
   }
   return out;
 });
@@ -42,64 +42,55 @@ const send = async () => {
 
 <template>
   <div class="flex w-100 shrink-0 flex-col border-r border-black/10 in-[.compact]:w-full in-[.compact]:border-0">
-    <LandingDemoListHead title="Arty for Mac" />
+    <!-- The tickets sidebar at the demo's scale: Header.vue, Search.vue, Tabs.vue, List.vue's group headers, Item.vue -->
+    <LandingDemoListHead title="Arty for Mac" brand />
     <div class="relative mx-5">
-      <UiSystemIcon name="magnifyingglass" weight="medium" class="absolute top-2.75 left-4.5 size-4.5 text-black/60" />
+      <UiSystemIcon name="magnifyingglass" weight="medium" class="absolute top-1/2 left-4.25 size-4.25 -translate-y-[calc(50%+0.75px)] text-black/60" />
       <input
         v-model="state.query"
         placeholder="Talep ara veya #numara ile git"
         aria-label="Talep ara"
-        class="h-10 w-full rounded-full bg-desert-storm-50 pr-4 pl-12 text-sm outline-none placeholder:text-black/55 focus:shadow-[0_0_0_2px_rgb(43_127_255/0.5)]" />
+        class="h-10 w-full rounded-full bg-desert-storm-50 pr-4 pl-12 text-sm outline-none placeholder:text-black/55 not-focus:hover:ring-1 not-focus:hover:ring-black/20 focus:bg-white focus:ring-2 focus:ring-blue-500" />
     </div>
-    <div class="flex gap-1.5 px-5 pt-3 pb-2 font-medium">
-      <span class="inline-flex h-8 items-center rounded-full border border-blue-200 bg-blue-50 px-3 text-blue-700">Tümü</span>
-      <span class="inline-flex h-8 items-center gap-1.5 rounded-full border border-black/10 px-3 text-black/60"
-        ><UiSystemIcon name="slider.horizontal.3" weight="medium" class="size-3.5" />Filtre</span
+    <div class="flex gap-2 px-5 pt-2.5 pb-1 text-sm font-semibold">
+      <span class="inline-flex h-8 items-center rounded-full bg-blue-100 px-3.25 text-blue-800 ring-1 ring-blue-300 ring-inset">Tümü</span>
+      <span class="inline-flex h-8 items-center rounded-full px-3.25 text-black/60 ring-1 ring-black/20 ring-inset">Okunmamış</span>
+      <span class="ml-auto inline-flex h-8 items-center gap-1.5 rounded-full px-3.25 text-black/60 ring-1 ring-black/20 ring-inset"
+        ><UIcon name="i-akar-icons-sort" class="size-3.5" />Filtre</span
       >
     </div>
     <div class="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
       <template v-for="group in groups" :key="group.name">
-        <div class="flex items-center gap-1.5 px-3 pt-2 pb-1.5 text-[0.6875rem] leading-5 font-medium tracking-wide text-black/50 uppercase">
-          <UiSystemIcon v-if="group.alert" name="exclamationmark.circle.fill" weight="bold" class="size-3.5 text-red-500" />
-          {{ group.name }}
-          <UiSystemIcon name="chevron.right" weight="bold" class="size-2.5 rotate-90" />
+        <div class="flex gap-2.5 px-3.5 pt-4 pb-2.75 text-xs/4 font-[450] tracking-[0.04em] text-black/40 uppercase">
+          {{ group.name }}<span class="text-black/25 tabular-nums">{{ group.tickets.length }}</span>
         </div>
-        <button
-          v-for="item in group.tickets"
-          :key="item.id"
-          type="button"
-          class="flex w-full cursor-pointer gap-2.5 rounded-xl p-3.5 text-left hover:bg-desert-storm-50 aria-[current=true]:bg-desert-storm-50"
-          :aria-current="item.id === state.ticketId ? 'true' : undefined"
-          @click="open(item)">
-          <span class="relative flex shrink-0">
+        <div class="flex flex-col gap-2">
+          <button
+            v-for="item in group.tickets"
+            :key="item.id"
+            type="button"
+            class="flex w-full cursor-pointer gap-2.5 rounded-xl p-3.5 text-left hover:bg-desert-storm-50 aria-[current=true]:bg-desert-storm-50"
+            :aria-current="item.id === state.ticketId ? 'true' : undefined"
+            @click="open(item)">
             <LandingDemoAvatar :person="item.by" />
-            <span
-              v-if="item.badge"
-              class="absolute -right-1 -bottom-1 grid size-4.5 place-items-center rounded-full bg-white"
-              :class="item.badge === 'clock.fill' ? 'text-orange-400' : 'text-black/45'">
-              <UiSystemIcon :name="item.badge" weight="medium" class="size-4.5" />
-            </span>
-          </span>
-          <span class="flex min-w-0 flex-1 flex-col gap-1 font-medium">
-            <span class="flex min-w-0 items-center gap-1.5" :class="item.unread ? 'font-semibold text-black' : 'text-black/50'">
-              <span v-if="item.unread" class="size-2 shrink-0 rounded-full bg-blue-500" />
-              <span class="truncate">
-                <span class="mr-1 opacity-55">#{{ item.id }}</span
-                ><template v-for="(part, i) in parts(item.title)" :key="i"
-                  ><mark v-if="part.hit" class="rounded-[2px] bg-yellow-200/80 text-inherit">{{ part.text }}</mark
-                  ><template v-else>{{ part.text }}</template></template
+            <span class="flex min-w-0 flex-1 flex-col justify-center gap-1">
+              <span class="flex min-w-0 items-baseline gap-2">
+                <span class="min-w-0 flex-1 truncate" :class="item.unread ? 'font-semibold' : 'font-medium text-black/55'"
+                  ><span v-if="item.unread" class="me-1.5 inline-block size-2 rounded-full bg-blue-500 align-[calc(0.3635em-0.25rem)]" /><template
+                    v-for="(part, i) in parts(item.title)"
+                    :key="i"
+                    ><mark v-if="part.hit" class="rounded-[2px] bg-yellow-200/80 text-inherit">{{ part.text }}</mark
+                    ><template v-else>{{ part.text }}</template></template
+                  ></span
                 >
+                <time class="shrink-0 text-[0.71875rem] text-black/55 tabular-nums in-[.compact]:text-xs">{{ item.time }}</time>
               </span>
+              <span class="truncate text-[0.71875rem] leading-4 in-[.compact]:text-xs" :class="item.unread ? 'text-black/75' : 'text-black/50'">{{
+                landingPreview(item.entries[item.entries.length - 1]!)
+              }}</span>
             </span>
-            <span class="truncate text-[0.71875rem] leading-4 in-[.compact]:text-xs" :class="item.unread ? 'text-black/60' : 'text-black/40'">{{
-              landingPreview(item.entries[item.entries.length - 1]!)
-            }}</span>
-          </span>
-          <span class="flex shrink-0 flex-col items-end gap-2">
-            <UiSystemIcon :name="STATUS_META[item.status].icon" weight="medium" class="size-4" :class="STATUS_META[item.status].tone" />
-            <time class="text-[0.71875rem] leading-3 font-medium text-black/50 tabular-nums in-[.compact]:text-xs">{{ item.time }}</time>
-          </span>
-        </button>
+          </button>
+        </div>
       </template>
       <div v-if="!groups.length" class="px-5 py-10 text-center text-black/45">“{{ state.query }}” için talep bulunamadı.</div>
     </div>

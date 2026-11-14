@@ -15,22 +15,6 @@ const shortDate = computed(() => {
   return ms < 86400000 ? d.toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" }) : `${Math.floor(ms / 86400000)} gün`;
 });
 
-const eventBadge = computed(() => {
-  const ev = props.ticket?.last_event;
-  if (!ev) return null;
-  if (ev.type === "comment" || ev.type === "comment_updated") return { icon: "bubble.circle.fill", cls: "text-black/40" };
-  if (ev.type === "status_changed") {
-    const m = STATUS_META[ev.payload?.to as TicketStatus];
-    return m ? { icon: m.icon, cls: m.tone } : null;
-  }
-  if (ev.type === "priority_changed") {
-    const m = PRIORITY_META[ev.payload?.to as TicketPriority];
-    return m ? { icon: "flag.circle.fill", cls: m.menuIconClass } : null;
-  }
-  if (ev.type === "assignee_changed") return { icon: "person.2.circle.fill", cls: "text-black/40" };
-  return null;
-});
-
 const preview = computed(() => {
   const ev = props.ticket?.last_event;
   if (!ev) return stripMarkdown(props.ticket?.description ?? "").slice(0, 100);
@@ -58,39 +42,24 @@ const preview = computed(() => {
     class="flex w-full cursor-pointer gap-2.5 rounded-xl p-3.5 hover:bg-desert-storm-50"
     :class="active ? 'bg-desert-storm-50' : ''"
     @click="navigateTo(`/ticket/${ticket.number}`)">
-    <div class="relative shrink-0">
-      <UiAvatar :user="userMap.get(ticket.created_by) ?? ticket.created_by_user" size="xl" />
-      <div v-if="eventBadge" :class="eventBadge.cls" class="absolute -right-1 -bottom-1 flex size-4.5 items-center justify-center rounded-full bg-white p-0.5">
-        <UiSystemIcon :name="eventBadge.icon" weight="medium" class="size-4.5" />
-      </div>
-    </div>
+    <UiAvatar :user="userMap.get(ticket.created_by) ?? ticket.created_by_user" size="xl" class="shrink-0" />
 
-    <div class="flex min-w-0 flex-1 items-center gap-2 text-left">
-      <div class="flex min-w-0 flex-1 flex-col gap-1 font-medium">
-        <span class="flex min-w-0 items-center gap-1.5 truncate" :class="ticket.is_unread ? 'font-semibold' : 'text-black/50'">
-          <span v-if="ticket.is_unread" class="size-2 shrink-0 rounded-full bg-blue-500" />
-          <span class="space-x-1 truncate"
-            ><span class="opacity-55">#{{ ticket.number }}</span>
-            <template v-for="(seg, i) in titleParts" :key="i"
-              ><mark v-if="seg.match" class="rounded-[2px] bg-yellow-200/80">{{ seg.text }}</mark
-              ><span v-else>{{ seg.text }}</span></template
-            ></span
-          >
-        </span>
-        <span v-if="preview" class="min-w-0 truncate text-xs" :class="ticket.is_unread ? 'text-black/60' : 'text-black/40'">{{ preview }}</span>
+    <!-- The time sits on the title's line, on its baseline, as a chat list shows a message's; the preview runs the full
+         width under both. The unread dot is inline so the line keeps the title's baseline, its centre on the capitals'
+         middle (Inter's capitals are 0.727em tall). -->
+    <div class="flex min-w-0 flex-1 flex-col justify-center gap-1 text-left">
+      <div class="flex min-w-0 items-baseline gap-2">
+        <span class="min-w-0 flex-1 truncate" :class="ticket.is_unread ? 'font-semibold' : 'font-medium text-black/55'"
+          ><span v-if="ticket.is_unread" class="me-1.5 inline-block size-2 rounded-full bg-blue-500 align-[calc(0.3635em-0.25rem)]" /><template
+            v-for="(seg, i) in titleParts"
+            :key="i"
+            ><mark v-if="seg.match" class="rounded-[2px] bg-yellow-200/80">{{ seg.text }}</mark
+            ><span v-else>{{ seg.text }}</span></template
+          ></span
+        >
+        <span class="shrink-0 text-xs text-black/55">{{ shortDate }}</span>
       </div>
-      <div class="flex shrink-0 flex-col items-end gap-2">
-        <UiSystemIcon :name="STATUS_META[ticket.status as TicketStatus].icon" :class="STATUS_META[ticket.status as TicketStatus].tone" weight="medium" class="size-4" />
-        <div class="flex items-center gap-1">
-          <UiSystemIcon
-            v-if="ticket.priority === 'urgent'"
-            :name="PRIORITY_META.urgent.icon"
-            weight="bold"
-            class="-mt-px size-3.5 text-red-500"
-            :title="PRIORITY_META.urgent.label" />
-          <span class="text-xs leading-none font-medium text-black/50">{{ shortDate }}</span>
-        </div>
-      </div>
+      <span v-if="preview" class="min-w-0 truncate text-xs" :class="ticket.is_unread ? 'text-black/75' : 'text-black/50'">{{ preview }}</span>
     </div>
   </div>
 </template>

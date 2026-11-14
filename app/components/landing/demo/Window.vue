@@ -70,7 +70,7 @@ watch(
           :aria-current="state.pane === item.pane ? 'true' : undefined"
           class="relative grid size-10 cursor-pointer place-items-center rounded-xl text-black/60 hover:bg-zinc-800/10 aria-[current=true]:bg-zinc-800/10 aria-[current=true]:text-black"
           @click="go(item.pane)">
-          <UiSystemIcon :name="state.pane === item.pane ? item.on : item.icon" weight="medium" class="size-6" />
+          <UiSystemIcon :name="state.pane === item.pane ? item.on : item.icon" weight="semibold" class="size-6" />
           <span
             v-if="item.pane === 'messages' && state.pane !== 'messages'"
             class="absolute -top-0.75 -right-0.75 grid size-4.5 place-items-center rounded-full bg-snowy-mint-600 text-[0.6875rem] font-extrabold text-white ring-2 ring-desert-storm-50"
@@ -85,7 +85,7 @@ watch(
           </span>
           <LandingDemoAvatar v-for="person in AWAY" :key="person" :person="person" :size="24" class="opacity-20" />
         </div>
-        <span class="mt-auto grid h-10 place-items-center text-black/60"><UiSystemIcon name="gearshape" weight="medium" class="size-6" /></span>
+        <span class="mt-auto grid h-10 place-items-center text-black/60"><UiSystemIcon name="gearshape" weight="semibold" class="size-6" /></span>
       </nav>
       <div
         class="relative my-3 mr-3 flex min-w-0 flex-1 overflow-hidden rounded-2xl border border-black/15 bg-white in-[.compact]:m-0 in-[.compact]:rounded-none in-[.compact]:border-0">

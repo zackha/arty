@@ -2,42 +2,29 @@
 const { unreadCount } = useMessages();
 const pane = useState("pane");
 
-const isTickets = computed(() => pane.value === "tickets");
-const isMessages = computed(() => pane.value === "messages");
-const isNotes = computed(() => pane.value === "notes");
+// The open pane shows its icon filled
+const PANES = [
+  { pane: "tickets", path: "/", label: "Talepler", icon: "archivebox" },
+  { pane: "messages", path: "/messages", label: "Mesajlar", icon: "ellipsis.bubble" },
+  { pane: "notes", path: "/notes", label: "Notlar", icon: "bookmark" },
+] as const;
+
+const go = (item: (typeof PANES)[number]) => {
+  pane.value = item.pane;
+  void navigateTo(item.path);
+};
 </script>
 
 <template>
-  <div class="space-y-2">
-    <UTooltip :content="{ side: 'right' }" text="Talepler">
-      <button
-        type="button"
-        class="flex w-full cursor-pointer items-center justify-center rounded-xl p-2 hover:bg-zinc-800/10"
-        :class="isTickets ? 'bg-zinc-800/10 text-black' : 'text-black/60'"
-        @click="((pane = 'tickets'), navigateTo('/'))">
-        <UiSystemIcon :name="isTickets ? 'archivebox.fill' : 'archivebox'" weight="medium" class="size-6" />
+  <!-- WhatsApp's gaps: 4px between buttons, 8px after the second -->
+  <div class="grid gap-1">
+    <UTooltip v-for="item in PANES" :key="item.pane" :content="{ side: 'right' }" :text="item.label">
+      <button type="button" class="rail-button nth-2:mb-1" :aria-current="pane === item.pane ? 'page' : undefined" @click="go(item)">
+        <UiSystemIcon :name="pane === item.pane ? `${item.icon}.fill` : item.icon" weight="semibold" class="size-6" />
+        <UiCountBadge v-if="item.pane === 'messages'" :count="unreadCount" small class="rail-badge bg-snowy-mint-600" />
       </button>
     </UTooltip>
 
-    <UTooltip :content="{ side: 'right' }" text="Mesajlar">
-      <button
-        type="button"
-        class="relative flex w-full cursor-pointer items-center justify-center rounded-xl p-2 hover:bg-zinc-800/10"
-        :class="isMessages ? 'bg-zinc-800/10 text-black' : 'text-black/60'"
-        @click="((pane = 'messages'), navigateTo('/messages'))">
-        <UiSystemIcon :name="isMessages ? 'ellipsis.bubble.fill' : 'ellipsis.bubble'" weight="medium" class="size-6" />
-        <UiCountBadge :count="unreadCount" class="absolute -top-1 -right-1 bg-snowy-mint-600 ring-2" />
-      </button>
-    </UTooltip>
-
-    <UTooltip :content="{ side: 'right' }" text="Notlar">
-      <button
-        type="button"
-        class="flex w-full cursor-pointer items-center justify-center rounded-xl p-2 hover:bg-zinc-800/10"
-        :class="isNotes ? 'bg-zinc-800/10 text-black' : 'text-black/60'"
-        @click="((pane = 'notes'), navigateTo('/notes'))">
-        <UiSystemIcon :name="isNotes ? 'bookmark.fill' : 'bookmark'" weight="medium" class="size-6" />
-      </button>
-    </UTooltip>
+    <BriefLauncher />
   </div>
 </template>

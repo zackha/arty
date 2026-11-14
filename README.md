@@ -328,7 +328,7 @@ The landing page's `/downloads/win` and `/downloads/mac` redirect to the install
 
 ## SF Symbols Icon Generation
 
-SF Symbols icons used by the project are generated from `scripts/sf-symbols.txt` and `scripts/sf-symbols-bold.txt`.
+SF Symbols icons used by the project are generated from `scripts/sf-symbols.txt` (medium), `scripts/sf-symbols-semibold.txt` and `scripts/sf-symbols-bold.txt`.
 
 To add a new icon:
 

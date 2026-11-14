@@ -11,7 +11,7 @@ const people = computed(() => [...activeUsers.value].sort((a, b) => rank(a) - ra
 
 <template>
   <UiScrollFade color="desert-storm-50">
-    <div class="space-y-1">
+    <div class="grid gap-1">
       <AppSidebarPersonCard v-for="user in people" :key="user.auth_user_id" :user-id="user.auth_user_id" />
     </div>
   </UiScrollFade>

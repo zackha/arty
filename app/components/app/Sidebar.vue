@@ -17,18 +17,15 @@ const openSettingsDialog = () => (settingsOpen.value = true);
 </script>
 
 <template>
-  <aside class="flex shrink-0 flex-col justify-between overflow-hidden p-3">
-    <div class="flex min-h-0 flex-1 flex-col gap-3">
-      <div class="flex min-h-0 flex-1 flex-col gap-2">
-        <AppSidebarNavigation />
-        <div class="h-px w-full shrink-0 bg-zinc-800/10"></div>
-        <AppSidebarPeopleList class="min-h-0 flex-1" />
-      </div>
+  <!-- WhatsApp's rail: 64px wide, the buttons from 10px down to 8px off the bottom, a rule 12px under the pages and 13px over the people -->
+  <aside class="flex shrink-0 flex-col gap-1 overflow-hidden px-3 pt-2.5 pb-2">
+    <div class="flex min-h-0 flex-1 flex-col">
+      <AppSidebarNavigation />
+      <div class="mt-3 mb-3.25 h-px shrink-0 bg-[#dedcda]" />
+      <AppSidebarPeopleList class="min-h-0 flex-1" />
     </div>
 
-    <div>
-      <AppSidebarSettingsAction @open="openSettingsDialog" />
-    </div>
+    <AppSidebarSettingsAction @open="openSettingsDialog" />
   </aside>
 
   <TicketsCreate v-model="ticketCreateOpen" :assigned-to="ticketCreateAssignee" />

@@ -63,9 +63,9 @@ watch(open, (v) => {
         <div class="pointer-events-none absolute inset-x-[1.875rem] top-[1.875rem] z-10 h-[4.125rem] bg-linear-to-b from-(--brief-bg) to-transparent" />
         <div class="absolute inset-x-0 top-0 z-20 flex h-[4.25rem] items-center px-5">
           <div class="flex-1">
-            <!-- Nothing to count when the only things left were put off -->
+            <!-- Nothing to count while the brief loads, or when the only things left were put off -->
             <span
-              v-if="acted + expected.length"
+              v-if="data && acted + expected.length"
               class="brief-glass inline-flex h-11 items-center gap-2 rounded-full px-3 text-[0.9375rem] font-semibold text-(--brief-label)"
               :aria-label="`${acted} iş tamamlandı`">
               <svg viewBox="0 0 24 24" class="size-[1.375rem] -rotate-90">
@@ -99,15 +99,15 @@ watch(open, (v) => {
 
         <div class="relative my-[1.875rem] flex-1 overflow-y-auto" @scroll="onScroll">
           <div class="mx-auto max-w-[50rem] px-5 pt-[3.375rem] pb-[4.125rem]">
-            <div class="px-5">
-              <div class="text-[0.9375rem] font-semibold text-(--brief-red)">{{ briefHeaderDate(today) }}</div>
-              <h1 class="mt-0.5 text-[2.125rem] leading-[2.5625rem] font-bold text-(--brief-label)">
-                {{ expected.length ? `Bugün sizden ${expected.length} şey bekleniyor` : "Bugün sizden bekleyen bir şey kalmadı" }}
-              </h1>
-            </div>
-
-            <div v-if="!data" class="flex justify-center pt-16"><UiSpinner /></div>
+            <div v-if="!data" class="absolute inset-0 flex items-center justify-center"><UiSpinner class="size-5 text-(--brief-secondary)" /></div>
             <template v-else>
+              <div class="px-5">
+                <div class="text-[0.9375rem] font-semibold text-(--brief-red)">{{ briefHeaderDate(today) }}</div>
+                <h1 class="mt-0.5 text-[2.125rem] leading-[2.5625rem] font-bold text-(--brief-label)">
+                  {{ expected.length ? `Bugün sizden ${expected.length} şey bekleniyor` : "Bugün sizden bekleyen bir şey kalmadı" }}
+                </h1>
+              </div>
+
               <section class="mt-10">
                 <div class="flex items-baseline justify-between px-5 pb-2">
                   <h2 class="text-[1.0625rem] font-semibold text-(--brief-label)">Sizden bekleniyor</h2>

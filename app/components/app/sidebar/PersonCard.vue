@@ -8,7 +8,7 @@ const popoverOpen = ref(false);
 <template>
   <UPopover v-model:open="popoverOpen" :content="{ side: 'right', align: 'start' }" :ui="{ content: 'w-71 rounded-3xl' }">
     <UTooltip :content="{ side: 'right' }" :text="name">
-      <button type="button" class="flex w-full cursor-pointer items-center gap-2 rounded-xl p-2 hover:bg-zinc-800/10">
+      <button type="button" class="rail-button">
         <UiAvatar :user="user" loading="lazy" :status="status" class="transition-opacity duration-300" :class="{ 'opacity-20': !status }" size="xs" />
       </button>
     </UTooltip>

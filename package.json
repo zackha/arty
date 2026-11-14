@@ -21,7 +21,7 @@
     "desktop:dist:win": "electron-builder --config electron-builder.config.cjs --publish never --win nsis --x64",
     "generate": "nuxt generate",
     "generate:mail": "node scripts/mail-templates.ts",
-    "generate:sf": "sf-symbols-svg --output ./public/icons --icons-list ./scripts/sf-symbols.txt --fonts-dir \"${SF_SYMBOLS_FONTS_DIR:-/Library/Fonts}\" --weight medium && sf-symbols-svg --output ./public/icons --icons-list ./scripts/sf-symbols-bold.txt --fonts-dir \"${SF_SYMBOLS_FONTS_DIR:-/Library/Fonts}\" --weight bold",
+    "generate:sf": "sf-symbols-svg --output ./public/icons --icons-list ./scripts/sf-symbols.txt --fonts-dir \"${SF_SYMBOLS_FONTS_DIR:-/Library/Fonts}\" --weight medium && sf-symbols-svg --output ./public/icons --icons-list ./scripts/sf-symbols-bold.txt --fonts-dir \"${SF_SYMBOLS_FONTS_DIR:-/Library/Fonts}\" --weight bold && sf-symbols-svg --output ./public/icons --icons-list ./scripts/sf-symbols-semibold.txt --fonts-dir \"${SF_SYMBOLS_FONTS_DIR:-/Library/Fonts}\" --weight semibold",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
     "release": "node -e \"if (require('node:child_process').execSync('git status --porcelain').toString().trim()) { console.error('Git working tree is not clean.'); process.exit(1) }\" && pnpm format && pnpm dlx bumpp --no-git-check --no-push --no-commit --no-tag -x \"node scripts/release.mjs\""

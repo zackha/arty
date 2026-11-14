@@ -11,9 +11,12 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined;
 export const useDailyBrief = () => {
   const apiFetch = useRequestFetch();
   const { me, userMap } = useWorkspace();
+  const pane = useState("pane");
 
   const data = useState<DailyBriefData | null>("brief:data", () => null);
-  const enabled = useState("brief:enabled", () => false);
+  // On until the brief says the organization turned it off (it's on by default), so the rail shows its button from
+  // the first paint
+  const enabled = useState("brief:enabled", () => true);
   const open = useState("brief:open", () => false);
   // Tickets acted on or put off in this session, kept out of the lists until the next reading reflects them
   const hidden = useState<string[]>("brief:hidden", () => []);
@@ -69,8 +72,10 @@ export const useDailyBrief = () => {
     }
   };
 
+  // The brief opens over any pane, the ticket shows on its own
   const openTicket = (item: DailyBriefItem | { number: number }) => {
     close();
+    pane.value = "tickets";
     void navigateTo(`/ticket/${item.number}`);
   };
 

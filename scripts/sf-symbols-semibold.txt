@@ -1,0 +1,9 @@
+archivebox
+archivebox.fill
+ellipsis.bubble
+ellipsis.bubble.fill
+bookmark
+bookmark.fill
+sparkles
+gearshape
+video.fill

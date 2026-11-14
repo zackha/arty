@@ -5,7 +5,7 @@ const TABS = [
   { key: "tickets", label: "Talepler", icon: "archivebox", on: "archivebox.fill" },
   { key: "messages", label: "Mesajlar", icon: "ellipsis.bubble", on: "ellipsis.bubble.fill" },
   { key: "notes", label: "Notlar", icon: "bookmark", on: "bookmark.fill" },
-  { key: "brief", label: "Günlük özet", icon: "sparkles.2", on: "sparkles.2" },
+  { key: "brief", label: "Günlük özet", icon: "sparkles", on: "sparkles" },
 ] as const;
 
 const current = computed(() => (state.sheet ? "brief" : state.pane));
@@ -40,7 +40,7 @@ const select = (key: (typeof TABS)[number]["key"]) => {
           :tabindex="tab.key === current ? 0 : -1"
           class="flex h-(--g) cursor-pointer items-center justify-center gap-2 bg-desert-storm-50 px-3 text-[1.0625rem] tracking-[-0.016em] text-black/60 not-first:shadow-rule-left hover:bg-desert-storm-100 hover:text-zinc-900 focus-visible:-outline-offset-4 aria-selected:bg-transparent aria-selected:text-white aria-selected:shadow-none max-lg:h-[round(3.5rem,2px)] max-lg:flex-col max-lg:gap-0.5 max-lg:px-1 max-lg:text-[0.75rem]"
           @click="select(tab.key)">
-          <UiSystemIcon :name="tab.key === current ? tab.on : tab.icon" weight="medium" class="size-[round(1.25rem,2px)]" />{{ tab.label }}
+          <UiSystemIcon :name="tab.key === current ? tab.on : tab.icon" weight="semibold" class="size-[round(1.25rem,2px)]" />{{ tab.label }}
         </button>
       </div>
       <div class="relative overflow-hidden p-(--g)" role="tabpanel" :aria-label="TABS.find((tab) => tab.key === current)!.label">

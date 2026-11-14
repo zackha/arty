@@ -20,12 +20,7 @@ export default defineNuxtPlugin(() => {
     navigateTo(`/ticket/${number}`);
   });
 
-  // The sheet lives on the tickets pane
-  window.electron?.onOpenBrief?.(() => {
-    pane.value = "tickets";
-    if (route.path.startsWith("/messages") || route.path.startsWith("/notes")) navigateTo("/");
-    show();
-  });
+  window.electron?.onOpenBrief?.(show);
 
   // Once a day on each device, on a weekday from 09:00, or when the app first runs after that if it was off, and only
   // if something is expected of the person. A failed load tries again at the next check; one check runs at a time, so

@@ -76,6 +76,16 @@
     @apply flex h-7.5 items-center gap-1.5 rounded-full bg-black/60 px-3 text-xs font-semibold whitespace-nowrap text-white ring-1 ring-white/20 ring-inset;
   }
 
+  /* The far-left rail's round buttons, on WhatsApp's measurements: the background switches at once, a press shrinks it a little. */
+  .rail-button {
+    @apply relative grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-black/60 transition-transform hover:bg-[#f2efed] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-black/40 active:scale-95 aria-[current=page]:bg-[#efedea] aria-[current=page]:text-[#0a0a0a] aria-[current=page]:hover:bg-[#ebe8e5] motion-reduce:transition-none;
+  }
+
+  /* A count over a rail button's top right corner. */
+  .rail-badge {
+    @apply absolute -top-0.5 -right-0.5 ring-2 ring-desert-storm-50;
+  }
+
   .input {
     @apply h-11 w-full rounded-full border border-black/12 bg-white px-4 text-[0.9375rem] text-zinc-900 shadow-xs outline-none placeholder:text-black/40 hover:border-black/20 focus:border-blue-500 focus:ring-3 focus:ring-blue-500/20 aria-invalid:border-red-600 aria-invalid:focus:ring-red-600/15;
   }

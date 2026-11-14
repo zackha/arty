@@ -2113,6 +2113,71 @@ begin
 end;
 $$;
 
+-- A ticket's latest comment or event, when the signed-in person last opened it, and whether it is unread to them:
+-- someone else's ticket never opened, or someone else acted on it since the last visit. For list_tickets alone.
+-- No search_path setting, unlike the others: Postgres never inlines a function that sets one, and list_tickets runs this
+-- for every row it returns. Every name in it is schema-qualified, it is not security definer and only its owner may run
+-- it, so the advisor's mutable search_path warning about it points at nothing. The person and organization are read
+-- once per call, as in list_tickets.
+create or replace function public.ticket_activity (p_ticket_id uuid, p_created_by uuid) returns table (
+  last_event jsonb,
+  my_viewed_at timestamptz,
+  is_unread boolean
+) language sql stable as $$
+  select
+    le.last_event,
+    tv.viewed_at,
+    (tv.viewed_at is null and p_created_by is distinct from (select auth.uid()))
+    or (
+      le.created_at is not null
+      and le.actor_id is distinct from (select auth.uid())
+      and (tv.viewed_at is null or le.created_at > tv.viewed_at)
+    )
+  from (
+    select (
+      select v.viewed_at
+      from public.ticket_views v
+      where v.ticket_id = p_ticket_id
+        and v.user_id = (select auth.uid())
+    ) as viewed_at
+  ) tv
+  left join lateral (
+    select
+      jsonb_build_object(
+        'type', combined.type,
+        'actor_id', combined.actor_id,
+        'payload', combined.payload,
+        'preview', combined.preview,
+        'created_at', combined.created_at
+      ) as last_event,
+      combined.actor_id,
+      combined.created_at
+    from (
+      select
+        'comment'::text as type,
+        c.author_id as actor_id,
+        null::jsonb as payload,
+        left(c.body, 100) as preview,
+        c.created_at
+      from public.ticket_comments c
+      where c.ticket_id = p_ticket_id
+        and c.org_id = (select public.get_current_org_id())
+      union all
+      select
+        ev.type,
+        ev.actor_id,
+        ev.payload,
+        null::text as preview,
+        ev.created_at
+      from public.ticket_events ev
+      where ev.ticket_id = p_ticket_id
+        and ev.org_id = (select public.get_current_org_id())
+    ) combined
+    order by combined.created_at desc
+    limit 1
+  ) le on true;
+$$;
+
 create or replace function public.list_tickets (
   p_search text default null,
   p_number bigint default null,
@@ -2123,7 +2188,11 @@ create or replace function public.list_tickets (
   p_team_ids uuid[] default null,
   p_unread boolean default false,
   -- Tickets opened in the unread view, which stay in it until the person changes the view
-  p_keep_ids uuid[] default null
+  p_keep_ids uuid[] default null,
+  -- Closed tickets come a page at a time: at most this many (null: all of them), after this one in the list's order
+  p_closed_limit int default null,
+  p_closed_after_updated_at timestamptz default null,
+  p_closed_after_id uuid default null
 ) returns table (
   id uuid,
   number int,
@@ -2140,10 +2209,15 @@ create or replace function public.list_tickets (
   sort_group int,
   last_event jsonb,
   my_viewed_at timestamptz,
-  is_unread boolean
+  is_unread boolean,
+  -- How many tickets the row's group holds in all, paged or not
+  group_total int
 ) language sql stable security definer
 set
   search_path = public as $$
+  -- The person and organization each read once per call, not once per row: (select ...) makes them an init plan, and
+  -- Supabase's auth.uid() parses the request's JWT claims every time it runs
+  with listed as (
   select
     t.id,
     t.number::int,
@@ -2172,85 +2246,32 @@ set
       'avatar_path', au.avatar_path
     ) as assigned_to_user,
     case
-      when t.created_by = auth.uid() and t.status = 'resolved'                                                then 1
-      when t.assigned_to = auth.uid() and t.created_by != auth.uid() and t.status = 'open'                    then 2
-      when t.created_by != auth.uid() and t.assigned_to != auth.uid()
-           and t.status != 'closed' and mc.is_mentioned                                                       then 3
-      when t.assigned_to = auth.uid() and t.created_by != auth.uid() and t.status = 'in_progress'             then 4
-      when (t.created_by = auth.uid() or t.assigned_to = auth.uid()) and t.status in ('open', 'in_progress')  then 5
-      when t.assigned_to = auth.uid() and t.status = 'resolved'                                               then 6
-      when t.status = 'closed'                                                                                then 8
+      when t.created_by = (select auth.uid()) and t.status = 'resolved'                                                        then 1
+      when t.assigned_to = (select auth.uid()) and t.created_by != (select auth.uid()) and t.status = 'open'                   then 2
+      when t.created_by != (select auth.uid()) and t.assigned_to != (select auth.uid())
+           and t.status != 'closed' and mc.is_mentioned                                                                        then 3
+      when t.assigned_to = (select auth.uid()) and t.created_by != (select auth.uid()) and t.status = 'in_progress'            then 4
+      when (t.created_by = (select auth.uid()) or t.assigned_to = (select auth.uid())) and t.status in ('open', 'in_progress') then 5
+      when t.assigned_to = (select auth.uid()) and t.status = 'resolved'                                                       then 6
+      when t.status = 'closed'                                                                                                 then 8
       else 7
-    end as sort_group,
-    le.last_event,
-    tv.my_viewed_at,
-    ur.is_unread
+    end as sort_group
   from public.tickets t
-  left join public.users cu on cu.org_id = public.get_current_org_id() and cu.auth_user_id = t.created_by
-  left join public.users au on au.org_id = public.get_current_org_id() and au.auth_user_id = t.assigned_to
+  left join public.users cu on cu.org_id = (select public.get_current_org_id()) and cu.auth_user_id = t.created_by
+  left join public.users au on au.org_id = (select public.get_current_org_id()) and au.auth_user_id = t.assigned_to
   left join lateral (
     select exists (
       select 1
       from public.ticket_mentions m
       where m.ticket_id = t.id
-        and m.user_id = auth.uid()
-        and m.org_id = public.get_current_org_id()
+        and m.user_id = (select auth.uid())
+        and m.org_id = (select public.get_current_org_id())
     ) as is_mentioned
   ) mc on true
-  left join lateral (
-    select jsonb_build_object(
-      'type', combined.type,
-      'actor_id', combined.actor_id,
-      'payload', combined.payload,
-      'preview', combined.preview,
-      'created_at', combined.created_at
-    ) as last_event,
-    combined.actor_id as last_actor_id,
-    combined.created_at as last_event_at
-    from (
-      select
-        'comment'::text as type,
-        c.author_id as actor_id,
-        null::jsonb as payload,
-        left(c.body, 100) as preview,
-        c.created_at
-      from public.ticket_comments c
-      where c.ticket_id = t.id
-        and c.org_id = public.get_current_org_id()
-      union all
-      select
-        ev.type,
-        ev.actor_id,
-        ev.payload,
-        null::text as preview,
-        ev.created_at
-      from public.ticket_events ev
-      where ev.ticket_id = t.id
-        and ev.org_id = public.get_current_org_id()
-    ) combined
-    order by combined.created_at desc
-    limit 1
-  ) le on true
-  left join lateral (
-    select tv_row.viewed_at as my_viewed_at
-    from public.ticket_views tv_row
-    where tv_row.ticket_id = t.id
-      and tv_row.user_id = auth.uid()
-  ) tv on true
-  -- Unread: someone else's ticket never opened, or someone else acted on it since the last visit
-  left join lateral (
-    select
-      (tv.my_viewed_at is null and t.created_by is distinct from auth.uid())
-      or (
-        le.last_event_at is not null
-        and le.last_actor_id is distinct from auth.uid()
-        and (tv.my_viewed_at is null or le.last_event_at > tv.my_viewed_at)
-      ) as is_unread
-  ) ur on true
-  where t.org_id = public.get_current_org_id()
+  where t.org_id = (select public.get_current_org_id())
     and (
-      t.created_by = auth.uid()
-      or t.assigned_to = auth.uid()
+      t.created_by = (select auth.uid())
+      or t.assigned_to = (select auth.uid())
       or mc.is_mentioned
       or exists (
         select 1
@@ -2259,8 +2280,8 @@ set
           on member.org_id = supervisor.org_id
           and member.team_id = supervisor.team_id
           and member.user_id in (t.created_by, t.assigned_to)
-        where supervisor.org_id = public.get_current_org_id()
-          and supervisor.user_id = auth.uid()
+        where supervisor.org_id = (select public.get_current_org_id())
+          and supervisor.user_id = (select auth.uid())
           and supervisor.relation = 'supervisor'
       )
     )
@@ -2276,10 +2297,14 @@ set
         from public.team_assignments ta
         where ta.team_id = any(p_team_ids)
           and ta.user_id = t.assigned_to
-          and ta.org_id = public.get_current_org_id()
+          and ta.org_id = (select public.get_current_org_id())
       )
     )
-    and (p_unread is not true or ur.is_unread or t.id = any(p_keep_ids))
+    -- The unread view chooses by each ticket's activity; case, so no other view reads it here
+    and case
+      when p_unread is not true then true
+      else t.id = any(p_keep_ids) or (select a.is_unread from public.ticket_activity(t.id, t.created_by) a)
+    end
     and (p_number is null or t.number = p_number)
     and (
       p_search is null
@@ -2291,7 +2316,43 @@ set
       or coalesce(au.first_name || ' ' || au.last_name, '') ilike '%' || p_search || '%'
       or coalesce(au.email, '') ilike '%' || p_search || '%'
     )
-  order by sort_group asc, updated_at desc, id desc;
+  ),
+  counted as (
+    select l.*, count(*) over (partition by l.sort_group)::int as group_total
+    from listed l
+  ),
+  paged as (
+    select c.*, row_number() over (partition by c.sort_group order by c.updated_at desc, c.id desc) as page_row
+    from counted c
+    where c.status <> 'closed'
+      or p_closed_after_id is null
+      or (c.updated_at, c.id) < (p_closed_after_updated_at, p_closed_after_id)
+  )
+  select
+    p.id,
+    p.number,
+    p.title,
+    p.description,
+    p.priority,
+    p.status,
+    p.created_at,
+    p.updated_at,
+    p.created_by,
+    p.assigned_to,
+    p.created_by_user,
+    p.assigned_to_user,
+    p.sort_group,
+    a.last_event,
+    a.my_viewed_at,
+    a.is_unread,
+    p.group_total
+  -- Activity is read for the returned rows alone, once the page is cut
+  from paged p
+  cross join lateral public.ticket_activity(p.id, p.created_by) a
+  where p.status <> 'closed'
+    or p_closed_limit is null
+    or p.page_row <= p_closed_limit
+  order by p.sort_group asc, p.updated_at desc, p.id desc;
 $$;
 
 create or replace function public.get_ticket (p_ticket_id uuid) returns table (
@@ -3509,6 +3570,10 @@ revoke all on function public.create_ticket (uuid, text, text, text)
 from
   public;
 
+revoke all on function public.ticket_activity (uuid, uuid)
+from
+  public;
+
 revoke all on function public.list_tickets (
   text,
   bigint,
@@ -3518,7 +3583,10 @@ revoke all on function public.list_tickets (
   uuid[],
   uuid[],
   boolean,
-  uuid[]
+  uuid[],
+  int,
+  timestamptz,
+  uuid
 )
 from
   public;
@@ -3720,7 +3788,10 @@ execute on function public.list_tickets (
   uuid[],
   uuid[],
   boolean,
-  uuid[]
+  uuid[],
+  int,
+  timestamptz,
+  uuid
 ) to authenticated;
 
 grant

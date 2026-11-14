@@ -1,7 +1,10 @@
 <script setup lang="ts">
 // A scroll area that fades out at whichever edge still has more to show; clicking a fade scrolls to that edge.
 // The fade melts into the background behind the area, so it takes that colour.
-defineProps<{ color: "white" | "desert-storm-50" }>();
+// With `endDistance`, `end` fires whenever the bottom is closer than that many pixels: as it scrolls, and as it or its
+// content resizes (a page that came in too short to fill the area asks for the next).
+const props = defineProps<{ color: "white" | "desert-storm-50"; endDistance?: number }>();
+const emit = defineEmits<{ end: [] }>();
 
 const FADES = {
   white: { top: "from-white", bottom: "to-white" },
@@ -15,8 +18,10 @@ const atBottom = ref(true);
 
 const measure = () => {
   const el = area.value!;
+  const left = el.scrollHeight - el.scrollTop - el.clientHeight;
   atTop.value = el.scrollTop < 8;
-  atBottom.value = el.scrollHeight - el.scrollTop - el.clientHeight < 8;
+  atBottom.value = left < 8;
+  if (props.endDistance !== undefined && left < props.endDistance) emit("end");
 };
 
 // The area resizes with the window, the content as rows load or fold; both report once on observe

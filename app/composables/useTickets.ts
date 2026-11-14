@@ -2,6 +2,12 @@ import { effectScope, type EffectScope } from "vue";
 
 const fetchByNumberInflight = new Map<string, Promise<void>>();
 let detailScope: EffectScope | null = null;
+// Each fetch of the whole list is numbered; only the latest one may write the list.
+let listRequest = 0;
+// A page was asked for while the whole list was on its way; it is fetched once the list lands.
+let pageWanted = false;
+// Closed tickets come this many at a time (TICKET_CLOSED_GROUP)
+const CLOSED_PAGE = 50;
 const emptyNewDraft = (): NewTicketDraft => ({ description: "", priority: "", assignedTo: "", files: [] });
 
 export const useTickets = () => {
@@ -23,7 +29,11 @@ export const useTickets = () => {
 
   const list = useState<any[]>("tickets:list", () => []);
   const loaded = useState("tickets:loaded", () => false);
-  const searching = useState("tickets:searching", () => false);
+  const listInFlight = useState("tickets:listInFlight", () => 0);
+  const loadingMore = useState("tickets:loadingMore", () => false);
+  // The last fetch brought fewer closed tickets than it asked for: none are left to page in. Read from the fetch
+  // itself rather than the group's total, which a deleted or reopened ticket leaves stale until the next refresh.
+  const closedComplete = useState("tickets:closedComplete", () => true);
   // default: "all" tab without search → exclude closed
   const fetchParams = useState<FetchParams>("tickets:fetchParams", () => ({}));
   // Tickets opened in the unread view: read now, they stay in it until the person changes the view
@@ -37,6 +47,13 @@ export const useTickets = () => {
   const detailLoadedAt = useState<number>("tickets:detail:loadedAt", () => 0);
 
   // ── Computed ──────────────────────────────────────────────────────────────
+  // The list is empty and not known to be: no fetch has landed yet (the server renders this too, before any fetch
+  // starts), or a new filter or search emptied it and is being fetched
+  const listLoading = computed(() => !list.value.length && (!loaded.value || listInFlight.value > 0));
+
+  const closedRows = computed(() => list.value.filter((t) => t.sort_group === TICKET_CLOSED_GROUP));
+  const hasMoreClosed = computed(() => closedRows.value.length > 0 && !closedComplete.value);
+
   const ticket = computed(() => {
     if (selectedId.value == null) return null;
     const source = active.value ?? list.value.find((t) => String(t.id) === selectedId.value) ?? null;
@@ -91,25 +108,65 @@ export const useTickets = () => {
     return q;
   };
 
+  // The whole list again, with as many closed tickets as are already scrolled in, so a refresh keeps its length. A later
+  // fetch (a new filter, another refresh) wins over this one.
   const refreshList = async () => {
     if (import.meta.server) return;
-    const data = await apiFetch<TicketsResponse>("/api/tickets", { query: _buildQuery() });
-    if (data?.tickets) {
-      list.value = data.tickets;
-      loaded.value = true;
+    const request = ++listRequest;
+    listInFlight.value++;
+    try {
+      const closedLimit = Math.max(CLOSED_PAGE, closedRows.value.length);
+      const data = await apiFetch<TicketsResponse>("/api/tickets", { query: { ..._buildQuery(), closed_limit: String(closedLimit) } });
+      if (request === listRequest && data?.tickets) {
+        list.value = data.tickets;
+        closedComplete.value = closedRows.value.length < closedLimit;
+        loaded.value = true;
+      }
+    } finally {
+      listInFlight.value--;
+      if (!listInFlight.value && pageWanted) {
+        pageWanted = false;
+        loadMoreClosed().catch(() => {});
+      }
     }
+  };
+
+  // The next page of closed tickets, after the last one in the list. Not while the whole list is being fetched: that
+  // fetch may drop the last rows (new closed tickets push them out of its count), and a page after them would leave a
+  // gap; the page waits for it instead. A fetch that starts meanwhile drops the page, which is asked for again unless
+  // the filters changed (reload sets new ones), so a new list isn't paged unasked.
+  const loadMoreClosed = async (): Promise<void> => {
+    if (import.meta.server || loadingMore.value || !hasMoreClosed.value) return;
+    if (listInFlight.value) {
+      pageWanted = true;
+      return;
+    }
+    const last = closedRows.value[closedRows.value.length - 1];
+    const request = listRequest;
+    const params = fetchParams.value;
+    let dropped = false;
+    loadingMore.value = true;
+    try {
+      const query = { ..._buildQuery(), statuses: "closed", closed_limit: String(CLOSED_PAGE), closed_after: last.updated_at, closed_after_id: String(last.id) };
+      const data = await apiFetch<TicketsResponse>("/api/tickets", { query });
+      dropped = request !== listRequest;
+      if (!dropped && data?.tickets) {
+        const known = new Set(list.value.map((t) => String(t.id)));
+        list.value = [...list.value, ...data.tickets.filter((t) => !known.has(String(t.id)))];
+        closedComplete.value = data.tickets.length < CLOSED_PAGE;
+      }
+    } finally {
+      loadingMore.value = false;
+    }
+    if (dropped && fetchParams.value === params) await loadMoreClosed();
   };
 
   const reload = async (updates: Partial<FetchParams>) => {
     fetchParams.value = { ...fetchParams.value, ...updates };
     keepIds.value = [];
     list.value = [];
-    searching.value = true;
-    try {
-      await refreshList();
-    } finally {
-      searching.value = false;
-    }
+    pageWanted = false;
+    await refreshList();
   };
 
   const removeFromList = (id: string) => {
@@ -176,21 +233,10 @@ export const useTickets = () => {
   };
 
   // ── List ──────────────────────────────────────────────────────────────────
+  // The list's first fetch, once. It may run before the session is established; realtime fetches again once it is.
   const useList = () => {
-    const pending = ref(false);
-    const load = async () => {
-      if (pending.value || loaded.value) return;
-      pending.value = true;
-      try {
-        await refreshList();
-      } catch {
-        // ignore – may be called before session is established
-      } finally {
-        pending.value = false;
-      }
-    };
-    void load();
-    return { pending };
+    if (loaded.value || listInFlight.value) return;
+    refreshList().catch(() => {});
   };
 
   // ── Detail ────────────────────────────────────────────────────────────────
@@ -486,7 +532,7 @@ export const useTickets = () => {
 
   return {
     list,
-    searching,
+    listLoading,
     selectedId,
     ticket,
     drafts,
@@ -509,6 +555,8 @@ export const useTickets = () => {
     refreshActiveDetail,
     refreshStaleDetail,
     refreshList,
+    loadMoreClosed,
+    loadingMore,
     reload,
     syncList,
     removeFromList,

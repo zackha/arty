@@ -1221,6 +1221,9 @@ export type Database = {
       list_tickets: {
         Args: {
           p_assignee_ids?: string[];
+          p_closed_after_id?: string;
+          p_closed_after_updated_at?: string;
+          p_closed_limit?: number;
           p_creator_ids?: string[];
           p_keep_ids?: string[];
           p_number?: number;
@@ -1237,6 +1240,7 @@ export type Database = {
           created_by: string;
           created_by_user: Json;
           description: string;
+          group_total: number;
           id: string;
           is_unread: boolean;
           last_event: Json;
@@ -1309,6 +1313,14 @@ export type Database = {
       show_limit: { Args: never; Returns: number };
       show_trgm: { Args: { "": string }; Returns: string[] };
       sign_out_device: { Args: { p_install_id: string }; Returns: undefined };
+      ticket_activity: {
+        Args: { p_created_by: string; p_ticket_id: string };
+        Returns: {
+          is_unread: boolean;
+          last_event: Json;
+          my_viewed_at: string;
+        }[];
+      };
       touch_last_seen: { Args: never; Returns: undefined };
       update_chat_message: {
         Args: { p_body: string; p_message_id: string; p_thread_id: string };

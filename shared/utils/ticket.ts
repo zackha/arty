@@ -30,6 +30,9 @@ export const textPreview = (markdown: string | null | undefined) => {
   return text.length > PREVIEW_LENGTH ? `${text.slice(0, PREVIEW_LENGTH - 1).trimEnd()}…` : text;
 };
 
+// list_tickets' sort_group for closed tickets, the one group the web list pages in
+export const TICKET_CLOSED_GROUP = 8;
+
 export const TICKET_STATUS_LABELS: Record<TicketStatus, string> = {
   open: "Açık",
   in_progress: "İşleniyor",

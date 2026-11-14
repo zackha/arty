@@ -60,7 +60,10 @@ watch(
       })
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "tickets", filter: `org_id=eq.${org}` }, ({ old: t }) => {
         const id = String(t.id ?? "");
-        if (id) removeFromList(id);
+        if (!id) return;
+        removeFromList(id);
+        // Group totals come from the server: the refresh brings them back in step
+        scheduleReconcile();
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "ticket_events", filter: `org_id=eq.${org}` }, ({ new: ev }) => {
         scheduleReconcile();

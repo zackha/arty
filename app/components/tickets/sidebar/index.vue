@@ -1,8 +1,9 @@
 <script setup lang="ts">
 const { me, users, teams } = useWorkspace();
-const { list, searching, reload, useList } = useTickets();
+const { list, listLoading, loadingMore, reload, useList } = useTickets();
 
-const { pending } = useList();
+useList();
+const listView = useTemplateRef("listView");
 
 // Sidebar sekme değişince yeniden oluşur ama liste çekildiği filtrelerle kalır (fetchParams); kontroller de aynı kalsın diye state'te.
 const statuses = useState<TicketStatus[]>("tickets:filter:statuses", () => []);
@@ -131,12 +132,17 @@ const clearAll = () => {
       </div>
     </div>
 
-    <UiScrollFade color="white" class="flex-1">
-      <TicketsSidebarLoading v-if="(pending && !list.length) || searching" />
+    <!-- Closed tickets page in some twenty rows before the end (a page takes about half a second on a long list), so the
+         next one is usually there before it is reached; if not, two skeleton rows stand in its place at their height. -->
+    <UiScrollFade color="white" class="flex-1" :end-distance="1500" @end="listView?.loadMore()">
+      <TicketsSidebarLoading v-if="listLoading" />
 
       <TicketsSidebarEmpty v-else-if="!list.length" :is-filtered="unread || isNarrowed" :unread-only="unread && !isNarrowed" :on-clear="clearAll" />
 
-      <TicketsSidebarList v-else :tickets="list" :query="query.trim()" />
+      <template v-else>
+        <TicketsSidebarList ref="listView" :tickets="list" :query="query.trim()" />
+        <TicketsSidebarLoading v-if="loadingMore" :rows="2" />
+      </template>
     </UiScrollFade>
 
     <TicketsSidebarDownload />

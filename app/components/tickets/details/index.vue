@@ -17,7 +17,7 @@ provide("dropzoneActive", isDragging);
     <div class="absolute inset-0 overflow-auto">
       <Transition name="page" mode="out-in">
         <!-- With no ticket open, Arty's glass mark rests in the middle of the pane -->
-        <img v-if="!ticket" key="empty" src="/brand/logo-glass.png" alt="" width="1254" height="1254" draggable="false" class="absolute inset-0 m-auto size-80 select-none" />
+        <img v-if="!ticket" key="empty" src="/brand/logo-glass.png" alt="" width="1254" height="1254" draggable="false" class="absolute inset-0 m-auto size-64 select-none" />
 
         <!-- Wide: the properties stand in their own column beside the thread, in view as it scrolls. Narrow: they sit
              under the title (see Header). -->

@@ -584,11 +584,11 @@
       inset 0 1px 0 rgb(255 255 255 / 0.35),
       inset 0 0 0 0.5px rgb(0 0 0 / 0.08);
   }
-  /* The launcher: plain white, lifted off the page by a hairline and one soft shadow */
+  /* The launcher: plain white, set off from the page by a light border and a short shadow below */
   .brief-solid {
-    border: 0.5px solid rgb(0 0 0 / 0.2);
+    border: 1px solid rgb(0 0 0 / 0.14);
     background: #fff;
-    box-shadow: 0 8px 24px -8px rgb(0 0 0 / 0.2);
+    box-shadow: 0 2px 4px rgb(0 0 0 / 0.06);
   }
   /* A thin light along the brief's edge, in Apple Intelligence's colours, under the sheet's content (the sheet keeps its
      content clear of the band). Its cost decides how smoothly the sheet opens and closes, so it stays this cheap. */

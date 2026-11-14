@@ -132,19 +132,27 @@ const clearAll = () => {
       </div>
     </div>
 
-    <!-- Closed tickets page in some twenty rows before the end (a page takes about half a second on a long list), so the
-         next one is usually there before it is reached; if not, two skeleton rows stand in its place at their height. -->
-    <UiScrollFade color="white" class="flex-1" :end-distance="1500" @end="listView?.loadMore()">
-      <TicketsSidebarLoading v-if="listLoading" />
+    <!-- An empty list is centred in everything under the filters, the download bar included, as WhatsApp does -->
+    <div class="relative flex min-h-0 flex-1 flex-col justify-end">
+      <TicketsSidebarEmpty
+        v-if="!listLoading && !list.length"
+        class="absolute inset-0"
+        :is-filtered="unread || isNarrowed"
+        :unread-only="unread && !isNarrowed"
+        :on-clear="clearAll" />
 
-      <TicketsSidebarEmpty v-else-if="!list.length" :is-filtered="unread || isNarrowed" :unread-only="unread && !isNarrowed" :on-clear="clearAll" />
+      <!-- Closed tickets page in some twenty rows before the end (a page takes about half a second on a long list), so the
+           next one is usually there before it is reached; if not, two skeleton rows stand in its place at their height. -->
+      <UiScrollFade v-else color="white" class="flex-1" :end-distance="1500" @end="listView?.loadMore()">
+        <TicketsSidebarLoading v-if="listLoading" />
 
-      <template v-else>
-        <TicketsSidebarList ref="listView" :tickets="list" :query="query.trim()" />
-        <TicketsSidebarLoading v-if="loadingMore" :rows="2" />
-      </template>
-    </UiScrollFade>
+        <template v-else>
+          <TicketsSidebarList ref="listView" :tickets="list" :query="query.trim()" />
+          <TicketsSidebarLoading v-if="loadingMore" :rows="2" />
+        </template>
+      </UiScrollFade>
 
-    <TicketsSidebarDownload />
+      <TicketsSidebarDownload />
+    </div>
   </aside>
 </template>

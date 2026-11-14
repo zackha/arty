@@ -28,6 +28,7 @@ export const useTickets = () => {
   };
 
   const list = useState<any[]>("tickets:list", () => []);
+  // The list is the one for the current filters: a fetch for them has landed (reload clears it)
   const loaded = useState("tickets:loaded", () => false);
   const listInFlight = useState("tickets:listInFlight", () => 0);
   const loadingMore = useState("tickets:loadingMore", () => false);
@@ -47,9 +48,9 @@ export const useTickets = () => {
   const detailLoadedAt = useState<number>("tickets:detail:loadedAt", () => 0);
 
   // ── Computed ──────────────────────────────────────────────────────────────
-  // The list is empty and not known to be: no fetch has landed yet (the server renders this too, before any fetch
-  // starts), or a new filter or search emptied it and is being fetched
-  const listLoading = computed(() => !list.value.length && (!loaded.value || listInFlight.value > 0));
+  // The list is empty and not known to be: no fetch for these filters has landed yet (the server renders this too,
+  // before any fetch starts). A refresh of a list known to be empty (realtime, coming back to the tab) shows no skeleton.
+  const listLoading = computed(() => !list.value.length && !loaded.value);
 
   const closedRows = computed(() => list.value.filter((t) => t.sort_group === TICKET_CLOSED_GROUP));
   const hasMoreClosed = computed(() => closedRows.value.length > 0 && !closedComplete.value);
@@ -165,6 +166,7 @@ export const useTickets = () => {
     fetchParams.value = { ...fetchParams.value, ...updates };
     keepIds.value = [];
     list.value = [];
+    loaded.value = false;
     pageWanted = false;
     await refreshList();
   };

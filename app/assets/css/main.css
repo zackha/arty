@@ -584,7 +584,7 @@
       inset 0 1px 0 rgb(255 255 255 / 0.35),
       inset 0 0 0 0.5px rgb(0 0 0 / 0.08);
   }
-  /* The launcher: plain white, set off from the page by a light border and a short shadow below */
+  /* The white launcher the landing's demo window shows: set off from the page by a light border and a short shadow below */
   .brief-solid {
     border: 1px solid rgb(0 0 0 / 0.14);
     background: #fff;

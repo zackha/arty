@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// The bottom-right "Günlük özet" button, with how many things are waiting on the person. Hidden when the
-// organization has the brief off.
+// The bottom-right "Günlük özet" button in Arty's own button style: red with how many things are waiting on the
+// person, green with a tick when nothing is. Hidden when the organization has the brief off.
 const { enabled, open, expected, load, show, flush } = useDailyBrief();
 const route = useRoute();
 
@@ -49,7 +49,8 @@ onBeforeUnmount(() => {
     v-if="enabled"
     type="button"
     :aria-label="`Günlük özeti aç, ${expected.length} iş bekliyor`"
-    class="brief brief-solid brief-press fixed right-7 bottom-7 z-30 flex h-[3.25rem] cursor-pointer items-center gap-2.5 rounded-full pr-3.5 pl-5 text-[1.0625rem] font-semibold text-black"
+    class="button fixed right-7 bottom-7 z-30 h-11 gap-2 pr-2.5 pl-4 text-[0.9375rem] focus-visible:ring-2 focus-visible:ring-black/10 focus-visible:ring-offset-2 focus-visible:outline-none"
+    :class="expected.length ? 'bg-red-600' : 'bg-green-600'"
     @click="show">
     <!-- The two labels trade widths, so the button grows to the longer one and back -->
     <span class="flex">
@@ -61,10 +62,10 @@ onBeforeUnmount(() => {
         <span class="overflow-hidden whitespace-nowrap">{{ label }}</span>
       </span>
     </span>
-    <span v-if="expected.length" class="flex h-[1.375rem] min-w-[1.375rem] items-center justify-center rounded-full bg-(--brief-red) px-1.5 text-[0.8125rem] text-white">
+    <span v-if="expected.length" class="flex h-[1.375rem] min-w-[1.375rem] items-center justify-center rounded-full bg-white px-1.5 text-[0.8125rem] text-red-600 tabular-nums">
       {{ expected.length }}
     </span>
-    <UiSystemIcon v-else name="checkmark.circle.fill" weight="medium" class="size-[1.375rem] text-(--brief-green)" />
+    <UiSystemIcon v-else name="checkmark.circle.fill" weight="medium" class="size-[1.375rem]" />
   </button>
   <BriefSheet />
 </template>

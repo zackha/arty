@@ -1,13 +1,14 @@
 <script setup lang="ts">
 const { me } = useWorkspace();
 const route = useRoute();
-const pane = useState("pane", () => (route.path.startsWith("/messages") ? "messages" : route.path.startsWith("/notes") ? "notes" : "tickets"));
 
 // The desktop app has no title bar of its own: a strip in the page's colour holds the window's controls (macOS traffic
 // lights, Windows' title bar overlay; see electron/main.cjs, which uses the same heights), names the open pane and drags
 // the window. The panes start where the strip ends, their usual top gap tucked under it.
 const { titleStrip: strip } = useDesktopPlatform();
-const PANE_TITLES: Record<string, string> = { tickets: "Talepler", messages: "Mesajlar", notes: "Notlar" };
+const PANE_TITLES: Record<string, string> = { tickets: "Talepler", messages: "Mesajlar", notes: "Notlar", brief: "Günlük özet" };
+// Each pane but Talepler lives at its own name (/messages, /notes, /brief); Talepler has / and /ticket/…
+const pane = useState("pane", () => Object.keys(PANE_TITLES).find((p) => route.path.startsWith(`/${p}`)) ?? "tickets");
 </script>
 
 <template>
@@ -19,6 +20,7 @@ const PANE_TITLES: Record<string, string> = { tickets: "Talepler", messages: "Me
           <Tickets v-if="pane === 'tickets'" />
           <Messages v-else-if="pane === 'messages'" />
           <Notes v-else-if="pane === 'notes'" />
+          <Brief v-else-if="pane === 'brief'" />
         </Transition>
       </section>
     </main>

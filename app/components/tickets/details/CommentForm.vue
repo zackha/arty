@@ -86,7 +86,7 @@ const step = (status: TicketStatus, event: MouseEvent) => {
     <div class="mt-2 flex min-w-0 flex-1 flex-col space-y-4">
       <p class="font-semibold">Yorum yaz</p>
 
-      <div class="ticket-comment relative max-w-full min-w-0 bg-white">
+      <div class="relative max-w-full min-w-0 rounded-[12px] bg-white shadow-subtle">
         <UiAttachmentDraft v-model="draftFiles" />
 
         <LazyUiEditor
@@ -137,13 +137,3 @@ const step = (status: TicketStatus, event: MouseEvent) => {
     </div>
   </section>
 </template>
-
-<style scoped>
-.ticket-comment {
-  border-radius: 12px;
-  box-shadow:
-    0 0px 0px 1px rgba(0, 0, 0, 0.06),
-    0 1px 1px -0.5px rgba(0, 0, 0, 0.06),
-    0 3px 3px -1.5px rgba(0, 0, 0, 0.06);
-}
-</style>

@@ -262,7 +262,7 @@ export const briefMailHtml = (base: string, { today, brief, nameOf }: { today: s
       brief.expected[0] ? `${brief.expected[0].title}${brief.expected.length > 1 ? ` ve ${brief.expected.length - 1} iş daha sizi bekliyor.` : " sizi bekliyor."}` : heading,
     ),
     label: escapeHtml(noonUtc(today).toLocaleDateString("tr-TR", { day: "numeric", month: "long", weekday: "long", timeZone: "UTC" })),
-    main: `${title(`${heading}.`)}${gap(32)}${briefGroup("Sizden bekleniyor", expected, true)}${briefGroup("Takılan işler", stuck, false)}${briefGroup("Takvim", calendar, false)}${gap(4)}${button("Günlük özeti aç", `${base}/?brief`)}`,
+    main: `${title(`${heading}.`)}${gap(32)}${briefGroup("Sizden bekleniyor", expected, true)}${briefGroup("Takılan işler", stuck, false)}${briefGroup("Takvim", calendar, false)}${gap(4)}${button("Günlük özeti aç", `${base}/brief`)}`,
     reason: escapeHtml("Bu e-postayı, hafta içi sizden bekleyen iş olduğunda alıyorsunuz. Ayarlar > Bildirimler’den kapatabilirsiniz."),
   });
 };

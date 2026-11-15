@@ -91,7 +91,7 @@ const removeAttachment = async (attachment: any) => {
       </template>
     </UPopover>
 
-    <div class="ticket-description flex-1 overflow-auto">
+    <div class="flex-1 overflow-auto rounded-[12px] shadow-subtle">
       <header class="flex items-center justify-between gap-2 px-4 py-2">
         <div class="flex items-center space-x-2">
           <span class="font-semibold">{{ personName(ticket?.created_by_user) }}</span>
@@ -167,13 +167,3 @@ const removeAttachment = async (attachment: any) => {
     </div>
   </article>
 </template>
-
-<style scoped>
-.ticket-description {
-  border-radius: 12px;
-  box-shadow:
-    0 0px 0px 1px rgba(0, 0, 0, 0.06),
-    0 1px 1px -0.5px rgba(0, 0, 0, 0.06),
-    0 3px 3px -1.5px rgba(0, 0, 0, 0.06);
-}
-</style>

@@ -164,9 +164,8 @@ const landingChats = () => [
 ];
 
 export const landingDemoState = () => ({
-  pane: "tickets" as "tickets" | "messages" | "notes",
+  pane: "tickets" as "tickets" | "messages" | "notes" | "brief",
   ticketId: 1041,
-  sheet: false,
   approved: false,
   query: "",
   chatWith: "selin" as LandingPerson,

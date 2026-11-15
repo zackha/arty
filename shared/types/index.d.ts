@@ -151,8 +151,6 @@ export type TicketReaction = {
 
 export type TicketStatus = "open" | "in_progress" | "resolved" | "closed";
 
-export type TicketWorkspaceTab = "all" | TicketStatus;
-
 export type TicketPriority = "low" | "medium" | "high" | "urgent";
 
 export type AttachmentUpload = {
@@ -339,7 +337,6 @@ declare global {
       onReplyMessage?: (handler: (payload: ElectronReplyPayload<{ threadId: string }>) => void) => void;
       onReplyTicket?: (handler: (payload: ElectronReplyPayload<{ ticketId: string }>) => void) => void;
       notifyBrief?: (payload: { count: number }) => void;
-      setTitleBarDimmed?: (dimmed: boolean) => void;
       onOpenBrief?: (handler: () => void) => void;
       notifyCall?: (payload: ElectronCallPayload) => void;
       endCallNotification?: () => void;

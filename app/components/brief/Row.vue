@@ -6,7 +6,7 @@ defineEmits<{ toggle: [] }>();
 
 <template>
   <div class="relative">
-    <div v-if="divider" class="absolute top-0 right-0 h-px origin-top scale-y-50 bg-(--brief-sep)" :class="inset ? 'left-[4.25rem]' : 'left-5'" />
+    <div v-if="divider" class="absolute top-0 right-0 h-px origin-top scale-y-50 bg-black/10" :class="inset ? 'left-[4.25rem]' : 'left-5'" />
     <div class="flex min-h-16 items-center gap-4 py-3.5 pr-4 pl-5">
       <slot name="tile" />
       <button type="button" class="min-w-0 flex-1 cursor-pointer py-0.5 text-left" :aria-expanded="open" @click="$emit('toggle')">

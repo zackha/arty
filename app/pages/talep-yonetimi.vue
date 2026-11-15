@@ -19,7 +19,6 @@ const STATUSES = Object.keys(TICKET_STATUS_LABELS) as TicketStatus[];
 // The demo window opens on its tickets here, whatever the home page's showcase last showed
 const { state } = useLandingDemo();
 state.pane = "tickets";
-state.sheet = false;
 
 // The first section and the first question say the same thing
 const DEFINITION =

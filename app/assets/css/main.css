@@ -8,6 +8,7 @@
     "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji",
     "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 
+  --color-desert-storm-25: #f9f8f7;
   --color-desert-storm-50: #f7f5f3;
   --color-desert-storm-75: #f6f1eb;
   --color-desert-storm-100: #efebe4;
@@ -26,6 +27,8 @@
   --shadow-soft:
     0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 1px -0.5px rgb(0 0 0 / 0.06), 0 3px 3px -1.5px rgb(0 0 0 / 0.06), 0 6px 6px -3px rgb(0 0 0 / 0.06), 0 12px 12px -6px rgb(0 0 0 / 0.04),
     0 24px 24px -12px rgb(0 0 0 / 0.04);
+  --shadow-subtle: 0 0 0 1px rgb(0 0 0 / 0.06), 0 1px 1px -0.5px rgb(0 0 0 / 0.06), 0 3px 3px -1.5px rgb(0 0 0 / 0.06);
+  --shadow-raised: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 1px 2px lab(3.7357% 0.333399 1.47944 / 0.05), 0 2px 8px lab(3.7357% 0.333399 1.47944 / 0.05);
 }
 
 @layer base {
@@ -84,6 +87,56 @@
   /* A count over a rail button's top right corner. */
   .rail-badge {
     @apply absolute -top-0.5 -right-0.5 ring-2 ring-desert-storm-50;
+  }
+
+  /* Apple's Liquid Glass scroll edge (UiScrollFade): the nearer the content comes to the edge, the more it blurs and
+     fades into the area's colour (--fade). Three blur layers, each only as tall as it shows (blurring costs by area) and
+     faded out towards the content, as one blurred layer would end in a hard line; the colour lies over them, eased
+     rather than linear, so neither the edge nor the fade's start shows. */
+  .scroll-edge {
+    --edge: to bottom;
+  }
+  .scroll-edge[data-edge="bottom"] {
+    --edge: to top;
+  }
+  .scroll-edge > span {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: 100%;
+  }
+  .scroll-edge[data-edge="bottom"] > span {
+    top: auto;
+    bottom: 0;
+  }
+  .scroll-edge > span:nth-child(1) {
+    backdrop-filter: blur(2px);
+    mask-image: linear-gradient(var(--edge), #000 40%, transparent);
+  }
+  .scroll-edge > span:nth-child(2) {
+    height: 70%;
+    backdrop-filter: blur(6px);
+    mask-image: linear-gradient(var(--edge), #000 20%, transparent);
+  }
+  .scroll-edge > span:nth-child(3) {
+    height: 40%;
+    backdrop-filter: blur(14px);
+    mask-image: linear-gradient(var(--edge), #000, transparent);
+  }
+  .scroll-edge > span:nth-child(4) {
+    background: linear-gradient(
+      var(--edge),
+      var(--fade),
+      color-mix(in srgb, var(--fade) 85%, transparent) 20%,
+      color-mix(in srgb, var(--fade) 55%, transparent) 45%,
+      color-mix(in srgb, var(--fade) 22%, transparent) 70%,
+      transparent
+    );
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    .scroll-edge > span:not(:last-child) {
+      display: none;
+    }
   }
 
   .input {
@@ -548,15 +601,13 @@
   }
 }
 
-/* Daily brief (components/brief): Apple's Liquid Glass look on its own sheet, in the system font, over the app. */
+/* Daily brief (components/brief): Apple's Liquid Glass look in the system font, on its pane and the landing's sample. */
 .brief {
-  --brief-bg: #f2f2f7;
   --brief-label: #000;
   --brief-secondary: rgb(60 60 67 / 0.6);
   --brief-sep: rgb(60 60 67 / 0.29);
   --brief-well: rgb(120 120 128 / 0.08);
   --brief-soft: rgb(120 120 128 / 0.12);
-  --brief-fill: rgb(120 120 128 / 0.16);
   --brief-blue: #007aff;
   --brief-red: #ff3b30;
   --brief-green: #34c759;
@@ -594,49 +645,10 @@
       inset 0 1px 0 rgb(255 255 255 / 0.35),
       inset 0 0 0 0.5px rgb(0 0 0 / 0.08);
   }
-  /* The white launcher the landing's demo window shows: set off from the page by a light border and a short shadow below */
-  .brief-solid {
-    border: 1px solid rgb(0 0 0 / 0.14);
-    background: #fff;
-    box-shadow: 0 2px 4px rgb(0 0 0 / 0.06);
-  }
   /* The brief's knot (icons/knot-semibold.svg) in colour, on UiSystemIcon's mask: the rainbow of Apple Intelligence's icon,
      deepened so it stands out on the rail as much as WhatsApp's own does */
   .brief-knot {
     background-image: conic-gradient(#ff5a36, #ff2d55 50deg, #e5359f 100deg, #a345f2 150deg, #5b5ff7 190deg, #1f86ff 225deg, #6b6ef0 260deg, #ff8a1f 300deg, #ff5a36);
-  }
-  /* A thin light along the brief's edge, in Apple Intelligence's colours, under the sheet's content (the sheet keeps its
-     content clear of the band). Its cost decides how smoothly the sheet opens and closes, so it stays this cheap. */
-  .brief-glow {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-  }
-  /* A small wheel stretched wider than the sheet's diagonal and turned, not redrawn: rotating runs on the compositor,
-     and the gradient is smooth enough that the small texture doesn't show */
-  .brief-glow::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    width: 10%;
-    aspect-ratio: 1;
-    translate: -50% -50%;
-    scale: 15;
-    opacity: 0.72;
-    background: conic-gradient(#bc82f3, #f5b9ea, #8d9fff, #ff6778, #ffba71, #c686ff, #bc82f3);
-    will-change: transform;
-    animation: brief-glow-turn 9s linear infinite;
-  }
-  /* The sheet's colour over the middle, its shadow melting into the band. A CSS mask would draw the same shape, but
-     stalls the sheet's opening and closing for up to half a second on a weak GPU. */
-  .brief-glow::after {
-    content: "";
-    position: absolute;
-    inset: 1.5rem;
-    border-radius: 0.25rem;
-    background: var(--brief-bg);
-    box-shadow: 0 0 0.75rem 0.75rem var(--brief-bg);
   }
   .brief-press {
     transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
@@ -646,32 +658,9 @@
   }
 }
 
-@keyframes brief-glow-turn {
-  to {
-    rotate: 360deg;
-  }
-}
-
-.brief-sheet-enter-active,
-.brief-sheet-leave-active {
-  transition:
-    transform 0.42s cubic-bezier(0.32, 0.72, 0, 1),
-    opacity 0.3s ease;
-}
-.brief-sheet-enter-from,
-.brief-sheet-leave-to {
-  transform: translateY(3%) scale(0.97);
-  opacity: 0;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .brief-sheet-enter-active,
-  .brief-sheet-leave-active,
   .brief-press {
     transition: none;
-  }
-  .brief-glow::before {
-    animation: none;
   }
 }
 

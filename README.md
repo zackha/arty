@@ -348,7 +348,7 @@ Electron Builder desktop icons live under `build/`:
 - `build/icon.ico` for Windows
 - `build/icon.png` as the 1024x1024 window icon
 
-Design sources live under `public/logos/` (`arty.icon`, `icon.png`, `foreground.png`, `background.png`); web, desktop and mobile icons are all generated from these.
+Design sources live under `public/brand/` (`arty.icon`, `icon.png`, `foreground.png`, `background.png`); web, desktop and mobile icons are all generated from these.
 
 This matches the Electron Builder icon guide and ensures the desktop builds use native app icons.
 

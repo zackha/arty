@@ -17,10 +17,8 @@ export const useDailyBrief = () => {
   // On until the brief says the organization turned it off (it's on by default), so the rail shows its button from
   // the first paint
   const enabled = useState("brief:enabled", () => true);
-  const open = useState("brief:open", () => false);
   // Tickets acted on or put off in this session, kept out of the lists until the next reading reflects them
   const hidden = useState<string[]>("brief:hidden", () => []);
-  const acted = useState("brief:acted", () => 0);
   const toast = useState<string | null>("brief:toast", () => null);
 
   const load = async () => {
@@ -67,14 +65,11 @@ export const useDailyBrief = () => {
       await p.send();
     } catch {
       hidden.value = hidden.value.filter((id) => id !== p.ticketId);
-      acted.value--;
       push.error(`${p.label} gönderilemedi.`);
     }
   };
 
-  // The brief opens over any pane, the ticket shows on its own
   const openTicket = (item: DailyBriefItem | { number: number }) => {
-    close();
     pane.value = "tickets";
     void navigateTo(`/ticket/${item.number}`);
   };
@@ -97,7 +92,6 @@ export const useDailyBrief = () => {
     const actions = items.map((item) => queue(item, buttonFor(item)));
     history.push({ ticketIds: items.map((i) => i.ticket_id), actions });
     hidden.value = [...hidden.value, ...items.map((i) => i.ticket_id)];
-    acted.value += items.length;
     showToast(toastText ?? first.done);
   };
 
@@ -117,30 +111,29 @@ export const useDailyBrief = () => {
       if (!waiting.length) return;
       for (const p of waiting) clearTimeout(p.timer);
       pending = pending.filter((p) => !waiting.includes(p));
-      acted.value -= waiting.length;
     } else saveSnoozed(snoozed().filter((id) => !last.ticketIds.includes(id)));
     hidden.value = hidden.value.filter((id) => !last.ticketIds.includes(id));
     toast.value = null;
   };
 
-  // Closing the brief sends what is still waiting, so nothing is lost with the window
+  // Leaving the brief, or the window, sends what is still waiting: nothing is lost, and "Geri al" ends there
   const flush = () => {
     for (const p of [...pending]) {
       clearTimeout(p.timer);
       void run(p);
     }
+    history = [];
+    toast.value = null;
   };
 
+  // The brief's pane, read afresh
   const show = () => {
-    open.value = true;
+    pane.value = "brief";
+    void navigateTo("/brief");
     void load();
   };
-  function close() {
-    flush();
-    open.value = false;
-  }
 
   const nameOf = (id: string) => personName(userMap.value.get(id));
 
-  return { data, enabled, open, expected, done, stuck, acted, toast, load, show, close, act, snooze, undo, flush, openTicket, nameOf };
+  return { data, enabled, expected, done, stuck, toast, load, show, act, snooze, undo, flush, openTicket, nameOf };
 };

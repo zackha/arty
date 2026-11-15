@@ -12,13 +12,6 @@ const wait = computed(() => briefWait(props.item, today.value));
 const sub = computed(() => briefItemSub(props.item, props.section === "stuck", nameOf));
 
 const sameSource = (n: number) => n > 0 && props.item.quotes[n - 1]?.id === props.item.quotes[n]?.id;
-
-const menu = computed(() => [
-  [
-    { label: `Talebi aç #${props.item.number}`, onSelect: () => openTicket(props.item) },
-    { label: "Yarın tekrar sor", onSelect: () => snooze(props.item) },
-  ],
-]);
 </script>
 
 <template>
@@ -35,8 +28,8 @@ const menu = computed(() => [
         {{ b.label }}
       </button>
     </span>
-    <!-- Above the brief sheet (z-40), which the menu would otherwise open behind -->
-    <UDropdownMenu :items="menu" :content="{ align: 'end', side: 'bottom', sideOffset: 6 }" :ui="{ content: 'z-50' }">
+    <!-- The same menu as a ticket's description and comments have -->
+    <UPopover arrow :content="{ align: 'center', side: 'bottom', sideOffset: 4 }">
       <button
         type="button"
         aria-label="Diğer seçenekler"
@@ -47,7 +40,19 @@ const menu = computed(() => [
           <circle cx="18" cy="12" r="1.3" />
         </svg>
       </button>
-    </UDropdownMenu>
+      <template #content>
+        <div class="space-y-0.5 p-1.5">
+          <button class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm hover:bg-black/5" @click="openTicket(item)">
+            <UIcon name="i-akar-icons-link-out" class="size-3.5 shrink-0 text-black/50" />
+            Talebi aç #{{ item.number }}
+          </button>
+          <button class="flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-sm hover:bg-black/5" @click="snooze(item)">
+            <UIcon name="i-akar-icons-clock" class="size-3.5 shrink-0 text-black/50" />
+            Yarın tekrar sor
+          </button>
+        </div>
+      </template>
+    </UPopover>
 
     <template #detail>
       <div class="space-y-3.5 pt-1">

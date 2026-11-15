@@ -143,13 +143,5 @@ const send = async () => {
         </div>
       </aside>
     </div>
-    <button
-      type="button"
-      class="brief brief-solid brief-press absolute right-5 bottom-5 z-3 flex h-12 cursor-pointer items-center gap-2.5 rounded-full pr-3.5 pl-5 text-base font-semibold"
-      @click="state.sheet = true">
-      Günlük özet
-      <UiSystemIcon v-if="state.approved" name="checkmark.circle.fill" weight="medium" class="size-5.5 text-(--brief-green)" />
-      <span v-else class="grid h-5.5 min-w-5.5 place-items-center rounded-full bg-(--brief-red) px-1.5 text-[0.8125rem] text-white">1</span>
-    </button>
   </div>
 </template>

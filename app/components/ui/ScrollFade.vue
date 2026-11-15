@@ -1,15 +1,11 @@
 <script setup lang="ts">
-// A scroll area that fades out at whichever edge still has more to show; clicking a fade scrolls to that edge.
-// The fade melts into the background behind the area, so it takes that colour.
+// A scroll area that fades and blurs out at whichever edge still has more to show, as Apple's Liquid Glass edges do
+// (.scroll-edge); clicking an edge scrolls to it. The edge melts into the background behind the area, so it takes that
+// colour, named as in the theme (Tailwind writes a theme colour's variable only once a class uses that colour).
 // With `endDistance`, `end` fires whenever the bottom is closer than that many pixels: as it scrolls, and as it or its
 // content resizes (a page that came in too short to fill the area asks for the next).
-const props = defineProps<{ color: "white" | "desert-storm-50"; endDistance?: number }>();
+const props = defineProps<{ color: "white" | "zinc-50" | "desert-storm-25" | "desert-storm-50"; endDistance?: number }>();
 const emit = defineEmits<{ end: [] }>();
-
-const FADES = {
-  white: { top: "from-white", bottom: "to-white" },
-  "desert-storm-50": { top: "from-desert-storm-50", bottom: "to-desert-storm-50" },
-};
 
 const area = ref<HTMLElement>();
 const content = ref<HTMLElement>();
@@ -35,15 +31,18 @@ onBeforeUnmount(() => observer?.disconnect());
 </script>
 
 <template>
-  <div ref="area" class="overflow-y-auto" @scroll="measure">
+  <!-- Anything brought into view (a linked comment, the caret as one types) stops clear of the edges, as tall as they are -->
+  <div ref="area" class="scroll-py-14 overflow-y-auto" :style="{ '--fade': `var(--color-${color})` }" @scroll="measure">
     <Transition name="fade">
       <button
         v-if="!atTop"
         type="button"
         aria-label="Yukarı kaydır"
-        class="sticky top-0 z-10 -mb-14 block h-14 w-full cursor-pointer bg-linear-to-b to-transparent"
-        :class="FADES[color].top"
-        @click="area!.scrollTo({ top: 0, behavior: 'smooth' })" />
+        data-edge="top"
+        class="scroll-edge sticky top-0 z-10 -mb-14 block h-14 w-full cursor-pointer"
+        @click="area!.scrollTo({ top: 0, behavior: 'smooth' })">
+        <span /><span /><span /><span />
+      </button>
     </Transition>
 
     <div ref="content"><slot /></div>
@@ -53,9 +52,11 @@ onBeforeUnmount(() => observer?.disconnect());
         v-if="!atBottom"
         type="button"
         aria-label="Aşağı kaydır"
-        class="sticky bottom-0 z-10 -mt-14 block h-14 w-full cursor-pointer bg-linear-to-b from-transparent"
-        :class="FADES[color].bottom"
-        @click="area!.scrollTo({ top: area!.scrollHeight, behavior: 'smooth' })" />
+        data-edge="bottom"
+        class="scroll-edge sticky bottom-0 z-10 -mt-14 block h-14 w-full cursor-pointer"
+        @click="area!.scrollTo({ top: area!.scrollHeight, behavior: 'smooth' })">
+        <span /><span /><span /><span />
+      </button>
     </Transition>
   </div>
 </template>

@@ -97,6 +97,7 @@ export default defineNuxtConfig({
         pages.push({ ...index, name: "ticket", path: "/ticket/:number" });
         pages.push({ ...index, name: "messages", path: "/messages" });
         pages.push({ ...index, name: "notes", path: "/notes" });
+        pages.push({ ...index, name: "brief", path: "/brief" });
       }
     },
   },

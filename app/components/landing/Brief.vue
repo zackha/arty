@@ -21,9 +21,8 @@ const part = ref(0);
     <!-- Card and list stand as tall as each other; the list is three equal rows -->
     <div class="grid grid-cols-[minmax(0,38fr)_minmax(0,25fr)] gap-[round(3.75rem,2px)] max-lg:grid-cols-1 max-lg:gap-[round(2rem,2px)]">
       <!-- The brief's rows are plain rem; the height rounds here so the next sections still start on a pixel -->
-      <div role="tabpanel" :aria-label="PARTS[part]!.title" class="brief relative min-h-[round(42rem,2px)] overflow-hidden rounded-[1.75rem] bg-(--brief-bg) max-lg:min-h-0">
-        <span class="brief-glow max-lg:before:scale-[30]" />
-        <div class="relative p-[round(2.5rem,2px)] max-lg:px-4 max-lg:pt-7 max-lg:pb-5"><LandingBriefCard :highlight="part" /></div>
+      <div role="tabpanel" :aria-label="PARTS[part]!.title" class="brief min-h-[round(42rem,2px)] rounded-[1.75rem] bg-desert-storm-25 max-lg:min-h-0">
+        <div class="p-[round(2.5rem,2px)] max-lg:px-4 max-lg:pt-7 max-lg:pb-5"><LandingBriefCard :highlight="part" /></div>
       </div>
       <div class="grid auto-rows-fr shadow-rule-bottom max-lg:auto-rows-auto" role="tablist" aria-orientation="vertical" aria-label="Özet bölümleri" @keydown="moveLandingTab">
         <button

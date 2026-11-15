@@ -35,13 +35,6 @@ export const PRIORITY_ITEMS = Object.entries(PRIORITY_META).map(([value, meta]) 
 }));
 
 export const STATUS_META = {
-  all: {
-    label: "Tüm talepler",
-    icon: "archivebox",
-    tone: "text-zinc-600 bg-zinc-100",
-    tab: "bg-zinc-600",
-    menuIconClass: "text-zinc-500 group-data-highlighted:not-group-data-disabled:text-zinc-600",
-  },
   open: {
     label: TICKET_STATUS_LABELS.open,
     icon: "smallcircle.filled.circle",
@@ -70,7 +63,7 @@ export const STATUS_META = {
     tab: "bg-purple-600",
     menuIconClass: "text-purple-600 group-data-highlighted:not-group-data-disabled:text-purple-700",
   },
-} as const satisfies Record<TicketWorkspaceTab, { label: string; icon: string; tone: string; tab: string; menuIconClass: string }>;
+} as const satisfies Record<TicketStatus, { label: string; icon: string; tone: string; tab: string; menuIconClass: string }>;
 
 // A ticket property's chip (status, assignee, priority, files): a 32px pill whose glyph, 8px in (an avatar 6px), sits
 // concentric with its end. The detail opens a menu from it; the landing shows it as it is.

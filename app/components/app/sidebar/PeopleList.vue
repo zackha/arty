@@ -10,8 +10,9 @@ const people = computed(() => [...activeUsers.value].sort((a, b) => rank(a) - ra
 </script>
 
 <template>
-  <UiScrollFade color="desert-storm-50">
-    <div class="grid gap-1">
+  <!-- The rail's full width, so the blurred edge has no sides of its own around the avatars -->
+  <UiScrollFade color="desert-storm-50" class="-mx-3">
+    <div class="grid gap-1 px-3">
       <AppSidebarPersonCard v-for="user in people" :key="user.auth_user_id" :user-id="user.auth_user_id" />
     </div>
   </UiScrollFade>

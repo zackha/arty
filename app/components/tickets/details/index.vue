@@ -9,12 +9,12 @@ provide("dropzoneActive", isDragging);
 </script>
 
 <template>
-  <main id="ticket-detail-main" class="@container relative flex-1 bg-[#fafafa]">
+  <main id="ticket-detail-main" class="@container relative flex-1 bg-zinc-50">
     <Transition name="fade">
       <UiDropzoneOverlay v-if="isDragging" />
     </Transition>
 
-    <div class="absolute inset-0 overflow-auto">
+    <UiScrollFade color="zinc-50" class="absolute inset-0">
       <Transition name="page" mode="out-in">
         <!-- With no ticket open, Arty's glass mark rests in the middle of the pane -->
         <img v-if="!ticket" key="empty" src="/brand/logo-glass.png" alt="" width="1254" height="1254" draggable="false" class="absolute inset-0 m-auto size-64 select-none" />
@@ -33,11 +33,12 @@ provide("dropzoneActive", isDragging);
             <TicketsDetailsCommentForm :ticket="ticket" class="mt-6" />
           </div>
 
+          <!-- Above the scroll fade, so the properties stay readable and in reach as they stick -->
           <aside class="hidden @3xl:block">
-            <TicketsDetailsProperties :ticket="ticket" column class="sticky top-6" />
+            <TicketsDetailsProperties :ticket="ticket" column class="sticky top-6 z-20" />
           </aside>
         </div>
       </Transition>
-    </div>
+    </UiScrollFade>
   </main>
 </template>

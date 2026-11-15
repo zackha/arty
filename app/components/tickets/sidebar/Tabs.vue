@@ -18,9 +18,12 @@ const hasFilters = computed(
 );
 
 const statusItems = computed(() =>
-  (Object.keys(STATUS_META) as TicketWorkspaceTab[])
-    .filter((s) => s !== "all")
-    .map((s) => ({ value: s as TicketStatus, label: STATUS_META[s].label, icon: STATUS_META[s].icon, iconClass: STATUS_META[s].menuIconClass.split(" ")[0] })),
+  (Object.keys(STATUS_META) as TicketStatus[]).map((s) => ({
+    value: s,
+    label: STATUS_META[s].label,
+    icon: STATUS_META[s].icon,
+    iconClass: STATUS_META[s].menuIconClass.split(" ")[0],
+  })),
 );
 
 const selectedStatusItems = computed(() => statusItems.value.filter((s) => statuses.value.includes(s.value)));

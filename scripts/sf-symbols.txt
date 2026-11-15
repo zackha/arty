@@ -5,10 +5,11 @@ xmark
 smallcircle.filled.circle
 clock.fill
 checkmark.circle.fill
-archivebox
 paperclip
 at
 lock
+eye
+eye.slash
 person.2
 tag
 text.document

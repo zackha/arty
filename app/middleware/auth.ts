@@ -1,4 +1,4 @@
-const PROTECTED_PATHS = new Set(["/messages", "/notes", "/onboarding"]);
+const PROTECTED_PATHS = new Set(["/messages", "/notes", "/brief", "/onboarding"]);
 const isProtected = (path: string) => PROTECTED_PATHS.has(path) || path.startsWith("/ticket/");
 
 export default defineNuxtRouteMiddleware((to) => {

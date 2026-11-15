@@ -5,7 +5,7 @@ import type { TicketDetail } from "./tickets.types";
 
 export type TimelineItem =
   | { kind: "comment"; id: string; actorId: string; at: string; edited: boolean; body: string; seen: TicketView[] }
-  | { kind: "status"; id: string; actorId: string; at: string; status: TicketStatus; byArty: boolean };
+  | { kind: "status"; id: string; actorId: string; at: string; status: TicketStatus };
 
 // Who has seen the ticket itself: its creator and I aside, everyone who opened it since.
 export const seenDescription = (ticket: TicketDetail, myId: string | undefined) => seenBy(ticket.views, ticket.created_at, [ticket.created_by, myId]);
@@ -30,7 +30,6 @@ export function toTimeline(ticket: TicketDetail, myId: string | undefined): Time
       actorId: event.actor_id,
       at: event.created_at,
       status: event.data.to as TicketStatus,
-      byArty: Boolean(event.data.ai),
     }));
   return [...comments, ...statusChanges].sort((a, b) => a.at.localeCompare(b.at));
 }

@@ -69,7 +69,7 @@ export default defineNuxtPlugin(() => {
         .channel(`notify:${uid}`, { config: { private: true } })
         .on("broadcast", { event: "ticket" }, ({ payload }) => {
           const viewing = document.hasFocus() && pane.value === "tickets" && route.path === `/ticket/${payload.number}`;
-          const actor = payload.actorId ? userMap.value.get(payload.actorId) : undefined;
+          const actor = userMap.value.get(payload.actorId);
           if (!viewing) notifyTicket({ ...payload, icon: getPublicUrl("user-avatars", actor?.avatar_path) });
         })
         .subscribe();

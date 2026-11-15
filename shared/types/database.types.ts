@@ -1392,15 +1392,6 @@ export type Database = {
         Args: { p_body: string; p_comment_id: string; p_ticket_id: string };
         Returns: undefined;
       };
-      update_ticket_status_by_ai: {
-        Args: {
-          p_actor_id: string;
-          p_org_id: string;
-          p_status: string;
-          p_ticket_id: string;
-        };
-        Returns: undefined;
-      };
       upsert_team_assignment: {
         Args: { p_relation: string; p_team_id: string; p_user_id: string };
         Returns: undefined;

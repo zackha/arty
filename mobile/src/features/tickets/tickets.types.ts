@@ -7,7 +7,7 @@ type DetailRow = Database["public"]["Functions"]["get_ticket"]["Returns"][number
 export type TicketPerson = { auth_user_id: string; first_name: string; last_name: string; avatar_path: string | null };
 
 // The ticket's latest comment or change; preview is set for comments.
-export type TicketLastEvent = { type: string; actor_id: string; payload: { to?: string; ai?: boolean } | null; preview: string | null; created_at: string };
+export type TicketLastEvent = { type: string; actor_id: string; payload: { to?: string } | null; preview: string | null; created_at: string };
 
 // list_tickets types people and the last event as JSON, enums as text and nullable columns as set; this narrows them to what the API sends.
 export type TicketListItem = Omit<ListRow, "status" | "priority" | "created_by_user" | "assigned_to_user" | "last_event" | "my_viewed_at"> & {
@@ -21,8 +21,7 @@ export type TicketListItem = Omit<ListRow, "status" | "priority" | "created_by_u
 
 export type TicketComment = { id: string; actor_id: string; created_at: string; updated_at: string | null; data: { message: string } };
 
-// ai marks a status Arty changed from a comment; the commenter is then the event's actor.
-export type TicketEvent = { id: string; type: string; actor_id: string; created_at: string; data: { to?: unknown; ai?: boolean } };
+export type TicketEvent = { id: string; type: string; actor_id: string; created_at: string; data: { to?: unknown } };
 
 // get_ticket's JSON columns narrowed the same way. Attachments and reactions are left out until the app shows them.
 export type TicketDetail = Omit<DetailRow, "status" | "priority" | "comments" | "events" | "attachments" | "comment_attachments" | "views" | "reactions"> & {

@@ -2,8 +2,7 @@ import { serverSupabaseClient, serverSupabaseServiceRole } from "#supabase/serve
 import { admin, bad, body, mapRpcError, mustUid, meLite } from "~~/server/lib/app";
 import { getTicketRecipients, notifyMentions, notifyTicket, ticketPush, withoutUsers } from "~~/server/lib/notify";
 import { assertTicketAttachmentPaths, insertCommentMentions } from "~~/server/lib/ticket-access";
-import { sendTicketCommentEmail, sendTicketMentionEmail, sendTicketStatusUpdatedEmail } from "~~/server/utils/mailer";
-import { inferTicketStatus } from "~~/server/utils/ai";
+import { sendTicketCommentEmail, sendTicketMentionEmail } from "~~/server/utils/mailer";
 import { CreateTicketCommentSchema } from "~~/shared/utils/schemas";
 
 export default defineEventHandler(async (event) => {
@@ -21,7 +20,7 @@ export default defineEventHandler(async (event) => {
     return { statusResult, commentResult };
   };
   const [ticketResult, { statusResult, commentResult }] = await Promise.all([
-    a.from("tickets").select("id, number, title, description, priority, status, created_by, assigned_to").eq("org_id", me.org_id).eq("id", id).maybeSingle(),
+    a.from("tickets").select("id, number, title, description, created_by, assigned_to").eq("org_id", me.org_id).eq("id", id).maybeSingle(),
     save(),
   ]);
 
@@ -80,52 +79,6 @@ export default defineEventHandler(async (event) => {
     } catch (e) {
       console.error("ticket comment mail failed:", e);
     }
-  }
-
-  // AI status inference: yavaş (1-3s OpenAI çağrısı). Background'a alındı; client realtime ile
-  // status_changed event'ini alacak. event.waitUntil Cloudflare Worker'da response sonrası iş için.
-  // A comment sent with a status has had its status picked by the person; Arty doesn't guess over it.
-  if (ticket?.status && !b.status) {
-    event.waitUntil(
-      (async () => {
-        try {
-          const suggestedStatus = await inferTicketStatus(b.body, ticket.status);
-          if (!suggestedStatus) return;
-          // Tahmin sürerken kullanıcı durumu elle değiştirdiyse onun seçimine dokunma.
-          const { data: current } = await a.from("tickets").select("status").eq("org_id", me.org_id).eq("id", id).maybeSingle();
-          if (current?.status !== ticket.status) return;
-          const { error: statusErr } = await a.rpc("update_ticket_status_by_ai", {
-            p_org_id: me.org_id,
-            p_ticket_id: id,
-            p_actor_id: uid,
-            p_status: suggestedStatus,
-          });
-          if (statusErr) return;
-
-          await notifyTicket(a, me.org_id, await getTicketRecipients(a, me.org_id, ticket, uid), {
-            email: (mail) =>
-              // Arty changed it, not the person who commented
-              sendTicketStatusUpdatedEmail({
-                firstName: "Arty",
-                lastName: "",
-                avatarPath: null,
-                ticket: {
-                  id: ticket.id,
-                  number: ticket.number,
-                  title: ticket.title,
-                  description: ticket.description,
-                },
-                ...mail,
-                statusFrom: ticket.status as TicketStatus,
-                statusTo: suggestedStatus,
-              }),
-            push: ticketPush(ticket, `Durum ${TICKET_STATUS_LABELS[suggestedStatus as TicketStatus]} olarak güncellendi`),
-          });
-        } catch (e) {
-          console.error("AI status inference failed:", e);
-        }
-      })(),
-    );
   }
 
   return { ok: true, commentId, statusFailed };

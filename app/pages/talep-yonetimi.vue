@@ -71,10 +71,7 @@ useFaqStructuredData(FAQ);
           Talep açılınca tek bir kişiye atanır; sorumluya e-posta ve masaüstü bildirimi gider. Sorumlu “Çalışmaya Başla” dediğinde talep İşleniyor’a geçer, iş bitince Tamamlandı
           olarak işaretler. Talep bu noktada açan kişinin listesinde Onay Bekliyor başlığına düşer; o da “Onayla ve Kapat” der ya da talebi geri açar.
         </p>
-        <p class="landing-body mt-[round(1rem,2px)]">
-          Yorumda işin başladığı ya da bittiği yazıyorsa Arty durumu kendisi ilerletebilir; zaman çizelgesinde bunu Arty’nin yaptığı yazar. Talebi kapatmak her zaman talebi açanın
-          kararıdır.
-        </p>
+        <p class="landing-body mt-[round(1rem,2px)]">Talebi kapatmak her zaman talebi açanın kararıdır.</p>
       </LandingDocSection>
 
       <LandingDocSection id="konusma" :title="SECTIONS.konusma">

@@ -17,7 +17,7 @@ const mentionIds = (markdown: string) => [...markdown.matchAll(MENTION_REGEX)].m
 
 function eventText(type: string, payload: any, name: (id: string) => string) {
   const p = payload ?? {};
-  if (type === "status_changed") return `status ${p.from} → ${p.to}${p.ai ? " (set by AI)" : ""}`;
+  if (type === "status_changed") return `status ${p.from} → ${p.to}`;
   if (type === "assignee_changed") return `assignee ${name(p.from)} → ${name(p.to)}`;
   if (type === "priority_changed") return `priority ${p.from} → ${p.to}`;
   if (type === "updated") return "ticket edited";

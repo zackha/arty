@@ -24,7 +24,7 @@ export function TimelineEntry({ item, users }: { item: TimelineItem; users: Map<
       <View style={styles.system}>
         <StatusIcon status={item.status} size={15} />
         <Text style={styles.systemText}>
-          <Text style={styles.systemName}>{item.byArty ? "Arty" : name.split(" ")[0]}</Text> durumu {TICKET_STATUS[item.status].label} yaptı · {shortDate(item.at)}
+          <Text style={styles.systemName}>{name.split(" ")[0]}</Text> durumu {TICKET_STATUS[item.status].label} yaptı · {shortDate(item.at)}
         </Text>
       </View>
     );

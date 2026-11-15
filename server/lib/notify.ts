@@ -5,14 +5,14 @@ import { sendPush } from "~~/server/utils/push";
 // The to/cc shape is email's: the person the ticket concerns in "to", their team supervisors and the ticket's followers in "cc".
 export type TicketRecipients = { to: string[]; cc: string[] };
 
-// A push notification about a ticket: titled with the ticket, opening it when tapped. actorId is whoever did it, when a person did.
-export type TicketPush = { ticketId: string; number: number; title: string; body: string; actorId?: string };
+// A push notification about a ticket: titled with the ticket, opening it when tapped. actorId is whoever did it.
+export type TicketPush = { ticketId: string; number: number; title: string; body: string; actorId: string };
 
 // How one piece of ticket activity is delivered: an email, and a push to every device of everyone told.
 export type TicketChannels = { email: (mail: TicketMailRecipients) => Promise<unknown>; push: TicketPush };
 
 // Push text for a ticket: "#7 Title" over the given line.
-export const ticketPush = (ticket: { id: string; number: number; title: string }, body: string, actorId?: string): TicketPush => ({
+export const ticketPush = (ticket: { id: string; number: number; title: string }, body: string, actorId: string): TicketPush => ({
   ticketId: ticket.id,
   number: ticket.number,
   title: `#${ticket.number} ${ticket.title}`,

@@ -29,48 +29,6 @@ const getOutputText = (response: any) =>
 
 const isTooClose = (title: string, description: string) => !!title && description.toLowerCase().startsWith(title.toLowerCase().slice(0, 30));
 
-// AI only moves a ticket forward: a resolved ticket stays resolved even when a closing note follows.
-const ACTIVE_STATUSES = new Set(["open", "in_progress"]);
-
-export async function inferTicketStatus(comment: string, currentStatus: string): Promise<"in_progress" | "resolved" | null> {
-  if (!ACTIVE_STATUSES.has(currentStatus)) return null;
-
-  const { openaiApiKey, openaiModel } = useRuntimeConfig();
-  if (!openaiApiKey || !openaiModel) return null;
-
-  try {
-    const plain = comment
-      .replace(/<[^>]+>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim();
-    const response: any = await $fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${openaiApiKey}`, "Content-Type": "application/json" },
-      body: {
-        model: openaiModel,
-        max_tokens: 5,
-        temperature: 0,
-        messages: [
-          {
-            role: "system",
-            content:
-              "You are a ticket status classifier. Reply with exactly one word: in_progress, resolved, or no_change. " +
-              "Reply 'in_progress' if work has started. Reply 'resolved' if work is done. Otherwise reply 'no_change'.",
-          },
-          { role: "user", content: plain },
-        ],
-      },
-    });
-
-    const raw: string = response?.choices?.[0]?.message?.content?.trim().toLowerCase() ?? "";
-    if (raw === "in_progress" && currentStatus !== "in_progress") return "in_progress";
-    if (raw === "resolved" && currentStatus !== "resolved") return "resolved";
-    return null;
-  } catch {
-    return null;
-  }
-}
-
 export async function editText(text: string, instruction: string): Promise<string | null> {
   const { openaiApiKey, openaiModel } = useRuntimeConfig();
   if (!openaiApiKey || !openaiModel) return null;

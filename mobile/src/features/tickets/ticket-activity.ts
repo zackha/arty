@@ -37,7 +37,7 @@ export function activityPreview(ticket: TicketListItem, users: Map<string, Works
       return actor ? `${actor}: ${text}` : text;
     }
     case "status_changed":
-      return `${event.payload?.ai ? "Arty" : actor} durumu ${TICKET_STATUS[to as TicketStatus]?.label ?? to} olarak güncelledi`;
+      return `${actor} durumu ${TICKET_STATUS[to as TicketStatus]?.label ?? to} olarak güncelledi`;
     case "priority_changed":
       return `${actor} önceliği ${TICKET_PRIORITY[to as TicketPriority]?.label ?? to} olarak güncelledi`;
     case "assignee_changed": {

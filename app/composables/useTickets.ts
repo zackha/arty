@@ -466,8 +466,6 @@ export const useTickets = () => {
       });
     }
 
-    // Not: AI status inference server'da background'da çalışıyor; status_changed event'i
-    // realtime üzerinden gelecek (tickets/index.vue'deki ticket_events INSERT handler'ı reconcile yapacak).
     const res = await apiFetch<{ ok: boolean; commentId: string; statusFailed: boolean }>(`/api/tickets/${ticketId}/comment`, {
       method: "POST",
       body: { body: message, attachments: [], status },

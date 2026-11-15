@@ -67,10 +67,10 @@ watch(
       })
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "ticket_events", filter: `org_id=eq.${org}` }, ({ new: ev }) => {
         scheduleReconcile();
-        // Active ticket'ta dış aktör veya AI bir event ekledi → detail'ı yenile (events array'i için).
+        // Active ticket'ta dış aktör bir event ekledi → detail'ı yenile (events array'i için).
         // Self-fire'ı atla: kendi optimistic state zaten doğru, gereksiz re-fetch flicker yaratabilir.
         const myUid = me.value?.auth_user_id;
-        if (selectedId.value && String((ev as any).ticket_id) === selectedId.value && ((ev as any).actor_id !== myUid || (ev as any).payload?.ai)) {
+        if (selectedId.value && String((ev as any).ticket_id) === selectedId.value && (ev as any).actor_id !== myUid) {
           void refreshActiveDetail();
         }
       })

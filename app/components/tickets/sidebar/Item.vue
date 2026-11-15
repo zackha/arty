@@ -22,10 +22,7 @@ const preview = computed(() => {
   const by = userMap.value.get(ev.actor_id)?.first_name ?? "";
 
   if (ev.type === "comment") return `${by}: ${stripMarkdown(ev.preview ?? "")}`;
-  if (ev.type === "status_changed") {
-    const label = STATUS_META[ev.payload?.to as TicketStatus]?.label ?? ev.payload?.to;
-    return ev.payload?.ai ? `Arty durumu ${label} olarak güncelledi` : `${by} durumu ${label} olarak güncelledi`;
-  }
+  if (ev.type === "status_changed") return `${by} durumu ${STATUS_META[ev.payload?.to as TicketStatus]?.label ?? ev.payload?.to} olarak güncelledi`;
   if (ev.type === "priority_changed") return `${by} önceliği ${PRIORITY_META[ev.payload?.to as TicketPriority]?.label ?? ev.payload?.to} olarak güncelledi`;
   if (ev.type === "assignee_changed") {
     const a = userMap.value.get(ev.payload?.to);

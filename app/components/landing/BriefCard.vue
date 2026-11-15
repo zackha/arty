@@ -18,10 +18,7 @@ const STUCK = [
 </script>
 
 <template>
-  <div class="text-[0.8125rem] leading-[1.125rem] font-medium text-(--brief-red)">Perşembe, 29 Ekim</div>
-  <h3 class="mt-px text-[1.6875rem] leading-8 font-bold tracking-[-0.021em] text-balance text-(--brief-label)">
-    {{ state.approved ? "Bugün sizden bekleyen bir şey kalmadı" : "Bugün sizden 1 şey bekleniyor" }}
-  </h3>
+  <BriefGreeting as="h3" text="Günaydın, Mehmet" />
 
   <div :class="HEADING">Sizden bekleniyor</div>
   <div :class="group(0)">

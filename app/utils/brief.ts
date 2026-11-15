@@ -1,14 +1,12 @@
-// The web app's one-tap actions for the daily brief (components/brief, composables/useDailyBrief.ts); the formatting
-// both apps share is in shared/utils/brief.ts, the types in shared/types.
+// The web app's daily brief (components/brief, composables/useDailyBrief.ts): the pane's greeting and its one-tap
+// actions; the formatting both apps share is in shared/utils/brief.ts, the types in shared/types.
 export type BriefSection = "expected" | "done" | "stuck";
 
 // What a button does: post a comment, set the status, or just open the ticket
 export type BriefButton = { label: string; primary?: boolean; done: string; body?: string; status?: TicketStatus; open?: boolean };
 
-export const briefHeaderDate = (today: string) => {
-  const d = new Date(`${today}T12:00:00`);
-  return `${d.toLocaleDateString("tr-TR", { weekday: "long" })}, ${d.getDate()} ${d.toLocaleDateString("tr-TR", { month: "long" })}`;
-};
+// The pane's hello, by the hour it's opened at
+export const briefGreeting = (hour: number) => (hour < 5 ? "İyi geceler" : hour < 12 ? "Günaydın" : hour < 18 ? "Merhaba" : hour < 22 ? "İyi akşamlar" : "İyi geceler");
 
 export function briefButtons(section: BriefSection, item: DailyBriefItem, nameOf: (id: string) => string): BriefButton[] {
   if (section === "done") return [{ label: "Kapat", status: item.status_to ?? "closed", done: "Talep kapatıldı" }];

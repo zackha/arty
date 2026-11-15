@@ -5,6 +5,7 @@ useAppTitle("Günlük özet");
 
 const { data, enabled, expected, done, stuck, toast, act, undo, flush, openTicket, nameOf } = useDailyBrief();
 const pane = useState("pane");
+const { me } = useWorkspace();
 const { platform } = useDesktopPlatform();
 const undoKey = platform === "mac" ? "⌘Z" : "Ctrl+Z";
 
@@ -20,6 +21,8 @@ const toggle = (key: string) => (openKey.value = openKey.value === key ? null : 
 
 const today = computed(() => data.value?.today ?? localToday());
 const calendar = computed(() => briefCalendarRows(data.value?.calendar ?? []));
+// The hour is read as the pane opens; it opens anew each time it's shown
+const greeting = computed(() => [briefGreeting(new Date().getHours()), me.value?.first_name].filter(Boolean).join(", "));
 
 // The groups' cards: a hairline and a soft raised shadow
 const CARD = "rounded-[1.625rem] bg-white shadow-raised";
@@ -55,12 +58,7 @@ watch(
     <div v-if="!data" class="flex flex-1 items-center justify-center"><UiSpinner class="size-5 text-(--brief-secondary)" /></div>
     <UiScrollFade v-else color="desert-storm-25" class="min-h-0 flex-1">
       <div class="mx-auto box-content max-w-[clamp(36rem,40%,48rem)] px-5 pt-12 pb-[4.125rem]">
-        <div class="px-5">
-          <div class="text-[0.9375rem] font-semibold text-(--brief-red)">{{ briefHeaderDate(today) }}</div>
-          <h1 class="mt-0.5 text-[2.125rem] leading-[2.5625rem] font-bold text-(--brief-label)">
-            {{ expected.length ? `Bugün sizden ${expected.length} şey bekleniyor` : "Bugün sizden bekleyen bir şey kalmadı" }}
-          </h1>
-        </div>
+        <BriefGreeting as="h1" :text="greeting" />
 
         <section class="mt-10">
           <div class="flex items-baseline justify-between px-5 pb-2">

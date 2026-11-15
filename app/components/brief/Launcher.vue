@@ -33,7 +33,7 @@ onBeforeUnmount(() => {
 <template>
   <UTooltip v-if="enabled" :content="{ side: 'right' }" text="Günlük özet">
     <button type="button" class="rail-button" :aria-label="expected.length ? `Günlük özet, ${expected.length} iş bekliyor` : 'Günlük özet'" @click="show">
-      <UiSystemIcon name="sparkles" weight="semibold" class="size-6" />
+      <UiSystemIcon name="knot" weight="semibold" class="brief-knot size-6" />
       <UiCountBadge :count="expected.length" small class="rail-badge bg-[#ff3b30]" />
     </button>
   </UTooltip>

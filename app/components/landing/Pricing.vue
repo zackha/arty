@@ -3,7 +3,7 @@ const MODULES = [
   { icon: "archivebox", label: "Talepler" },
   { icon: "ellipsis.bubble", label: "Mesajlar" },
   { icon: "video.fill", label: "Görüşme" },
-  { icon: "sparkles", label: "Günlük özet" },
+  { icon: "knot", label: "Günlük özet" },
   { icon: "bookmark", label: "Notlar" },
 ];
 const PLANS = [
@@ -39,7 +39,7 @@ const BAND = "min-h-[round(3.5rem,2px)] bg-[#f1efeb]";
           <template v-for="(module, i) in MODULES" :key="module.label">
             <b v-if="i" class="font-normal text-black/40">+</b>
             <span class="flex h-[round(2rem,2px)] items-center gap-1.5 rounded-full bg-black/5 px-[round(0.75rem,2px)] whitespace-nowrap"
-              ><UiSystemIcon :name="module.icon" weight="semibold" class="size-[round(1rem,2px)]" />{{ module.label }}</span
+              ><UiSystemIcon :name="module.icon" weight="semibold" class="size-[round(1rem,2px)]" :class="{ 'brief-knot': module.icon === 'knot' }" />{{ module.label }}</span
             >
           </template>
         </div>

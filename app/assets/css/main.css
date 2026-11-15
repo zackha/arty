@@ -600,6 +600,11 @@
     background: #fff;
     box-shadow: 0 2px 4px rgb(0 0 0 / 0.06);
   }
+  /* The brief's knot (icons/knot-semibold.svg) in colour, on UiSystemIcon's mask: the rainbow of Apple Intelligence's icon,
+     deepened so it stands out on the rail as much as WhatsApp's own does */
+  .brief-knot {
+    background-image: conic-gradient(#ff5a36, #ff2d55 50deg, #e5359f 100deg, #a345f2 150deg, #5b5ff7 190deg, #1f86ff 225deg, #6b6ef0 260deg, #ff8a1f 300deg, #ff5a36);
+  }
   /* A thin light along the brief's edge, in Apple Intelligence's colours, under the sheet's content (the sheet keeps its
      content clear of the band). Its cost decides how smoothly the sheet opens and closes, so it stays this cheap. */
   .brief-glow {

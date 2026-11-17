@@ -119,7 +119,7 @@ const clearAll = () => {
       <TicketsSidebarHeader />
 
       <div class="space-y-2.5">
-        <TicketsSidebarSearch v-model:query="query" />
+        <UiSearchInput v-model="query" placeholder="Talep ara veya #numara ile git" />
         <TicketsSidebarTabs
           v-model:statuses="statuses"
           v-model:priority="priority"

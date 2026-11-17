@@ -5,6 +5,9 @@ withDefaults(
     previewAlt?: string;
     selectLabel?: string;
     removeLabel?: string;
+    // WhatsApp's group icon: the whole round preview opens the menu, an image glyph and the select label over it; shown until
+    // an image is picked, then only on hover.
+    overlay?: boolean;
   }>(),
   {
     previewUrl: "",
@@ -60,9 +63,17 @@ const onFileChange = async (event: Event) => {
 
     <input ref="inputRef" type="file" :accept="IMAGE_TYPES.join(',')" class="hidden" @change="onFileChange" />
 
-    <div class="absolute right-0 bottom-0">
-      <UPopover :content="{ side: 'bottom', align: 'start' }" :ui="{ content: 'shadow-lg border border-black/10 p-1' }">
-        <button type="button" class="inline-flex cursor-pointer rounded-full bg-white p-1.5 shadow-md">
+    <div :class="overlay ? 'absolute inset-0' : 'absolute right-0 bottom-0'">
+      <UPopover :content="{ side: 'bottom', align: overlay ? 'center' : 'start' }" :ui="{ content: 'shadow-lg border border-black/10 p-1' }">
+        <button
+          v-if="overlay"
+          type="button"
+          class="flex size-full cursor-pointer flex-col items-center justify-center gap-1 rounded-full bg-black/50 px-7 text-[0.8125rem]/4 text-white"
+          :class="previewUrl && 'opacity-0 hover:opacity-100 focus-visible:opacity-100'">
+          <UiSystemIcon name="photo.fill" weight="medium" class="size-5.25" />
+          {{ selectLabel }}
+        </button>
+        <button v-else type="button" class="inline-flex cursor-pointer rounded-full bg-white p-1.5 shadow-md">
           <UIcon name="i-akar-icons-pencil" class="size-3.5" />
         </button>
 

@@ -31,7 +31,9 @@ onBeforeUnmount(() => observer?.disconnect());
 </script>
 
 <template>
-  <!-- Anything brought into view (a linked comment, the caret as one types) stops clear of the edges, as tall as they are -->
+  <!-- Anything brought into view (a linked comment, the caret as one types) stops clear of the edges, as tall as they are.
+       A click on an edge scrolls without taking the focus, as a scrollbar does: the edge leaves once it has scrolled, and
+       focus would fall to the page, out of the field one was typing in. -->
   <div ref="area" class="scroll-py-14 overflow-y-auto" :style="{ '--fade': `var(--color-${color})` }" @scroll="measure">
     <Transition name="fade">
       <button
@@ -40,6 +42,7 @@ onBeforeUnmount(() => observer?.disconnect());
         aria-label="Yukarı kaydır"
         data-edge="top"
         class="scroll-edge sticky top-0 z-10 -mb-14 block h-14 w-full cursor-pointer"
+        @mousedown.prevent
         @click="area!.scrollTo({ top: 0, behavior: 'smooth' })">
         <span /><span /><span /><span />
       </button>
@@ -54,6 +57,7 @@ onBeforeUnmount(() => observer?.disconnect());
         aria-label="Aşağı kaydır"
         data-edge="bottom"
         class="scroll-edge sticky bottom-0 z-10 -mt-14 block h-14 w-full cursor-pointer"
+        @mousedown.prevent
         @click="area!.scrollTo({ top: area!.scrollHeight, behavior: 'smooth' })">
         <span /><span /><span /><span />
       </button>

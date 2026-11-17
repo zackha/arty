@@ -33,36 +33,21 @@ const calls = computed(() =>
     enabled: online.value && status.value !== "call" && (intent.id === "screen" || canUseCallDevices()),
   })),
 );
-const { threads, pending, activeId, clearPending } = useMessages();
+const { activeId, startChat } = useMessages();
 const pane = useState("pane");
 const openDmRequest = useState<string>("chat:open-dm", () => "");
 const ticketCreateOpen = useState<boolean>("ticket-create-open", () => false);
 const ticketCreateAssignee = useState<string>("ticket-create-assignee", () => "");
 
 const openDm = () => {
-  const existing = threads.value.find((t) => !t.title?.trim() && t.participant_user_ids?.length === 1 && t.participant_user_ids[0] === props.userId)?.id;
+  const id = startChat([props.userId]);
 
   emit("close");
-  clearPending();
   pane.value = "messages";
   navigateTo("/messages");
 
-  if (existing) {
-    activeId.value = existing;
-    openDmRequest.value = existing;
-  } else {
-    pending.value = {
-      title: null,
-      display_title: name.value,
-      participant_user_ids: [props.userId],
-      iconFile: null,
-      icon_src: null,
-      messages: [],
-      created_at: new Date().toISOString(),
-    };
-    activeId.value = PENDING_ID;
-    openDmRequest.value = PENDING_ID;
-  }
+  activeId.value = id;
+  openDmRequest.value = id;
 };
 
 const startCall = (intent: CallIntent) => {

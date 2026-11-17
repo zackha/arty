@@ -3,3 +3,4 @@ chevron.right
 exclamationmark.circle.fill
 circle.fill
 chevron.left
+checkmark

@@ -1,28 +1,33 @@
 <script setup lang="ts">
-const props = defineProps<{ modelValue: boolean }>();
-const emit = defineEmits<{
-  "update:modelValue": [value: boolean];
-  open: [id: string];
-}>();
+// "Yeni sohbet" as WhatsApp has it: panels that slide in over the thread list. A person opens their chat; "Yeni grup"
+// goes on to picking members, then to the group's icon and optional name. Esc and the back arrow go one step back.
+const open = defineModel<boolean>({ required: true });
 
-const { pending, threads, activeId, otherUsers, userName, clearPending } = useMessages();
+const emit = defineEmits<{ open: [id: string] }>();
 
+const { otherUsers, usersById, userName, startChat } = useMessages();
+const { confirm } = useConfirm();
+
+const stage = ref<"members" | "group" | null>(null);
+const query = ref("");
+const memberQuery = ref("");
 const selectedIds = ref<string[]>([]);
 const title = ref("");
-const search = ref("");
 const iconFile = ref<File | null>(null);
 const iconPreview = ref("");
-const titleInput = ref<HTMLInputElement | null>(null);
-const userList = ref<HTMLElement | null>(null);
 
-const iconSrc = computed(() => iconPreview.value || DEFAULT_GROUP_ICON);
-const isMulti = computed(() => selectedIds.value.length > 1);
-const canStart = computed(() => selectedIds.value.length === 1 || (isMulti.value && !!title.value.trim()));
-const selectedSet = computed(() => new Set(selectedIds.value));
-const filteredUsers = computed(() => {
-  const q = search.value.trim().toLowerCase();
-  return q ? otherUsers.value.filter((u) => userName(u).toLowerCase().includes(q)) : otherUsers.value;
-});
+const search = useTemplateRef("search");
+const memberInput = useTemplateRef("memberInput");
+const titleInput = useTemplateRef("titleInput");
+
+const people = computed(() => [...otherUsers.value].sort((a, b) => userName(a).localeCompare(userName(b), "tr")));
+const matching = (q: string) => {
+  const needle = q.trim().toLocaleLowerCase("tr-TR");
+  return needle ? people.value.filter((u) => `${userName(u)} ${u.description ?? ""}`.toLocaleLowerCase("tr-TR").includes(needle)) : people.value;
+};
+const found = computed(() => matching(query.value));
+const addable = computed(() => matching(memberQuery.value).filter((u) => !selectedIds.value.includes(u.auth_user_id)));
+const selected = computed(() => selectedIds.value.flatMap((id) => usersById.value.get(id) ?? []));
 
 const setIcon = (file: File | null) => {
   if (iconPreview.value) URL.revokeObjectURL(iconPreview.value);
@@ -30,127 +35,167 @@ const setIcon = (file: File | null) => {
   iconPreview.value = file ? URL.createObjectURL(file) : "";
 };
 
-const toggleUser = (id: string) => {
-  const list = userList.value;
-  if (!list) return;
-  const { scrollTop } = list;
-  const topBefore = list.getBoundingClientRect().top;
-  selectedIds.value = selectedSet.value.has(id) ? selectedIds.value.filter((x) => x !== id) : [...selectedIds.value, id];
+// Each step's first field takes the focus; preventScroll keeps the sliding panel from scrolling the list under it
+const focusStep = () =>
   nextTick(() => {
-    list.scrollTop = scrollTop + list.getBoundingClientRect().top - topBefore;
+    const field = stage.value === "group" ? titleInput.value : stage.value === "members" ? memberInput.value : search.value;
+    field?.focus({ preventScroll: true });
   });
-};
 
-const reset = () => {
-  selectedIds.value = [];
-  title.value = "";
-  search.value = "";
-  setIcon(null);
-};
-
-const start = () => {
-  if (!canStart.value) return;
-  const ids = [...selectedIds.value];
-  const existing =
-    !isMulti.value && ids[0] ? (threads.value.find((t) => !t.title?.trim() && t.participant_user_ids?.length === 1 && t.participant_user_ids[0] === ids[0])?.id ?? "") : "";
-
-  emit("update:modelValue", false);
-  if (existing) return void emit("open", existing);
-
-  const picked = otherUsers.value.filter((u) => ids.includes(u.auth_user_id));
-  const groupTitle = isMulti.value ? title.value.trim() : "";
-  clearPending();
-  pending.value = {
-    title: groupTitle || null,
-    display_title: groupTitle || picked.map(userName).join(", ") || "Sohbet",
-    participant_user_ids: ids,
-    iconFile: iconFile.value,
-    icon_src: isMulti.value ? (iconFile.value ? URL.createObjectURL(iconFile.value) : DEFAULT_GROUP_ICON) : null,
-    messages: [],
-    created_at: new Date().toISOString(),
-  };
-  activeId.value = PENDING_ID;
-  emit("open", PENDING_ID);
-};
-
-watch(isMulti, (v) => {
-  if (v) nextTick(() => titleInput.value?.focus({ preventScroll: true }));
+watch(open, (isOpen) => {
+  if (!isOpen) return;
+  stage.value = null;
+  query.value = "";
 });
 
-watch(
-  () => props.modelValue,
-  (open) => {
-    if (!open) reset();
-  },
-);
+watch([open, stage], ([isOpen]) => {
+  if (isOpen) focusStep();
+});
+
+const startGroup = () => {
+  selectedIds.value = [];
+  memberQuery.value = "";
+  title.value = "";
+  setIcon(null);
+  stage.value = "members";
+};
+
+const addMember = (id: string) => {
+  selectedIds.value = [...selectedIds.value, id];
+  memberQuery.value = "";
+  focusStep();
+};
+
+const removeMember = (id: string) => {
+  selectedIds.value = selectedIds.value.filter((x) => x !== id);
+  focusStep();
+};
+
+const back = async () => {
+  if (stage.value === "group") stage.value = "members";
+  else if (stage.value === "members") {
+    if (selectedIds.value.length && !(await confirm({ title: "Grup taslağı silinsin mi?", confirmText: "Sil", tone: "danger" }))) return;
+    stage.value = null;
+  } else open.value = false;
+};
+
+const openChat = (...args: Parameters<typeof startChat>) => {
+  open.value = false;
+  emit("open", startChat(...args));
+};
+
+const createGroup = () => openChat(selectedIds.value, title.value.trim(), iconFile.value);
 
 onBeforeUnmount(() => setIcon(null));
 </script>
 
 <template>
-  <UModal
-    :open="modelValue"
-    title="Yeni mesaj"
-    description="Yeni bir sohbet başlatın veya grup oluşturun"
-    :ui="{ content: 'max-w-xs' }"
-    @update:open="emit('update:modelValue', $event)">
-    <template #content>
-      <section class="flex max-h-[85vh] flex-col gap-4 p-5">
-        <header class="flex shrink-0 items-center justify-between">
-          <p class="font-semibold">Yeni mesaj</p>
-          <UButton icon="i-lucide-x" color="neutral" variant="ghost" aria-label="Kapat" @click="emit('update:modelValue', false)" />
-        </header>
+  <div class="contents" @keydown.esc="back">
+    <Transition name="drawer">
+      <MessagesCreatePanel v-if="open" title="Yeni sohbet" @back="back">
+        <div class="shrink-0 px-5 pt-0.5 pb-1.5">
+          <UiSearchInput ref="search" v-model="query" placeholder="Ad veya unvan ara" />
+        </div>
 
-        <div v-if="isMulti" class="flex shrink-0 flex-col items-center gap-4">
-          <UiImageUploadField :preview-url="iconSrc" preview-alt="Grup ikonu" select-label="İkon seç" remove-label="İkonu kaldır" @select="setIcon" @remove="() => setIcon(null)">
-            <template #preview>
-              <UiAvatar :src="iconSrc" name="Grup" size="3xl" class="size-20 shadow-xl" />
-            </template>
-          </UiImageUploadField>
+        <UiScrollFade color="white" class="min-h-0 flex-1">
+          <!-- The gap above the rows is the content's, not the area's: sticky edges stop at the area's padding -->
+          <div class="pt-2.5">
+            <button
+              v-if="!query.trim()"
+              type="button"
+              class="mx-2.5 mb-2.25 flex h-16 w-[calc(100%-1.25rem)] shrink-0 cursor-pointer items-center rounded-xl text-left hover:bg-desert-storm-50"
+              @click="startGroup">
+              <span class="ms-3.25 me-4 flex size-12 shrink-0 items-center justify-center rounded-full bg-blue-500 text-white">
+                <UiSystemIcon name="person.2.badge.plus.fill" weight="medium" class="size-8.75 -translate-[0.5px]" />
+              </span>
+              <span class="text-base/6 font-[420] text-neutral-950">Yeni grup</span>
+            </button>
 
+            <MessagesCreatePerson v-for="user in found" :key="user.auth_user_id" :user="user" :name="userName(user)" @click="openChat([user.auth_user_id])" />
+            <p v-if="!found.length" class="px-5 py-6 text-center text-sm text-black/60">Kişi bulunamadı</p>
+          </div>
+        </UiScrollFade>
+      </MessagesCreatePanel>
+    </Transition>
+
+    <Transition name="drawer">
+      <MessagesCreatePanel v-if="open && stage" title="Grup üyeleri ekle" @back="back">
+        <!-- WhatsApp's box runs 4px past its padding, to 448px: the right padding is 30px, not 34 -->
+        <div class="shrink-0 ps-8.5 pe-7.25 pt-6.5 pb-3">
+          <div class="border-b border-black/10 px-0.5 pt-1.5">
+            <ul v-if="selected.length" class="flex flex-wrap gap-x-1.5 pb-1.5" aria-label="Seçilen kişiler">
+              <li v-for="user in selected" :key="user.auth_user_id" class="flex h-8.5 items-center">
+                <UiAvatar :user="user" size="xs" class="me-2 -mt-px size-6.5" />
+                <span class="text-base/6 font-[420] text-neutral-950">{{ userName(user) }}</span>
+                <button
+                  type="button"
+                  class="ms-1.75 me-1.25 flex size-6 cursor-pointer items-center justify-center text-black/60"
+                  :aria-label="`${userName(user)} kişisini çıkar`"
+                  @click="removeMember(user.auth_user_id)">
+                  <UiSystemIcon name="xmark" weight="semibold" class="size-4" />
+                </button>
+              </li>
+            </ul>
+            <input
+              ref="memberInput"
+              v-model="memberQuery"
+              class="block w-full py-0.5 text-[0.9375rem]/[1.375rem] outline-none placeholder:text-black/55"
+              :placeholder="selected.length ? '' : 'Ad veya unvan ara'"
+              aria-label="Ad veya unvan ara" />
+          </div>
+        </div>
+
+        <UiScrollFade color="white" class="-mt-px min-h-0 flex-1">
+          <MessagesCreatePerson v-for="user in addable" :key="user.auth_user_id" :user="user" :name="userName(user)" @click="addMember(user.auth_user_id)" />
+          <p v-if="!addable.length && memberQuery.trim()" class="px-5 py-6 text-center text-sm text-black/60">Kişi bulunamadı</p>
+        </UiScrollFade>
+
+        <div v-if="selected.length" class="shrink-0 px-6 pt-4 pb-6">
+          <button
+            type="button"
+            class="h-10 w-full cursor-pointer rounded-full bg-blue-500 text-sm/5 font-semibold tracking-[0.16px] text-white hover:bg-blue-600"
+            @click="stage = 'group'">
+            İleri
+          </button>
+        </div>
+      </MessagesCreatePanel>
+    </Transition>
+
+    <Transition name="drawer">
+      <MessagesCreatePanel v-if="open && stage === 'group'" title="Yeni grup" @back="back">
+        <UiImageUploadField
+          overlay
+          :preview-url="iconPreview"
+          preview-alt="Grup ikonu"
+          select-label="Grup ikonu ekle"
+          remove-label="İkonu kaldır"
+          class="mx-auto my-7 shrink-0"
+          @select="setIcon"
+          @remove="setIcon(null)">
+          <template #preview>
+            <UiAvatar :src="iconPreview || DEFAULT_GROUP_ICON" name="Grup" size="3xl" class="size-32" />
+          </template>
+        </UiImageUploadField>
+
+        <!-- WhatsApp keeps room for a label above the field and a counter under it -->
+        <div class="mx-8 mt-6 mb-11.75 shrink-0 border-b-2 border-black/10 transition-colors focus-within:border-blue-500">
           <input
             ref="titleInput"
             v-model="title"
-            class="h-11 w-full rounded-full border border-black/10 bg-white px-3 transition outline-none focus:border-black/20 focus:shadow"
-            placeholder="Grup adı" />
+            class="block w-full pt-2 pb-1.25 text-[1.0625rem]/[1.5625rem] outline-none placeholder:text-base placeholder:text-black/50"
+            placeholder="Grup adı (isteğe bağlı)"
+            aria-label="Grup adı"
+            @keydown.enter="createGroup" />
         </div>
 
-        <div class="flex min-h-0 flex-1 flex-col gap-2 rounded-2xl bg-black/5 p-2">
-          <div class="relative shrink-0">
-            <UIcon name="i-lucide-search" class="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-black/35" />
-            <input
-              v-model="search"
-              class="h-9 w-full rounded-xl border border-black/8 bg-white py-2 pr-3 pl-9 text-sm transition outline-none focus:border-black/20 focus:shadow"
-              placeholder="Kullanıcı ara..." />
-          </div>
-
-          <div ref="userList" class="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
-            <p v-if="filteredUsers.length === 0" class="py-4 text-center text-sm text-black/40">Kullanıcı bulunamadı</p>
-            <button
-              v-for="user in filteredUsers"
-              :key="user.auth_user_id"
-              type="button"
-              class="flex cursor-pointer items-center justify-between gap-3 rounded-xl p-3 text-left select-none"
-              :class="selectedSet.has(user.auth_user_id) ? 'bg-white ring-1 ring-black/15 ring-inset' : 'hover:bg-white/70'"
-              @click="toggleUser(user.auth_user_id)">
-              <div class="flex min-w-0 items-center gap-3">
-                <UiAvatar :user="user" size="sm" class="shrink-0" />
-                <div class="min-w-0 flex-1">
-                  <p class="truncate font-medium">{{ userName(user) }}</p>
-                  <p v-if="user.description" class="truncate text-xs text-black/45">{{ user.description }}</p>
-                </div>
-              </div>
-              <div
-                class="flex size-5 shrink-0 items-center justify-center rounded-full border transition"
-                :class="selectedSet.has(user.auth_user_id) ? 'border-black/15 bg-emerald-500 text-white' : 'border-black/12 bg-white text-transparent'">
-                <UIcon name="i-lucide-check" class="size-3" />
-              </div>
-            </button>
-          </div>
-        </div>
-
-        <button type="button" class="button w-full shrink-0 bg-blue-600 disabled:opacity-50" :disabled="!canStart" @click="start">Sohbeti Başlat</button>
-      </section>
-    </template>
-  </UModal>
+        <button
+          type="button"
+          class="mx-auto flex size-11.5 shrink-0 cursor-pointer items-center justify-center rounded-full bg-blue-500 text-white shadow-[0_1px_3px_rgb(11_20_26/0.4)] hover:bg-blue-600"
+          aria-label="Grubu oluştur"
+          @click="createGroup">
+          <UiSystemIcon name="checkmark" weight="bold" class="size-4" />
+        </button>
+      </MessagesCreatePanel>
+    </Transition>
+  </div>
 </template>

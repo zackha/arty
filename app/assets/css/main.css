@@ -293,6 +293,24 @@
   width: 100%;
 }
 
+/* A panel sliding in over a list from its left edge, on WhatsApp's drawer curve. */
+.drawer-enter-active,
+.drawer-leave-active {
+  transition: transform 300ms cubic-bezier(0.1, 0.82, 0.25, 1);
+}
+
+.drawer-enter-from,
+.drawer-leave-to {
+  transform: translateX(-100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drawer-enter-active,
+  .drawer-leave-active {
+    transition: none;
+  }
+}
+
 .note-card .note-actions {
   opacity: 0;
   pointer-events: none;

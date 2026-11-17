@@ -6,3 +6,5 @@ bookmark
 bookmark.fill
 gearshape
 video.fill
+arrow.left
+xmark

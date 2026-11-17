@@ -1,20 +1,28 @@
 <script setup lang="ts">
-const query = defineModel<string>("query", { default: "" });
+// A list pane's search box, measured on WhatsApp's: a grey pill, white with a blue ring while typing, an X that clears it.
+defineProps<{ placeholder: string }>();
+
+const query = defineModel<string>({ default: "" });
+
+const input = useTemplateRef("input");
 
 const clear = () => (query.value = "");
+
+defineExpose({ focus: (options?: FocusOptions) => input.value?.inputRef?.focus(options) });
 </script>
 
 <template>
   <UInput
+    ref="input"
     v-model="query"
-    placeholder="Talep ara veya #numara ile git"
+    :placeholder="placeholder"
     class="w-full rounded-full bg-desert-storm-50 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-500 not-focus-within:hover:ring-1 not-focus-within:hover:ring-black/20"
-    :ui="{ trailing: 'pe-1', leading: 'ps-4.25', base: 'py-2 ps-12 pe-12 text-sm/6 text-neutral-950 placeholder:text-black/55' }"
+    :ui="{ trailing: 'pe-1', leading: 'ps-4.25', base: 'py-2 ps-12 pe-12 text-sm/6 text-neutral-950 placeholder:text-black/60' }"
     size="xl"
     variant="none">
     <!-- Sizes and sub-pixel nudges measured against WhatsApp's search box: the glyphs sit off centre in their SVGs -->
     <template #leading>
-      <UiSystemIcon name="magnifyingglass" weight="medium" class="size-4.25 -translate-y-[0.75px] text-black/60" />
+      <UiSystemIcon name="magnifyingglass" weight="medium" class="size-4.5 text-black/60" />
     </template>
 
     <template v-if="query" #trailing>

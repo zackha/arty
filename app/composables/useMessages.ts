@@ -115,6 +115,29 @@ export const useMessages = () => {
     pending.value = null;
   };
 
+  // The thread a new chat with these people opens: one person without a group name is a direct chat, so their existing
+  // one if there is one. Anything else becomes the draft, saved with its first message and titled as the server will
+  // title it (the first three names). Returns its id.
+  const startChat = (ids: string[], title?: string | null, iconFile?: File | null) => {
+    const direct = ids.length === 1 && !title;
+    const existing = direct ? threads.value.find((t) => !isGroup(t) && t.participant_user_ids?.[0] === ids[0]) : undefined;
+    clearPending();
+    if (existing) return existing.id;
+
+    const icon = direct ? null : (iconFile ?? null);
+    const firstThree = ids.flatMap((id) => usersById.value.get(id) ?? []).slice(0, 3);
+    pending.value = {
+      title: title || null,
+      display_title: title || firstThree.map(userName).join(", ") || "Sohbet",
+      participant_user_ids: ids,
+      iconFile: icon,
+      icon_src: icon ? URL.createObjectURL(icon) : null,
+      messages: [],
+      created_at: new Date().toISOString(),
+    };
+    return PENDING_ID;
+  };
+
   // ── API ────────────────────────────────────────────────────────────────────
   const loaded = useState("chat:loaded", () => false);
 
@@ -172,6 +195,7 @@ export const useMessages = () => {
     hasThread,
     removeThread,
     clearPending,
+    startChat,
     loadThreads,
     loadMessages,
     updateMessage,

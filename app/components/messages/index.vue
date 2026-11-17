@@ -31,7 +31,6 @@ const {
 const { typingByThread, scrollRequest, sendTyping: rtSendTyping, markRead, suppressIncomingDelete } = useChatRealtime();
 const { confirm } = useConfirm();
 
-const createOpen = ref(false);
 const settingsOpen = ref(false);
 const input = ref("");
 const files = ref<File[]>([]);
@@ -282,7 +281,7 @@ onBeforeUnmount(() => stopTyping());
 
 <template>
   <div class="flex h-full w-full">
-    <MessagesThreads :typing-text="typingText" @create="createOpen = true" @open="openThread($event)" />
+    <MessagesThreads :typing-text="typingText" @open="openThread($event)" />
 
     <MessagesChat
       ref="detailEl"
@@ -293,8 +292,6 @@ onBeforeUnmount(() => stopTyping());
       @remove="deleteThread"
       @remove-message="deleteMessage"
       @submit="sendMessage" />
-
-    <MessagesCreate v-model="createOpen" @open="openThread($event)" />
 
     <MessagesSettings v-model="settingsOpen" />
   </div>

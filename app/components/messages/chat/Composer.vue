@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const input = defineModel<string>({ required: true });
 const files = defineModel<File[]>("files", { default: () => [] });
+const replyToId = defineModel<string>("replyToId", { default: "" });
 
 defineProps<{
   disabled?: boolean;
@@ -12,20 +13,40 @@ const emit = defineEmits<{ submit: [] }>();
 const { useAttachmentDropzone } = useFileStorage();
 const { onFiles } = useAttachmentDropzone(files);
 
-// ── Submit on Enter (not Shift+Enter, not IME) ─────────────────────────
+// ── Reply ──────────────────────────────────────────────────────────────
+// The message being answered, shown over the editor until it is sent or let go; one deleted meanwhile is gone from here too.
+const { activeMessages } = useMessages();
+const replyTo = computed(() => activeMessages.value.find((message) => message.id === replyToId.value && !message.deleted_at));
+
+const editor = useTemplateRef<{ focus: () => void }>("editor");
+watch(replyToId, (id) => id && editor.value?.focus());
+
+// ── Submit on Enter (not Shift+Enter, not IME); Escape lets go of the reply ──
 const onKeydown = (event: KeyboardEvent) => {
+  if (event.key === "Escape" && replyTo.value) return void (replyToId.value = "");
   if (event.key !== "Enter" || event.shiftKey || event.isComposing) return;
   if (!(event.target as HTMLElement | null)?.closest('[contenteditable="true"]')) return;
   event.preventDefault();
   emit("submit");
 };
 
-// ── Expanded mode (multiline or attachments) ───────────────────────────
-const expanded = computed(() => files.value.length > 0 || input.value.includes("\n"));
+// ── Expanded mode (multiline, attachments or a reply) ──────────────────
+const expanded = computed(() => files.value.length > 0 || input.value.includes("\n") || Boolean(replyTo.value));
 </script>
 
 <template>
   <form class="m-3 mt-0 flex flex-col gap-2 bg-white shadow-md" :class="expanded ? 'rounded-3xl' : 'rounded-full'" @submit.prevent="emit('submit')" @keydown.capture="onKeydown">
+    <div v-if="replyTo" class="flex items-center gap-1 px-2 pt-2">
+      <MessagesChatQuote :message="replyTo" class="min-w-0 flex-1" />
+      <button
+        type="button"
+        aria-label="Yanıtlamaktan vazgeç"
+        class="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full hover:bg-desert-storm-50"
+        @click="replyToId = ''">
+        <UiSystemIcon name="xmark" weight="medium" class="size-3.5 text-black/80" />
+      </button>
+    </div>
+
     <UiAttachmentDraft v-model="files" />
 
     <div class="flex items-end gap-2 p-1.5">
@@ -38,10 +59,11 @@ const expanded = computed(() => files.value.length > 0 || input.value.includes("
       <!-- Editor -->
       <div class="min-w-0 flex-1">
         <LazyUiEditor
+          ref="editor"
           v-model="input"
           placeholder="Mesaj yaz…"
           :ui="{
-            base: 'min-h-10 top-px max-h-56 overflow-y-auto p-0 font-medium sm:px-0 sm:py-2',
+            base: 'min-h-10 top-px max-h-56 overflow-y-auto p-0 sm:px-0 sm:py-2',
           }" />
       </div>
 

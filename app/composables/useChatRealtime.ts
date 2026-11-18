@@ -1,5 +1,5 @@
 // Single Supabase realtime channel for chat. Owns subscriptions and shared state
-// (typing indicators, scroll-to-bottom request). Both the messages page and the
+// (typing indicators). Both the messages page and the
 // always-on chat-badge plugin consume it; page only adds DOM-side concerns.
 
 type Notifier = (msg: ChatMessage & { thread_id: string }, thread: ChatThread) => void;
@@ -12,7 +12,6 @@ let readTimer: ReturnType<typeof setTimeout> | null = null;
 let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 let reconcileTimer: ReturnType<typeof setTimeout> | null = null;
 let notifier: Notifier | null = null;
-const localDeletes = new Set<string>();
 
 export const setChatNotifier = (fn: Notifier | null) => {
   notifier = fn;
@@ -21,8 +20,6 @@ export const setChatNotifier = (fn: Notifier | null) => {
 export const useChatRealtime = () => {
   // Per-user typing presence: { [threadId]: { [userId]: true } }
   const typingByThread = useState<Record<string, Record<string, true>>>("chat:typing", () => ({}));
-  // Bumped whenever the active thread should scroll to bottom (realtime-driven)
-  const scrollRequest = useState("chat:scrollRequest", () => 0);
 
   const sendTyping = (threadId: string, userId: string, value: boolean) => {
     if (!channel || !threadId || !userId) return;
@@ -48,13 +45,7 @@ export const useChatRealtime = () => {
     }, 400);
   };
 
-  // Suppress the realtime DELETE echo for a message we just deleted ourselves
-  const suppressIncomingDelete = (msgId: string) => {
-    localDeletes.add(msgId);
-    setTimeout(() => localDeletes.delete(msgId), 5000);
-  };
-
-  return { typingByThread, scrollRequest, sendTyping, markRead, suppressIncomingDelete };
+  return { typingByThread, sendTyping, markRead };
 };
 
 export const startChatRealtime = () => {
@@ -65,7 +56,7 @@ export const startChatRealtime = () => {
   const pane = useState("pane");
   const { me } = useWorkspace();
   const messages = useMessages();
-  const { typingByThread, scrollRequest, markRead } = useChatRealtime();
+  const { typingByThread, markRead } = useChatRealtime();
 
   watch(
     [() => me.value?.org_id ?? "", messages.meId],
@@ -84,7 +75,6 @@ export const startChatRealtime = () => {
         await messages.loadMessages(id);
         if (messages.activeId.value !== id) return;
         messages.syncPreview(id, { unread_count: 0 });
-        scrollRequest.value++;
         markRead(id, uid);
       };
 
@@ -159,10 +149,14 @@ export const startChatRealtime = () => {
         .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chat_messages", filter: `org_id=eq.${org}` }, ({ new: m }) => {
           const threadId = String(m.thread_id ?? "");
           const msgId = String(m.id ?? "");
-          if (!threadId || !msgId || !messages.messageMap.value[threadId]) return;
-          const patch: Partial<ChatMessage> = { read_by: m.read_by ?? [] };
+          if (!threadId || !msgId) return;
+          // A thread that isn't loaded only shows its last message, which a deletion may have just emptied.
+          if (!messages.messageMap.value[threadId]) return void (m.deleted_at && scheduleRefresh());
+          const patch: Partial<ChatMessage> = { read_by: m.read_by ?? [], reactions: m.reactions ?? [], deleted_at: m.deleted_at ?? null };
           if (m.body !== undefined) patch.body = m.body;
           if (m.edited_at !== undefined) patch.edited_at = m.edited_at ?? undefined;
+          // A deleted message loses its files and what it answered; their rows go without a word here.
+          if (m.deleted_at) Object.assign(patch, { attachments: [], reply_to_id: null });
           messages.patchMessage(threadId, msgId, patch);
           if (m.body !== undefined) messages.syncPreview(threadId);
         })
@@ -188,7 +182,6 @@ export const startChatRealtime = () => {
           if (isActive) {
             if (next.author_id !== uid) markRead(next.thread_id, uid);
             messages.syncPreview(next.thread_id, { unread_count: 0 });
-            scrollRequest.value++;
           }
           if (known) {
             const unread = next.author_id === uid ? 0 : (messages.threads.value.find((t) => t.id === next.thread_id)?.unread_count ?? 0) + 1;
@@ -214,7 +207,6 @@ export const startChatRealtime = () => {
           if (messages.messageMap.value[threadId] || messages.activeId.value === threadId) {
             await messages.loadMessages(threadId);
             messages.syncPreview(threadId, messages.activeId.value === threadId ? { unread_count: 0 } : {});
-            if (messages.activeId.value === threadId) scrollRequest.value++;
           } else if (messages.hasThread(threadId)) {
             // Thread known but not loaded — chat_messages INSERT couldn't tell this was attachment-only.
             const t = messages.threads.value.find((x) => x.id === threadId);
@@ -223,7 +215,7 @@ export const startChatRealtime = () => {
         })
         .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_messages", filter: `org_id=eq.${org}` }, ({ old: m }) => {
           const msgId = String(m.id ?? "");
-          if (msgId && localDeletes.delete(msgId)) return;
+          // Rows only go when their thread does: a deleted message stays, emptied, and arrives as an UPDATE.
           // thread_id is only in the OLD payload when the table has REPLICA IDENTITY FULL.
           // Fall back to scanning messageMap so the active chat updates regardless of replica identity.
           let threadId = String(m.thread_id ?? "");

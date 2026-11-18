@@ -59,6 +59,12 @@ export default defineAppConfig({
         },
       ],
     },
+    dropdownMenu: {
+      slots: {
+        content: "rounded-xl shadow-card ring-0",
+        item: "items-center before:rounded-lg",
+      },
+    },
     commandPalette: {
       variants: {
         active: {

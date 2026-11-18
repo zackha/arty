@@ -34,3 +34,4 @@ play.fill
 arrow.counterclockwise
 person.2.badge.plus.fill
 photo.fill
+chevron.down

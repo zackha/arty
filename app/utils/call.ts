@@ -17,6 +17,9 @@ export const CALL_DEVICES = [
 // Phones can't share a screen. The desktop app shares through its own picker (electron/main.cjs, ScreenPicker).
 export const canUseCallDevices = () => import.meta.client && Boolean(navigator.mediaDevices?.getUserMedia);
 export const canShareScreen = () => canUseCallDevices() && Boolean(navigator.mediaDevices.getDisplayMedia);
+// Whether a call can be asked of someone with this presence status. They need to be online and not already on a call,
+// which would only get an automatic "busy" reply; talking and video also need a mic and camera here, watching a screen doesn't.
+export const canCall = (intent: CallIntent, status?: PresenceStatus) => Boolean(status) && status !== "call" && (intent === "screen" || canUseCallDevices());
 
 // Which transceiver carries each device: created in this order on both ends, so the m-line order tells them apart.
 const CALL_LINES = { screen: ["video", 0], mic: ["audio", 0], camera: ["video", 1] } as const;

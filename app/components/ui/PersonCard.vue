@@ -4,7 +4,7 @@ import type { CallIntent } from "~/utils/call";
 const props = defineProps<{ userId: string }>();
 const emit = defineEmits<{ close: [] }>();
 
-const { user, name, status, idleFor, callWith, online, places, userTeams } = useWorkspaceUser(() => props.userId);
+const { user, name, status, places, userTeams } = useWorkspaceUser(() => props.userId);
 // "Desktop · macOS 26.6", "Web · Windows 11": what kind of client, on which system.
 const KINDS: Record<PresencePlatform, string> = { macos: "Desktop", windows: "Desktop", web: "Web", ios: "Mobile", android: "Mobile" };
 const PLACE_ICONS: Record<PresencePlatform, string> = {
@@ -19,18 +19,15 @@ const placeName = (place: (typeof places.value)[number]) => [KINDS[place.platfor
 const placeNote = (place: (typeof places.value)[number]) =>
   [place.location, places.value.length < 2 ? "" : place.status === "call" ? "Görüşmede" : place.status === "idle" ? `Boşta ${place.idleFor}` : ""].filter(Boolean).join(" · ");
 const { me } = useWorkspace();
-const { name: partnerName } = useWorkspaceUser(callWith);
 const isMe = computed(() => me.value?.auth_user_id === props.userId);
 const { start } = useCall();
 const copied = ref(false);
 
-// Calls need them online; talking and video also need a mic and camera here, watching a screen doesn't.
 const calls = computed(() =>
   CALL_INTENTS.map((intent) => ({
     ...intent,
     label: intent.id === "screen" ? "Ekran" : intent.id === "talk" ? "Ara" : intent.label,
-    // Someone already on a call would only get an automatic "busy" reply.
-    enabled: online.value && status.value !== "call" && (intent.id === "screen" || canUseCallDevices()),
+    enabled: canCall(intent.id, status.value),
   })),
 );
 const { activeId, startChat } = useMessages();
@@ -82,11 +79,7 @@ const openTicket = () => {
         <span
           class="size-1.75 rounded-full"
           :class="status === 'active' ? 'bg-emerald-500' : status === 'call' ? 'bg-violet-500' : status === 'idle' ? 'bg-orange-400' : 'bg-zinc-400'" />
-        <template v-if="status === 'active'">Çevrimiçi</template>
-        <template v-else-if="status === 'call'">{{ callWith === me?.auth_user_id ? "Seninle görüşmede" : `${partnerName || "Biriyle"} ile görüşmede` }}</template>
-        <template v-else-if="status === 'idle'">Boşta {{ idleFor }}</template>
-        <span v-else-if="user?.last_seen_at"><NuxtTime locale="tr-TR" :datetime="user.last_seen_at" relative /> görüldü</span>
-        <template v-else>Çevrimdışı</template>
+        <UiPresenceText :user-id="userId" />
       </p>
     </div>
 

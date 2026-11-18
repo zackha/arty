@@ -21,6 +21,7 @@ const {
   setMessages,
   pushMessage,
   dropMessage,
+  patchMessage,
   syncPreview,
   hasThread,
   removeThread,
@@ -28,13 +29,14 @@ const {
   loadThreads,
   loadMessages,
 } = useMessages();
-const { typingByThread, scrollRequest, sendTyping: rtSendTyping, markRead, suppressIncomingDelete } = useChatRealtime();
+const { typingByThread, sendTyping: rtSendTyping, markRead } = useChatRealtime();
 const { confirm } = useConfirm();
 
 const settingsOpen = ref(false);
 const input = ref("");
 const files = ref<File[]>([]);
-const detailEl = ref<{ scrollToBottom: () => void } | null>(null);
+// The message being answered ("" for none)
+const replyToId = ref("");
 
 const orgId = computed(() => me.value?.org_id ?? "");
 
@@ -76,22 +78,23 @@ watch(input, (value) => {
   }, 1200);
 });
 
-// Per-thread draft cache: switching threads should not discard typed text/attachments
-const drafts = new Map<string, { input: string; files: File[] }>();
+// Per-thread draft cache: switching threads should not discard typed text/attachments, nor what was being answered
+const drafts = new Map<string, { input: string; files: File[]; replyToId: string }>();
+// The id a draft thread got when its first message saved it. That is no change of thread: what was written meanwhile stays.
+let savedAs = "";
 
 watch(activeId, (next, prev) => {
   stopTyping(prev);
+  if (prev === PENDING_ID && next === savedAs) return;
   if (prev) {
-    if (input.value || files.value.length) drafts.set(prev, { input: input.value, files: [...files.value] });
+    if (input.value || files.value.length || replyToId.value) drafts.set(prev, { input: input.value, files: [...files.value], replyToId: replyToId.value });
     else drafts.delete(prev);
   }
   const restored = next ? drafts.get(next) : undefined;
   input.value = restored?.input ?? "";
   files.value = restored?.files ?? [];
+  replyToId.value = restored?.replyToId ?? "";
 });
-
-// ── Scroll on realtime activity (composable bumps scrollRequest) ──────────
-watch(scrollRequest, () => detailEl.value?.scrollToBottom());
 
 // ── Open thread ───────────────────────────────────────────────────────────
 const openThread = async (id: string) => {
@@ -102,7 +105,6 @@ const openThread = async (id: string) => {
   await loadMessages(id);
   if (activeId.value !== id) return;
   syncPreview(id, { unread_count: 0 });
-  detailEl.value?.scrollToBottom();
   markRead(id, meId.value);
 };
 
@@ -152,6 +154,8 @@ const sendMessage = async () => {
   const body = input.value.trim();
   const picked = [...files.value];
   if (!id || (!body && !picked.length)) return;
+  // A message deleted while its answer was being written is no longer there to answer
+  const replyTo = messagesOf(id).find((m) => m.id === replyToId.value && !m.deleted_at)?.id;
 
   const msgId = crypto.randomUUID();
   const localAttachments = picked.map((f) => ({
@@ -168,16 +172,18 @@ const sendMessage = async () => {
     body,
     attachments: localAttachments,
     created_at: new Date().toISOString(),
+    reply_to_id: replyTo,
     read_by: [],
+    reactions: [],
   };
   const revokeLocal = () => localAttachments.forEach((a) => a.url && URL.revokeObjectURL(a.url));
 
   input.value = "";
   files.value = [];
+  replyToId.value = "";
   stopTyping();
   setMessages(id, [...messagesOf(id), optimistic]);
   if (!isPending(id)) syncPreview(id, { unread_count: 0 });
-  detailEl.value?.scrollToBottom();
   pendingOptimisticIds.value.add(msgId);
 
   let uploaded: AttachmentUpload[] = [];
@@ -193,7 +199,7 @@ const sendMessage = async () => {
 
     const msg = await $fetch<ChatMessage>(`/api/chat/threads/${threadId}/messages`, {
       method: "POST",
-      body: { id: msgId, body, attachments: uploaded },
+      body: { id: msgId, body, attachments: uploaded, replyToId: replyTo },
     });
 
     if (draft && resolved) {
@@ -206,10 +212,10 @@ const sendMessage = async () => {
       syncPreview(threadId, { unread_count: 0 });
       if (pending.value === draft) {
         clearPending();
+        savedAs = threadId;
         activeId.value = threadId;
       }
       revokeLocal();
-      detailEl.value?.scrollToBottom();
       return;
     }
 
@@ -224,6 +230,7 @@ const sendMessage = async () => {
       ).catch(() => {});
     input.value = body;
     files.value = picked;
+    replyToId.value = replyTo ?? "";
     revokeLocal();
     dropMessage(id, optimistic.id);
     if (!isPending(id)) syncPreview(id, { unread_count: 0 });
@@ -254,25 +261,20 @@ const deleteThread = async () => {
 };
 
 // ── Delete message ────────────────────────────────────────────────────────
+// A deleted message stays where it was, emptied; it comes back as it was if the server refuses.
 const deleteMessage = async (messageId: string) => {
   const threadId = activeId.value;
   if (!threadId) return;
   if (!(await confirm({ title: "Bu mesaj silinsin mi?", confirmText: "Sil", tone: "danger" }))) return;
-  if (isPending(threadId)) return void dropMessage(threadId, messageId);
   const saved = messagesOf(threadId).find((m) => m.id === messageId);
-  dropMessage(threadId, messageId);
+  if (!saved) return;
+  patchMessage(threadId, messageId, { body: "", attachments: [], reactions: [], reply_to_id: null, edited_at: null, deleted_at: new Date().toISOString() });
   syncPreview(threadId, { unread_count: 0 });
-  suppressIncomingDelete(messageId);
   try {
     await $fetch(`/api/chat/threads/${threadId}/messages/${messageId}`, { method: "DELETE" });
   } catch {
-    if (saved) {
-      setMessages(
-        threadId,
-        [...messagesOf(threadId), saved].sort((a, b) => a.created_at.localeCompare(b.created_at)),
-      );
-      syncPreview(threadId, { unread_count: 0 });
-    }
+    patchMessage(threadId, messageId, saved);
+    syncPreview(threadId, { unread_count: 0 });
   }
 };
 
@@ -284,9 +286,9 @@ onBeforeUnmount(() => stopTyping());
     <MessagesThreads :typing-text="typingText" @open="openThread($event)" />
 
     <MessagesChat
-      ref="detailEl"
       v-model="input"
       v-model:files="files"
+      v-model:reply-to-id="replyToId"
       :typing-text="typingText(activeThread)"
       @settings="settingsOpen = true"
       @remove="deleteThread"

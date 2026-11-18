@@ -1,6 +1,7 @@
 <script setup lang="ts">
 const input = defineModel<string>({ required: true });
 const files = defineModel<File[]>("files", { default: () => [] });
+const replyToId = defineModel<string>("replyToId", { default: "" });
 
 defineProps<{ typingText: string }>();
 
@@ -13,14 +14,8 @@ const emit = defineEmits<{
 
 const { activeThread } = useMessages();
 
-const listEl = ref<{ scrollToBottom: () => void } | null>(null);
-
 const isDragging = ref(false);
 provide("dropzoneActive", isDragging);
-
-const scrollToBottom = () => listEl.value?.scrollToBottom();
-
-defineExpose({ scrollToBottom });
 </script>
 
 <template>
@@ -41,17 +36,11 @@ defineExpose({ scrollToBottom });
 
     <!-- Chat -->
     <div id="message-chat-main" v-else class="relative flex h-full flex-col bg-desert-storm-75 bg-[url(/chat-bg.svg)] bg-size-[300px]">
-      <MessagesChatHeader @settings="emit('settings')" @remove="emit('remove')" />
+      <MessagesChatHeader :typing-text="typingText" @settings="emit('settings')" @remove="emit('remove')" />
 
-      <MessagesChatList ref="listEl" @remove="emit('remove-message', $event)" />
+      <MessagesChatList :key="activeThread.id" @reply="replyToId = $event" @remove="emit('remove-message', $event)" />
 
-      <Transition name="fade">
-        <span v-if="typingText" class="absolute bottom-20 left-6 z-1 rounded-full bg-white px-3 py-1 font-medium shadow-md">
-          {{ typingText }}
-        </span>
-      </Transition>
-
-      <MessagesChatComposer v-model="input" v-model:files="files" :disabled="!activeThread" @submit="emit('submit')" />
+      <MessagesChatComposer v-model="input" v-model:files="files" v-model:reply-to-id="replyToId" :disabled="!activeThread" @submit="emit('submit')" />
 
       <UiAttachmentDropzone v-model="files" to="#message-chat-main" />
 

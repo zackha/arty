@@ -50,7 +50,7 @@ const handleKeydown = (e: KeyboardEvent) => {
         </header>
 
         <div class="rounded-2xl border border-black/10 bg-black/5 px-4 py-3 transition focus-within:border-black/15 focus-within:bg-white">
-          <LazyUiEditor v-model="draft" placeholder="Mesajı düzenle…" :ui="{ base: 'min-h-20 max-h-56 overflow-y-auto p-0 font-medium sm:px-0 sm:py-0' }" />
+          <LazyUiEditor v-model="draft" placeholder="Mesajı düzenle…" :ui="{ base: 'min-h-20 max-h-56 overflow-y-auto p-0 sm:px-0 sm:py-0' }" />
         </div>
 
         <div class="flex justify-end gap-2">

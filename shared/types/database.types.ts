@@ -74,30 +74,39 @@ export type Database = {
           author_id: string;
           body: string;
           created_at: string;
+          deleted_at: string | null;
           edited_at: string | null;
           id: string;
           org_id: string;
+          reactions: Json;
           read_by: Json;
+          reply_to_id: string | null;
           thread_id: string;
         };
         Insert: {
           author_id: string;
           body?: string;
           created_at?: string;
+          deleted_at?: string | null;
           edited_at?: string | null;
           id?: string;
           org_id: string;
+          reactions?: Json;
           read_by?: Json;
+          reply_to_id?: string | null;
           thread_id: string;
         };
         Update: {
           author_id?: string;
           body?: string;
           created_at?: string;
+          deleted_at?: string | null;
           edited_at?: string | null;
           id?: string;
           org_id?: string;
+          reactions?: Json;
           read_by?: Json;
+          reply_to_id?: string | null;
           thread_id?: string;
         };
         Relationships: [
@@ -114,6 +123,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "chat_threads";
             referencedColumns: ["org_id", "id"];
+          },
+          {
+            foreignKeyName: "chat_messages_reply_fkey";
+            columns: ["org_id", "thread_id", "reply_to_id"];
+            isOneToOne: false;
+            referencedRelation: "chat_messages";
+            referencedColumns: ["org_id", "thread_id", "id"];
           },
         ];
       };
@@ -1178,9 +1194,12 @@ export type Database = {
           author_id: string;
           body: string;
           created_at: string;
+          deleted_at: string;
           edited_at: string;
           id: string;
+          reactions: Json;
           read_by: Json;
+          reply_to_id: string;
         }[];
       };
       list_notes: {
@@ -1291,6 +1310,7 @@ export type Database = {
           p_attachments?: Json;
           p_body?: string;
           p_id?: string;
+          p_reply_to_id?: string;
           p_thread_id: string;
         };
         Returns: {
@@ -1298,8 +1318,14 @@ export type Database = {
           body: string;
           created_at: string;
           id: string;
+          reactions: Json;
           read_by: Json;
+          reply_to_id: string;
         }[];
+      };
+      set_chat_reaction: {
+        Args: { p_message_id: string; p_reaction?: string; p_thread_id: string };
+        Returns: undefined;
       };
       set_ticket_reaction: {
         Args: {

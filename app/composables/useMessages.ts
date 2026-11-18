@@ -5,6 +5,12 @@ export const DEFAULT_GROUP_ICON = `data:image/svg+xml;utf8,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><style>.bg{fill:#D2E8FE}.fg{fill:#0063CB}@media (prefers-color-scheme: dark){.bg{fill:#0A376A}.fg{fill:#D2E8FE}}</style><rect width="48" height="48" rx="14" class="bg"/><path class="fg" d="M17.822 21.678Q19.143 23 21 23t3.178-1.322T25.5 18.5t-1.322-3.178Q22.857 14 21 14t-3.178 1.322T16.5 18.5t1.322 3.178M12.66 32.34q.66.66 1.589.661h13.5q.928 0 1.59-.66.66-.662.66-1.59v-.9q0-.956-.492-1.758A3.3 3.3 0 0 0 28.2 26.87a16.7 16.7 0 0 0-3.544-1.308q-1.8-.435-3.656-.436-1.856 0-3.656.436T13.8 26.869a3.3 3.3 0 0 0-1.308 1.223A3.3 3.3 0 0 0 12 29.85v.9q0 .928.66 1.59m21.09.66h-2.392A4.16 4.16 0 0 0 32 30.75v-.9c0-1-.263-1.95-.788-2.804a5.3 5.3 0 0 0-1.675-1.713q.563.093 1.119.228 1.8.436 3.544 1.308.815.422 1.308 1.223.492.802.492 1.758v.9q0 .928-.661 1.59-.66.66-1.59.66M27 23a4.6 4.6 0 0 1-1.18-.147c1.105-1.211 1.68-2.692 1.68-4.353s-.575-3.142-1.68-4.353A4.6 4.6 0 0 1 27 14q1.856 0 3.178 1.322Q31.5 16.643 31.5 18.5t-1.322 3.178T27 23"/></svg>',
 )}`;
 
+// ── Pure helpers, for the components that only need these ─────────────────────
+export const userName = (user?: Person | null) => personName(user) || "İsimsiz";
+// What a message says in one line, as markdown: a thread's preview, a quoted message.
+export const messagePreview = (msg?: Pick<ChatMessage, "body" | "attachments" | "deleted_at"> | null) =>
+  msg?.deleted_at ? "Bu mesaj silindi" : msg?.body?.trim() || (msg?.attachments?.length ? "Ekli mesaj" : "");
+
 export const useMessages = () => {
   const { me, users, activeUsers } = useWorkspace();
 
@@ -25,7 +31,6 @@ export const useMessages = () => {
   // ── Pure helpers ───────────────────────────────────────────────────────────
   const isPending = (id = activeId.value) => id === PENDING_ID;
   const isGroup = (thread?: ChatThread | null) => !!thread?.title?.trim() || (thread?.participant_user_ids?.length ?? 0) > 1;
-  const userName = (user?: Person | null) => personName(user) || "İsimsiz";
   const threadTitle = (thread?: ChatThread | null) => thread?.display_title || "Sohbet";
   const threadAvatar = (thread?: ChatThread | null) =>
     isGroup(thread) ? (thread?.icon_path ?? null) : (users.value.find((u) => u.auth_user_id === thread?.participant_user_ids?.[0])?.avatar_path ?? null);
@@ -35,7 +40,6 @@ export const useMessages = () => {
     return thread?.icon_path ? null : DEFAULT_GROUP_ICON;
   };
   const threadAvatarBucket = (thread?: ChatThread | null): typeof ICON_BUCKET | "user-avatars" => (isGroup(thread) ? ICON_BUCKET : "user-avatars");
-  const messagePreview = (msg?: Pick<ChatMessage, "body" | "attachments"> | null) => msg?.body?.trim() || (msg?.attachments?.length ? "Ekli mesaj" : "");
 
   // ── Pending thread as ChatThread shape ────────────────────────────────────
   const pendingAsThread = (draft: PendingMessageThread): ChatThread => ({
@@ -163,6 +167,21 @@ export const useMessages = () => {
     return updated;
   };
 
+  // Gives a message one's reaction in place of the one given before (null takes it back): shown at once, and put back
+  // as it was if the server refuses.
+  const react = async (threadId: string, messageId: string, reaction: ReactionKey | null) => {
+    const before = messagesOf(threadId).find((m) => m.id === messageId)?.reactions;
+    if (!before) return;
+    const others = before.filter((r) => r.user_id !== meId.value);
+    patchMessage(threadId, messageId, { reactions: reaction ? [...others, { user_id: meId.value, reaction }] : others });
+    try {
+      await $fetch(`/api/chat/threads/${threadId}/messages/${messageId}/reaction`, { method: "POST", body: { reaction } });
+    } catch {
+      patchMessage(threadId, messageId, { reactions: before });
+      push.error("Tepki kaydedilemedi.");
+    }
+  };
+
   return {
     threads,
     messageMap,
@@ -199,5 +218,6 @@ export const useMessages = () => {
     loadThreads,
     loadMessages,
     updateMessage,
+    react,
   };
 };

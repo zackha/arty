@@ -1,4 +1,4 @@
-import type { TicketPriority, TicketReactionKey, TicketStatus, TicketView } from "../types";
+import type { ReactionKey, TicketPriority, TicketStatus, TicketView } from "../types";
 
 // Shared by ticket comments and chat messages
 export const MAX_ATTACHMENT_SIZE = 1024 * 1024;
@@ -51,9 +51,9 @@ export const TICKET_PRIORITY_LABELS: Record<TicketPriority, string> = {
 // appeared has seen it. Its author and the person looking are left out.
 export const seenBy = (views: TicketView[], since: string, excluded: (string | undefined)[]) => views.filter((view) => view.viewed_at >= since && !excluded.includes(view.user_id));
 
-// The reactions a description or comment can get, in the picker's order. The database keeps the key
-// (ticket_reactions_reaction_check lists the same ones).
-export const TICKET_REACTIONS: Record<TicketReactionKey, string> = {
+// The reactions a ticket's description or comment, or a chat message, can get, in the picker's order. The database
+// keeps the key (ticket_reactions_reaction_check and set_chat_reaction list the same ones).
+export const REACTIONS: Record<ReactionKey, string> = {
   thumbs_up: "👍",
   heart: "❤️",
   smile: "😄",

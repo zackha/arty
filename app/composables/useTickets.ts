@@ -391,7 +391,7 @@ export const useTickets = () => {
 
   // Gives (on) or takes back the person's reaction to the open ticket's description (commentId null) or a comment, at
   // once; if the server refuses, the detail is fetched again. A comment still being sent has no id to react to yet.
-  const react = async (commentId: string | null, reaction: TicketReactionKey, on: boolean) => {
+  const react = async (commentId: string | null, reaction: ReactionKey, on: boolean) => {
     const current = active.value;
     const myId = me.value?.auth_user_id;
     if (!current?.id || !myId || commentId?.startsWith("local-")) return;

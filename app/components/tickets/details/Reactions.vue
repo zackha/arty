@@ -14,7 +14,7 @@ const names = new Intl.ListFormat("tr", { type: "conjunction" });
 
 const pills = computed(() => {
   const myId = me.value?.auth_user_id;
-  const givers = new Map<TicketReactionKey, string[]>();
+  const givers = new Map<ReactionKey, string[]>();
   for (const r of (props.ticket?.reactions ?? []) as TicketReaction[]) {
     if (r.comment_id === props.commentId) givers.set(r.reaction, [...(givers.get(r.reaction) ?? []), r.user_id]);
   }
@@ -36,7 +36,7 @@ const pills = computed(() => {
         :class="pill.mine ? 'bg-blue-50 ring-blue-500/30 hover:bg-blue-100 hover:ring-blue-500/40' : 'bg-white ring-black/10 hover:bg-zinc-100'"
         :aria-pressed="pill.mine"
         @click="react(commentId, pill.reaction, !pill.mine)">
-        <span class="text-sm leading-none">{{ TICKET_REACTIONS[pill.reaction] }}</span>
+        <span class="text-sm leading-none">{{ REACTIONS[pill.reaction] }}</span>
         <span class="text-xs font-medium tabular-nums" :class="pill.mine ? 'text-blue-600' : 'text-black/60'">{{ pill.count }}</span>
       </button>
     </UTooltip>

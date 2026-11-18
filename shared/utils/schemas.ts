@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import type { TicketReactionKey } from "../types";
-import { MAX_ATTACHMENT_SIZE, TICKET_REACTIONS } from "./ticket";
+import type { ReactionKey } from "../types";
+import { MAX_ATTACHMENT_SIZE, REACTIONS } from "./ticket";
 
 const TicketPrioritySchema = z.enum(["low", "medium", "high", "urgent"]);
 const TicketStatusSchema = z.enum(["open", "in_progress", "resolved", "closed"]);
@@ -109,10 +109,12 @@ export const UpdateTicketCommentSchema = z.object({
   body: z.string().trim().min(1).max(5000),
 });
 
+const ReactionSchema = z.enum(Object.keys(REACTIONS) as [ReactionKey, ...ReactionKey[]]);
+
 // commentId null: the ticket's description
 export const SetTicketReactionSchema = z.object({
   commentId: z.string().uuid().nullable(),
-  reaction: z.enum(Object.keys(TICKET_REACTIONS) as [TicketReactionKey, ...TicketReactionKey[]]),
+  reaction: ReactionSchema,
   on: z.boolean(),
 });
 
@@ -120,6 +122,12 @@ export const CreateChatMessageSchema = z.object({
   id: z.string().uuid().optional(),
   body: z.string().optional(),
   attachments: z.array(AttachmentSchema).optional(),
+  replyToId: z.string().uuid().optional(),
+});
+
+// reaction null: take one's reaction back
+export const SetChatReactionSchema = z.object({
+  reaction: ReactionSchema.nullable(),
 });
 
 export const UpdateChatMessageSchema = z.object({

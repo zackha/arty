@@ -347,9 +347,17 @@ create table public.chat_messages (
   created_at timestamptz not null default now(),
   edited_at timestamptz,
   read_by jsonb not null default '[]'::jsonb,
+  -- The message this one answers, in the same thread.
+  reply_to_id uuid,
+  -- A deleted message keeps its place in the thread without what it said: its body and attachments are removed.
+  deleted_at timestamptz,
+  -- One reaction per person, in the order they were given: [{"user_id": …, "reaction": …}]. set_chat_reaction lists
+  -- the reactions there are.
+  reactions jsonb not null default '[]'::jsonb,
   constraint chat_messages_org_thread_fkey foreign key (org_id, thread_id) references public.chat_threads (org_id, id) on delete cascade,
   constraint chat_messages_org_author_fkey foreign key (org_id, author_id) references public.users (org_id, auth_user_id) on delete restrict,
-  constraint chat_messages_org_thread_id_unique unique (org_id, thread_id, id)
+  constraint chat_messages_org_thread_id_unique unique (org_id, thread_id, id),
+  constraint chat_messages_reply_fkey foreign key (org_id, thread_id, reply_to_id) references public.chat_messages (org_id, thread_id, id) on delete set null (reply_to_id)
 );
 
 alter table public.chat_messages replica identity full;
@@ -458,6 +466,11 @@ create index idx_chat_participants_org_thread on public.chat_participants (org_i
 create index idx_chat_messages_thread_created_at on public.chat_messages (thread_id, created_at);
 
 create index idx_chat_messages_org_thread_created_at on public.chat_messages (org_id, thread_id, created_at);
+
+-- What chat_messages_reply_fkey looks up when a thread's messages go.
+create index idx_chat_messages_reply_to on public.chat_messages (reply_to_id)
+where
+  reply_to_id is not null;
 
 create index idx_chat_message_attachments_org_thread_message_created_at on public.chat_message_attachments (org_id, thread_id, message_id, created_at);
 
@@ -1507,13 +1520,16 @@ create or replace function public.send_chat_message (
   p_thread_id uuid,
   p_id uuid default null,
   p_body text default '',
-  p_attachments jsonb default '[]'
+  p_attachments jsonb default '[]',
+  p_reply_to_id uuid default null
 ) returns table (
   id uuid,
   author_id uuid,
   body text,
   created_at timestamptz,
-  read_by jsonb
+  read_by jsonb,
+  reply_to_id uuid,
+  reactions jsonb
 ) language plpgsql security definer
 set
   search_path = public as $$
@@ -1535,8 +1551,20 @@ begin
     raise exception 'Not a participant' using errcode = '42501';
   end if;
 
-  insert into public.chat_messages (id, org_id, thread_id, author_id, body, created_at)
-  values (v_mid, v_org, p_thread_id, v_uid, p_body, v_now);
+  if p_reply_to_id is not null
+  and not exists (
+    select 1
+    from public.chat_messages m
+    where m.org_id = v_org
+      and m.thread_id = p_thread_id
+      and m.id = p_reply_to_id
+      and m.deleted_at is null
+  ) then
+    raise exception 'Message not found' using errcode = 'P0002';
+  end if;
+
+  insert into public.chat_messages (id, org_id, thread_id, author_id, body, created_at, reply_to_id)
+  values (v_mid, v_org, p_thread_id, v_uid, p_body, v_now, p_reply_to_id);
 
   if jsonb_array_length(coalesce(p_attachments, '[]')) > 0 then
     insert into public.chat_message_attachments (org_id, thread_id, message_id, uploader_id, path, name, size, mime)
@@ -1557,7 +1585,7 @@ begin
   where chat_threads.org_id = v_org
     and chat_threads.id = p_thread_id;
 
-  return query select v_mid, v_uid, p_body, v_now, '[]'::jsonb;
+  return query select v_mid, v_uid, p_body, v_now, '[]'::jsonb, p_reply_to_id, '[]'::jsonb;
 end;
 $$;
 
@@ -1751,6 +1779,8 @@ begin
 end;
 $$;
 
+-- The message stays as a mark that one was deleted: what it said, its attachments' rows (their files are the caller's to
+-- remove), the reactions it got and what it answered all go.
 create or replace function public.delete_chat_message (p_thread_id uuid, p_message_id uuid) returns table (attachment_paths text[]) language plpgsql security definer
 set
   search_path = public as $$
@@ -1790,10 +1820,21 @@ begin
       and a.message_id = p_message_id
   );
 
-  delete from public.chat_messages
-  where chat_messages.org_id = v_org
-    and chat_messages.thread_id = p_thread_id
-    and chat_messages.id = p_message_id;
+  delete from public.chat_message_attachments a
+  where a.org_id = v_org
+    and a.thread_id = p_thread_id
+    and a.message_id = p_message_id;
+
+  update public.chat_messages m
+  set body = '',
+      deleted_at = now(),
+      edited_at = null,
+      reply_to_id = null,
+      reactions = '[]'::jsonb
+  where m.org_id = v_org
+    and m.thread_id = p_thread_id
+    and m.id = p_message_id
+    and m.deleted_at is null;
 
   return query select v_paths;
 end;
@@ -1832,6 +1873,7 @@ begin
       and m.thread_id = p_thread_id
       and m.id = p_message_id
       and m.author_id = v_uid
+      and m.deleted_at is null
   ) then
     raise exception 'Forbidden' using errcode = '42501';
   end if;
@@ -1844,6 +1886,58 @@ begin
     and m.thread_id = p_thread_id
     and m.id = p_message_id
   returning m.id, m.author_id, m.body, m.created_at, m.edited_at, m.read_by;
+end;
+$$;
+
+-- Gives a message one's reaction, in place of the one given before; null takes it back.
+create or replace function public.set_chat_reaction (
+  p_thread_id uuid,
+  p_message_id uuid,
+  p_reaction text default null
+) returns void language plpgsql security definer
+set
+  search_path = public as $$
+declare
+  v_uid uuid := auth.uid();
+  v_org uuid := public.get_current_org_id();
+begin
+  if v_uid is null then
+    raise exception 'Unauthorized' using errcode = '28000';
+  end if;
+
+  if v_org is null then
+    raise exception 'Invalid organization' using errcode = '42501';
+  end if;
+
+  if not public.is_thread_participant(p_thread_id) then
+    raise exception 'Not a participant' using errcode = '42501';
+  end if;
+
+  if p_reaction is not null
+  and p_reaction not in ('thumbs_up', 'heart', 'smile', 'party', 'eyes', 'pray') then
+    raise exception 'Invalid reaction' using errcode = '22023';
+  end if;
+
+  update public.chat_messages m
+  set reactions = coalesce(
+        (
+          select jsonb_agg(given.entry order by given.place)
+          from jsonb_array_elements(m.reactions) with ordinality as given (entry, place)
+          where given.entry ->> 'user_id' <> v_uid::text
+        ),
+        '[]'::jsonb
+      ) || case
+        when p_reaction is null then '[]'::jsonb
+        else jsonb_build_array(jsonb_build_object('user_id', v_uid, 'reaction', p_reaction))
+      end
+  where m.org_id = v_org
+    and m.thread_id = p_thread_id
+    and m.id = p_message_id
+    and m.deleted_at is null;
+
+  if not found then
+    raise exception 'Message not found' using errcode = 'P0002';
+  end if;
 end;
 $$;
 
@@ -1950,6 +2044,7 @@ set
     coalesce(
       case
         when lm.id is null then ''
+        when lm.deleted_at is not null then 'Bu mesaj silindi'
         when btrim(coalesce(lm.body, '')) <> '' then btrim(lm.body)
         when la.message_id is not null then 'Ekli mesaj'
         else ''
@@ -1979,6 +2074,9 @@ create or replace function public.list_chat_messages (p_thread_id uuid) returns 
   created_at timestamptz,
   edited_at timestamptz,
   read_by jsonb,
+  reply_to_id uuid,
+  deleted_at timestamptz,
+  reactions jsonb,
   attachments jsonb
 ) language plpgsql security definer
 set
@@ -2006,6 +2104,9 @@ begin
     m.created_at,
     m.edited_at,
     m.read_by::jsonb,
+    m.reply_to_id,
+    m.deleted_at,
+    m.reactions,
     coalesce(
       (
         select jsonb_agg(
@@ -3481,7 +3582,7 @@ revoke all on function public.create_chat_thread (uuid[], text)
 from
   public;
 
-revoke all on function public.send_chat_message (uuid, uuid, text, jsonb)
+revoke all on function public.send_chat_message (uuid, uuid, text, jsonb, uuid)
 from
   public;
 
@@ -3502,6 +3603,10 @@ from
   public;
 
 revoke all on function public.update_chat_message (uuid, uuid, text)
+from
+  public;
+
+revoke all on function public.set_chat_reaction (uuid, uuid, text)
 from
   public;
 
@@ -3700,7 +3805,7 @@ grant
 execute on function public.create_chat_thread (uuid[], text) to authenticated;
 
 grant
-execute on function public.send_chat_message (uuid, uuid, text, jsonb) to authenticated;
+execute on function public.send_chat_message (uuid, uuid, text, jsonb, uuid) to authenticated;
 
 grant
 execute on function public.add_chat_participant (uuid, uuid) to authenticated;
@@ -3716,6 +3821,9 @@ execute on function public.delete_chat_message (uuid, uuid) to authenticated;
 
 grant
 execute on function public.update_chat_message (uuid, uuid, text) to authenticated;
+
+grant
+execute on function public.set_chat_reaction (uuid, uuid, text) to authenticated;
 
 grant
 execute on function public.mark_chat_thread_read (uuid) to authenticated;

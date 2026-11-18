@@ -139,14 +139,15 @@ export type TicketView = {
   viewed_at: string;
 };
 
-export type TicketReactionKey = "thumbs_up" | "heart" | "smile" | "party" | "eyes" | "pray";
+// A reaction a ticket's description or comment, or a chat message, can get.
+export type ReactionKey = "thumbs_up" | "heart" | "smile" | "party" | "eyes" | "pray";
 
 // A person's reaction to a ticket's description (comment_id null) or to one of its comments.
 export type TicketReaction = {
   id: string;
   comment_id: string | null;
   user_id: string;
-  reaction: TicketReactionKey;
+  reaction: ReactionKey;
 };
 
 export type TicketStatus = "open" | "in_progress" | "resolved" | "closed";
@@ -198,13 +199,27 @@ export type ChatMessageRead = {
   read_at: string;
 };
 
+// How far one's own message has got: on its way, saved, read by some of a group, read by everyone it was written to.
+export type ChatReceipt = "sending" | "sent" | "seen" | "read";
+
+// A message gets one reaction from each person.
+export type ChatReaction = {
+  user_id: string;
+  reaction: ReactionKey;
+};
+
+// reply_to_id is the message this one answers. A deleted message stays where it was, emptied: deleted_at is set and
+// its body, attachments and reactions are gone.
 export type ChatMessage = {
   id: string;
   author_id: string;
   body: string;
   created_at: string;
   edited_at?: string | null;
+  reply_to_id?: string | null;
+  deleted_at?: string | null;
   read_by: ChatMessageRead[];
+  reactions: ChatReaction[];
   attachments: Attachment[];
 };
 

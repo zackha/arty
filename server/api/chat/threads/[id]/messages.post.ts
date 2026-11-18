@@ -20,6 +20,7 @@ export default defineEventHandler(async (event) => {
     p_id: messageId,
     p_body: text,
     p_attachments: attachments,
+    p_reply_to_id: payload.replyToId,
   });
   if (error) throw bad(400, error.message);
 

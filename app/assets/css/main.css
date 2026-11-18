@@ -585,6 +585,22 @@
   }
 }
 
+/* A chat bubble's text. The time and ticks sit in the bubble's corner, on the text's last line when it has room for
+   them: an unseen copy (--meta is their text, --meta-end the ticks' width) ends the text, so a short last line shares
+   itself with them and a full one wraps to leave them a line. */
+.chat-bubble .mark {
+  & p,
+  & li {
+    @apply leading-5;
+  }
+
+  & > :last-child::after {
+    content: var(--meta);
+    padding-inline-end: var(--meta-end, 0px);
+    @apply invisible inline-block h-0 ps-2 text-xs font-[420] tabular-nums;
+  }
+}
+
 .mention {
   @apply font-bold text-black not-italic underline underline-offset-2;
 }

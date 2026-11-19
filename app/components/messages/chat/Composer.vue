@@ -19,7 +19,16 @@ const { activeMessages } = useMessages();
 const replyTo = computed(() => activeMessages.value.find((message) => message.id === replyToId.value && !message.deleted_at));
 
 const editor = useTemplateRef<{ focus: () => void }>("editor");
-watch(replyToId, (id) => id && editor.value?.focus());
+
+// The editor loads lazily: a focus asked for before it has loaded waits for it
+const focus = () => {
+  if (editor.value) editor.value.focus();
+  else watch(editor, (loaded) => loaded?.focus(), { once: true });
+};
+
+watch(replyToId, (id) => id && focus());
+
+defineExpose({ focus });
 
 // ── Submit on Enter (not Shift+Enter, not IME); Escape lets go of the reply ──
 const onKeydown = (event: KeyboardEvent) => {

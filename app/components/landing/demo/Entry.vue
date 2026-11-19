@@ -37,8 +37,7 @@ defineProps<{ entry: LandingEntry }>();
     <LandingDemoAvatar :person="entry.actor" :size="18" />
     <span>
       <b class="font-medium text-black">{{ LANDING_PEOPLE[entry.actor].first }}</b> {{ entry.before }}
-      <b class="font-medium text-black underline-offset-2" :class="{ underline: entry.status }">{{ entry.strong }}</b
-      >{{ entry.after }}
+      <b class="font-medium text-black underline-offset-2" :class="{ underline: entry.status }">{{ entry.strong }}</b>{{ entry.after }}
       <time class="ml-0.5 text-black/30">{{ entry.when }}</time>
     </span>
   </div>

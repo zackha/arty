@@ -6,8 +6,8 @@
   "private": true,
   "main": "main.cjs",
   "dependencies": {
-    "@koromix/koffi-win32-x64": "3.3.7",
+    "@koromix/koffi-win32-x64": "3.3.8",
     "electron-updater": "6.8.11",
-    "koffi": "3.3.7"
+    "koffi": "3.3.8"
   }
 }

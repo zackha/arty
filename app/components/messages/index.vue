@@ -108,6 +108,15 @@ const openThread = async (id: string) => {
   markRead(id, meId.value);
 };
 
+// A chat one picks (in the list, from a new chat, from a person's card) opens ready to type in, as WhatsApp's does.
+// One opened on load or after a delete leaves the focus where it is.
+const chat = useTemplateRef("chat");
+
+const pickThread = (id: string) => {
+  void openThread(id);
+  nextTick(() => chat.value?.focusComposer());
+};
+
 // ── Initial load ──────────────────────────────────────────────────────────
 watch(
   meId,
@@ -123,10 +132,10 @@ watch(
 
 // ── Open DM cross-pane ────────────────────────────────────────────────────
 const openDmRequest = useState<string>("chat:open-dm", () => "");
-watch(openDmRequest, async (id) => {
+watch(openDmRequest, (id) => {
   if (!id) return;
   openDmRequest.value = "";
-  await openThread(id);
+  pickThread(id);
 });
 
 // ── Send message ──────────────────────────────────────────────────────────
@@ -283,9 +292,10 @@ onBeforeUnmount(() => stopTyping());
 
 <template>
   <div class="flex h-full w-full">
-    <MessagesThreads :typing-text="typingText" @open="openThread($event)" />
+    <MessagesThreads :typing-text="typingText" @open="pickThread" />
 
     <MessagesChat
+      ref="chat"
       v-model="input"
       v-model:files="files"
       v-model:reply-to-id="replyToId"

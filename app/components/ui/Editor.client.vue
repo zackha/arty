@@ -83,9 +83,16 @@ const items: EditorToolbarItem[][] = [
 
 const shouldShowToolbar = ({ view, state, from, to }: any) => view.hasFocus() && from !== to && !state.selection.empty && !!state.doc.textBetween(from, to, " ", " ").trim();
 
+// A focus asked for before the editor exists (it is made once the editor mounts) is kept and given once it does
+let focusPending = false;
+
 const setEditor = (editor: any) => {
   editorInstance.value = editor;
   editor.on("selectionUpdate", () => (isTaskListActive.value = editor.isActive("taskList")));
+  if (focusPending) {
+    focusPending = false;
+    editor.commands.focus("end");
+  }
 };
 
 const toggleTaskList = () => {
@@ -110,7 +117,10 @@ const insertMention = () => {
     .run();
 };
 
-const focus = () => editorInstance.value?.commands.focus("end");
+const focus = () => {
+  if (editorInstance.value) editorInstance.value.commands.focus("end");
+  else focusPending = true;
+};
 
 defineExpose({ isTaskListActive, toggleTaskList, insertMention, focus });
 </script>

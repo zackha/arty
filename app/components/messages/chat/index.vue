@@ -16,6 +16,10 @@ const { activeThread } = useMessages();
 
 const isDragging = ref(false);
 provide("dropzoneActive", isDragging);
+
+const composer = useTemplateRef("composer");
+
+defineExpose({ focusComposer: () => composer.value?.focus() });
 </script>
 
 <template>
@@ -40,7 +44,7 @@ provide("dropzoneActive", isDragging);
 
       <MessagesChatList :key="activeThread.id" @reply="replyToId = $event" @remove="emit('remove-message', $event)" />
 
-      <MessagesChatComposer v-model="input" v-model:files="files" v-model:reply-to-id="replyToId" :disabled="!activeThread" @submit="emit('submit')" />
+      <MessagesChatComposer ref="composer" v-model="input" v-model:files="files" v-model:reply-to-id="replyToId" :disabled="!activeThread" @submit="emit('submit')" />
 
       <UiAttachmentDropzone v-model="files" to="#message-chat-main" />
 

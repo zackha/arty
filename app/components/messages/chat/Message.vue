@@ -23,6 +23,14 @@ const nameOf = (userId: string) => userName(userMap.value.get(userId));
 const named = computed(() => props.group && !props.mine && props.lead);
 const senderName = computed(() => nameOf(props.message.author_id));
 
+// Pictures fill the bubble to 3px of its edge, as WhatsApp's do; other files keep the text's padding. A message of
+// pictures alone has its time over the last one.
+const images = computed(() => props.message.attachments.filter(isImageAttachment));
+const files = computed(() => props.message.attachments.filter((item) => !isImageAttachment(item)));
+const photoOnly = computed(() => images.value.length > 0 && !files.value.length && !props.message.body && !props.message.deleted_at);
+// Pictures at the very top: the menu's corner darkens over them instead of taking the bubble's colour
+const photoTop = computed(() => images.value.length > 0 && !named.value && !props.replyTo);
+
 // The time and ticks in the bubble's corner; its text ends with an unseen copy of them to keep their place (.chat-bubble).
 const meta = computed(() => `${props.message.edited_at ? "Düzenlendi " : ""}${clock.format(new Date(props.message.created_at))}`);
 
@@ -70,14 +78,16 @@ const items = computed(() => [
 
 <template>
   <!-- Runs stand 12px apart, the messages of one 2px; reactions hang under the bubble and take their room below it -->
-  <div class="flex" :class="[mine ? 'justify-end' : 'justify-start', lead ? 'mt-3' : 'mt-0.5', message.reactions.length && 'pb-5.5']">
+  <div class="flex" :class="[mine ? 'justify-end' : 'justify-start', lead ? 'mt-3' : 'mt-0.5', message.reactions.length && 'pb-6.5']">
     <div
-      class="chat-bubble relative max-w-[65%] min-w-0 rounded-[7.5px] bg-(--bubble) pt-1.5 pr-1.75 pb-2 pl-2.25 wrap-anywhere text-neutral-950 shadow-[0_1px_0.5px_rgb(11_20_26/0.13)]"
+      class="chat-bubble relative min-w-0 rounded-[7.5px] bg-(--bubble) pt-1.5 pr-1.75 pb-2 pl-2.25 wrap-anywhere text-neutral-950 shadow-[0_1px_0.5px_rgb(11_20_26/0.13)]"
       :class="[
         mine ? '[--bubble:var(--color-snowy-mint-100)]' : '[--bubble:var(--color-white)]',
+        // A bubble with pictures is as wide as they are, its text wrapping under them
+        images.length ? 'max-w-61.5' : 'max-w-[65%]',
         lead && (mine ? 'rounded-tr-none' : 'rounded-tl-none'),
         // Without text, the time gets a line of its own under the files
-        !message.body && !message.deleted_at && 'pb-5.5',
+        !message.body && !message.deleted_at && !photoOnly && 'pb-5.5',
       ]"
       :style="{ '--meta': JSON.stringify(meta), '--meta-end': receipt ? '1.1875rem' : undefined }"
       @pointerenter="hovered = true"
@@ -88,14 +98,11 @@ const items = computed(() => [
         <path d="M0 0h5.2c1.8 0 2.3 1.2 1.3 2.6L0 11.2z" fill="currentColor" />
       </svg>
 
-      <template v-if="named">
-        <UiAvatar :user="userMap.get(message.author_id)" size="sm" class="absolute top-0 -left-9.5" />
-        <div class="text-[0.8125rem]/5.5 font-medium" :style="{ color: AVATAR_COLORS[avatarHue(senderName)].text }">{{ senderName }}</div>
-      </template>
+      <div v-if="named" class="text-[0.8125rem]/5.5 font-medium" :style="{ color: AVATAR_COLORS[avatarHue(senderName)].text }">{{ senderName }}</div>
 
       <!-- Set as the text is, so the time keeps its place the same way -->
-      <div v-if="message.deleted_at" class="mark text-black/50 italic">
-        <p><UIcon name="i-akar-icons-block" class="me-1 size-3.5 align-[-0.15em]" />{{ mine ? "Bu mesajı sildin" : "Bu mesaj silindi" }}</p>
+      <div v-if="message.deleted_at" class="mark text-black/60 italic">
+        <p><UIcon name="i-akar-icons-block" class="-my-1 -ms-0.5 me-2.25 size-5.5 align-[-0.4em]" />{{ mine ? "Bu mesajı sildin" : "Bu mesaj silindi" }}</p>
       </div>
       <template v-else>
         <!-- Reaches the bubble's edges, as WhatsApp's does; a click goes to the message it quotes -->
@@ -103,15 +110,24 @@ const items = computed(() => [
           v-if="replyTo"
           type="button"
           class="-mr-1 mb-1.5 -ml-1.5 block w-[calc(100%+0.625rem)] cursor-pointer text-left"
-          :class="!named && '-mt-0.75'"
+          :class="named ? 'mt-1.25' : '-mt-0.75'"
           @click="emit('jump')">
           <MessagesChatQuote :message="replyTo" />
         </button>
-        <UiAttachmentList v-if="message.attachments?.length" :items="message.attachments" :class="message.body && 'mb-1.5'" />
+        <UiAttachmentList
+          v-if="images.length"
+          media
+          :items="images"
+          class="-ms-1.5 -me-1"
+          :class="[photoTop && '-mt-0.75', named && !replyTo && 'mt-1.25', photoOnly ? '-mb-1.25' : 'mb-1.5']" />
+        <UiAttachmentList v-if="files.length" :items="files" :class="message.body && 'mb-1.5'" />
         <UiMarkdown v-if="message.body" :value="message.body" />
       </template>
 
-      <div class="absolute right-1.75 bottom-0.75 flex items-center text-xs/[0.9375rem] font-[420] text-black/60 tabular-nums">
+      <div v-if="photoOnly" class="pointer-events-none absolute inset-x-0.75 bottom-0.75 h-7 rounded-b-md bg-linear-to-t from-[rgb(11_20_26/0.5)] to-transparent" />
+      <div
+        class="absolute flex items-center text-xs/[0.9375rem] font-[420] tabular-nums"
+        :class="photoOnly ? 'right-2 bottom-1.75 text-white' : 'right-1.75 bottom-0.75 text-black/60'">
         {{ meta }}
         <UIcon v-if="receipt" :name="RECEIPTS[receipt].icon" :aria-label="RECEIPTS[receipt].label" class="ms-0.75 size-4" :class="receipt === 'read' && 'text-blue-500'" />
       </div>
@@ -122,7 +138,13 @@ const items = computed(() => [
           <button
             type="button"
             aria-label="Mesaj seçenekleri"
-            class="absolute top-0 right-0 flex h-6.5 w-10.5 cursor-pointer items-start justify-end rounded-tr-[inherit] bg-radial-[at_top_right] from-(--bubble) from-55% to-transparent pt-1.75 pr-1.75 text-black/60">
+            class="absolute flex cursor-pointer items-start justify-end bg-radial-[at_top_right] to-transparent pt-1.75 pr-1.75"
+            :class="
+              // Over a picture the shade is clear well before the box's sides (at 70%; its sides lie at 71%), so no edge shows
+              photoTop
+                ? 'top-0.75 right-0.75 h-11 w-16 rounded-tr-md from-black/35 to-70% text-white'
+                : 'top-0 right-0 h-6.5 w-10.5 rounded-tr-[inherit] from-(--bubble) from-55% text-black/60'
+            ">
             <UiSystemIcon name="chevron.down" weight="medium" class="size-3" />
           </button>
         </UDropdownMenu>
@@ -130,8 +152,9 @@ const items = computed(() => [
         <!-- Beside the bubble, towards the middle of the thread; its padding leaves the pointer no gap to cross -->
         <UiReactionPicker v-model:open="reacting" :given="myReaction ? [myReaction] : []" :content="{ side: 'top', sideOffset: 2 }" @pick="react">
           <button type="button" aria-label="Tepki ver" class="group absolute top-1/2 -translate-y-1/2 cursor-pointer px-1.5" :class="mine ? 'right-full' : 'left-full'">
-            <span class="flex size-6.5 items-center justify-center rounded-full bg-white text-black/50 shadow-[0_1px_2px_rgb(11_20_26/0.16)] group-hover:text-black/80">
-              <UiSystemIcon name="face.smiling" weight="medium" class="size-4" />
+            <span
+              class="flex size-6.5 items-center justify-center rounded-full bg-white text-black/60 shadow-[0_1px_4px_rgb(0_0_0/0.1),0_1px_2px_rgb(0_0_0/0.1)] group-hover:text-black/80">
+              <UiSystemIcon name="face.smiling" weight="medium" class="size-5" />
             </span>
           </button>
         </UiReactionPicker>
@@ -146,8 +169,8 @@ const items = computed(() => [
           <button
             type="button"
             aria-label="Tepkiler"
-            class="absolute top-full z-1 -mt-1 flex h-6.5 cursor-pointer items-center gap-1 rounded-full bg-white px-1.5 text-base leading-none shadow-[0_1px_0_rgb(0_0_0/0.07),0_0_3px_rgb(0_0_0/0.04)]"
-            :class="mine ? 'right-1.5' : 'left-1.5'">
+            class="absolute top-full z-1 -mt-1 flex h-6.5 cursor-pointer items-center gap-1 rounded-full border border-desert-storm-75 bg-white px-1 text-base leading-none shadow-[0_1px_0_rgb(0_0_0/0.07),0_0_3px_rgb(0_0_0/0.04)]"
+            :class="mine ? 'right-2' : 'left-2'">
             <span v-for="emoji in emojis" :key="emoji">{{ emoji }}</span>
             <span v-if="message.reactions.length > 1" class="pe-0.5 text-xs text-black/60 tabular-nums">{{ message.reactions.length }}</span>
           </button>

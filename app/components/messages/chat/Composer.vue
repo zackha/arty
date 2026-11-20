@@ -44,7 +44,11 @@ const expanded = computed(() => files.value.length > 0 || input.value.includes("
 </script>
 
 <template>
-  <form class="m-3 mt-0 flex flex-col gap-2 bg-white shadow-md" :class="expanded ? 'rounded-3xl' : 'rounded-full'" @submit.prevent="emit('submit')" @keydown.capture="onKeydown">
+  <form
+    class="m-3 mt-0 flex flex-col gap-2 bg-white shadow-[0_1px_6px_rgb(0_0_0/0.12)]"
+    :class="expanded ? 'rounded-3xl' : 'rounded-full'"
+    @submit.prevent="emit('submit')"
+    @keydown.capture="onKeydown">
     <div v-if="replyTo" class="flex items-center gap-1 px-2 pt-2">
       <MessagesChatQuote :message="replyTo" class="min-w-0 flex-1" />
       <button
@@ -72,7 +76,8 @@ const expanded = computed(() => files.value.length > 0 || input.value.includes("
           v-model="input"
           placeholder="Mesaj yaz…"
           :ui="{
-            base: 'min-h-10 top-px max-h-56 overflow-y-auto p-0 sm:px-0 sm:py-2',
+            // WhatsApp's 15px text and black/60 placeholder (important: Nuxt UI's text-dimmed placeholder rule wins otherwise)
+            base: 'min-h-10 top-px max-h-56 overflow-y-auto p-0 sm:px-0 sm:py-2 text-[0.9375rem]/5.5 [&_p.is-editor-empty:first-child]:before:text-black/60!',
           }" />
       </div>
 

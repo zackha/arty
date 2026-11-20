@@ -39,7 +39,7 @@ const menu = computed(() => [
 <template>
   <!-- Measured on WhatsApp's: 64px, a 40px avatar, the name over a quieter line that says who is typing, else how the
        person is doing or who is in the group -->
-  <header class="z-10 flex h-16 shrink-0 items-center gap-1 bg-white px-4 shadow">
+  <header class="z-10 flex h-16 shrink-0 items-center gap-4 bg-white px-4 shadow-[0_1px_4px_rgb(10_10_10/0.12)]">
     <UPopover :open="cardOpen" :content="{ align: 'start' }" :ui="{ content: 'w-71 rounded-3xl' }" @update:open="openInfo">
       <button type="button" class="me-auto flex min-w-0 items-center gap-3.75 text-left" :class="peerId || hasSettings ? 'cursor-pointer' : 'cursor-default'">
         <UiAvatar

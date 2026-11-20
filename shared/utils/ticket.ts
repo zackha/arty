@@ -2,6 +2,8 @@ import type { ReactionKey, TicketPriority, TicketStatus, TicketView } from "../t
 
 // Shared by ticket comments and chat messages
 export const MAX_ATTACHMENT_SIZE = 1024 * 1024;
+// How long a signed link to a stored file works, in seconds
+export const SIGNED_URL_TTL = 24 * 60 * 60;
 
 // Avatars, logos and thread icons, checked in the picker and again on upload. No GIF: the picker redraws each image
 // as a small still (app/utils/image.ts), which would freeze an animation.

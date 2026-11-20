@@ -4,9 +4,12 @@ const emit = defineEmits<{
   remove: [id: string];
 }>();
 
-const { activeMessages, meId, activeThread, isGroup, usersById, pendingOptimisticIds, updateMessage, react, activeId } = useMessages();
+const { activeMessages, messageMap, meId, activeThread, isGroup, isPending, usersById, pendingOptimisticIds, updateMessage, react, activeId } = useMessages();
 
 const inGroup = computed(() => isGroup(activeThread.value));
+// A thread not yet loaded this session waits for its messages, however long that takes: a failed load keeps waiting,
+// and realtime's reconcile (reconnect, focus) loads it again. A thread loaded before opens from memory.
+const loading = computed(() => !isPending() && !(activeId.value in messageMap.value));
 
 // ── Edit modal ─────────────────────────────────────────────────────────
 const editingMessage = ref<ChatMessage | null>(null);
@@ -54,24 +57,29 @@ const receiptOf = (message: ChatMessage): ChatReceipt => {
   return readers.value.every((id) => seen.has(id)) ? "read" : "seen";
 };
 
-// Each message with what its place in the thread decides: the day it opens ("" when it doesn't), whether it leads a
-// run of one person's messages, how far it has got when it is one's own, and the message it answers.
-const rows = computed(() => {
+// A message with what its place in the thread decides: whether it leads a run of one person's messages, how far it has
+// got when it is one's own, and the message it answers.
+type Row = { message: ChatMessage; mine: boolean; lead: boolean; receipt?: ChatReceipt; replyTo?: ChatMessage };
+
+// The thread by day, each under its label, which stays at the top while its day is read (as WhatsApp's does)
+const days = computed(() => {
   const byId = new Map(activeMessages.value.map((message) => [message.id, message]));
-  return activeMessages.value.map((message, index, all) => {
+  const out: { day: number; label: string; rows: Row[] }[] = [];
+  activeMessages.value.forEach((message, index, all) => {
     const before = all[index - 1];
     const day = dayOf(message);
     const opensDay = !before || dayOf(before) !== day;
+    if (opensDay) out.push({ day, label: dayLabel(day), rows: [] });
     const mine = message.author_id === meId.value;
-    return {
+    out.at(-1)!.rows.push({
       message,
       mine,
-      day: opensDay ? dayLabel(day) : "",
       lead: opensDay || before?.author_id !== message.author_id,
       receipt: mine && !message.deleted_at ? receiptOf(message) : undefined,
       replyTo: message.reply_to_id ? byId.get(message.reply_to_id) : undefined,
-    };
+    });
   });
+  return out;
 });
 
 // ── Scroll ─────────────────────────────────────────────────────────────
@@ -118,12 +126,17 @@ watch(
     <!-- One child, so the reversed column turns the scrolling around but not the messages' order -->
     <div ref="scroller" class="flex min-h-0 flex-1 flex-col-reverse overflow-y-auto overscroll-contain" @scroll.passive="onScroll" @scrollend="settle">
       <div class="ps-15.5 pe-14.25 pb-2">
-        <template v-for="row in rows" :key="row.message.id">
-          <div v-if="row.day" class="flex justify-center pt-3">
-            <div class="rounded-md bg-white/90 px-3 py-1 text-xs font-semibold text-black/60 shadow-[0_0_1px_1px_rgb(0_0_0/0.06),0_1px_0_rgb(0_0_0/0.05)]">{{ row.day }}</div>
+        <section v-for="day in days" :key="day.day">
+          <!-- 12px above it in the thread, 4px under the header while it stays -->
+          <div class="sticky -top-2 z-2 flex justify-center pt-3">
+            <div class="rounded-md bg-white/90 px-3 py-1 text-[0.78125rem]/4 font-medium text-black/60 shadow-[0_0_1px_1px_rgb(0_0_0/0.06),0_1px_0_rgb(0_0_0/0.05)]">
+              {{ day.label }}
+            </div>
           </div>
 
           <MessagesChatMessage
+            v-for="row in day.rows"
+            :key="row.message.id"
             :data-message="row.message.id"
             :message="row.message"
             :lead="row.lead"
@@ -136,7 +149,13 @@ watch(
             @edit="editingMessage = row.message"
             @remove="emit('remove', row.message.id)"
             @jump="row.replyTo && jumpTo(row.replyTo.id)" />
-        </template>
+        </section>
+
+        <div v-if="loading" class="flex justify-center pb-4">
+          <div role="status" aria-label="Mesajlar yükleniyor" class="flex size-9 items-center justify-center rounded-full bg-white shadow-[0_1px_0.5px_rgb(11_20_26/0.13)]">
+            <UiSpinner class="size-4 text-black/55" />
+          </div>
+        </div>
       </div>
     </div>
 

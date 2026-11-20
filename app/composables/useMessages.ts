@@ -5,6 +5,12 @@ export const DEFAULT_GROUP_ICON = `data:image/svg+xml;utf8,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48"><style>.bg{fill:#D2E8FE}.fg{fill:#0063CB}@media (prefers-color-scheme: dark){.bg{fill:#0A376A}.fg{fill:#D2E8FE}}</style><rect width="48" height="48" rx="14" class="bg"/><path class="fg" d="M17.822 21.678Q19.143 23 21 23t3.178-1.322T25.5 18.5t-1.322-3.178Q22.857 14 21 14t-3.178 1.322T16.5 18.5t1.322 3.178M12.66 32.34q.66.66 1.589.661h13.5q.928 0 1.59-.66.66-.662.66-1.59v-.9q0-.956-.492-1.758A3.3 3.3 0 0 0 28.2 26.87a16.7 16.7 0 0 0-3.544-1.308q-1.8-.435-3.656-.436-1.856 0-3.656.436T13.8 26.869a3.3 3.3 0 0 0-1.308 1.223A3.3 3.3 0 0 0 12 29.85v.9q0 .928.66 1.59m21.09.66h-2.392A4.16 4.16 0 0 0 32 30.75v-.9c0-1-.263-1.95-.788-2.804a5.3 5.3 0 0 0-1.675-1.713q.563.093 1.119.228 1.8.436 3.544 1.308.815.422 1.308 1.223.492.802.492 1.758v.9q0 .928-.661 1.59-.66.66-1.59.66M27 23a4.6 4.6 0 0 1-1.18-.147c1.105-1.211 1.68-2.692 1.68-4.353s-.575-3.142-1.68-4.353A4.6 4.6 0 0 1 27 14q1.856 0 3.178 1.322Q31.5 16.643 31.5 18.5t-1.322 3.178T27 23"/></svg>',
 )}`;
 
+// The thread list on its way: the page and the realtime channel ask for it together, and share the one request.
+let threadsLoad: Promise<void> | null = null;
+// When each thread's file links were signed. Every fetch signs them anew, and a new link is a new download for the
+// browser (images load again): a thread keeps the links it has while they have more than half their time left.
+const linksSignedAt = new Map<string, number>();
+
 // ── Pure helpers, for the components that only need these ─────────────────────
 export const userName = (user?: Person | null) => personName(user) || "İsimsiz";
 // What a message says in one line, as markdown: a thread's preview, a quoted message.
@@ -145,15 +151,35 @@ export const useMessages = () => {
   // ── API ────────────────────────────────────────────────────────────────────
   const loaded = useState("chat:loaded", () => false);
 
+  // A forced load (realtime reconciling) always asks again: a request sent before it may predate what it must catch up on.
   const loadThreads = async (force = false) => {
     if (!meId.value || (loaded.value && !force)) return;
-    threads.value = await $fetch<ChatThread[]>("/api/chat/threads");
-    loaded.value = true;
+    if (threadsLoad && !force) return threadsLoad;
+    const load: Promise<void> = $fetch<ChatThread[]>("/api/chat/threads")
+      .then((items) => {
+        threads.value = items;
+        loaded.value = true;
+      })
+      .finally(() => {
+        if (threadsLoad === load) threadsLoad = null;
+      });
+    threadsLoad = load;
+    return load;
+  };
+
+  // Links still fresh enough are kept (linksSignedAt); new files, and every file once they are not, take the new ones.
+  const keepLinks = (threadId: string, items: ChatMessage[]) => {
+    if (Date.now() - (linksSignedAt.get(threadId) ?? 0) > (SIGNED_URL_TTL * 1000) / 2) {
+      linksSignedAt.set(threadId, Date.now());
+      return items;
+    }
+    const known = new Map(messagesOf(threadId).flatMap((m) => m.attachments.map((a) => [a.path, a.url] as const)));
+    return items.map((m) => (m.attachments.length ? { ...m, attachments: m.attachments.map((a) => ({ ...a, url: known.get(a.path) ?? a.url })) } : m));
   };
 
   const loadMessages = async (threadId: string) => {
     if (!threadId || isPending(threadId)) return messagesOf(threadId);
-    const items = await $fetch<ChatMessage[]>(`/api/chat/threads/${threadId}/messages`);
+    const items = keepLinks(threadId, await $fetch<ChatMessage[]>(`/api/chat/threads/${threadId}/messages`));
     setMessages(threadId, items);
     return items;
   };

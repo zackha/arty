@@ -1,5 +1,6 @@
 <script setup lang="ts">
-const { items, removable = false } = defineProps<{ items: Attachment[]; removable?: boolean }>();
+// `media`: pictures as a chat shows them, as WhatsApp does: 240px wide, no frame, and downloaded from the viewer
+const { items, removable = false, media = false } = defineProps<{ items: Attachment[]; removable?: boolean; media?: boolean }>();
 
 const emit = defineEmits<{ remove: [item: Attachment] }>();
 
@@ -10,19 +11,30 @@ const viewing = ref<number | null>(null);
 
 <template>
   <div class="flex flex-col gap-2">
-    <div v-if="images.length" :class="images.length === 1 ? 'w-fit max-w-full' : ['grid gap-1', images.length === 2 ? 'grid-cols-2' : 'grid-cols-3']">
+    <div
+      v-if="images.length"
+      :class="
+        media
+          ? ['w-60 overflow-hidden rounded-md', images.length > 1 && 'grid grid-cols-2 gap-0.75']
+          : images.length === 1
+            ? 'w-fit max-w-full'
+            : ['grid gap-1', images.length === 2 ? 'grid-cols-2' : 'grid-cols-3']
+      ">
       <div
         v-for="(item, index) in images"
         :key="item.id ?? index"
-        class="group relative overflow-hidden rounded-xl border border-black/10 bg-black/5"
-        :class="images.length > 1 && 'aspect-square'">
+        class="group relative overflow-hidden bg-black/5"
+        :class="[!media && 'rounded-xl border border-black/10', images.length > 1 && 'aspect-square']">
         <button type="button" class="block size-full cursor-pointer disabled:cursor-default" :disabled="!item.path" :aria-label="item.name" @click="viewing = index">
           <img
             :src="item.url ?? undefined"
             :alt="item.name"
             loading="lazy"
             class="size-full"
-            :class="[images.length === 1 ? 'max-h-72 w-auto object-contain' : 'object-cover', item.path ? 'hover:brightness-90' : 'brightness-60']" />
+            :class="[
+              images.length > 1 ? 'object-cover' : media ? 'max-h-84.5 w-full object-cover' : 'max-h-72 w-auto object-contain',
+              item.path ? 'hover:brightness-90' : 'brightness-60',
+            ]" />
         </button>
 
         <UiSpinner v-if="!item.path" class="absolute inset-0 m-auto size-4 text-white" />
@@ -35,7 +47,7 @@ const viewing = ref<number | null>(null);
           <UiSystemIcon name="xmark" weight="medium" class="size-2.5" />
         </button>
         <button
-          v-else
+          v-else-if="!media"
           type="button"
           :aria-label="`${item.name} indir`"
           class="absolute top-1.5 right-1.5 flex size-7 cursor-pointer items-center justify-center rounded-full bg-black/60 text-white opacity-0 transition-opacity group-hover:opacity-100 hover:bg-black focus-visible:opacity-100"

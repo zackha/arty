@@ -359,6 +359,7 @@ declare global {
       onPickScreen?: (handler: (sources: ElectronScreenSource[]) => Promise<string | null>) => void;
       appInfo?: () => Promise<ElectronAppInfo | null>;
       systemInput?: () => Promise<{ idleSeconds: number; locked: boolean } | null>;
+      onSuspend?: (handler: () => void) => () => void;
       setUnreadCount?: (count: number) => void;
       showQuickTicket?: () => void;
       hideQuickTicket?: () => void;

@@ -1,14 +1,29 @@
+import type { RealtimeChannel } from "@supabase/supabase-js";
+
 // Who is around, via Supabase Realtime Presence keyed by user id.
 // Active means real input (click, key, scroll, pointer) within the last few minutes. A tab left open on an
 // unattended or sleeping computer turns idle and keeps the time it was last used, which is also when
 // last_seen_at was last written. While a call is live the status is "call", with whom, and never idle.
 // The desktop app counts input anywhere on the computer, so someone working in another app with Arty in the tray is
-// still active; a locked screen is idle at once.
+// still active; a locked screen is idle at once, and a computer going to sleep is offline at once.
+// Realtime itself reconnects only a visible page; here a hidden one reconnects too, so the desktop app in the tray or
+// behind other windows and a background tab stay online.
 const IDLE_AFTER_MS = 5 * 60_000;
 // Someone who drops out is kept for a moment, so a reload or a brief reconnect doesn't flash them offline.
 const OFFLINE_GRACE_MS = 10_000;
 // While active, last_seen_at is written at most this often.
 const TOUCH_EVERY_MS = 60_000;
+// What has to keep time in a hidden page runs on this tick, from a worker: there the page's own timers slow down to
+// once a minute, a worker's don't (Realtime's heartbeat runs in one too).
+const TICK_MS = 2000;
+// Realtime counts every presence send, an unchanged one too, and closes the channel at the 6th within 30 seconds:
+// sends stay this far apart, the latest state going out.
+const TRACK_EVERY_MS = 7500;
+// More than this between two ticks: the computer was asleep (its clock moves on, timers don't).
+const SLEPT_AFTER_MS = 10_000;
+// A connection check waits this long twice: for whatever queued up meanwhile to run, then for its heartbeat's answer,
+// which a live connection gives in tens of milliseconds.
+const CHECK_WAIT_MS = 1000;
 const INPUT_EVENTS = ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"];
 // When tabs or devices are merged, being on a call beats being active, which beats being idle.
 const RANK: Record<PresenceStatus, number> = { idle: 0, active: 1, call: 2 };
@@ -40,9 +55,9 @@ export default defineNuxtPlugin(() => {
   if (isQuickTicket) return;
 
   const supabase = useSupabaseClient();
-  const { me, users, presence, load } = useWorkspace();
+  const { me, users, presence, presenceNow, load } = useWorkspace();
   const { call } = useCall();
-  const callWith = () => (call.value?.state === "live" ? call.value.userId : undefined);
+  const callWith = computed(() => (call.value?.state === "live" ? call.value.userId : undefined));
 
   // Where this client runs, for person cards: the system's name at once, its version once known.
   const platform: PresencePlatform = isElectron ? (os === "mac" ? "macos" : "windows") : "web";
@@ -51,16 +66,13 @@ export default defineNuxtPlugin(() => {
   // "Istanbul, Türkiye", by IP (/api/me/location), read once signed in.
   const location = ref<string>();
 
-  // Heartbeats run in a worker (nuxt.config), so background tabs aren't dropped by timer throttling;
-  // a socket that still dies, on a network change or a wake from sleep, reconnects.
-  supabase.realtime.onHeartbeat((beat) => beat === "disconnected" && supabase.realtime.connect());
-
   let activeAt = Date.now();
   let touchedAt = 0;
   let locked = false;
-  const status = ref<PresenceStatus>("active");
   const isActive = () => !locked && Date.now() - activeAt < IDLE_AFTER_MS;
-  const refresh = () => (status.value = callWith() ? "call" : isActive() ? "active" : "idle");
+  const active = ref(true);
+  const status = computed<PresenceStatus>(() => (callWith.value ? "call" : active.value ? "active" : "idle"));
+  const refresh = () => (active.value = isActive());
 
   const touchLastSeen = () => {
     if (!me.value || !isActive()) return;
@@ -83,22 +95,17 @@ export default defineNuxtPlugin(() => {
     markActive(Date.now() - input.idleSeconds * 1000);
   };
 
+  const tickScript = URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${TICK_MS})`], { type: "text/javascript" }));
+
+  // When the heartbeat on its way went out; 0 once answered.
+  let heartbeatSentAt = 0;
+  supabase.realtime.onHeartbeat((beat) => (heartbeatSentAt = beat === "sent" ? Date.now() : 0));
+
   watch(
-    () => [me.value?.org_id, me.value?.auth_user_id] as const,
+    [() => me.value?.org_id, () => me.value?.auth_user_id],
     ([orgId, userId], _, onCleanup) => {
       if (!orgId || !userId) return;
 
-      const channel = supabase.channel(`workspace:presence:${orgId}`, { config: { presence: { key: userId } } });
-      const track = () =>
-        channel.track({
-          userId,
-          status: refresh(),
-          activeAt: new Date(activeAt).toISOString(),
-          callWith: callWith(),
-          platform,
-          system: system.value,
-          location: location.value,
-        } satisfies Meta);
       void $fetch<{ location: string | null }>("/api/me/location")
         .then((found) => (location.value = found.location ?? undefined))
         .catch(() => {});
@@ -113,62 +120,171 @@ export default defineNuxtPlugin(() => {
         users.value = users.value.map((u) => (u.auth_user_id === id && seen && seen > (u.last_seen_at ?? "") ? { ...u, last_seen_at: seen } : u));
       };
 
-      channel
-        .on("presence", { event: "sync" }, () => {
-          // One entry per person across their tabs: on a call or active if any tab is, last active at the latest tab.
-          // Ids come from the payload, not the key, so clients on older builds are counted too.
-          const next: Record<string, Presence> = {};
-          for (const meta of Object.values(channel.presenceState<Meta>()).flat()) {
-            const seen = { status: meta.status ?? "active", activeAt: meta.activeAt ?? new Date().toISOString() };
-            const person = (next[meta.userId] ??= { ...seen, places: [] });
-            absorb(person, seen);
-            person.callWith ??= meta.callWith;
-            // One place per kind of client, so several browser tabs are one "web". Older builds don't say where they run.
-            if (!meta.platform) continue;
-            const place = person.places.find((p) => p.platform === meta.platform);
-            if (place) absorb(place, seen);
-            else person.places.push({ platform: meta.platform, system: meta.system, location: meta.location, ...seen });
-          }
+      // This client's state goes out on the joined channel at most every TRACK_EVERY_MS, the latest one winning. Each
+      // join starts Realtime's count afresh.
+      let channel: RealtimeChannel | undefined;
+      let sentAt = 0;
+      let unsent = false;
+      const send = () => {
+        if (!unsent || channel?.state !== "joined" || Date.now() - sentAt < TRACK_EVERY_MS) return;
+        unsent = false;
+        sentAt = Date.now();
+        void channel.track({
+          userId,
+          status: status.value,
+          activeAt: new Date(activeAt).toISOString(),
+          callWith: callWith.value,
+          platform,
+          system: system.value,
+          location: location.value,
+        } satisfies Meta);
+      };
+      const publish = () => {
+        unsent = true;
+        send();
+      };
 
-          for (const id of Object.keys(presence.value)) {
-            if (next[id]) {
-              clearTimeout(leaving.get(id));
-              leaving.delete(id);
-            } else if (!leaving.has(id)) {
-              leaving.set(id, setTimeout(goOffline, OFFLINE_GRACE_MS, id, new Date().toISOString()));
+      // One entry per person across their tabs: on a call or active if any tab is, last active at the latest tab.
+      // Ids come from the payload, not the key, so clients on older builds are counted too.
+      const sync = (metas: Meta[]) => {
+        const next: Record<string, Presence> = {};
+        for (const meta of metas) {
+          const seen = { status: meta.status ?? "active", activeAt: meta.activeAt ?? new Date().toISOString() };
+          const person = (next[meta.userId] ??= { ...seen, places: [] });
+          absorb(person, seen);
+          person.callWith ??= meta.callWith;
+          // One place per kind of client, so several browser tabs are one "web". Older builds don't say where they run.
+          if (!meta.platform) continue;
+          const place = person.places.find((p) => p.platform === meta.platform);
+          if (place) absorb(place, seen);
+          else person.places.push({ platform: meta.platform, system: meta.system, location: meta.location, ...seen });
+        }
+
+        for (const id of Object.keys(presence.value)) {
+          if (next[id]) {
+            clearTimeout(leaving.get(id));
+            leaving.delete(id);
+          } else if (!leaving.has(id)) {
+            leaving.set(id, setTimeout(goOffline, OFFLINE_GRACE_MS, id, new Date().toISOString()));
+          }
+        }
+        for (const id of leaving.keys()) next[id] = presence.value[id]!;
+        presence.value = next;
+      };
+
+      // Realtime ends a channel for good on its side (an expired token, a limit): it's joined again a moment later, a
+      // different moment for each client, so a closure for many doesn't bring them all back at once.
+      let rejoinAt = 0;
+      const join = () => {
+        const joined = supabase.channel(`workspace:presence:${orgId}`, { config: { presence: { key: userId } } });
+        channel = joined;
+        joined
+          .on("presence", { event: "sync" }, () => sync(Object.values(joined.presenceState<Meta>()).flat()))
+          // Signed out everywhere on another device. Only a hint: getUser() drops the session only if the server already ended it.
+          .on("broadcast", { event: "signout" }, ({ payload }) => payload?.userId === userId && void supabase.auth.getUser())
+          // Someone was removed from the organization: everyone's lists refresh, and load() signs out the person it concerns.
+          .on("broadcast", { event: "removed" }, () => void load())
+          // Runs again after every automatic rejoin, so tracking survives reconnects with a fresh status.
+          .subscribe((state) => {
+            if (state === "SUBSCRIBED") {
+              sentAt = 0;
+              publish();
+              touchLastSeen();
+            } else if (state === "CLOSED" && channel === joined) {
+              channel = undefined;
+              rejoinAt = Date.now() + 1000 + Math.random() * 4000;
             }
-          }
-          for (const id of leaving.keys()) next[id] = presence.value[id]!;
-          presence.value = next;
-        })
-        // Signed out everywhere on another device. Only a hint: getUser() drops the session only if the server already ended it.
-        .on("broadcast", { event: "signout" }, ({ payload }) => payload?.userId === userId && void supabase.auth.getUser())
-        // Someone was removed from the organization: everyone's lists refresh, and load() signs out the person it concerns.
-        .on("broadcast", { event: "removed" }, () => void load())
-        // Runs again after every automatic rejoin, so tracking survives reconnects with a fresh status.
-        .subscribe((state) => {
-          if (state !== "SUBSCRIBED") return;
-          void track();
-          touchLastSeen();
-        });
+          });
+      };
+      join();
 
-      const stopStatusWatch = watch([status, callWith, system, location], () => void track());
+      // After a sleep or a network change the connection may have died unnoticed. A moment later, once whatever queued up
+      // meanwhile has run, a heartbeat goes out (unless one is on its way); one still unanswered when a live connection
+      // would have answered is turned into Realtime's timeout, which reconnects at once rather than at its next heartbeat.
+      let checkAt = 0;
+      let checking = false;
+      const checkConnection = () => {
+        checkAt = Date.now() + CHECK_WAIT_MS;
+        checking = false;
+      };
+      const continueCheck = (now: number) => {
+        if (!checkAt || now < checkAt) return;
+        if (!checking) {
+          checking = true;
+          if (!heartbeatSentAt) void supabase.realtime.sendHeartbeat();
+        } else if (!heartbeatSentAt) {
+          checkAt = 0;
+        } else if (now - heartbeatSentAt >= CHECK_WAIT_MS) {
+          checkAt = 0;
+          void supabase.realtime.sendHeartbeat();
+        }
+      };
+
+      // Realtime gives up on a connection lost while the page is hidden until it's shown again (Phoenix #6534), so a
+      // hidden page reconnects from here, on Realtime's own schedule. While Realtime is still closing the old connection
+      // connect() does nothing, and the next tick tries again.
+      let reconnectAt = 0;
+      let reconnects = 0;
+      const reconnect = (now: number) => {
+        const { realtime } = supabase;
+        if (realtime.isConnected()) reconnects = 0;
+        else if (document.visibilityState === "hidden" && navigator.onLine && !realtime.isConnecting() && now >= reconnectAt) {
+          realtime.connect();
+          if (realtime.isConnecting()) reconnectAt = now + realtime.reconnectAfterMs(++reconnects);
+        }
+      };
+
+      // Desktop app: the computer is about to sleep. The others see this client go now (an untrack, which Realtime counts
+      // as a send); it comes back once it runs again, or a little later if the sleep didn't happen.
+      let sleptAt = 0;
+      const stopSuspendWatch = window.electron?.onSuspend?.(() => {
+        touchLastSeen();
+        sleptAt = Date.now();
+        sentAt = sleptAt;
+        void channel?.untrack();
+      });
+
+      const tick = new Worker(tickScript);
+      let tickedAt = Date.now();
+      tick.onmessage = () => {
+        const now = Date.now();
+        continueCheck(now);
+        reconnect(now);
+        if (now - tickedAt > SLEPT_AFTER_MS) checkConnection();
+        tickedAt = now;
+        if (sleptAt && now - sleptAt > SLEPT_AFTER_MS) {
+          sleptAt = 0;
+          publish();
+        }
+        if (rejoinAt && now >= rejoinAt) {
+          rejoinAt = 0;
+          join();
+        }
+        presenceNow.value = now;
+        void readSystemInput();
+        send();
+      };
+      window.addEventListener("online", checkConnection);
+      const stopStatusWatch = watch([status, callWith, system, location], publish);
 
       onCleanup(() => {
         stopStatusWatch();
+        stopSuspendWatch?.();
+        window.removeEventListener("online", checkConnection);
+        tick.terminate();
         leaving.forEach(clearTimeout);
         presence.value = {};
-        void supabase.removeChannel(channel);
+        const left = channel;
+        channel = undefined;
+        if (left) void supabase.removeChannel(left);
       });
     },
     { immediate: true },
   );
 
-  // Coming back to the tab or window counts as input; nothing else needs a timer beyond noticing the switch to idle
-  // (and, in the desktop app, reading the computer's input).
+  // Coming back to the tab or window counts as input.
   for (const event of INPUT_EVENTS) window.addEventListener(event, onInput, { passive: true });
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && onInput());
   window.addEventListener("focus", onInput);
   window.addEventListener("pagehide", touchLastSeen);
-  setInterval(() => void readSystemInput(), 30_000);
 });

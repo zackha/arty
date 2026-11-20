@@ -9,6 +9,8 @@ export const useWorkspace = () => {
   const users = useState<WorkspaceUser[]>("workspace:users", () => []);
   const teams = useState<WorkspaceTeam[]>("workspace:teams", () => []);
   const presence = useState<Record<string, Presence>>("workspace:presence", () => ({}));
+  // The time presence durations ("Boşta 12 dk") are read against; presence.client.ts moves it on.
+  const presenceNow = useState<number>("workspace:presence-now", () => Date.now());
   const activeUsers = computed(() => users.value.filter((user) => !user.deactivated_at));
 
   // ── Computed ──────────────────────────────────────────────────────────────
@@ -205,6 +207,7 @@ export const useWorkspace = () => {
     activeUsers,
     teams,
     presence,
+    presenceNow,
     userMap,
     load,
     reset,

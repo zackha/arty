@@ -43,6 +43,12 @@ contextBridge.exposeInMainWorld("electron", {
   onPickScreen: (handler) => void ipcRenderer.on("screen:pick", async (_event, sources) => ipcRenderer.send("screen:picked", await handler(sources))),
   appInfo: () => ipcRenderer.invoke("app:info"),
   systemInput: () => ipcRenderer.invoke("app:system-input"),
+  // The computer is going to sleep; returns a function that stops listening.
+  onSuspend: (handler) => {
+    const listener = () => handler();
+    ipcRenderer.on("app:suspend", listener);
+    return () => ipcRenderer.removeListener("app:suspend", listener);
+  },
   setUnreadCount: (count) => ipcRenderer.send("app:unread", count, process.platform === "win32" && count > 0 ? drawUnreadBadge(count) : null),
   // The quick ticket window: shown and hidden, kept open while its file picker is, and the ticket it made. The main
   // window says once what its shortcut does.

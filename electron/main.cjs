@@ -916,6 +916,9 @@ if (!hasSingleInstanceLock) {
       if (process.platform === "darwin") Notification.isSupported();
       handleScreenSharing();
       if (CAN_CONTROL_SCREEN) watchSharedDisplay();
+      // The computer is going to sleep: presence takes this person away at once, rather than once Realtime notices the
+      // silence a minute later (app/plugins/presence.client.ts).
+      powerMonitor.on("suspend", () => state.window?.webContents.send("app:suspend"));
       // Another app may hold these keys already; on Windows the tray's menu still opens the window.
       if (!globalShortcut.register(QUICK_TICKET_SHORTCUT, toggleQuickTicket)) console.error(`${QUICK_TICKET_SHORTCUT} is taken by another app`);
       if (process.platform === "win32") {

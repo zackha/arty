@@ -17,9 +17,10 @@ const TOUCH_EVERY_MS = 60_000;
 // once a minute, a worker's don't (Realtime's heartbeat runs in one too).
 const TICK_MS = 2000;
 // Realtime counts every presence send, an unchanged one too, and closes the channel at the 6th within 30 seconds: at most
-// this many go out in any 30 seconds, the latest state going out once there's room.
+// this many go out in any 30 seconds (and a second more, for the time a send takes to arrive), the latest state going out
+// once there's room.
 const SENDS_PER_WINDOW = 4;
-const SEND_WINDOW_MS = 30_000;
+const SEND_WINDOW_MS = 31_000;
 // The state goes out again at least this often, unchanged too. A send Realtime doesn't take means the channel is gone on
 // its side while this client still counts it joined (Phoenix 0.4.5 can leave channels so after a reconnect), and the
 // connection is renewed.
@@ -33,7 +34,18 @@ const INPUT_EVENTS = ["pointerdown", "pointermove", "keydown", "wheel", "touchst
 // When tabs or devices are merged, being on a call beats being active, which beats being idle.
 const RANK: Record<PresenceStatus, number> = { idle: 0, active: 1, call: 2 };
 
-type Meta = { userId: string; status?: PresenceStatus; activeAt?: string; callWith?: string; platform?: PresencePlatform; system?: string; location?: string };
+// `client` tells a person's tabs and apps apart, and `seq` numbers each one's sends, so the newer state always wins.
+type Meta = {
+  userId: string;
+  client?: string;
+  seq?: number;
+  status?: PresenceStatus;
+  activeAt?: string;
+  callWith?: string;
+  platform?: PresencePlatform;
+  system?: string;
+  location?: string;
+};
 
 // Folds another tab's or device's status into a merged entry: the best status, the latest activity.
 const absorb = (into: { status: PresenceStatus; activeAt: string }, seen: { status: PresenceStatus; activeAt: string }) => {
@@ -143,35 +155,66 @@ export default defineNuxtPlugin(() => {
       let channel: RealtimeChannel | undefined;
       let sentAts: number[] = [];
       let unsent = false;
+      const client = crypto.randomUUID();
+      let seq = 0;
+      const ownMeta = (): Meta => ({
+        userId,
+        client,
+        seq,
+        status: status.value,
+        activeAt: new Date(activeAt).toISOString(),
+        callWith: callWith.value,
+        platform,
+        system: system.value,
+        location: location.value,
+      });
       const send = () => {
         const now = Date.now();
         sentAts = sentAts.filter((at) => now - at < SEND_WINDOW_MS);
         if (!unsent || channel?.state !== "joined" || sentAts.length >= SENDS_PER_WINDOW) return;
         unsent = false;
         sentAts.push(now);
+        seq++;
         const sentOn = channel;
-        void channel
-          .track({
-            userId,
-            status: status.value,
-            activeAt: new Date(activeAt).toISOString(),
-            callWith: callWith.value,
-            platform,
-            system: system.value,
-            location: location.value,
-          } satisfies Meta)
-          .then((result) => result !== "ok" && channel === sentOn && renewConnection());
+        void channel.track(ownMeta()).then((result) => result !== "ok" && channel === sentOn && renewConnection());
+      };
+      // Realtime passes presence on to the others a second or two later, a broadcast within tens of milliseconds and
+      // outside the presence limit: a change also goes out as one, at once. Re-sends of an unchanged state don't.
+      const broadcast = () => {
+        if (channel?.state !== "joined" || !supabase.realtime.isConnected()) return;
+        seq++;
+        void channel.send({ type: "broadcast", event: "status", payload: ownMeta() });
       };
       const publish = () => {
         unsent = true;
+        broadcast();
         send();
       };
 
+      // What presence holds is who is here; each client's state is its newest from presence or a broadcast. A broadcast
+      // only updates a client presence already has, so it never makes anyone appear.
+      let received: Meta[] = [];
+      const newest = new Map<string, Meta>();
+      const isNewer = (meta: Meta) => !!meta.client && (meta.seq ?? 0) > (newest.get(meta.client)?.seq ?? -1);
+      const receive = (metas: Meta[]) => {
+        received = metas.filter((meta) => meta.client !== client);
+        for (const meta of received) if (isNewer(meta)) newest.set(meta.client!, meta);
+        for (const known of newest.keys()) if (!received.some((meta) => meta.client === known)) newest.delete(known);
+        sync();
+      };
+      const update = (meta: Meta) => {
+        if (!received.some((m) => m.client === meta.client) || !isNewer(meta)) return;
+        newest.set(meta.client!, meta);
+        sync();
+      };
+
       // One entry per person across their tabs: on a call or active if any tab is, last active at the latest tab.
-      // Ids come from the payload, not the key, so clients on older builds are counted too.
-      const sync = (metas: Meta[]) => {
+      // Ids come from the payload, not the key, so clients on older builds are counted too. This client's own state counts
+      // at once, without waiting for Realtime to send it back, so a person sees their own change instantly.
+      const sync = () => {
         const next: Record<string, Presence> = {};
-        for (const meta of metas) {
+        const states = received.map((meta) => (meta.client && newest.get(meta.client)) || meta);
+        for (const meta of [...states, ownMeta()]) {
           const seen = { status: meta.status ?? "active", activeAt: meta.activeAt ?? new Date().toISOString() };
           const person = (next[meta.userId] ??= { ...seen, places: [] });
           absorb(person, seen);
@@ -202,7 +245,8 @@ export default defineNuxtPlugin(() => {
         const joined = supabase.channel(`workspace:presence:${orgId}`, { config: { presence: { key: userId } } });
         channel = joined;
         joined
-          .on("presence", { event: "sync" }, () => sync(Object.values(joined.presenceState<Meta>()).flat()))
+          .on("presence", { event: "sync" }, () => receive(Object.values(joined.presenceState<Meta>()).flat()))
+          .on("broadcast", { event: "status" }, ({ payload }) => update(payload as Meta))
           // Signed out everywhere on another device. Only a hint: getUser() drops the session only if the server already ended it.
           .on("broadcast", { event: "signout" }, ({ payload }) => payload?.userId === userId && void supabase.auth.getUser())
           // Someone was removed from the organization: everyone's lists refresh, and load() signs out the person it concerns.
@@ -219,6 +263,7 @@ export default defineNuxtPlugin(() => {
             }
           });
       };
+      sync();
       join();
 
       // After a sleep or a network change the connection may have died unnoticed. A moment later, once whatever queued up
@@ -274,7 +319,10 @@ export default defineNuxtPlugin(() => {
         send();
       };
       window.addEventListener("online", checkConnection);
-      const stopStatusWatch = watch([status, callWith, system, location], publish);
+      const stopStatusWatch = watch([status, callWith, system, location], () => {
+        sync();
+        publish();
+      });
 
       onCleanup(() => {
         stopStatusWatch();

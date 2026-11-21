@@ -6,8 +6,8 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 // last_seen_at was last written. While a call is live the status is "call", with whom, and never idle.
 // The desktop app counts input anywhere on the computer, so someone working in another app with Arty in the tray is
 // still active; a locked screen is idle at once, and a computer going to sleep is offline at once.
-// Realtime itself reconnects only a visible page; here a hidden one reconnects too, so the desktop app in the tray or
-// behind other windows and a background tab stay online.
+// The desktop app in the tray or behind other windows and a background tab stay online: Realtime reconnects them as it
+// does a visible page.
 const IDLE_AFTER_MS = 5 * 60_000;
 // Someone who drops out is kept for a moment, so a reload or a brief reconnect doesn't flash them offline.
 const OFFLINE_GRACE_MS = 10_000;
@@ -16,9 +16,14 @@ const TOUCH_EVERY_MS = 60_000;
 // What has to keep time in a hidden page runs on this tick, from a worker: there the page's own timers slow down to
 // once a minute, a worker's don't (Realtime's heartbeat runs in one too).
 const TICK_MS = 2000;
-// Realtime counts every presence send, an unchanged one too, and closes the channel at the 6th within 30 seconds:
-// sends stay this far apart, the latest state going out.
-const TRACK_EVERY_MS = 7500;
+// Realtime counts every presence send, an unchanged one too, and closes the channel at the 6th within 30 seconds: at most
+// this many go out in any 30 seconds, the latest state going out once there's room.
+const SENDS_PER_WINDOW = 4;
+const SEND_WINDOW_MS = 30_000;
+// The state goes out again at least this often, unchanged too. A send Realtime doesn't take means the channel is gone on
+// its side while this client still counts it joined (Phoenix 0.4.5 can leave channels so after a reconnect), and the
+// connection is renewed.
+const KEEP_EVERY_MS = 30_000;
 // More than this between two ticks: the computer was asleep (its clock moves on, timers don't).
 const SLEPT_AFTER_MS = 10_000;
 // A connection check waits this long twice: for whatever queued up meanwhile to run, then for its heartbeat's answer,
@@ -101,6 +106,19 @@ export default defineNuxtPlugin(() => {
   let heartbeatSentAt = 0;
   supabase.realtime.onHeartbeat((beat) => (heartbeatSentAt = beat === "sent" ? Date.now() : 0));
 
+  // Realtime's own way back from a dead connection, started on purpose: a heartbeat still unanswered when the next one
+  // goes out marks every channel errored and replaces the socket, and the channels join again.
+  const renewConnection = () => {
+    if (!heartbeatSentAt) void supabase.realtime.sendHeartbeat();
+    void supabase.realtime.sendHeartbeat();
+  };
+
+  // Phoenix 0.4.5 under Realtime doesn't reconnect while the page is hidden (upstream Phoenix 1.8.17 has reconnectWhenHidden
+  // for this, Supabase's copy doesn't yet). This socket never counts its page hidden, so Realtime alone reconnects it,
+  // hidden or not. Its types don't expose the socket.
+  const socket = (supabase.realtime as unknown as { socketAdapter: { getSocket(): object } }).socketAdapter.getSocket();
+  Object.defineProperty(socket, "pageHidden", { get: () => false, set: () => {} });
+
   watch(
     [() => me.value?.org_id, () => me.value?.auth_user_id],
     ([orgId, userId], _, onCleanup) => {
@@ -120,24 +138,29 @@ export default defineNuxtPlugin(() => {
         users.value = users.value.map((u) => (u.auth_user_id === id && seen && seen > (u.last_seen_at ?? "") ? { ...u, last_seen_at: seen } : u));
       };
 
-      // This client's state goes out on the joined channel at most every TRACK_EVERY_MS, the latest one winning. Each
-      // join starts Realtime's count afresh.
+      // This client's state goes out on the joined channel, the latest one winning, within Realtime's limit. Each join
+      // starts Realtime's count afresh.
       let channel: RealtimeChannel | undefined;
-      let sentAt = 0;
+      let sentAts: number[] = [];
       let unsent = false;
       const send = () => {
-        if (!unsent || channel?.state !== "joined" || Date.now() - sentAt < TRACK_EVERY_MS) return;
+        const now = Date.now();
+        sentAts = sentAts.filter((at) => now - at < SEND_WINDOW_MS);
+        if (!unsent || channel?.state !== "joined" || sentAts.length >= SENDS_PER_WINDOW) return;
         unsent = false;
-        sentAt = Date.now();
-        void channel.track({
-          userId,
-          status: status.value,
-          activeAt: new Date(activeAt).toISOString(),
-          callWith: callWith.value,
-          platform,
-          system: system.value,
-          location: location.value,
-        } satisfies Meta);
+        sentAts.push(now);
+        const sentOn = channel;
+        void channel
+          .track({
+            userId,
+            status: status.value,
+            activeAt: new Date(activeAt).toISOString(),
+            callWith: callWith.value,
+            platform,
+            system: system.value,
+            location: location.value,
+          } satisfies Meta)
+          .then((result) => result !== "ok" && channel === sentOn && renewConnection());
       };
       const publish = () => {
         unsent = true;
@@ -187,7 +210,7 @@ export default defineNuxtPlugin(() => {
           // Runs again after every automatic rejoin, so tracking survives reconnects with a fresh status.
           .subscribe((state) => {
             if (state === "SUBSCRIBED") {
-              sentAt = 0;
+              sentAts = [];
               publish();
               touchLastSeen();
             } else if (state === "CLOSED" && channel === joined) {
@@ -216,21 +239,7 @@ export default defineNuxtPlugin(() => {
           checkAt = 0;
         } else if (now - heartbeatSentAt >= CHECK_WAIT_MS) {
           checkAt = 0;
-          void supabase.realtime.sendHeartbeat();
-        }
-      };
-
-      // Realtime gives up on a connection lost while the page is hidden until it's shown again (Phoenix #6534), so a
-      // hidden page reconnects from here, on Realtime's own schedule. While Realtime is still closing the old connection
-      // connect() does nothing, and the next tick tries again.
-      let reconnectAt = 0;
-      let reconnects = 0;
-      const reconnect = (now: number) => {
-        const { realtime } = supabase;
-        if (realtime.isConnected()) reconnects = 0;
-        else if (document.visibilityState === "hidden" && navigator.onLine && !realtime.isConnecting() && now >= reconnectAt) {
-          realtime.connect();
-          if (realtime.isConnecting()) reconnectAt = now + realtime.reconnectAfterMs(++reconnects);
+          renewConnection();
         }
       };
 
@@ -240,7 +249,7 @@ export default defineNuxtPlugin(() => {
       const stopSuspendWatch = window.electron?.onSuspend?.(() => {
         touchLastSeen();
         sleptAt = Date.now();
-        sentAt = sleptAt;
+        sentAts.push(sleptAt);
         void channel?.untrack();
       });
 
@@ -249,7 +258,6 @@ export default defineNuxtPlugin(() => {
       tick.onmessage = () => {
         const now = Date.now();
         continueCheck(now);
-        reconnect(now);
         if (now - tickedAt > SLEPT_AFTER_MS) checkConnection();
         tickedAt = now;
         if (sleptAt && now - sleptAt > SLEPT_AFTER_MS) {
@@ -262,6 +270,7 @@ export default defineNuxtPlugin(() => {
         }
         presenceNow.value = now;
         void readSystemInput();
+        if (now - (sentAts.at(-1) ?? 0) >= KEEP_EVERY_MS) unsent = true;
         send();
       };
       window.addEventListener("online", checkConnection);

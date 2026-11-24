@@ -22,13 +22,7 @@ const step = async (by: 1 | -1) => {
 
 <template>
   <aside class="relative flex w-58 shrink-0 flex-col bg-[rgb(241_238_234/0.74)] shadow-[inset_-0.5px_0_0_rgb(0_0_0/0.1)] backdrop-blur-[40px] backdrop-saturate-170">
-    <button
-      type="button"
-      class="absolute top-3 left-3 grid size-7 cursor-pointer place-items-center rounded-full bg-white/62 text-black/60 shadow-[inset_0_0.5px_0_rgb(255_255_255/0.95),0_0_0_0.5px_rgb(0_0_0/0.13),0_1px_2px_rgb(0_0_0/0.05),0_4px_14px_rgb(0_0_0/0.06)] backdrop-blur-md backdrop-saturate-180 active:bg-black/8"
-      aria-label="Ayarları kapat"
-      @click="emit('close')">
-      <UiSystemIcon name="xmark" weight="semibold" class="size-2.75" />
-    </button>
+    <AppSettingsSharedCloseButton class="absolute top-3 left-3" aria-label="Ayarları kapat" @click="emit('close')" />
 
     <nav ref="nav" class="min-h-0 flex-1 overflow-y-auto px-2.5 pt-13 pb-4" aria-label="Ayarlar" @keydown.down.prevent="step(1)" @keydown.up.prevent="step(-1)">
       <button

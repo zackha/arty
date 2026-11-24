@@ -1,0 +1,104 @@
+import type { ComputedRef, InjectionKey } from "vue";
+
+// Who sees whose tickets, as list_tickets and the ticket policies decide (supabase/migrations/migrations.sql): a team's
+// supervisors see everyone in it, members and fellow supervisors alike. One level only: the teams a member supervises
+// stay theirs.
+
+const isIn = (team: WorkspaceTeam, userId: string) => [...team.supervisors, ...team.members].some((user) => user.auth_user_id === userId);
+const supervises = (team: WorkspaceTeam, userId: string) => team.supervisors.some((user) => user.auth_user_id === userId);
+
+// Everyone whose tickets a person sees through the teams they supervise, themselves included; empty if they supervise none
+export const supervisedUserIds = (teams: WorkspaceTeam[], userId: string) => {
+  const ids = new Set<string>();
+  for (const team of teams) if (supervises(team, userId)) for (const user of [...team.supervisors, ...team.members]) ids.add(user.auth_user_id);
+  return ids;
+};
+
+// Everyone who sees a person's tickets: the supervisors of every team they are in
+export const supervisorIdsOf = (teams: WorkspaceTeam[], userId: string) => {
+  const ids = new Set<string>();
+  for (const team of teams) if (isIn(team, userId)) for (const user of team.supervisors) if (user.auth_user_id !== userId) ids.add(user.auth_user_id);
+  return ids;
+};
+
+// The organization chart, read from teams alone. The default team is the top. A team hangs under a team one of its
+// supervisors is a member of, from that member's card; under the smallest such team when there are several, while the
+// others show that member's card pointing there. A team under none hangs under the default team.
+export type TeamTree = {
+  root: WorkspaceTeam | null;
+  top: WorkspaceTeam[];
+  // The teams drawn under a member's card in a team
+  runs: (teamId: string, userId: string) => WorkspaceTeam[];
+  // Where a member's teams are drawn when it's under another team they're in
+  drawnUnder: (teamId: string, userId: string) => WorkspaceTeam | null;
+};
+
+export const teamTree = (teams: WorkspaceTeam[]): TeamTree => {
+  const size = (team: WorkspaceTeam) => team.supervisors.length + team.members.length;
+  const byName = (a: WorkspaceTeam, b: WorkspaceTeam) => a.name.localeCompare(b.name, "tr");
+  const biggestFirst = (a: WorkspaceTeam, b: WorkspaceTeam) => size(b) - size(a) || byName(a, b);
+  const isMember = (team: WorkspaceTeam, userId: string) => team.members.some((user) => user.auth_user_id === userId);
+
+  const root = teams.find((team) => team.is_default) ?? null;
+  const rest = teams.filter((team) => team !== root);
+
+  const candidates = new Map(
+    rest.map((team) => [
+      team.id,
+      rest.filter((other) => other !== team && team.supervisors.some((user) => isMember(other, user.auth_user_id))).sort((a, b) => size(a) - size(b) || byName(a, b)),
+    ]),
+  );
+  const parentOf = new Map(rest.map((team) => [team.id, candidates.get(team.id)![0] ?? null]));
+
+  // Teams that hang under each other in a ring never reach the top; the one closing the ring goes there instead
+  for (const team of rest) {
+    const seen = new Set<string>();
+    for (let current: WorkspaceTeam | null = team; current; current = parentOf.get(current.id) ?? null) {
+      if (seen.has(current.id)) {
+        parentOf.set(current.id, null);
+        break;
+      }
+      seen.add(current.id);
+    }
+  }
+
+  const key = (teamId: string, userId: string) => `${teamId}:${userId}`;
+  const runs = new Map<string, WorkspaceTeam[]>();
+  const drawnUnder = new Map<string, WorkspaceTeam>();
+  for (const team of rest) {
+    const parent = parentOf.get(team.id);
+    if (!parent) continue;
+    // In the parent, the team hangs from the first of its supervisors there
+    const anchor = parent.members.find((user) => supervises(team, user.auth_user_id))!;
+    const anchored = key(parent.id, anchor.auth_user_id);
+    runs.set(anchored, [...(runs.get(anchored) ?? []), team]);
+    for (const other of candidates.get(team.id)!)
+      if (other !== parent) for (const user of team.supervisors) if (isMember(other, user.auth_user_id)) drawnUnder.set(key(other.id, user.auth_user_id), parent);
+  }
+
+  return {
+    root,
+    top: rest.filter((team) => !parentOf.get(team.id)).sort(biggestFirst),
+    runs: (teamId, userId) => [...(runs.get(key(teamId, userId)) ?? [])].sort(biggestFirst),
+    drawnUnder: (teamId, userId) => drawnUnder.get(key(teamId, userId)) ?? null,
+  };
+};
+
+// What the chart's parts share: the tree, and what lights up for the person or team chosen (`tone`) and which teams open
+// by themselves for it (`forced`)
+export type ChartTone = "strong" | "ring" | "dim";
+
+export type OrgChartContext = {
+  tree: ComputedRef<TeamTree>;
+  focusId: ComputedRef<string | undefined>;
+  tone: (userIds: string[]) => ChartTone | undefined;
+  forced: (team: WorkspaceTeam) => boolean;
+  focus: (userId: string) => void;
+  select: (teamId: string) => void;
+};
+
+export const ORG_CHART: InjectionKey<OrgChartContext> = Symbol("org-chart");
+
+// A team's name as the chart labels it, on the top edge of its card
+export const CHART_LABEL =
+  "h-4 cursor-pointer truncate rounded-[0.3125rem] bg-desert-storm-50 px-1.5 text-[0.625rem]/4 font-semibold tracking-[0.02em] text-black/55 uppercase shadow-[0_0_0_0.5px_rgb(0_0_0/0.1)]";

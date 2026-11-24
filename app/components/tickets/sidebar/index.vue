@@ -24,15 +24,10 @@ const myId = computed(() => me.value?.auth_user_id ?? null);
 const supervisedTeams = computed(() => {
   if (!myId.value) return [];
 
-  const supervisedUserIds = new Set<string>();
-  for (const team of teams.value) {
-    if (!team.supervisors.some((s) => s.auth_user_id === myId.value)) continue;
-    for (const m of team.members) supervisedUserIds.add(m.auth_user_id);
-    for (const s of team.supervisors) supervisedUserIds.add(s.auth_user_id);
-  }
-  if (!supervisedUserIds.size) return [];
+  const supervised = supervisedUserIds(teams.value, myId.value);
+  if (!supervised.size) return [];
 
-  return teams.value.filter((t) => t.members.some((m) => supervisedUserIds.has(m.auth_user_id)) || t.supervisors.some((s) => supervisedUserIds.has(s.auth_user_id)));
+  return teams.value.filter((t) => t.members.some((m) => supervised.has(m.auth_user_id)) || t.supervisors.some((s) => supervised.has(s.auth_user_id)));
 });
 
 const buildParams = (q = query.value) => {

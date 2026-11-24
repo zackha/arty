@@ -19,6 +19,7 @@ heart
 bubble.left.and.text.bubble.right.fill
 paperplane.fill
 plus
+minus
 peoplegroup
 sparkles.2
 microphone.fill

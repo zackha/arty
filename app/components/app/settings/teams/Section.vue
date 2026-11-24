@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // The organization's teams, one row each with who is responsible and how many are in it; a sheet to change one or make
-// a new one (Takım ekle…).
+// a new one (Takım ekle…), and the chart of them all (Şemayı aç…).
 const { teams } = useWorkspace();
 
+const chartOpen = ref(false);
 const sheetOpen = ref(false);
 const sheetTeamId = ref<string | null>(null);
 
@@ -29,9 +30,11 @@ const summary = (team: WorkspaceTeam) => {
     </AppSettingsSharedGroup>
 
     <AppSettingsSharedActions>
+      <button v-if="teams.length" type="button" class="push-button" @click="chartOpen = true">Şemayı aç…</button>
       <button type="button" class="push-button" @click="openSheet(null)">Takım ekle…</button>
     </AppSettingsSharedActions>
 
     <AppSettingsTeamsSheet v-model:open="sheetOpen" :team-id="sheetTeamId" />
+    <AppSettingsTeamsChart v-model:open="chartOpen" />
   </AppSettingsSharedPane>
 </template>

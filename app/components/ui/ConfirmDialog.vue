@@ -1,4 +1,7 @@
 <script setup lang="ts">
+// Every confirmation in the app, as a macOS alert: Arty's icon, the question in bold, what it means under it, then
+// Cancel and the action side by side, the action red when it can't be undone (tone: danger).
+// squircle-2xl! outranks the rounded-2xl app.config gives every modal: tailwind-merge doesn't know they collide.
 const { state, respond } = useConfirm();
 
 const onUpdate = (val: boolean) => {
@@ -8,24 +11,21 @@ const onUpdate = (val: boolean) => {
 
 <template>
   <!-- Mounted first, so without a z-index it would open beneath any modal it is asked from. State is empty right after clearNuxtState() on sign-out. -->
-  <UModal :open="state?.open" :ui="{ overlay: 'z-50', content: 'max-w-sm z-50' }" @update:open="onUpdate">
+  <UModal
+    :open="state?.open"
+    :title="state?.title"
+    :description="state?.description"
+    :ui="{ overlay: 'z-50', content: 'z-50 max-w-75 bg-white squircle-2xl!' }"
+    @update:open="onUpdate">
     <template #content>
-      <section class="flex flex-col gap-4 p-5">
-        <header class="flex items-start justify-between gap-3">
-          <p class="font-semibold">{{ state.title }}</p>
-          <button
-            type="button"
-            class="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full bg-black/5 text-black/40 hover:bg-black/10 hover:text-black"
-            @click="respond(false)">
-            <UIcon name="i-lucide-x" class="size-3.5" />
-          </button>
-        </header>
+      <section class="flex flex-col items-center px-4.5 pt-5.5 pb-4 text-center">
+        <img src="/ios-icon.png" alt="" class="size-13 squircle-[0.75rem]" />
+        <p class="mt-2.5 text-[0.9375rem]/5 font-semibold">{{ state.title }}</p>
+        <p v-if="state.description" class="mt-1.5 text-xs text-black/50">{{ state.description }}</p>
 
-        <p v-if="state.description" class="text-sm text-black/60">{{ state.description }}</p>
-
-        <div class="flex justify-end gap-2">
-          <button class="button bg-black/40 px-3.5" @click="respond(false)">{{ state.cancelText || "İptal" }}</button>
-          <button class="button px-3.5" :class="state.tone === 'danger' ? 'bg-red-600' : 'bg-black'" @click="respond(true)">
+        <div class="mt-4.5 flex w-full gap-2">
+          <button type="button" class="push-button h-7 flex-1" @click="respond(false)">{{ state.cancelText || "Vazgeç" }}</button>
+          <button type="button" class="push-button h-7 flex-1" :class="state.tone === 'danger' ? 'push-button-destructive' : 'push-button-default'" @click="respond(true)">
             {{ state.confirmText || "Onayla" }}
           </button>
         </div>

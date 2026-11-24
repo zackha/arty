@@ -12,6 +12,8 @@ export const useWorkspace = () => {
   // The time presence durations ("Boşta 12 dk") are read against; presence.client.ts moves it on.
   const presenceNow = useState<number>("workspace:presence-now", () => Date.now());
   const activeUsers = computed(() => users.value.filter((user) => !user.deactivated_at));
+  // On Arty Pro: a running subscription, or its trial
+  const subscribed = computed(() => ["active", "trialing"].includes(organization.value?.paddle_subscription_status ?? ""));
 
   // ── Computed ──────────────────────────────────────────────────────────────
   // Tüm kullanıcıların (me + workspace users) id → user map'i. Tek noktadan paylaşılır.
@@ -205,6 +207,7 @@ export const useWorkspace = () => {
     organization,
     users,
     activeUsers,
+    subscribed,
     teams,
     presence,
     presenceNow,

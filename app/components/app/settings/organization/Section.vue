@@ -1,6 +1,18 @@
 <script setup lang="ts">
+// The organization's name and logo, saved as they change (the name a moment after the last key), then the way into its
+// other panes, each with where it stands.
 const { getPublicUrl, uploadOrgLogo, uploadAndSave, removeFromBucket } = useFileStorage();
-const { organization, updateOrganization } = useWorkspace();
+const { organization, activeUsers, teams, subscribed, updateOrganization } = useWorkspace();
+const navigation = inject(SETTINGS_NAVIGATION)!;
+
+const panes = computed(() =>
+  [
+    { key: "users" as const, value: activeUsers.value.length },
+    { key: "teams" as const, value: teams.value.length },
+    { key: "billing" as const, value: subscribed.value ? "Pro" : "Free" },
+    { key: "integrations" as const, value: organization.value?.inbound_email_token ? "Açık" : "Kapalı" },
+  ].map((row) => ({ ...row, pane: settingsPane(row.key) })),
+);
 
 const saving = ref(false);
 const saveQueued = ref(false);
@@ -86,9 +98,9 @@ const save = async () => {
     initialLogoPath.value = newLogoPath;
     form.logoPath = newLogoPath;
     resetTransient();
-  } catch (error: any) {
+  } catch (error) {
     organization.value = { ...organization.value, name: prevName, logo_path: prevLogoPath || null };
-    push.error(error?.data?.statusMessage || error?.data?.message || error?.statusMessage || error?.message || "Bir hata oluştu.");
+    pushError(error);
   } finally {
     saving.value = false;
     if (saveQueued.value) {
@@ -105,29 +117,34 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section class="space-y-4">
-    <header class="flex items-center justify-between">
-      <p class="text-base font-medium">Hesap Bilgileri</p>
-      <UiSpinner v-if="saving" class="size-4 text-black/40" />
-    </header>
+  <AppSettingsSharedPane>
+    <AppSettingsSharedHero :title="organization?.name ?? ''" :description="`${activeUsers.length} kullanıcı`">
+      <template #media>
+        <UiImageUploadField :preview-url="logoUrl" select-label="Logo seç" remove-label="Logoyu kaldır" @select="onFileChange" @remove="markLogoForRemoval">
+          <template #preview>
+            <UiAvatar
+              :src="logoUrl"
+              :name="form.name || organization?.name"
+              size="3xl"
+              class="size-24 squircle-[1.40625rem]! *:[corner-shape:inherit] after:[corner-shape:inherit]" />
+          </template>
+        </UiImageUploadField>
+      </template>
+    </AppSettingsSharedHero>
 
-    <div class="flex flex-col items-center">
-      <UiImageUploadField :preview-url="logoUrl" preview-alt="Logo" select-label="Logo seç" remove-label="Logoyu kaldır" @remove="markLogoForRemoval" @select="onFileChange">
-        <template #preview>
-          <UiAvatar :src="logoUrl" :alt="form.name || organization?.name" size="3xl" class="size-25 shadow-xl" />
+    <AppSettingsSharedGroup>
+      <AppSettingsSharedRow as="label" label="Organizasyon adı">
+        <input v-model="form.name" class="settings-field" autocomplete="organization" @input="queueSave" />
+      </AppSettingsSharedRow>
+    </AppSettingsSharedGroup>
+
+    <AppSettingsSharedGroup>
+      <AppSettingsSharedRow v-for="row in panes" :key="row.key" as="button" accessory="chevron" :label="row.pane.label" @click="navigation.go(row.key)">
+        <template #icon>
+          <AppSettingsSharedTile :icon="row.pane.icon!" :color="row.pane.color!" />
         </template>
-      </UiImageUploadField>
-    </div>
-
-    <label class="flex w-full flex-col gap-1 rounded-lg border border-black/15 p-2.5">
-      <span class="text-black/30">Organizasyon adı</span>
-      <input
-        :value="form.name"
-        class="w-full font-medium outline-none"
-        @input="
-          form.name = ($event.target as HTMLInputElement).value;
-          queueSave();
-        " />
-    </label>
-  </section>
+        <span class="text-black/50">{{ row.value }}</span>
+      </AppSettingsSharedRow>
+    </AppSettingsSharedGroup>
+  </AppSettingsSharedPane>
 </template>

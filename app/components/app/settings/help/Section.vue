@@ -1,47 +1,48 @@
 <script setup lang="ts">
+// Arty itself: the version running, what's new in it, and two ways to write to us.
 const appVersion = useRuntimeConfig().public.version;
 
-defineEmits<{
-  (e: "open-release-notes"): void;
-}>();
+const releaseNotesOpen = ref(false);
 
-const helpLinks = [
+const LINKS = [
   {
     href: "mailto:destek@arty.so?subject=Arty%20İletişim",
-    title: "İletişim",
-    description: "Destek ve genel sorular için bize yaz.",
+    label: "İletişim",
+    description: "Destek ve genel sorular için bize yaz",
+    icon: "envelope.fill",
+    color: "#007aff",
   },
   {
     href: "mailto:destek@arty.so?subject=Arty%20Geri%20Bildirim&body=Geri%20bildiriminizi%20buraya%20yazabilirsiniz.",
-    title: "Geri bildirim",
-    description: "Öneri ve düşüncelerinizi bizimle paylaş.",
+    label: "Geri bildirim",
+    description: "Öneri ve düşüncelerini bizimle paylaş",
+    icon: "bubble.left.fill",
+    color: "#34c759",
   },
 ] as const;
 </script>
 
 <template>
-  <section class="space-y-4">
-    <div class="flex flex-col items-center">
-      <p class="font-semibold">Arty</p>
-      <p class="text-black/40">v{{ appVersion }}</p>
-      <img src="/ios-icon.png" alt="Arty" class="size-60 rounded-xl object-cover p-6" />
-    </div>
+  <AppSettingsSharedPane>
+    <AppSettingsSharedHero title="Arty" :description="`Sürüm ${appVersion}`">
+      <template #media>
+        <img src="/ios-icon.png" alt="" class="size-24 squircle-[1.40625rem]" />
+      </template>
+    </AppSettingsSharedHero>
 
-    <nav class="mt-4 flex flex-col gap-3">
-      <a v-for="item in helpLinks" :key="item.title" :href="item.href" class="flex flex-col gap-1 rounded-md border border-black/5 bg-desert-storm-50 p-3 hover:bg-black/5">
-        <span class="font-semibold text-black/60">{{ item.title }}</span>
-        <span class="text-black/40">{{ item.description }}</span>
-      </a>
+    <AppSettingsSharedGroup :footer="`© ${new Date().getFullYear()} Arty.so`">
+      <AppSettingsSharedRow as="button" accessory="chevron" label="Sürüm notları" description="Arty'nin son güncellemeleri" @click="releaseNotesOpen = true">
+        <template #icon>
+          <AppSettingsSharedTile icon="sparkles" color="#af52de" />
+        </template>
+      </AppSettingsSharedRow>
+      <AppSettingsSharedRow v-for="link in LINKS" :key="link.label" as="a" :href="link.href" accessory="external" :label="link.label" :description="link.description">
+        <template #icon>
+          <AppSettingsSharedTile :icon="link.icon" :color="link.color" />
+        </template>
+      </AppSettingsSharedRow>
+    </AppSettingsSharedGroup>
 
-      <button
-        type="button"
-        class="flex cursor-pointer flex-col gap-1 rounded-md border border-black/5 bg-desert-storm-50 p-3 text-left hover:bg-black/5"
-        @click="$emit('open-release-notes')">
-        <span class="font-semibold text-black/60">Sürüm notları</span>
-        <span class="text-black/40">Arty'nin en son güncellemelerinin sürüm notları</span>
-      </button>
-    </nav>
-
-    <p class="mx-3 text-black/50">© {{ new Date().getFullYear() }} Arty.so</p>
-  </section>
+    <AppSettingsHelpReleaseNotesDialog v-model="releaseNotesOpen" />
+  </AppSettingsSharedPane>
 </template>

@@ -31,6 +31,18 @@
   --shadow-raised: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 1px 2px lab(3.7357% 0.333399 1.47944 / 0.05), 0 2px 8px lab(3.7357% 0.333399 1.47944 / 0.05);
 }
 
+/* Apple's continuous corners: a round corner of the given radius, and where the engine draws corner-shape (Chromium 139+,
+   so the desktop app) Apple's squircle instead, which needs 1.75× the radius to look as round (measured on macOS 27). */
+@utility squircle-* {
+  --squircle-radius: --value(--radius-*, [length]);
+  border-radius: var(--squircle-radius);
+
+  @supports (corner-shape: squircle) {
+    corner-shape: squircle;
+    border-radius: calc(var(--squircle-radius) * 1.75);
+  }
+}
+
 @layer base {
   /* The UI was tuned at 1710px wide. Narrower windows shrink every rem with the width, down to 90%,
      so they keep that density; anything set in px (borders, tiny labels) stays as it is. */
@@ -186,6 +198,25 @@
     &.on {
       @apply bg-black/5 text-black;
     }
+  }
+
+  /* macOS push button, 24pt tall and flat; .push-button-default is the window's default action. "…" in a label means it
+     asks for more (a sheet or an alert) before it acts. */
+  .push-button {
+    @apply inline-flex h-6 shrink-0 cursor-pointer items-center justify-center gap-1 squircle-md bg-black/[0.055] px-2.75 text-[0.8125rem] font-medium whitespace-nowrap text-black/85 select-none active:bg-black/10 disabled:cursor-default disabled:opacity-50;
+  }
+
+  .push-button-default {
+    @apply bg-blue-500 text-white shadow-[inset_0_0.5px_0_rgb(255_255_255/0.22)] active:bg-blue-600 disabled:bg-blue-500;
+  }
+
+  .push-button-destructive {
+    @apply bg-red-600 text-white shadow-[inset_0_0.5px_0_rgb(255_255_255/0.22)] active:bg-red-700 disabled:bg-red-600;
+  }
+
+  /* A text field inline on a settings row, macOS 27's: the value right-aligned and plain, a field of its own while typing */
+  .settings-field {
+    @apply -my-0.75 -mr-1.75 w-65 max-w-[60%] rounded-md px-1.75 py-0.75 text-right text-black/85 outline-none placeholder:text-black/26 focus:bg-white focus:text-black focus:shadow-[0_0_0_0.5px_rgb(0_0_0/0.16),0_0_0_3.5px_rgb(43_127_255/0.45)];
   }
 }
 

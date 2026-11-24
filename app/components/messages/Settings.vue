@@ -27,12 +27,6 @@ const filteredAddable = computed(() => {
 });
 const iconSrc = computed(() => iconPreview.value || threadIconSrc(activeThread.value) || getPublicUrl(ICON_BUCKET, activeThread.value?.icon_path));
 
-// ── Helpers ────────────────────────────────────────────────────────────
-const fail = (error: unknown) => {
-  const e = error as { data?: { statusMessage?: string; message?: string }; statusMessage?: string; message?: string } | null;
-  push.error(e?.data?.statusMessage || e?.data?.message || e?.statusMessage || e?.message || "Bir hata oluştu.");
-};
-
 // ── Reset on open ──────────────────────────────────────────────────────
 watch(
   () => props.modelValue,
@@ -93,7 +87,7 @@ watch([iconFile, iconRemoved], async () => {
   } catch (error) {
     if (seq === iconSeq) patchThread(threadId, { icon_path: prevIcon });
     if (nextIcon && nextIcon !== prevIcon) await removeFromBucket(ICON_BUCKET, [nextIcon]).catch(() => {});
-    fail(error);
+    pushError(error);
   }
 });
 
@@ -111,7 +105,7 @@ const saveTitle = async () => {
   } catch (error) {
     patchThread(threadId, { title: prev, display_title: prevDisplay });
     title.value = prev ?? "";
-    fail(error);
+    pushError(error);
   }
 };
 
@@ -132,7 +126,7 @@ const updateParticipants = async (next: string[], request: () => Promise<void>) 
   } catch (error) {
     ids.value = prev;
     patchThread(threadId, { participant_user_ids: prev.filter((id) => id !== meId.value) });
-    fail(error);
+    pushError(error);
   }
 };
 
@@ -169,7 +163,7 @@ const leaveGroup = async () => {
       threads.value = [...threads.value, prevThread];
       activeId.value = threadId;
     }
-    fail(error);
+    pushError(error);
   }
 };
 

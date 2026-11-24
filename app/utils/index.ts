@@ -104,6 +104,13 @@ export const PLAN_PRICE = { monthly: 8.9, yearly: 6.9 } as const;
 // A price as Arty writes it, on the public pages and in billing: $6.90
 export const formatUsd = (value: number) => `$${value.toFixed(2)}`;
 
+// A failed request in a toast: what the API said went wrong (createError's statusMessage, $fetch's data), else the
+// error's own message, else `fallback`
+export const pushError = (error: unknown, fallback = "Bir hata oluştu.") => {
+  const e = error as { data?: { statusMessage?: string; message?: string }; statusMessage?: string; message?: string } | null;
+  push.error(e?.data?.statusMessage || e?.data?.message || e?.statusMessage || e?.message || fallback);
+};
+
 // Seconds left as Arty counts them down: 1:05 (the login link's resend wait, the screen control video's time left)
 export const formatCountdown = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 

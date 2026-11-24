@@ -1,14 +1,48 @@
 <script setup lang="ts">
+// E-posta ile talep: mail forwarded to the organization's address becomes a ticket. A manager turns it on (an address is
+// made), off (the address stops working) or swaps the address; everyone sees the address to forward to.
 const { organization, me } = useWorkspace();
+const { confirm } = useConfirm();
+const { inboundMailDomain } = useRuntimeConfig().public;
+
+const busy = ref(false);
+const copied = ref(false);
 
 const isManager = computed(() => me.value?.role === "manager");
 const token = computed(() => organization.value?.inbound_email_token ?? null);
-const { inboundMailDomain } = useRuntimeConfig().public;
 const address = computed(() => (token.value ? `${token.value}@${inboundMailDomain}` : null));
 
-const generating = ref(false);
-const revoking = ref(false);
-const copied = ref(false);
+const setToken = (next: string | null) => {
+  if (organization.value) organization.value = { ...organization.value, inbound_email_token: next };
+};
+
+const request = async (method: "POST" | "DELETE") => {
+  busy.value = true;
+  await $fetch<{ token: string }>("/api/org/inbound-token", { method })
+    .then((result) => setToken(method === "POST" ? result.token : null))
+    .catch(pushError)
+    .finally(() => (busy.value = false));
+};
+
+const toggle = async (on: boolean) => {
+  if (on) return request("POST");
+  const confirmed = await confirm({
+    title: "E-posta ile talep kapatılsın mı?",
+    description: "Bu adrese iletilen e-postalar artık talep olarak açılmaz.",
+    confirmText: "Kapat",
+    tone: "danger",
+  });
+  if (confirmed) await request("DELETE");
+};
+
+const regenerate = async () => {
+  const confirmed = await confirm({
+    title: "Yeni adres oluşturulsun mu?",
+    description: "Eski adrese iletilen e-postalar artık talep olarak açılmaz. Gmail'deki yönlendirmeyi de güncellemen gerekir.",
+    confirmText: "Oluştur",
+  });
+  if (confirmed) await request("POST");
+};
 
 const copy = async () => {
   if (!address.value) return;
@@ -16,76 +50,31 @@ const copy = async () => {
   copied.value = true;
   setTimeout(() => (copied.value = false), 2000);
 };
-
-const generate = async () => {
-  generating.value = true;
-  await $fetch<{ token: string }>("/api/org/inbound-token", { method: "POST" })
-    .then(({ token: t }) => {
-      if (organization.value) organization.value = { ...organization.value, inbound_email_token: t };
-    })
-    .catch((e: any) => push.error(e?.data?.statusMessage || "Bir hata oluştu."))
-    .finally(() => (generating.value = false));
-};
-
-const revoke = async () => {
-  revoking.value = true;
-  await $fetch("/api/org/inbound-token", { method: "DELETE" })
-    .then(() => {
-      if (organization.value) organization.value = { ...organization.value, inbound_email_token: null };
-    })
-    .catch((e: any) => push.error(e?.data?.statusMessage || "Bir hata oluştu."))
-    .finally(() => (revoking.value = false));
-};
 </script>
 
 <template>
-  <section class="space-y-6">
-    <header>
-      <p class="text-base font-medium">Entegrasyonlar</p>
-    </header>
+  <AppSettingsSharedPane>
+    <AppSettingsSharedSummary title="E-posta ile talep" description="Bu adrese iletilen e-postalar otomatik olarak talep olur." />
 
-    <div class="space-y-3">
-      <p class="text-xs font-medium tracking-wide text-black/40 uppercase">E-posta ile talep oluştur</p>
+    <AppSettingsSharedGroup :footer="address ? 'Gmail\'de bu adresi yönlendirme olarak ekledikten sonra doğrulama e-postası talepler arasında görünür.' : undefined">
+      <AppSettingsSharedRow v-if="isManager" label="E-posta ile talep oluştur">
+        <AppSettingsSharedSwitch label="E-posta ile talep oluştur" :model-value="Boolean(token)" :disabled="busy" @update:model-value="toggle" />
+      </AppSettingsSharedRow>
 
-      <div class="space-y-3 rounded-lg border border-black/15 p-3">
-        <div>
-          <p class="text-sm font-medium">E-posta → Talep</p>
-          <p class="text-xs text-black/40">Bu adrese iletilen e-postalar otomatik olarak talep oluşturur.</p>
-        </div>
+      <AppSettingsSharedRow v-if="address" label="Adres">
+        <span class="truncate font-mono text-[0.8125rem] text-black/85 select-all">{{ address }}</span>
+        <button type="button" class="push-button" @click="copy">
+          <UiSystemIcon v-if="copied" name="checkmark" weight="bold" class="size-2.5" />
+          {{ copied ? "Kopyalandı" : "Kopyala" }}
+        </button>
+      </AppSettingsSharedRow>
+      <AppSettingsSharedRow v-else-if="!isManager" label="Durum">
+        <span class="text-black/50">Yöneticin henüz açmadı</span>
+      </AppSettingsSharedRow>
+    </AppSettingsSharedGroup>
 
-        <template v-if="address">
-          <div class="flex items-center gap-2 rounded-md bg-black/5 px-3 py-2">
-            <span class="flex-1 truncate font-mono text-xs">{{ address }}</span>
-            <button type="button" class="shrink-0 text-xs text-black/50 transition hover:text-black" @click="copy">
-              {{ copied ? "Kopyalandı" : "Kopyala" }}
-            </button>
-          </div>
-
-          <p class="text-xs text-black/40">Gmail'de bu adresi forwarding olarak ekledikten sonra, doğrulama e-postası talepler arasında görünecektir.</p>
-
-          <div v-if="isManager" class="flex gap-2">
-            <button type="button" class="button bg-blue-500 px-3" :disabled="generating || revoking" @click="generate">
-              <span class="btn-label" :class="{ loading: generating }">Yenile</span>
-              <UiSpinner class="btn-loader size-4" :class="{ loading: generating }" />
-            </button>
-            <button type="button" class="button bg-red-500 px-3" :disabled="generating || revoking" @click="revoke">
-              <span class="btn-label" :class="{ loading: revoking }">Devre dışı bırak</span>
-              <UiSpinner class="btn-loader size-4" :class="{ loading: revoking }" />
-            </button>
-          </div>
-        </template>
-
-        <template v-else-if="isManager">
-          <button type="button" class="button bg-blue-500 px-3.5" :disabled="generating" @click="generate">
-            <span class="btn-label" :class="{ loading: generating }">Aktif et</span>
-            <UiSpinner class="btn-loader size-4" :class="{ loading: generating }" />
-          </button>
-        </template>
-
-        <template v-else>
-          <p class="text-xs text-black/40">Yöneticiniz tarafından aktifleştirilmemiş.</p>
-        </template>
-      </div>
-    </div>
-  </section>
+    <AppSettingsSharedActions v-if="isManager && address">
+      <button type="button" class="push-button" :disabled="busy" @click="regenerate">Yeni adres oluştur…</button>
+    </AppSettingsSharedActions>
+  </AppSettingsSharedPane>
 </template>

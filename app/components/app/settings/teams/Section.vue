@@ -1,56 +1,37 @@
 <script setup lang="ts">
+// The organization's teams, one row each with who is responsible and how many are in it; a sheet to change one or make
+// a new one (Takım ekle…).
 const { teams } = useWorkspace();
 
-const formMode = ref<"create" | "edit" | null>(null);
-const selectedTeam = ref<WorkspaceTeam | null>(null);
+const sheetOpen = ref(false);
+const sheetTeamId = ref<string | null>(null);
 
-const openCreate = () => {
-  selectedTeam.value = null;
-  formMode.value = "create";
+const openSheet = (teamId: string | null) => {
+  sheetTeamId.value = teamId;
+  sheetOpen.value = true;
 };
 
-const openEdit = (team: WorkspaceTeam) => {
-  selectedTeam.value = team;
-  formMode.value = "edit";
-};
-
-const closeForm = () => {
-  formMode.value = null;
-  selectedTeam.value = null;
+const summary = (team: WorkspaceTeam) => {
+  const people = `${team.members.length + team.supervisors.length} kişi`;
+  return team.supervisors.length ? `Sorumlu: ${team.supervisors.map(personName).join(", ")} · ${people}` : `Sorumlu yok · ${people}`;
 };
 </script>
 
 <template>
-  <Transition name="page" mode="out-in">
-    <AppSettingsTeamsForm v-if="formMode" :team="selectedTeam" @back="closeForm" />
+  <AppSettingsSharedPane>
+    <AppSettingsSharedGroup v-if="teams.length" footer="Sorumlu takımın tüm taleplerini görür ve e-posta alır. Üye yalnızca kendi taleplerini görür.">
+      <AppSettingsSharedRow v-for="team in teams" :key="team.id" as="button" size="tall" :label="team.name" :description="summary(team)" @click="openSheet(team.id)">
+        <template #icon>
+          <UiAvatar :name="team.name" size="md" class="squircle-lg! *:[corner-shape:inherit] after:[corner-shape:inherit]" />
+        </template>
+        <UiSystemIcon name="info.circle" weight="medium" class="size-4.25 shrink-0 text-black/50" />
+      </AppSettingsSharedRow>
+    </AppSettingsSharedGroup>
 
-    <section v-else class="space-y-6">
-      <header class="flex items-start justify-between">
-        <div class="flex items-center gap-2">
-          <p class="text-base font-medium">Takımlar</p>
-          <div class="rounded-md border border-black/5 bg-black/5 px-1.5 font-medium">{{ teams.length }}</div>
-        </div>
+    <AppSettingsSharedActions>
+      <button type="button" class="push-button" @click="openSheet(null)">Takım ekle…</button>
+    </AppSettingsSharedActions>
 
-        <button type="button" class="button gap-2.5 bg-blue-500 px-3.5" @click="openCreate">
-          <UiSystemIcon name="plus" weight="medium" class="size-3.5 text-white" />
-          Yeni Takım
-        </button>
-      </header>
-
-      <div v-if="!teams.length" class="flex h-115 flex-col items-center justify-center gap-2 text-black/45">
-        <UiSystemIcon name="peoplegroup" weight="medium" class="size-10" />
-        <span class="font-semibold">Henüz takım yok</span>
-      </div>
-
-      <AppSettingsTeamsTable v-else :teams="teams" @select="openEdit" />
-
-      <p class="flex items-start gap-1.5 text-xs text-black/45">
-        <UIcon name="i-akar-icons-light-bulb" class="mt-px size-3.5 shrink-0" />
-        <span
-          ><span class="font-medium text-black/60">Sorumlu</span> tüm takım taleplerini görür ve e-posta alır. <span class="font-medium text-black/60">Üye</span> yalnızca kendi
-          taleplerini görür.</span
-        >
-      </p>
-    </section>
-  </Transition>
+    <AppSettingsTeamsSheet v-model:open="sheetOpen" :team-id="sheetTeamId" />
+  </AppSettingsSharedPane>
 </template>

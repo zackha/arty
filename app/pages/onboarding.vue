@@ -123,7 +123,7 @@ const addInvite = async () => {
     state.inviteRole = "staff";
     editingInviteIndex.value = null;
   } catch (error: any) {
-    push.error(error?.data?.statusMessage || error?.message || "E-posta adresi doğrulanırken bir sorun oluştu.");
+    pushError(error, "E-posta adresi doğrulanırken bir sorun oluştu.");
   } finally {
     state.checkingInvite = false;
   }
@@ -140,7 +140,7 @@ const deleteAccount = async () => {
     await signOut();
     await navigateTo("/login");
   } catch (error: any) {
-    push.error(error?.data?.statusMessage || error?.message || "Hesap silme işlemi tamamlanamadı.");
+    pushError(error, "Hesap silme işlemi tamamlanamadı.");
   } finally {
     state.deleting = false;
   }
@@ -213,7 +213,7 @@ const submit = async () => {
     await supabase.auth.refreshSession();
     await navigateTo("/");
   } catch (error: any) {
-    push.error(error?.data?.statusMessage || error?.message || "Kurulum işlemi tamamlanamadı.");
+    pushError(error, "Kurulum işlemi tamamlanamadı.");
   } finally {
     state.pending = false;
   }

@@ -114,8 +114,6 @@ export type GitHubRelease = {
   tag_name: string;
 };
 
-export type AppProfileMode = "self" | "edit" | "create";
-
 export type OnboardingCreatedUser = {
   auth_user_id: string;
   email: string;

@@ -14,6 +14,9 @@ const ticketCreateAssignee = useState<string>("ticket-create-assignee", () => ""
 
 const settingsOpen = ref(false);
 const openSettingsDialog = () => (settingsOpen.value = true);
+
+// ⌘, (Ctrl+, on Windows), the standard settings shortcut on the Mac
+defineShortcuts({ "meta_,": openSettingsDialog });
 </script>
 
 <template>

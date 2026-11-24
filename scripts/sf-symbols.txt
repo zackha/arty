@@ -35,3 +35,10 @@ arrow.counterclockwise
 person.2.badge.plus.fill
 photo.fill
 chevron.down
+chevron.up.chevron.down
+info.circle
+arrow.up.right
+laptopcomputer
+desktopcomputer
+iphone
+chevron.right

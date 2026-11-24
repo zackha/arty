@@ -8,6 +8,9 @@ withDefaults(
     // WhatsApp's group icon: the whole round preview opens the menu, an image glyph and the select label over it; shown until
     // an image is picked, then only on hover.
     overlay?: boolean;
+    // A smaller pencil badge for a small preview (about 50px), where the standard one would cover half of it; nudged out
+    // so its centre sits on the circle's edge
+    small?: boolean;
   }>(),
   {
     previewUrl: "",
@@ -73,8 +76,13 @@ const onFileChange = async (event: Event) => {
           <UiSystemIcon name="photo.fill" weight="medium" class="size-5.25" />
           {{ selectLabel }}
         </button>
-        <button v-else type="button" class="inline-flex cursor-pointer rounded-full bg-white p-1.5 shadow-md">
-          <UIcon name="i-akar-icons-pencil" class="size-3.5" />
+        <button
+          v-else
+          type="button"
+          class="inline-flex cursor-pointer rounded-full bg-white"
+          :class="small ? 'translate-x-0.5 translate-y-0.5 p-1 shadow-sm' : 'p-1.5 shadow-md'"
+          :aria-label="selectLabel">
+          <UIcon name="i-akar-icons-pencil" :class="small ? 'size-3' : 'size-3.5'" />
         </button>
 
         <template #content="{ close }">

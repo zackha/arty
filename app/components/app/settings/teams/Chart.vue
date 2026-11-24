@@ -1,11 +1,14 @@
 <script setup lang="ts">
-// The organization as its teams draw it, full screen over Ayarlar (Takımlar › Şemayı aç…): the default team's
+// The organization as its teams draw it, in a window over Ayarlar (Takımlar › Şemayı aç…): the default team's
 // supervisors at the top, every other team hanging below (teamTree). Choosing a person lights up whose tickets they see,
 // by the rule list_tickets applies; choosing a team lights up its people. Both open in their own sheets from the corner
-// panel, and the chart follows what changes there.
+// panel, and the chart follows what changes there. The window keeps Ayarlar's margin, and in the desktop app as much
+// again as the title strip, so the window's own buttons (macOS traffic lights, Windows' controls) stay clear.
+// squircle-2xl! outranks the rounded-2xl app.config gives every modal: tailwind-merge doesn't know they collide.
 const open = defineModel<boolean>("open", { required: true });
 
 const { organization, activeUsers, teams } = useWorkspace();
+const { titleStrip } = useDesktopPlatform();
 
 const focusId = ref<string>();
 const teamId = ref("");
@@ -110,12 +113,13 @@ const COLUMN =
 <template>
   <UModal
     v-model:open="open"
-    fullscreen
     title="Organizasyon şeması"
     description="Takımlar, sorumlular ve kimin kimin taleplerini gördüğü"
-    :ui="{ content: 'divide-y-0 bg-desert-storm-50' }">
+    :ui="{ content: 'max-h-none w-[calc(100vw-3rem)] max-w-none divide-y-0 bg-desert-storm-50 squircle-2xl! sm:max-h-none' }">
     <template #content>
-      <div class="relative flex h-full flex-col" :style="{ '--chart-line': highlight ? 'rgb(0 0 0 / 0.07)' : 'rgb(0 0 0 / 0.2)' }">
+      <div
+        class="relative flex h-[calc(100dvh-3rem-2*var(--title-strip))] flex-col"
+        :style="{ '--title-strip': `${titleStrip}px`, '--chart-line': highlight ? 'rgb(0 0 0 / 0.07)' : 'rgb(0 0 0 / 0.2)' }">
         <header class="relative flex h-13 shrink-0 items-center gap-3 bg-white/85 px-3 shadow-[inset_0_-0.5px_0_rgb(0_0_0/0.1)] backdrop-blur-xl">
           <AppSettingsSharedCloseButton aria-label="Şemayı kapat" @click="open = false" />
           <h2 class="font-semibold">Organizasyon şeması</h2>

@@ -31,6 +31,8 @@ export type TeamTree = {
   runs: (teamId: string, userId: string) => WorkspaceTeam[];
   // Where a member's teams are drawn when it's under another team they're in
   drawnUnder: (teamId: string, userId: string) => WorkspaceTeam | null;
+  // The team and member card a team hangs from; null for the teams at the top
+  hangsFrom: (teamId: string) => { team: WorkspaceTeam; user: WorkspaceUser } | null;
 };
 
 export const teamTree = (teams: WorkspaceTeam[]): TeamTree => {
@@ -65,6 +67,7 @@ export const teamTree = (teams: WorkspaceTeam[]): TeamTree => {
   const key = (teamId: string, userId: string) => `${teamId}:${userId}`;
   const runs = new Map<string, WorkspaceTeam[]>();
   const drawnUnder = new Map<string, WorkspaceTeam>();
+  const hangsFrom = new Map<string, { team: WorkspaceTeam; user: WorkspaceUser }>();
   for (const team of rest) {
     const parent = parentOf.get(team.id);
     if (!parent) continue;
@@ -72,6 +75,7 @@ export const teamTree = (teams: WorkspaceTeam[]): TeamTree => {
     const anchor = parent.members.find((user) => supervises(team, user.auth_user_id))!;
     const anchored = key(parent.id, anchor.auth_user_id);
     runs.set(anchored, [...(runs.get(anchored) ?? []), team]);
+    hangsFrom.set(team.id, { team: parent, user: anchor });
     for (const other of candidates.get(team.id)!)
       if (other !== parent) for (const user of team.supervisors) if (isMember(other, user.auth_user_id)) drawnUnder.set(key(other.id, user.auth_user_id), parent);
   }
@@ -81,24 +85,23 @@ export const teamTree = (teams: WorkspaceTeam[]): TeamTree => {
     top: rest.filter((team) => !parentOf.get(team.id)).sort(biggestFirst),
     runs: (teamId, userId) => [...(runs.get(key(teamId, userId)) ?? [])].sort(biggestFirst),
     drawnUnder: (teamId, userId) => drawnUnder.get(key(teamId, userId)) ?? null,
+    hangsFrom: (teamId) => hangsFrom.get(teamId) ?? null,
   };
 };
 
-// What the chart's parts share: the tree, and what lights up for the person or team chosen (`tone`) and which teams open
-// by themselves for it (`forced`)
+// What the chart's parts share: the tree, who or which team is chosen, what lights up for it (`tone`), which teams open
+// by themselves for it (`forced`) and which step back with their supervisors (`faded`)
 export type ChartTone = "strong" | "ring" | "dim";
 
 export type OrgChartContext = {
   tree: ComputedRef<TeamTree>;
   focusId: ComputedRef<string | undefined>;
+  teamId: ComputedRef<string | undefined>;
   tone: (userIds: string[]) => ChartTone | undefined;
   forced: (team: WorkspaceTeam) => boolean;
+  faded: (team: WorkspaceTeam) => boolean;
   focus: (userId: string) => void;
   select: (teamId: string) => void;
 };
 
 export const ORG_CHART: InjectionKey<OrgChartContext> = Symbol("org-chart");
-
-// A team's name as the chart labels it, on the top edge of its card
-export const CHART_LABEL =
-  "h-4 cursor-pointer truncate rounded-[0.3125rem] bg-desert-storm-50 px-1.5 text-[0.625rem]/4 font-semibold tracking-[0.02em] text-black/55 uppercase shadow-[0_0_0_0.5px_rgb(0_0_0/0.1)]";

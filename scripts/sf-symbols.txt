@@ -43,3 +43,4 @@ laptopcomputer
 desktopcomputer
 iphone
 chevron.right
+arrow.turn.down.right

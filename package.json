@@ -27,29 +27,29 @@
     "release": "node -e \"if (require('node:child_process').execSync('git status --porcelain').toString().trim()) { console.error('Git working tree is not clean.'); process.exit(1) }\" && pnpm format && pnpm dlx bumpp --no-git-check --no-push --no-commit --no-tag -x \"node scripts/release.mjs\""
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "1.10.0",
+    "@anthropic-ai/sdk": "1.12.0",
     "@nuxt/ui": "4.13.0",
     "@nuxtjs/supabase": "2.1.0",
-    "@supabase/supabase-js": "2.119.1",
-    "@tiptap/extension-task-item": "3.34.0",
-    "@tiptap/extension-task-list": "3.34.0",
+    "@supabase/supabase-js": "2.119.2",
+    "@tiptap/extension-task-item": "3.35.0",
+    "@tiptap/extension-task-list": "3.35.0",
     "@unhead/vue": "3.4.3",
     "marked": "18.2.1",
     "notivue": "2.4.5",
-    "nuxt": "4.6.4",
+    "nuxt": "4.7.0",
     "resend": "6.39.0",
     "tailwindcss": "4.3.5",
     "turndown": "7.2.5",
-    "vue": "3.5.45",
+    "vue": "3.5.46",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@iconify-json/akar-icons": "1.2.7",
     "@iconify-json/heroicons": "1.2.3",
-    "@iconify-json/lucide": "1.2.156",
-    "@iconify-json/solar": "1.2.16",
+    "@iconify-json/lucide": "1.2.158",
+    "@iconify-json/solar": "1.2.17",
     "@types/turndown": "5.0.6",
-    "electron": "45.3.4",
+    "electron": "45.4.1",
     "electron-builder": "26.18.0",
     "prettier": "3.10.1",
     "prettier-plugin-sql": "0.20.0",
@@ -57,7 +57,7 @@
     "sf-symbols-svg": "7.2.0",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "vue-tsc": "3.3.14",
-    "wrangler": "4.165.0"
+    "wrangler": "4.166.0"
   },
-  "packageManager": "pnpm@12.21.0"
+  "packageManager": "pnpm@12.23.0"
 }

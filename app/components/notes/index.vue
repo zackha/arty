@@ -1,14 +1,14 @@
 <script setup lang="ts">
 useAppTitle("Notlar");
 
-const { notes, useList } = useNotes();
-const { pending } = useList();
+const { useList } = useNotes();
+const { loading } = useList();
 </script>
 
 <template>
   <div class="flex h-full min-h-0 w-full flex-col">
     <Transition name="page" mode="out-in">
-      <div v-if="pending && !notes.length" key="loading" class="flex min-h-0 flex-1 items-center justify-center p-4">
+      <div v-if="loading" key="loading" class="flex min-h-0 flex-1 items-center justify-center p-4">
         <UiSpinner class="size-5 text-black/40" />
       </div>
       <div v-else key="notes" class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto p-4">

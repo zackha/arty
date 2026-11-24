@@ -8,6 +8,8 @@ export const useNotes = () => {
   const loaded = useState("notes:loaded", () => false);
 
   // ── Fetch ─────────────────────────────────────────────────────────────────
+  // The list loads in the browser only. `loading` comes from shared state, so the server and the hydrating client
+  // both render the spinner (a local pending ref is false on the server and true on the client).
   const useList = () => {
     const pending = ref(false);
     const load = async () => {
@@ -23,7 +25,7 @@ export const useNotes = () => {
       }
     };
     void load();
-    return { pending };
+    return { loading: computed(() => !notes.value.length && !loaded.value) };
   };
 
   // ── Helpers ───────────────────────────────────────────────────────────────

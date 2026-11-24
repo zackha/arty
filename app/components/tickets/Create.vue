@@ -13,8 +13,16 @@ watch(
   },
 );
 
-const create = async () => {
+// Sent once the modal has faded out: submitDraft() empties the draft at once, which would wipe the form mid-fade
+let sending = false;
+const create = () => {
+  sending = true;
   emit("update:modelValue", false);
+};
+
+const send = async () => {
+  if (!sending) return;
+  sending = false;
 
   const notification = push.promise("Talep oluşturuluyor...");
 
@@ -39,7 +47,8 @@ const onEscapeKeyDown = (e: KeyboardEvent) => e.defaultPrevented && emit("update
     description="Yeni bir destek talebi oluşturun"
     :content="{ onEscapeKeyDown }"
     :ui="{ content: 'max-w-140 overflow-visible' }"
-    @update:open="emit('update:modelValue', $event)">
+    @update:open="emit('update:modelValue', $event)"
+    @after:leave="send">
     <template #content>
       <TicketsCreateForm @submit="create" />
       <p v-if="quickTicketShortcut" class="absolute inset-x-0 top-full mt-3 text-center text-xs text-black/50">

@@ -122,6 +122,16 @@ const focus = () => {
   else focusPending = true;
 };
 
+// A pane or modal that fades out is unmounted when the fade starts, and tiptap's destroy() empties the editor right
+// then, so the text vanished and note cards collapsed mid-fade. This runs just before destroy() (a parent's hook
+// comes first): a still copy of the editor takes its place until the fading element is removed.
+onBeforeUnmount(() => {
+  const dom = editorInstance.value?.view.dom as HTMLElement | undefined;
+  if (!dom?.parentNode) return;
+  dom.parentNode.insertBefore(dom.cloneNode(true), dom);
+  dom.style.display = "none";
+});
+
 defineExpose({ isTaskListActive, toggleTaskList, insertMention, focus });
 </script>
 

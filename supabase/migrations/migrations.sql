@@ -904,6 +904,37 @@ set
   );
 $$;
 
+-- Whose tickets the current user sees through teams (list_tickets, can_access_ticket, the ticket attachment policies):
+-- everyone in the teams they supervise and, on down, in the teams those teams' active members supervise. A fellow
+-- supervisor's other teams stay theirs. app/utils/teams.ts draws the same rule.
+create or replace function public.supervised_user_ids () returns uuid[] language sql stable security definer
+set
+  search_path = public as $$
+  with recursive under (org_id, team_id) as (
+    select a.org_id, a.team_id
+    from public.team_assignments a
+    where a.org_id = public.get_current_org_id()
+      and a.user_id = auth.uid()
+      and a.relation = 'supervisor'
+    union
+    select lead.org_id, lead.team_id
+    from under
+    join public.team_assignments member on member.org_id = under.org_id
+      and member.team_id = under.team_id
+      and member.relation = 'member'
+    join public.users u on u.org_id = member.org_id
+      and u.auth_user_id = member.user_id
+      and u.deactivated_at is null
+    join public.team_assignments lead on lead.org_id = member.org_id
+      and lead.user_id = member.user_id
+      and lead.relation = 'supervisor'
+  )
+  select coalesce(array_agg(distinct a.user_id), '{}')
+  from under
+  join public.team_assignments a on a.org_id = under.org_id
+    and a.team_id = under.team_id;
+$$;
+
 create or replace function public.update_organization (p_name text, p_logo_path text default null) returns void language plpgsql security definer
 set
   search_path = public as $$
@@ -2407,17 +2438,7 @@ set
       t.created_by = (select auth.uid())
       or t.assigned_to = (select auth.uid())
       or mc.is_mentioned
-      or exists (
-        select 1
-        from public.team_assignments supervisor
-        join public.team_assignments member
-          on member.org_id = supervisor.org_id
-          and member.team_id = supervisor.team_id
-          and member.user_id in (t.created_by, t.assigned_to)
-        where supervisor.org_id = (select public.get_current_org_id())
-          and supervisor.user_id = (select auth.uid())
-          and supervisor.relation = 'supervisor'
-      )
+      or array[t.created_by, t.assigned_to] && (select public.supervised_user_ids())
     )
     and (p_statuses is null or t.status = any(p_statuses))
     and (p_statuses is not null or p_search is not null or p_number is not null or t.status != 'closed')
@@ -2674,16 +2695,7 @@ set
       and (
         t.created_by = auth.uid()
         or t.assigned_to = auth.uid()
-        or exists (
-          select 1
-          from public.team_assignments supervisor
-          join public.team_assignments member on member.org_id = supervisor.org_id
-            and member.team_id = supervisor.team_id
-            and member.user_id in (t.created_by, t.assigned_to)
-          where supervisor.org_id = public.get_current_org_id()
-            and supervisor.user_id = auth.uid()
-            and supervisor.relation = 'supervisor'
-        )
+        or array[t.created_by, t.assigned_to] && public.supervised_user_ids()
         or exists (
           select 1
           from public.ticket_mentions m
@@ -3555,6 +3567,10 @@ revoke all on function public.is_current_user_manager ()
 from
   public;
 
+revoke all on function public.supervised_user_ids ()
+from
+  public;
+
 revoke all on function public.update_organization (text, text)
 from
   public;
@@ -3794,6 +3810,9 @@ execute on function public.update_notifications (boolean, jsonb, boolean, boolea
 
 grant
 execute on function public.is_current_user_manager () to authenticated;
+
+grant
+execute on function public.supervised_user_ids () to authenticated;
 
 grant
 execute on function public.update_organization (text, text) to authenticated;
@@ -4440,18 +4459,9 @@ with
         and (
           t.created_by = auth.uid ()
           or t.assigned_to = auth.uid ()
-          or exists (
+          or array[t.created_by, t.assigned_to] && (
             select
-              1
-            from
-              public.team_assignments supervisor
-              join public.team_assignments member on member.org_id = supervisor.org_id
-              and member.team_id = supervisor.team_id
-              and member.user_id in (t.created_by, t.assigned_to)
-            where
-              supervisor.org_id = public.get_current_org_id ()
-              and supervisor.user_id = auth.uid ()
-              and supervisor.relation = 'supervisor'
+              public.supervised_user_ids ()
           )
         )
     )
@@ -4497,18 +4507,9 @@ for update
         and (
           t.created_by = auth.uid ()
           or t.assigned_to = auth.uid ()
-          or exists (
+          or array[t.created_by, t.assigned_to] && (
             select
-              1
-            from
-              public.team_assignments supervisor
-              join public.team_assignments member on member.org_id = supervisor.org_id
-              and member.team_id = supervisor.team_id
-              and member.user_id in (t.created_by, t.assigned_to)
-            where
-              supervisor.org_id = public.get_current_org_id ()
-              and supervisor.user_id = auth.uid ()
-              and supervisor.relation = 'supervisor'
+              public.supervised_user_ids ()
           )
         )
     )
@@ -4552,18 +4553,9 @@ with
         and (
           t.created_by = auth.uid ()
           or t.assigned_to = auth.uid ()
-          or exists (
+          or array[t.created_by, t.assigned_to] && (
             select
-              1
-            from
-              public.team_assignments supervisor
-              join public.team_assignments member on member.org_id = supervisor.org_id
-              and member.team_id = supervisor.team_id
-              and member.user_id in (t.created_by, t.assigned_to)
-            where
-              supervisor.org_id = public.get_current_org_id ()
-              and supervisor.user_id = auth.uid ()
-              and supervisor.relation = 'supervisor'
+              public.supervised_user_ids ()
           )
         )
     )
@@ -4607,18 +4599,9 @@ create policy storage_ticket_attachments_delete_org on storage.objects for delet
       and (
         t.created_by = auth.uid ()
         or t.assigned_to = auth.uid ()
-        or exists (
+        or array[t.created_by, t.assigned_to] && (
           select
-            1
-          from
-            public.team_assignments supervisor
-            join public.team_assignments member on member.org_id = supervisor.org_id
-            and member.team_id = supervisor.team_id
-            and member.user_id in (t.created_by, t.assigned_to)
-          where
-            supervisor.org_id = public.get_current_org_id ()
-            and supervisor.user_id = auth.uid ()
-            and supervisor.relation = 'supervisor'
+            public.supervised_user_ids ()
         )
       )
   )

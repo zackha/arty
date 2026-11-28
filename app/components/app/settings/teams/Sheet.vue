@@ -10,7 +10,7 @@ const { activeUsers, teams, createTeam, updateTeam, deleteTeam, addTeamMember, a
 const { confirm } = useConfirm();
 
 const ROLE_GROUPS = [
-  { role: "supervisor", title: "Sorumlular", description: "Takımın tüm taleplerini görür ve e-posta alır.", add: "Sorumlu ekle…" },
+  { role: "supervisor", title: "Sorumlular", description: "Takımın ve altındaki takımların taleplerini görür, e-postayı yalnızca bu takım için alır.", add: "Sorumlu ekle…" },
   { role: "member", title: "Üyeler", description: "Yalnızca kendi taleplerini görür.", add: "Üye ekle…" },
 ] as const;
 

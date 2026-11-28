@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// The chart's corner panel for what is chosen. A person: their teams, whose tickets they see and who sees theirs (those
-// get the notifications too, unless they turned them off). A team: where it hangs, its supervisors and members. Lists
-// show their first five until opened. Anyone and any team named here can be chosen in turn, and the sheet to change the
-// person or team opens from here (`open`).
+// The chart's corner panel for what is chosen. A person: their teams, whose tickets they see and who sees theirs (their
+// teams' own supervisors get the notifications too, unless they turned them off). A team: where it hangs, its
+// supervisors and members. Lists show their first five until opened. Anyone and any team named here can be chosen in
+// turn, and the sheet to change the person or team opens from here (`open`).
 const props = defineProps<{ user: WorkspaceUser | null; team: WorkspaceTeam | null }>();
 
 const emit = defineEmits<{ open: []; close: [] }>();
@@ -123,7 +123,11 @@ const toggle = (key: string) => {
       <p v-else class="rounded-xl bg-black/3.5 px-3 py-2.5 text-[0.78125rem] text-black/50">{{ section.empty }}</p>
     </section>
     <p class="mx-1 mt-2 text-[0.6875rem]/3.75 text-black/45">
-      {{ user ? "Takımlarının sorumluları. Bildirimlerini kapatmadıysa yeni talepleri için bildirim alırlar." : "Sorumlular üyelerin taleplerini görür." }}
+      {{
+        user
+          ? "Takımlarının sorumluları ve onların üstündekiler. Yeni talepleri için yalnızca takımlarının sorumluları bildirim alır, kapatmadılarsa."
+          : "Sorumlular takımın ve altındaki takımların taleplerini görür."
+      }}
     </p>
   </div>
 </template>

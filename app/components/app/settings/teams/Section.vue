@@ -20,7 +20,9 @@ const summary = (team: WorkspaceTeam) => {
 
 <template>
   <AppSettingsSharedPane>
-    <AppSettingsSharedGroup v-if="teams.length" footer="Sorumlu takımın tüm taleplerini görür ve e-posta alır. Üye yalnızca kendi taleplerini görür.">
+    <AppSettingsSharedGroup
+      v-if="teams.length"
+      footer="Sorumlu takımın ve altındaki takımların taleplerini görür, e-postayı yalnızca kendi takımı için alır. Üye yalnızca kendi taleplerini görür.">
       <AppSettingsSharedRow v-for="team in teams" :key="team.id" as="button" size="tall" :label="team.name" :description="summary(team)" @click="openSheet(team.id)">
         <template #icon>
           <UiAvatar :name="team.name" size="md" class="squircle-lg! *:[corner-shape:inherit] after:[corner-shape:inherit]" />

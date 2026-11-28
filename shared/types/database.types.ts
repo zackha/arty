@@ -1339,6 +1339,7 @@ export type Database = {
       show_limit: { Args: never; Returns: number };
       show_trgm: { Args: { "": string }; Returns: string[] };
       sign_out_device: { Args: { p_install_id: string }; Returns: undefined };
+      supervised_user_ids: { Args: never; Returns: string[] };
       ticket_activity: {
         Args: { p_created_by: string; p_ticket_id: string };
         Returns: {

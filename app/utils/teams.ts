@@ -1,24 +1,24 @@
 import type { ComputedRef, InjectionKey } from "vue";
 
-// Who sees whose tickets, as list_tickets and the ticket policies decide (supabase/migrations/migrations.sql): a team's
-// supervisors see everyone in it, members and fellow supervisors alike. One level only: the teams a member supervises
-// stay theirs.
+// Who sees whose tickets, as supervised_user_ids decides for list_tickets and the ticket policies
+// (supabase/migrations/migrations.sql): a team's supervisors see everyone in it, members and fellow supervisors alike,
+// and on down everyone in the teams its members supervise. A fellow supervisor's other teams stay theirs. Teams hold
+// active people only, as only active members lead the rule down.
 
-const isIn = (team: WorkspaceTeam, userId: string) => [...team.supervisors, ...team.members].some((user) => user.auth_user_id === userId);
 const supervises = (team: WorkspaceTeam, userId: string) => team.supervisors.some((user) => user.auth_user_id === userId);
 
 // Everyone whose tickets a person sees through the teams they supervise, themselves included; empty if they supervise none
 export const supervisedUserIds = (teams: WorkspaceTeam[], userId: string) => {
-  const ids = new Set<string>();
-  for (const team of teams) if (supervises(team, userId)) for (const user of [...team.supervisors, ...team.members]) ids.add(user.auth_user_id);
-  return ids;
+  const under = new Set(teams.filter((team) => supervises(team, userId)));
+  // A set visits what joins it while it's walked, and keeps each team once, so teams that run each other end
+  for (const team of under) for (const member of team.members) for (const other of teams) if (supervises(other, member.auth_user_id)) under.add(other);
+  return new Set([...under].flatMap((team) => [...team.supervisors, ...team.members].map((user) => user.auth_user_id)));
 };
 
-// Everyone who sees a person's tickets: the supervisors of every team they are in
+// Everyone who sees a person's tickets: each supervisor whose teams reach them
 export const supervisorIdsOf = (teams: WorkspaceTeam[], userId: string) => {
-  const ids = new Set<string>();
-  for (const team of teams) if (isIn(team, userId)) for (const user of team.supervisors) if (user.auth_user_id !== userId) ids.add(user.auth_user_id);
-  return ids;
+  const supervisorIds = new Set(teams.flatMap((team) => team.supervisors.map((user) => user.auth_user_id)));
+  return new Set([...supervisorIds].filter((id) => id !== userId && supervisedUserIds(teams, id).has(userId)));
 };
 
 // The organization chart, read from teams alone. The default team is the top. A team hangs under a team one of its

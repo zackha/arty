@@ -39,9 +39,14 @@ export default defineEventHandler(async (event) => {
     throw bad(400, error.message);
   }
 
+  // Everyone belongs to the default team, and this is the only moment that puts them there
   const { data: defaultTeam } = await a.from("teams").select("id").eq("org_id", me.org_id).eq("is_default", true).maybeSingle();
-  if (defaultTeam?.id) {
-    await a.from("team_assignments").insert({ org_id: me.org_id, team_id: defaultTeam.id, user_id: uid, relation: "member" });
+  const { error: teamErr } = defaultTeam
+    ? await a.from("team_assignments").insert({ org_id: me.org_id, team_id: defaultTeam.id, user_id: uid, relation: "member" })
+    : { error: { message: "Default team not found" } };
+  if (teamErr) {
+    await a.auth.admin.deleteUser(uid);
+    throw bad(400, teamErr.message);
   }
 
   await syncOrgSeats(a, me.org_id);

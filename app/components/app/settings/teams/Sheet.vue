@@ -95,27 +95,16 @@ const removeUser = (userId: string) => {
   });
 };
 
+// A new role replaces the old one in a single step, so changing it twice quickly can't drop the person from the team
 const setUserRole = (userId: string, role: TeamRole) => {
-  const hadMemberRole = hasRole(userId, "member");
-  const hadSupervisorRole = hasRole(userId, "supervisor");
-  const currentRole = hadSupervisorRole ? "supervisor" : hadMemberRole ? "member" : null;
-  if (!currentRole) return;
-  if (currentRole === role && !(hadMemberRole && hadSupervisorRole)) return;
+  if (!hasRole(userId, role === "supervisor" ? "member" : "supervisor")) return;
 
   const previous = [...state.users];
   state.users = [...state.users.filter((item) => item.userId !== userId), { userId, role }];
   const teamId = props.teamId;
   if (!teamId) return;
 
-  (async () => {
-    if (role === "supervisor") {
-      if (!hadSupervisorRole) await addTeamSupervisor(teamId, { userId });
-      if (hadMemberRole) await removeTeamMember(teamId, userId);
-      return;
-    }
-    if (!hadMemberRole) await addTeamMember(teamId, { userId });
-    if (hadSupervisorRole) await removeTeamSupervisor(teamId, userId);
-  })().catch((error) => {
+  (role === "supervisor" ? addTeamSupervisor : addTeamMember)(teamId, { userId }).catch((error) => {
     state.users = previous;
     pushError(error);
   });

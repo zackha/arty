@@ -52,6 +52,49 @@ const tone = (userIds: string[]): ChartTone | undefined => {
 // Everyone is in the default team, so only choosing it opens it
 const forced = (team: WorkspaceTeam) => team.id === chosenTeam.value?.id || (!team.is_default && team.members.some((user) => user.auth_user_id === focused.value?.auth_user_id));
 const faded = (team: WorkspaceTeam) => tone(team.supervisors.map((user) => user.auth_user_id)) === "dim" && !forced(team);
+// A team a member runs lights up with its own people, not the member whose card it hangs under
+const lit = (team: WorkspaceTeam) => {
+  const above = tree.value.hangsFrom(team.id)?.user.auth_user_id;
+  return team.id === chosenTeam.value?.id || isLit(tone([...team.supervisors, ...team.members].map((user) => user.auth_user_id).filter((id) => id !== above)));
+};
+
+// A member's teams run to the right of their column, under the shorter columns there (ChartMembers): each row starts
+// below the columns it passes under, and the chart grows by what runs past its last column. The page measures through
+// the chart's zoom, so its pixels turn back into the chart's own.
+const columns = useTemplateRef("columns");
+const drops = ref<Record<string, number>>({});
+const overhang = ref(0);
+
+const arrange = () => {
+  const row = columns.value;
+  if (!row) return;
+  const scale = row.getBoundingClientRect().width / row.offsetWidth || 1;
+  const boxes = [...row.querySelectorAll("[data-column]")].map((column) => column.getBoundingClientRect());
+  const next: Record<string, number> = {};
+  for (const runs of row.querySelectorAll<HTMLElement>("[data-runs]")) {
+    const own = runs.closest("[data-column]")!.getBoundingClientRect();
+    const box = runs.getBoundingClientRect();
+    const floor = Math.max(box.top, ...boxes.filter((column) => column.left > own.left && column.left < box.right).map((column) => column.bottom));
+    next[runs.dataset.runs!] = Math.round((floor - box.top) / scale);
+  }
+  if (JSON.stringify(next) !== JSON.stringify(drops.value)) drops.value = next;
+  overhang.value = Math.max(0, row.scrollWidth - row.clientWidth);
+};
+
+// Any column changing height may move a row, and a row changing width the overhang; a change of teams brings new ones
+let observer: ResizeObserver | undefined;
+watch(
+  [columns, tree],
+  ([row]) => {
+    observer?.disconnect();
+    if (!row) return;
+    observer = new ResizeObserver(arrange);
+    observer.observe(row);
+    for (const element of row.querySelectorAll("[data-column], [data-runs]")) observer.observe(element);
+  },
+  { flush: "post" },
+);
+onBeforeUnmount(() => observer?.disconnect());
 
 provide(ORG_CHART, {
   tree,
@@ -60,6 +103,8 @@ provide(ORG_CHART, {
   tone,
   forced,
   faded,
+  lit,
+  drop: (teamId, userId) => drops.value[`${teamId}:${userId}`] ?? 0,
   focus,
   select,
 });
@@ -105,10 +150,6 @@ watch(open, async (isOpen) => {
   await nextTick();
   if (canvas.value) canvas.value.scrollLeft = (canvas.value.scrollWidth - canvas.value.clientWidth) / 2;
 });
-
-// One line each column hangs from
-const COLUMN =
-  "relative px-1.75 before:absolute before:top-0 before:left-0 before:h-[1.5px] before:w-1/2 before:-translate-y-1/2 before:bg-(--chart-line) first:before:hidden after:absolute after:top-0 after:right-0 after:h-[1.5px] after:w-1/2 after:-translate-y-1/2 after:bg-(--chart-line) last:after:hidden";
 </script>
 
 <template>
@@ -120,7 +161,12 @@ const COLUMN =
     <template #content>
       <div
         class="relative flex h-[calc(100dvh-3rem-2*var(--title-strip))] flex-col"
-        :style="{ '--title-strip': `${titleStrip}px`, '--chart-line-full': 'rgb(0 0 0 / 0.14)', '--chart-line': highlight ? 'rgb(0 0 0 / 0.06)' : 'var(--chart-line-full)' }">
+        :style="{
+          '--title-strip': `${titleStrip}px`,
+          '--chart-line-full': 'rgb(0 0 0 / 0.14)',
+          '--chart-line': highlight ? 'rgb(0 0 0 / 0.06)' : 'var(--chart-line-full)',
+          '--chart-lit': 'rgb(48 128 255 / 0.55)',
+        }">
         <header class="relative flex h-13 shrink-0 items-center gap-3 bg-white/78 px-3 shadow-[inset_0_-0.5px_0_rgb(0_0_0/0.1)] backdrop-blur-xl backdrop-saturate-180">
           <AppSettingsSharedCloseButton aria-label="Şemayı kapat" @click="open = false" />
           <div class="min-w-0 leading-3.75">
@@ -191,7 +237,7 @@ const COLUMN =
           ref="canvas"
           class="min-h-0 flex-1 overflow-auto bg-[radial-gradient(rgb(0_0_0/0.075)_1px,transparent_1.2px)] bg-size-[1.25rem_1.25rem] bg-local bg-position-[0_0.5rem]">
           <div class="flex w-max min-w-full justify-center">
-            <div ref="chartBody" class="px-9 pt-9 pb-60" :style="{ zoom }">
+            <div ref="chartBody" class="ps-9 pe-[calc(--spacing(9)+var(--overhang))] pt-9 pb-60" :style="{ zoom, '--overhang': `${overhang}px` }">
               <div v-if="tree.root" class="relative mx-auto w-max rounded-[1.375rem] bg-black/3.5 px-3.5 pt-4.5 pb-3.5">
                 <AppSettingsTeamsChartLabel :team="tree.root" class="absolute -top-2.5 left-1/2 -translate-x-1/2" />
                 <div class="flex gap-2.5">
@@ -208,11 +254,13 @@ const COLUMN =
               </div>
 
               <template v-if="tree.top.length">
-                <span v-if="tree.root" class="mx-auto block h-5.5 w-[1.5px] bg-(--chart-line)" />
-                <div class="flex justify-center">
-                  <div v-for="team in tree.top" :key="team.id" :class="COLUMN">
-                    <AppSettingsTeamsChartTeam :team="team" />
-                  </div>
+                <span v-if="tree.root" class="mx-auto block h-5.5 w-0 border-l-[1.5px] border-(--chart-line)" />
+                <div ref="columns" class="flex items-start justify-center">
+                  <AppSettingsTeamsChartTeam
+                    v-for="(team, i) in tree.top"
+                    :key="team.id"
+                    :team="team"
+                    :turn="tree.top.length < 2 ? undefined : i === 0 ? 'start' : i === tree.top.length - 1 ? 'end' : undefined" />
                 </div>
               </template>
             </div>

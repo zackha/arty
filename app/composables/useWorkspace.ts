@@ -150,14 +150,23 @@ export const useWorkspace = () => {
     teams.value = teams.value.filter((t) => t.id !== teamId);
   };
 
-  const addTeamMember = async (teamId: string, body: TeamAssignmentInput) => {
+  // Someone takes a role in a team, which replaces the other role they had there (upsert_team_assignment)
+  const assignTeamRole = async (teamId: string, body: TeamAssignmentInput, relation: TeamRole) => {
     const prev = [...teams.value];
     const user = activeUsers.value.find((u) => u.auth_user_id === body.userId);
     if (user) {
-      teams.value = teams.value.map((t) => (t.id !== teamId || t.members.some((m) => m.auth_user_id === body.userId) ? t : { ...t, members: [...t.members, user] }));
+      const into = (list: WorkspaceUser[]) => (list.some((u) => u.auth_user_id === user.auth_user_id) ? list : [...list, user]);
+      const outOf = (list: WorkspaceUser[]) => list.filter((u) => u.auth_user_id !== user.auth_user_id);
+      teams.value = teams.value.map((t) =>
+        t.id !== teamId
+          ? t
+          : relation === "member"
+            ? { ...t, members: into(t.members), supervisors: outOf(t.supervisors) }
+            : { ...t, supervisors: into(t.supervisors), members: outOf(t.members) },
+      );
     }
     try {
-      await $fetch(`/api/org/teams/${teamId}/assignments`, { method: "POST", body: { ...body, relation: "member" } });
+      await $fetch(`/api/org/teams/${teamId}/assignments`, { method: "POST", body: { ...body, relation } });
       if (!user) await refreshTeams();
     } catch (error) {
       teams.value = prev;
@@ -165,20 +174,8 @@ export const useWorkspace = () => {
     }
   };
 
-  const addTeamSupervisor = async (teamId: string, body: TeamAssignmentInput) => {
-    const prev = [...teams.value];
-    const user = activeUsers.value.find((u) => u.auth_user_id === body.userId);
-    if (user) {
-      teams.value = teams.value.map((t) => (t.id !== teamId || t.supervisors.some((s) => s.auth_user_id === body.userId) ? t : { ...t, supervisors: [...t.supervisors, user] }));
-    }
-    try {
-      await $fetch(`/api/org/teams/${teamId}/assignments`, { method: "POST", body: { ...body, relation: "supervisor" } });
-      if (!user) await refreshTeams();
-    } catch (error) {
-      teams.value = prev;
-      throw error;
-    }
-  };
+  const addTeamMember = (teamId: string, body: TeamAssignmentInput) => assignTeamRole(teamId, body, "member");
+  const addTeamSupervisor = (teamId: string, body: TeamAssignmentInput) => assignTeamRole(teamId, body, "supervisor");
 
   const removeTeamMember = async (teamId: string, userId: string) => {
     const prev = [...teams.value];

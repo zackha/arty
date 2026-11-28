@@ -89,10 +89,15 @@ export const teamTree = (teams: WorkspaceTeam[]): TeamTree => {
   };
 };
 
-// What the chart's parts share: the tree, who or which team is chosen, what lights up for it (`tone`), which teams open
-// by themselves for it (`forced`) and which step back with their supervisors (`faded`)
+// How what's chosen touches a card: chosen (`strong`), lit with it (`ring`), or stepping back (`dim`)
 export type ChartTone = "strong" | "ring" | "dim";
 
+export const isLit = (tone?: ChartTone) => tone === "strong" || tone === "ring";
+
+// What the chart's parts share: the tree, who or which team is chosen, what lights up for it (`tone`), which teams open
+// by themselves for it (`forced`), which step back with their supervisors (`faded`), which teams a member runs light up
+// (`lit`), and how far the row of those teams moves down to clear the shorter columns it passes under (`drop`, by the
+// team and member it hangs from)
 export type OrgChartContext = {
   tree: ComputedRef<TeamTree>;
   focusId: ComputedRef<string | undefined>;
@@ -100,6 +105,8 @@ export type OrgChartContext = {
   tone: (userIds: string[]) => ChartTone | undefined;
   forced: (team: WorkspaceTeam) => boolean;
   faded: (team: WorkspaceTeam) => boolean;
+  lit: (team: WorkspaceTeam) => boolean;
+  drop: (teamId: string, userId: string) => number;
   focus: (userId: string) => void;
   select: (teamId: string) => void;
 };

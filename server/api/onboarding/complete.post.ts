@@ -58,7 +58,11 @@ export default defineEventHandler(async (event) => {
     throw bad(400, teamErr?.message ?? "Default team create failed");
   }
 
-  await a.from("team_assignments").insert({ org_id: org.id, team_id: defaultTeam.id, user_id: uid, relation: "member" });
+  const { error: ownerTeamErr } = await a.from("team_assignments").insert({ org_id: org.id, team_id: defaultTeam.id, user_id: uid, relation: "member" });
+  if (ownerTeamErr) {
+    await a.from("organizations").delete().eq("id", org.id);
+    throw bad(400, ownerTeamErr.message);
+  }
 
   // Dedup before parallel invite — keeps owner email and first occurrence of each invite email.
   const seen = new Set([ownerEmail]);
@@ -95,7 +99,11 @@ export default defineEventHandler(async (event) => {
         return null;
       }
 
-      await a.from("team_assignments").insert({ org_id: org.id, team_id: defaultTeam.id, user_id: userId, relation: "member" });
+      const { error: teamErr } = await a.from("team_assignments").insert({ org_id: org.id, team_id: defaultTeam.id, user_id: userId, relation: "member" });
+      if (teamErr) {
+        await a.auth.admin.deleteUser(userId);
+        return null;
+      }
 
       return { auth_user_id: userId, email: row.email, first_name: row.firstName, last_name: row.lastName, role, description };
     }),

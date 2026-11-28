@@ -1276,6 +1276,10 @@ begin
     raise exception 'Invalid organization' using errcode = '42501';
   end if;
 
+  if not public.is_current_user_manager() then
+    raise exception 'Forbidden' using errcode = '42501';
+  end if;
+
   p_supervisor_ids := array(select distinct unnest(p_supervisor_ids));
   p_member_ids := array(select distinct unnest(p_member_ids));
   v_all := array(select distinct unnest(p_supervisor_ids || p_member_ids));
@@ -1319,6 +1323,10 @@ set
 declare
   v_org uuid := public.get_current_org_id();
 begin
+  if not public.is_current_user_manager() then
+    raise exception 'Forbidden' using errcode = '42501';
+  end if;
+
   if not exists (
     select 1
     from public.teams t
@@ -1341,6 +1349,10 @@ set
 declare
   v_org uuid := public.get_current_org_id();
 begin
+  if not public.is_current_user_manager() then
+    raise exception 'Forbidden' using errcode = '42501';
+  end if;
+
   if not exists (
     select 1
     from public.teams t
@@ -1372,6 +1384,10 @@ set
 declare
   v_org uuid := public.get_current_org_id();
 begin
+  if not public.is_current_user_manager() then
+    raise exception 'Forbidden' using errcode = '42501';
+  end if;
+
   if p_relation not in ('member', 'supervisor') then
     raise exception 'Invalid relation' using errcode = '22023';
   end if;
@@ -1394,6 +1410,13 @@ begin
     raise exception 'User not found' using errcode = 'P0002';
   end if;
 
+  -- A person holds one role in a team: the new one replaces the other in the same step
+  delete from public.team_assignments
+  where org_id = v_org
+    and team_id = p_team_id
+    and user_id = p_user_id
+    and relation <> p_relation;
+
   insert into public.team_assignments (org_id, team_id, user_id, relation)
   values (v_org, p_team_id, p_user_id, p_relation)
   on conflict do nothing;
@@ -1405,18 +1428,28 @@ set
   search_path = public as $$
 declare
   v_org uuid := public.get_current_org_id();
+  v_default boolean;
 begin
+  if not public.is_current_user_manager() then
+    raise exception 'Forbidden' using errcode = '42501';
+  end if;
+
   if p_relation not in ('member', 'supervisor') then
     raise exception 'Invalid relation' using errcode = '22023';
   end if;
 
-  if not exists (
-    select 1
-    from public.teams t
-    where t.org_id = v_org
-      and t.id = p_team_id
-  ) then
+  select t.is_default into v_default
+  from public.teams t
+  where t.org_id = v_org
+    and t.id = p_team_id;
+
+  if not found then
     raise exception 'Team not found' using errcode = 'P0002';
+  end if;
+
+  -- Everyone stays in the default team; only their role in it changes, through upsert_team_assignment
+  if v_default then
+    raise exception 'Cannot remove from default team' using errcode = '42501';
   end if;
 
   delete from public.team_assignments
